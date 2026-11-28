@@ -866,33 +866,33 @@ var superautoMigrations = []wf.Migration{
 	// ScopeCorrectionGate after its read-back, which no longer refuses on
 	// graph-gate lines, and the corrector one input; no existing state's
 	// input or output changed.
-	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:e3b47e0c90db7d2d"},
-	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:e3b47e0c90db7d2d"},
-	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:e3b47e0c90db7d2d"},
-	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:e3b47e0c90db7d2d"},
+	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:33d066fb6499c6fc"},
+	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:33d066fb6499c6fc"},
+	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:33d066fb6499c6fc"},
+	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:33d066fb6499c6fc"},
 	// Retargeted for sw-cl86 (C), and declared from 5da45a96 (fork 04014607):
 	// writer holds gain ScopeGraphHeld and ScopeFixHold, the redesign result
 	// Filed and Reopened, a unit result nothing new; additive fields and new
 	// states only, and a cached stop receipt is no longer replayed.
-	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:e3b47e0c90db7d2d"},
+	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:33d066fb6499c6fc"},
 	// Retargeted for sw-65vl, and declared from 4148ad2e (sw-cl86 C): the
 	// scoped writers' agents gain submission checks; no state's input or
 	// output changed.
-	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:e3b47e0c90db7d2d"},
+	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:33d066fb6499c6fc"},
 	// Retargeted for the route-back revision (sw-cl86), and declared from
 	// e14734c4 (fork 89564ba7): the amendment filing gains Revisions, an
 	// additive field, and a revision-note effect.
-	{FromHash: "sha256:e14734c4c2143c6e", ToHash: "sha256:e3b47e0c90db7d2d"},
+	{FromHash: "sha256:e14734c4c2143c6e", ToHash: "sha256:33d066fb6499c6fc"},
 	// Retargeted for sw-65vl's remainder (engine v0.4.7), and declared from
 	// ef62d83b (fork 8069aa5a): out-of-scope verdicts gain send-back states
 	// (ScopeGraphVerdict, DesignFixScopeVerdict, AmendScopeVerdict) and edges;
 	// no existing state's input or output changed.
-	{FromHash: "sha256:ef62d83b295e75ae", ToHash: "sha256:e3b47e0c90db7d2d"},
+	{FromHash: "sha256:ef62d83b295e75ae", ToHash: "sha256:33d066fb6499c6fc"},
 	// Retargeted for sw-a564, and declared from 1c877667 (fork 282d8d17): the
 	// options gain RunBrief (additive, off by default), CreateRunMD a second
 	// edge into Design that writes the brief, and the implementer, reviewer,
 	// fixer and roast prompts a RUN_BRIEF input; no state's output changed.
-	{FromHash: "sha256:1c877667d5c70898", ToHash: "sha256:e3b47e0c90db7d2d"},
+	{FromHash: "sha256:1c877667d5c70898", ToHash: "sha256:33d066fb6499c6fc"},
 	// Retargeted for sw-lwhe, and declared from dde61e50 (fork d1cb901c to
 	// f57cf7c9): the amendment filing's redirect correction gains Return,
 	// ReturnOf, Unapplied and Why, and the scope grade input Returned, all
@@ -901,7 +901,7 @@ var superautoMigrations = []wf.Migration{
 	// gains a return edge to AmendScopeFiling and a proceed edge to BeadsFiled
 	// that records the grader's asks as open, its stop edge no longer counts
 	// as a scope hold, and the grader prompt gains the return paragraph.
-	{FromHash: "sha256:dde61e50712c5813", ToHash: "sha256:e3b47e0c90db7d2d"},
+	{FromHash: "sha256:dde61e50712c5813", ToHash: "sha256:33d066fb6499c6fc"},
 	// Retargeted for sw-esqo, and declared from d6568522 (fork 6c25ec86 to
 	// eb03b186): ReviewExcludes gains vendor/** and third_party/**, the scope
 	// patch read leaves the excluded trees out by pathspec and frames the
@@ -910,14 +910,14 @@ var superautoMigrations = []wf.Migration{
 	// a scope-grade input built before this from a patch that held a vendored
 	// tree keeps its per-file hunks. The patch read's argv and framing change
 	// together, so a run resumed at a state that reads it reads it anew.
-	{FromHash: "sha256:d6568522a4c628a1", ToHash: "sha256:e3b47e0c90db7d2d"},
+	{FromHash: "sha256:d6568522a4c628a1", ToHash: "sha256:33d066fb6499c6fc"},
 	// Retargeted for the text-formats scout lane, and declared from f5045485
 	// (fork 0fbf3818): the roast gains a seventh PR core lane (text-formats)
 	// and its scout prompt, the completeness lens and the judge seats gain a
 	// paragraph each. Only prompt assets and the lane table change; no state's
 	// input or output type changed. A round already assembled keeps its six
 	// core lanes; the next assembled round runs seven.
-	{FromHash: "sha256:f504548596cc769e", ToHash: "sha256:e3b47e0c90db7d2d"},
+	{FromHash: "sha256:f504548596cc769e", ToHash: "sha256:33d066fb6499c6fc"},
 	// Retargeted for sw-nnj7 (finding identity), and declared from 3f4545c8
 	// (fork e6d9786a) and 68b83877 (fork eea1b54e, which r21-terra rewind5
 	// runs on and which adopted by shape until now). The ledger mints F<n> for
@@ -935,8 +935,8 @@ var superautoMigrations = []wf.Migration{
 	// references are refused until the attempt bound's fallback. amend-check
 	// reads the open set only (the code loop now writes one too) and refuses a
 	// prose key; punch items gain Ref and Item (additive).
-	{FromHash: "sha256:3f4545c83719c735", ToHash: "sha256:e3b47e0c90db7d2d"},
-	{FromHash: "sha256:68b838773f3376b2", ToHash: "sha256:e3b47e0c90db7d2d"},
+	{FromHash: "sha256:3f4545c83719c735", ToHash: "sha256:33d066fb6499c6fc"},
+	{FromHash: "sha256:68b838773f3376b2", ToHash: "sha256:33d066fb6499c6fc"},
 	// Retargeted for sw-tydx (typed agent outputs), and declared from 6c0fea4e
 	// (fork c98ec4dd). The scope grader's answer is a typed ScopeGradeResult
 	// (it was raw JSON): the same JSON, read by the same strict decoder, so a
@@ -949,7 +949,19 @@ var superautoMigrations = []wf.Migration{
 	// is dropped, so a held amendment round re-checks its fixes. The scout
 	// family pick computes a struct; a recorded bool decodes as that family
 	// with no fixes to review.
-	{FromHash: "sha256:6c0fea4e969864e0", ToHash: "sha256:e3b47e0c90db7d2d"},
+	{FromHash: "sha256:6c0fea4e969864e0", ToHash: "sha256:33d066fb6499c6fc"},
+	// Retargeted for sw-d3yv and sw-n892, and declared from e3b47e0c (fork
+	// d7d4ffe1, engine v0.4.16): a task size gains Imports (an optional list
+	// of import roots, each counted as one file) and the implementer's output
+	// an optional Patched list, recorded under the run records on Implement.
+	// The scope patch read runs the import-trees script, frames its report
+	// where the summarized roots' numstat was and appends the patched files'
+	// diffs; the review package, assemble-args and review-inputs take the
+	// same script. Additive fields only: a record written before them
+	// decodes to no imports and no declared patches. The patch read's argv
+	// and framing change together, so a run resumed at a state that reads it
+	// reads it anew.
+	{FromHash: "sha256:e3b47e0c90db7d2d", ToHash: "sha256:33d066fb6499c6fc"},
 }
 
 type regressionScopeRevision topRepairRevision[[]regressionItem]

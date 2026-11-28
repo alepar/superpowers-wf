@@ -50,6 +50,12 @@ var (
 // a scalar. An entry exempts that variable in that file only.
 var argvScalars = map[string]string{
 	"skills/super-design/scripts/descend-cursor:count_threshold": "a number from argv",
+	"skills/super-code/scripts/import-trees:commit":              "one full commit id from git log or rev-parse",
+	"skills/super-code/scripts/import-trees:r":                   "one repository-relative root path",
+	"skills/super-code/scripts/import-trees:n_files":             "a file count",
+	"skills/super-code/scripts/import-trees:n_added":             "a line count",
+	"skills/super-code/scripts/import-trees:n_deleted":           "a line count",
+	"skills/super-code/scripts/import-trees:verified":            "true or false",
 	"skills/super-design/scripts/descend-cursor:depth_threshold": "a number from argv",
 	"skills/super-code/scripts/review-bead:implClosed":           "true or false",
 	"skills/super-code/scripts/review-bead:created":              "true or false",

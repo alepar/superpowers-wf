@@ -291,6 +291,27 @@ assert_eq "$(q "$T/x-ex.json" "Object.values(d.prompts.scouts).every(p => p.incl
 run bash "$A" --mode pr --inputs x --repo "$XR" --base "$xbase" --head HEAD --out "$T/x-one.json" --exclude 'evidence/**'
 assert_eq "$(q "$T/x-one.json" "d.prompts.triage.includes('run.md') && !d.prompts.triage.includes('log.txt')")" "true" "excludes exactly what it is passed"
 
+echo "assemble-args: --import-trees brings patched vendored files back into the review"
+IT="$REPO_ROOT/skills/super-code/scripts/import-trees"
+mkdir -p "$XR/vendor/lib"; printf 'keep\n' > "$XR/vendor/lib/keep.go"; printf 'up\n' > "$XR/vendor/lib/fix.go"
+git -C "$XR" add -A && git -C "$XR" commit -qm import
+printf 'up\nlocal\n' > "$XR/vendor/lib/fix.go"; git -C "$XR" add -A && git -C "$XR" commit -qm patch
+run bash "$A" --mode pr --inputs x --repo "$XR" --base "$xbase" --head HEAD --out "$T/x-it.json" \
+  --exclude 'vendor/**' --import-trees "$IT" --import-root vendor --import-root third_party
+assert_eq "$code" 0 "--import-trees exits 0"
+assert_eq "$(q "$T/x-it.json" "d.prompts.triage.includes('M\tvendor/lib/fix.go') && !d.prompts.triage.includes('keep.go')")" "true" "the patched vendored file is listed for triage; the pristine one is not"
+assert_eq "$(q "$T/x-it.json" "Object.values(d.prompts.scouts).every(p => p.includes(\" 'diff' '--unified' '10' '\" + d.source.base + \"' '\" + d.source.head + \"' 'vendor' 'third_party')\"))")" "true" "every scout gets the patched-files diff command"
+assert_eq "$(q "$T/x-it.json" "Object.values(d.prompts.seats).every(p => p.includes(\"'diff' '--unified' '10'\"))")" "true" "every judge seat gets the patched-files diff command"
+run bash "$A" --mode pr --inputs x --repo "$XR" --base "$xbase" --head HEAD --out "$T/x-noit.json" --exclude 'vendor/**'
+assert_eq "$(q "$T/x-noit.json" "!JSON.stringify(d).includes('import-trees') && !d.prompts.triage.includes('fix.go')")" "true" "without --import-trees nothing changes"
+# The roast passes one argv in both modes: design mode ignores the PR-only import flags.
+run bash "$A" --mode design --inputs "docs/spec.md" --spec /abs/spec.md --out "$T/x-design.json" --import-trees "$IT" --import-root vendor --import-root third_party
+assert_eq "$code" 0 "design mode ignores --import-trees"
+run bash "$A" --mode pr --inputs x --repo "$XR" --base "$xbase" --head HEAD --out "$T/x-bad.json" --import-trees "$IT"
+assert_eq "$code" 2 "--import-trees without --import-root exits 2"
+run bash "$A" --mode pr --inputs x --repo "$XR" --base "$xbase" --head HEAD --out "$T/x-bad.json" --import-trees "$T/no-such" --import-root vendor
+assert_eq "$code" 2 "a failing import-trees exits 2"
+
 echo "assemble-args: hostile inputs"
 # wftest/hostile slash-dotdot: --topic and --date name one report file, never a path.
 for v in '../../etc/x/./y//z' 'a/../../../victim' '' '..'; do

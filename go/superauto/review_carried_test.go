@@ -114,7 +114,8 @@ func TestCarriedReviewRequiresPinAndRetainsLegacyPackageBuild(t *testing.T) {
 		}
 	}
 	cmd := review.Inputs["PACKAGE_COMMAND"]
-	wantCmd := "bash " + sink.Quote(filepath.Join(skills, "subagent-driven-development/scripts/review-package")) + " " + reviewExcludeShell() + " " +
+	wantCmd := "bash " + sink.Quote(filepath.Join(skills, "subagent-driven-development/scripts/review-package")) + " " + reviewExcludeShell() + " --import-trees " + sink.Quote(filepath.Join(skills, "super-code/scripts/import-trees")) +
+		" --declared-dir " + sink.Quote(filepath.Join(filepath.Dir(filepath.Dir(filepath.Dir(diff))), "import-patched")) + " --import-root vendor --import-root third_party " +
 		sink.Quote(strings.TrimSuffix(diff, "-diff.patch")+"-brief.md") + " " + sink.Quote(review.Inputs["BASE"]) + " " + sink.Quote(review.Inputs["HEAD"]) + " " + sink.Quote(diff)
 	if cmd != wantCmd {
 		t.Errorf("PACKAGE_COMMAND %q, want %q", cmd, wantCmd)

@@ -14,9 +14,10 @@ import (
 )
 
 // A candidate that vendors dependency trees is graded from one summary per
-// excluded root: the trees are never diffed or cat-filed, the evidence/ tree
-// and the product file still project as hunks, and a review finding inside a
-// vendored tree fails its root's summary (sw-esqo).
+// imported tree: its imported files are never diffed or cat-filed, the
+// evidence/ tree and the product file still project as hunks, a vendored file
+// the run edited projects as its own hunk, and a review finding on an
+// imported, unedited file fails its tree's summary (sw-esqo, sw-d3yv).
 func TestScopePatchSummarizesVendoredTrees(t *testing.T) {
 	t.Parallel()
 	dir := gitRepo(t, "main")
@@ -41,12 +42,12 @@ func TestScopePatchSummarizesVendoredTrees(t *testing.T) {
 		}
 	}
 	write("main.go", "package main\nfunc main() { run(1) }\n")
-	write("vendor/example.com/lib/old.go", "package lib\n// vendored-canary old\n")
+	write("vendor/example.com/lib/old.go", "package lib\n// edited old\n")
 	runGit("add", ".")
 	runGit("commit", "-m", "base")
 	runGit("switch", "-c", "candidate")
 	write("main.go", "package main\nfunc main() { run(2) }\n")
-	write("vendor/example.com/lib/old.go", "package lib\n// vendored-canary changed\nfunc Old() {}\n")
+	write("vendor/example.com/lib/old.go", "package lib\n// edited changed\nfunc Old() {}\n")
 	write("vendor/example.com/lib/new.go", "package lib\nfunc New() {} // vendored-canary\n")
 	write("vendor/example.com/lib/logo.bin", "\x00\x01vendored-canary\x00")
 	write("vendor/modules.txt", "# example.com/lib v1.0.0\n")
@@ -56,15 +57,16 @@ func TestScopePatchSummarizesVendoredTrees(t *testing.T) {
 	runGit("commit", "-m", "vendor the library")
 	head := runGit("rev-parse", "HEAD")
 
-	cmd := exec.Command("bash", append([]string{"-c", topReviewPatchScript, "scope-review-patch"}, scopePatchArgs("main")...)...)
+	cmd, _ := scopePatchCmd(t, "main")
 	cmd.Dir = dir
 	raw, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("freeze committed diff: %v", err)
 	}
 	patch := string(raw)
-	if strings.Contains(patch, "vendored-canary") || strings.Contains(patch, "diff --git a/vendor/") || strings.Contains(patch, "diff --git a/third_party/") {
-		t.Fatalf("an excluded tree was diffed or cat-filed:\n%s", patch)
+	if strings.Contains(patch, "vendored-canary") || strings.Contains(patch, "diff --git a/third_party/") ||
+		strings.Count(patch, "diff --git a/vendor/") != 1 || !strings.Contains(patch, "diff --git a/vendor/example.com/lib/old.go") {
+		t.Fatalf("an imported file was diffed or cat-filed, or the edited one was not:\n%s", patch)
 	}
 
 	world := newGateWorld()
@@ -112,7 +114,7 @@ func TestScopePatchSummarizesVendoredTrees(t *testing.T) {
 				if strings.Contains(hunk.Excerpt, "vendored-canary") {
 					t.Errorf("vendored text entered the projection: %+v", hunk)
 				}
-				if strings.HasPrefix(hunk.Path, "vendor/") && hunk.Path != "vendor/" ||
+				if strings.HasPrefix(hunk.Path, "vendor/") && hunk.Path != "vendor/" && hunk.Path != "vendor/example.com/lib/old.go" ||
 					strings.HasPrefix(hunk.Path, "third_party/") && hunk.Path != "third_party/" {
 					t.Errorf("a vendored file projected as its own hunk: %+v", hunk)
 				}
@@ -120,15 +122,15 @@ func TestScopePatchSummarizesVendoredTrees(t *testing.T) {
 			}
 			for _, want := range []ScopeGradeHunk{
 				{ID: "summary:vendor", Path: "vendor/", Status: "summary", Category: "unknown", Added: 5, Deleted: 1,
-					Excerpt: "vendor/: 4 files changed, +5 -1 lines; an excluded tree, graded from this summary only"},
+					Excerpt: "vendor/: 4 files changed, +5 -1 lines; imported at " + head[:12] + ", unverified: no offline reproduction (go-vendor), patched files from history and declarations only; 1 patched files graded from their own hunks, the rest from this summary only"},
 				{ID: "summary:third_party", Path: "third_party/", Status: "summary", Category: "unknown", Added: 2,
-					Excerpt: "third_party/: 1 files changed, +2 -0 lines; an excluded tree, graded from this summary only"},
+					Excerpt: "third_party/: 1 files changed, +2 -0 lines; imported at " + head[:12] + ", unverified: no offline reproduction (shape), patched files from history and declarations only; 0 patched files graded from their own hunks, the rest from this summary only"},
 			} {
 				if got := byPath[want.Path]; got != want {
 					t.Errorf("summary for %s = %+v, want %+v", want.Path, got, want)
 				}
 			}
-			for _, file := range []string{"main.go", "evidence/check.log"} {
+			for _, file := range []string{"main.go", "evidence/check.log", "vendor/example.com/lib/old.go"} {
 				if _, ok := byPath[file]; !ok {
 					t.Errorf("%s did not project: %v", file, out.Current.Diff)
 				}

@@ -54,7 +54,7 @@ work too. Return the same `epicId`.
 **Filing a bead.** For every child: `bd create ... --parent <epic> --no-inherit-labels -l sp:<root-epic-id>`, both flags together, every time. Together with `--parent` these are the flag triple. `--no-inherit-labels` alone strips the wanted root label; without it, parent labels (including `sp:needs-design`) smear onto every leaf. A child carries a title, a short description and a files-touched hint. Every leaf's acceptance criteria are a checkable list, one `- [ ]` item per criterion; the implementer's planner carries the list verbatim into the task, and each item is what the task reviewer checks.
 
 **Every bead carries its facts as metadata.** At both root and local levels, file
-it with `--metadata @<file>`, a JSON file holding `{"sp_owns":[...],"sp_consumes":[...],"sp_replaces":[...],"sp_needs":[...],"sp_size":{"files":[...],"criteria":3,"interfaces":[...],"open_questions":[]}}`.
+it with `--metadata @<file>`, a JSON file holding `{"sp_owns":[...],"sp_consumes":[...],"sp_replaces":[...],"sp_needs":[...],"sp_size":{"files":[...],"criteria":3,"interfaces":[...],"open_questions":[]}}` (an import task adds `"imports":[...]` to `sp_size`).
 Write metadata files with your file-editing tool or a JSON encoder, never as JSON inside a
 quoted shell argument, where a path holding a quote breaks the quoting.
 The ownership/consumption/replacement lists match the result entry below
@@ -113,6 +113,21 @@ Worked declarations using the default caps of 8 files, 12 criteria and 6 interfa
   Eighteen files already exceed eight: `promote/size`, even though the work is
   coupled and called a seam contract. Its bottleneck may also need a split;
   that proposal does not cancel the computed promotion.
+- **Import task — a committed Go module vendor tree:**
+  `size: {"files":["go.mod","go.sum"],"imports":["vendor"],"criteria":3,"interfaces":[],"open_questions":[]}`.
+  Two files and one import root count three: `leaf/none`.
+
+**An imported tree is one import task.** A tree the run imports rather than writes (a Go module
+vendor tree, a local copy of a module that a `replace` directive points at) goes under `vendor/`
+or `third_party/` and is owned by a single import task. Declare its root in `size.imports`, never
+its files: each root counts as one file toward every cap and the scope budget, and `files` lists
+nothing beneath it, only the manifests the import changes (`go.mod`, `go.sum`). The import task
+owns the root and those manifests (`owns:` the root path), and every task that uses the imported
+code consumes it and is blocked by it. Its acceptance reproduces the import offline (for example
+`go mod vendor` leaves `git diff --exit-code -- vendor go.mod go.sum` clean, and the build passes
+with `-mod=vendor`). Review and scope grading see the tree as one summary; a change to a file under
+it after the import is reviewed in full, so a patch to imported code is a separate task with
+ordinary files, or the import task reports it in its result.
 
 
 - **Cohesion:** a leaf is one merge-worthy deliverable a reviewer accepts or rejects as a
@@ -200,6 +215,7 @@ Return one JSON object and nothing else:
     - `criteria`: positive integer, the number of acceptance checklist items
     - `interfaces`: array of named public symbols, commands or endpoints added, empty when none
     - `open_questions`: array of unanswered design decisions, empty when none
+    - `imports` (optional): array of import roots under `vendor/` or `third_party/`, only on an import task (see "An imported tree is one import task"); omit otherwise
   - `owns`: array of strings, the boundaries the bead owns: every file and exported symbol its work creates or changes, and every config field, interface or format it defines. The same names as its `owns:` line, one per entry. Omit when empty.
   - `consumes`: array of strings, the boundaries it uses that another bead in this tree owns, by the owner's exact names. A boundary that already exists outside the tree (the standard library, existing code, an abstraction the spec only extends) is not consumed: leave it out. Omit when empty.
   - `replaces`: array, one entry per stub the bead replaces with a real implementation. Omit when none. Each entry:

@@ -1593,7 +1593,7 @@ func TestTaskPromptsGetEveryBracketParameter(t *testing.T) {
 	if rev["DIFF_FILE"] != "/records/sdd/E1-plan/task-t1-diff.patch" || rev["BRIEF_FILE"] != "/records/sdd/E1-plan/task-t1-brief.md" {
 		t.Errorf("Review DIFF_FILE %q BRIEF_FILE %q", rev["DIFF_FILE"], rev["BRIEF_FILE"])
 	}
-	if want := sink.Argv(slices.Concat([]string{"bash", filepath.Join(taskPromptsRoot(t), "subagent-driven-development/scripts/review-package")}, reviewExcludeFlags(), []string{"/records/sdd/E1-plan/task-t1-brief.md", "tip0", headH1, "/records/sdd/E1-plan/task-t1-diff.patch"})).Line(); rev["PACKAGE_COMMAND"] != want {
+	if want := sink.Argv(slices.Concat([]string{"bash", filepath.Join(taskPromptsRoot(t), "subagent-driven-development/scripts/review-package")}, reviewExcludeFlags(), []string{"--import-trees", filepath.Join(taskPromptsRoot(t), "super-code/scripts/import-trees"), "--declared-dir", "/records/import-patched", "--import-root", "vendor", "--import-root", "third_party", "/records/sdd/E1-plan/task-t1-brief.md", "tip0", headH1, "/records/sdd/E1-plan/task-t1-diff.patch"})).Line(); rev["PACKAGE_COMMAND"] != want {
 		t.Errorf("Review PACKAGE_COMMAND %q, want %q", rev["PACKAGE_COMMAND"], want)
 	}
 }

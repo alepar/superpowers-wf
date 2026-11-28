@@ -507,6 +507,9 @@ func graphScopeRequest(name, request, head string, baseline trackerBaseline, p d
 			work.TaskContract = &ScopeGradeTaskContract{Proposed: proposed}
 			if op.Item.Size != nil {
 				work.Paths = slices.Clone(op.Item.Size.Files)
+				for _, root := range op.Item.Size.Imports {
+					work.Paths = append(work.Paths, root.String())
+				}
 			}
 			if op.Kind == "update-task" {
 				bead, found := designGraphBeads(evidence.Tree)[op.ID]

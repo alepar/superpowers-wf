@@ -272,6 +272,13 @@ test files you added or changed, as git pathspecs separated by spaces and not qu
 of a host, each starting exactly `not verified: no host: `; omit it when there is none. Never list a
 check you could have run.
 
+An imported tree (a Go module vendor tree, a module copy under `third_party/`) is reviewed as one
+summary; only the files the run patched by hand come back to review in full. If this task edited a
+file under `vendor/` or `third_party/` after importing it, or committed an imported file already
+edited, list each such file in `patched` (repository-relative paths); omit it when there is none.
+A patch you leave out is still found when the tree can be reproduced offline, but an imported
+tree that cannot be reproduced relies on this list.
+
 ## Fix pass
 
 You are a fresh agent; whoever implemented the task is gone. Read the brief at [BRIEF_FILE], the

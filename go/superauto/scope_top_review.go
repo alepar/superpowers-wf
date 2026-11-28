@@ -13,38 +13,52 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
 // Pin a complete, zero-context diff to full commit identities. The patch is
 // observed before dispatch and before release so a moved head cannot use it.
-// The trees scopePatchExcludes names are never diffed or cat-filed: each
-// summarized root is reported by its numstat alone, length-framed after the
-// patch (sw-esqo: a vendored dependency tree journaled 23 MB per read).
+// The trees scopePatchExcludes names are never diffed whole: the import-trees
+// script reports each imported tree under a summarized root (its root, import
+// commit, counts and the files the run patched), length-framed after the
+// patch, and appends each patched file's diff against its baseline to the
+// patch (sw-esqo, sw-d3yv, sw-n892). Upstream baseline blobs the repository
+// lacks follow the patch's own blobs, in the same framing.
 const topReviewPatchScript = `set -euo pipefail
 export LC_ALL=C
 head=$(git rev-parse --verify HEAD)
 base=$(git merge-base -- "$1" "$head")
-shift
+trees_script=$2
+declared=$3
+shift 3
 excludes=()
 while [ "$1" != -- ]; do excludes+=(":(top,exclude,glob)$1"); shift; done
 shift
-roots=()
-for root in "$@"; do roots+=(":(top)$root"); done
+roots=("$@")
 patch=$(git -c core.quotePath=false diff --no-color --no-ext-diff --no-textconv --no-renames --full-index --unified=0 "$base" "$head" -- . "${excludes[@]}")
-stat=
-if [ ${#roots[@]} -gt 0 ]; then
-  stat=$(git -c core.quotePath=false diff --no-renames --numstat "$base" "$head" -- "${roots[@]}")
-fi
-printf '%s\n%s\n%d\n%s\n%d\n%s\n' "$base" "$head" "${#patch}" "$patch" "${#stat}" "$stat"
+trees=$(bash "$trees_script" trees --declared-dir "$declared" "$base" "$head" "${roots[@]}")
+frames=$(mktemp)
+trap 'rm -f "$frames"' EXIT
+patched=$(bash "$trees_script" diff --declared-dir "$declared" --unified 0 --blobs "$frames" "$base" "$head" "${roots[@]}")
+if [ -n "$patched" ]; then patch=${patch:+$patch$'\n'}$patched; fi
+printf '%s\n%s\n%d\n%s\n%d\n%s\n' "$base" "$head" "${#patch}" "$patch" "${#trees}" "$trees"
 printf '%s\n' "$patch" |
   sed -nE 's/^index ([a-f0-9]+)\.\.([a-f0-9]+)( [0-7]+)?$/\1\n\2/p' |
   sort -u | sed -E '/^0+$/d' |
   git cat-file --batch-check='%(objectname) %(objecttype) %(objectsize)' |
   awk '$2 == "blob" && $3 <= 1048576 { print $1 }' |
   git cat-file --batch
+cat "$frames"
 `
+
+// importTreesScript is the import-trees script every review consumer runs.
+const importTreesScript = "{assets}/super-code/scripts/import-trees"
+
+// importPatchedDir holds the patched files tasks declared, one JSON file per
+// task: {"patched":[path,...]}.
+const importPatchedDir = "import-patched"
 
 // scopePatchExcludes is the part of ReviewExcludes the scope patch leaves
 // out: every glob but evidence/**, whose files the grader sees as unknown.
@@ -58,10 +72,11 @@ func scopePatchExcludes() []string {
 	return out
 }
 
-// scopePatchArgs is the patch script's argv after $0: the base, the excluded
-// globs, "--", then the summarized roots.
+// scopePatchArgs is the patch script's argv after $0: the base, the
+// import-trees script, the declared-patches directory, the excluded globs,
+// "--", then the summarized roots.
 func scopePatchArgs(base string) []string {
-	return slices.Concat([]string{base}, scopePatchExcludes(), []string{"--"}, ScopeSummaryRoots)
+	return slices.Concat([]string{base, importTreesScript, inRecords(importPatchedDir)}, scopePatchExcludes(), []string{"--"}, ScopeSummaryRoots)
 }
 
 func scopeReviewPatch() wf.Observation[shell.Result] {
@@ -97,7 +112,7 @@ func topScopeReview(c wf.Ctx, read, recorded wf.Observation[shell.Result], code 
 		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultPatch)
 		return out
 	}
-	base, head, diff, stat, blobs, parsed := decodeTopReviewPatch(patch)
+	base, head, diff, report, blobs, parsed := decodeTopReviewPatch(patch)
 	record, recordErr := wf.Observed(c, recorded)
 	var source scopedReviewSource
 	if !parsed || base == "" || head == "" || head != out.Head || recordErr != nil || record.Exit != 0 ||
@@ -110,9 +125,9 @@ func topScopeReview(c wf.Ctx, read, recorded wf.Observation[shell.Result], code 
 	out.Binding = topScopeDigest(struct {
 		Base, Head, Patch string
 		Review            *FinalReview
-	}{base, head, scopePatchDigest(diff, stat), code.ReviewResult})
+	}{base, head, scopePatchDigest(diff, report), code.ReviewResult})
 	hunks, incomplete := topScopeHunks(diff, blobs)
-	summaries, unread := scopeSummaryHunks(stat)
+	summaries, trees, unread := scopeSummaryHunks(report)
 	hunks = append(hunks, summaries...)
 	out.Current.Diff = hunks
 	out.UnresolvedIDs = append(out.UnresolvedIDs, incomplete...)
@@ -124,11 +139,9 @@ func topScopeReview(c wf.Ctx, read, recorded wf.Observation[shell.Result], code 
 		if id == "" {
 			id = "final-review:" + topScopeDigest(FindingKey(finding.Path, finding.Title))[:12]
 		}
-		// A finding inside a summarized root fails that root's summary.
-		failed := finding.Path
-		if root := scopeSummaryRoot(failed); root != "" {
-			failed = root
-		}
+		// A finding inside an imported tree fails that tree's summary, unless
+		// it is on a patched file, which has its own hunks.
+		failed := scopeSummaryPath(trees, finding.Path)
 		failures[failed] = append(failures[failed], id)
 		work := topScopeObservedFix(finding.Obligation, finding.Path)
 		if observed[id] || work == nil || len(work.Paths) != 1 ||
@@ -138,7 +151,7 @@ func topScopeReview(c wf.Ctx, read, recorded wf.Observation[shell.Result], code 
 		file := work.Paths[0]
 		clean := path.Clean(file)
 		if clean != file || clean == "." || clean == ".." || path.IsAbs(clean) ||
-			strings.HasPrefix(clean, "../") || ReviewExcluded(clean) {
+			strings.HasPrefix(clean, "../") || reviewHidden(trees, clean) {
 			continue
 		}
 		observed[id] = true
@@ -178,9 +191,9 @@ var scopePatchRange = regexp.MustCompile(`^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+)
 var scopePatchIndex = regexp.MustCompile(`^index ([a-f0-9]+)\.\.([a-f0-9]+)(?: [0-7]+)?$`)
 
 // decodeTopReviewPatch validates length-framed Git output, including the
-// summarized roots' numstat and the full before and after source blobs needed
-// to distinguish comments from code.
-func decodeTopReviewPatch(input string) (base, head, diff, stat string, blobs map[string][]byte, ok bool) {
+// import-trees report and the full before and after source blobs needed to
+// distinguish comments from code.
+func decodeTopReviewPatch(input string) (base, head, diff, report string, blobs map[string][]byte, ok bool) {
 	base, input, ok = strings.Cut(input, "\n")
 	if !ok {
 		return
@@ -201,7 +214,7 @@ func decodeTopReviewPatch(input string) (base, head, diff, stat string, blobs ma
 	if diff, ok = framed(); !ok {
 		return "", "", "", "", nil, false
 	}
-	if stat, ok = framed(); !ok {
+	if report, ok = framed(); !ok {
 		return "", "", "", "", nil, false
 	}
 	blobs = map[string][]byte{}
@@ -219,73 +232,58 @@ func decodeTopReviewPatch(input string) (base, head, diff, stat string, blobs ma
 		blobs[fields[0]] = []byte(input[:size])
 		input = input[size+1:]
 	}
-	return base, head, diff, stat, blobs, true
+	return base, head, diff, report, blobs, true
 }
 
-// scopeSummaryHunks reduces the summarized roots' numstat to one hunk per
-// changed root: its path, file count and line counts, never its text. A
-// binary file counts as a file with no lines. A line it cannot read leaves the
-// root's ID unresolved.
-func scopeSummaryHunks(stat string) ([]ScopeGradeHunk, []string) {
-	type total struct{ files, added, deleted int }
-	totals := map[string]*total{}
-	var incomplete []string
-	for _, line := range strings.Split(stat, "\n") {
-		if line == "" {
-			continue
-		}
-		fields := strings.SplitN(line, "\t", 3)
-		root := ""
-		if len(fields) == 3 {
-			for _, r := range ScopeSummaryRoots {
-				if strings.HasPrefix(fields[2], r+"/") {
-					root = r
-				}
-			}
-		}
-		if root == "" {
-			incomplete = append(incomplete, "summary:unreadable-numstat")
-			continue
-		}
-		t := totals[root]
-		if t == nil {
-			t = &total{}
-			totals[root] = t
-		}
-		t.files++
-		if fields[0] == "-" && fields[1] == "-" {
-			continue
-		}
-		added, errA := strconv.Atoi(fields[0])
-		deleted, errD := strconv.Atoi(fields[1])
-		if errA != nil || errD != nil {
-			incomplete = append(incomplete, "summary:"+root)
-			continue
-		}
-		t.added += added
-		t.deleted += deleted
+// scopeSummaryHunks reduces the import-trees report to one hunk per changed
+// imported tree: its root, import commit, counts and how far it was
+// reproduced, never its text. Its patched files are graded from their own
+// hunks in the patch. A report it cannot read leaves one ID unresolved.
+func scopeSummaryHunks(report string) ([]ScopeGradeHunk, []ImportTree, []string) {
+	trees, err := decodeImportTrees(report)
+	if err != nil {
+		return nil, nil, []string{"summary:unreadable-import-trees"}
 	}
 	var hunks []ScopeGradeHunk
-	for _, root := range ScopeSummaryRoots {
-		t := totals[root]
-		if t == nil {
-			continue
-		}
-		hunks = append(hunks, ScopeGradeHunk{ID: "summary:" + root, Path: root + "/", Status: "summary", Category: "unknown",
-			Added: t.added, Deleted: t.deleted,
-			Excerpt: fmt.Sprintf("%s/: %d files changed, +%d -%d lines; an excluded tree, graded from this summary only", root, t.files, t.added, t.deleted)})
+	for _, t := range trees {
+		hunks = append(hunks, ScopeGradeHunk{ID: "summary:" + t.Root.String(), Path: t.Root.String() + "/", Status: "summary", Category: "unknown",
+			Added: t.Added, Deleted: t.Deleted, Excerpt: importTreeSummary(t)})
 	}
-	return hunks, slices.Compact(incomplete)
+	return hunks, trees, nil
 }
 
-// scopeSummaryRoot names the summarized root a repo-relative path lies under.
-func scopeSummaryRoot(p string) string {
-	for _, r := range ScopeSummaryRoots {
-		if strings.HasPrefix(p, r+"/") {
-			return r + "/"
-		}
+// importTreeSummary is the one line a reader sees for an imported tree.
+func importTreeSummary(t ImportTree) string {
+	how := "verified against its " + t.Source.String() + " source offline"
+	if !t.Verified {
+		how = "unverified: no offline reproduction (" + t.Source.String() + "), patched files from history and declarations only"
 	}
-	return ""
+	return fmt.Sprintf("%s/: %d files changed, +%d -%d lines; imported at %.12s, %s; %d patched files graded from their own hunks, the rest from this summary only",
+		t.Root, t.Files, t.Added, t.Deleted, t.Commit, how, len(t.Patched))
+}
+
+// scopeSummaryPath names the summary a path's finding fails: its imported
+// tree's root, unless the path is a patched file graded from its own hunk.
+func scopeSummaryPath(trees []ImportTree, p string) string {
+	rp, err := form.Parse[RepoPath](p)
+	if err != nil {
+		return p
+	}
+	t, ok := importTreeOf(trees, rp)
+	if !ok || slices.Contains(t.Patched, rp) {
+		return p
+	}
+	return t.Root.String() + "/"
+}
+
+// reviewHidden reports whether review and grading leave p out: an excluded
+// path that is not a patched file of an imported tree.
+func reviewHidden(trees []ImportTree, p string) bool {
+	if !ReviewExcluded(p) {
+		return false
+	}
+	rp, err := form.Parse[RepoPath](p)
+	return err != nil || !importPatched(trees, rp)
 }
 
 func topScopeHunks(diff string, sources ...map[string][]byte) ([]ScopeGradeHunk, []string) {
@@ -420,19 +418,29 @@ func scopePatchCount(text string) int {
 	return n
 }
 
-// scopePatchDigest binds a candidate to its patch, and to the summarized
-// roots' numstat when any root changed.
-func scopePatchDigest(diff, stat string) string {
-	if stat == "" {
-		return topScopeDigest(diff)
-	}
-	return topScopeDigest([]string{diff, stat})
+// scopePatchDigest binds a candidate to its patch and its import-trees
+// report.
+func scopePatchDigest(diff, report string) string {
+	return topScopeDigest([]string{diff, report})
 }
 
 func scopePatchEvidence(name string) bool { return strings.HasPrefix(name, "evidence/") }
 
+// scopePatchExcluded reports a path the projection drops. A file under a
+// summarized root reaches the patch only as a patched file of an imported
+// tree (the import-trees diff), so it projects like any other.
 func scopePatchExcluded(name string) bool {
-	return ReviewExcluded(name) && !scopePatchEvidence(name)
+	return ReviewExcluded(name) && !scopePatchEvidence(name) && !inSummaryRoot(name)
+}
+
+// inSummaryRoot reports whether a repo-relative path lies under a summarized
+// root.
+func inSummaryRoot(name string) bool {
+	p, err := form.Parse[RepoPath](name)
+	if err != nil {
+		return false
+	}
+	return importRootAllowed(p)
 }
 
 // Preserve operative Go directives and redact complete lexical comments
@@ -493,13 +501,13 @@ func topScopeRepairDiff(c wf.Ctx, read wf.Observation[shell.Result], out ScopeGr
 		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultRepairDiff)
 		return out
 	}
-	base, head, diff, stat, blobs, ok := decodeTopReviewPatch(text)
+	base, head, diff, report, blobs, ok := decodeTopReviewPatch(text)
 	if !ok || base == "" || head != out.Head {
 		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultRepairDiff)
 		return out
 	}
 	hunks, incomplete := topScopeHunks(diff, blobs)
-	summaries, unread := scopeSummaryHunks(stat)
+	summaries, _, unread := scopeSummaryHunks(report)
 	hunks = append(hunks, summaries...)
 	out.Current.Diff = hunks
 	out.UnresolvedIDs = append(out.UnresolvedIDs, incomplete...)
@@ -507,6 +515,6 @@ func topScopeRepairDiff(c wf.Ctx, read wf.Observation[shell.Result], out ScopeGr
 	for _, hunk := range hunks {
 		out.Mechanisms = append(out.Mechanisms, ScopeGradeMechanism{ID: hunk.ID, HunkIDs: []string{hunk.ID}})
 	}
-	out.Binding = topScopeDigest([]string{out.Binding, base, head, scopePatchDigest(diff, stat)})
+	out.Binding = topScopeDigest([]string{out.Binding, base, head, scopePatchDigest(diff, report)})
 	return out
 }

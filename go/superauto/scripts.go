@@ -791,7 +791,7 @@ func (e ReviewPackageExit) String() string {
 var ReviewPackageScript = Script[ReviewPackageExit]{
 	Name: "review-package", Source: "superpowers-wf:skills/subagent-driven-development/scripts/review-package", Exit: "ReviewPackageExit",
 	Argv:  argv("subagent-driven-development", "review-package"),
-	Usage: "[--exclude GLOB]... PLAN_FILE BASE HEAD OUTFILE",
+	Usage: "[--exclude GLOB]... [--import-trees SCRIPT --declared-dir DIR --import-root ROOT...] PLAN_FILE BASE HEAD OUTFILE",
 	Codes: []ReviewPackageExit{ReviewPackageOK, ReviewPackageBadInput, ReviewPackageEmptyRange},
 }
 

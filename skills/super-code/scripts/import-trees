@@ -1,0 +1,281 @@
+#!/usr/bin/env bash
+# import-trees: the trees a run imported rather than wrote, and the files it
+# patched under them (sw-d3yv, sw-n892).
+#
+# Usage:
+#   import-trees trees [--declared-dir DIR] BASE HEAD ROOT...
+#   import-trees diff  [--declared-dir DIR] [--unified N] [--blobs FILE] BASE HEAD ROOT...
+#
+# Run from the repository's top level. ROOT is each summarized root (vendor,
+# third_party); only trees under one are reported.
+#
+# trees prints {"trees":[...]}, one object per imported tree that changed in
+# BASE..HEAD: root, source (go-vendor, go-module or shape), commit (the first
+# non-merge commit in the range that adds a file under the root; BASE when
+# none does), files/added/deleted (numstat over BASE..HEAD), patched (every
+# file under the root that the run authored) and verified (the source was
+# reproduced offline).
+#
+# A tree's roots: vendor, when HEAD has vendor/modules.txt (go-vendor); each
+# local directory a go.mod replace directive points at (go-module); and each
+# summarized root that holds changed files no deeper tree covers (shape). A
+# file belongs to the deepest root that holds it.
+#
+# patched is the union of
+#   - files present at BASE that HEAD modified, and files present at commit
+#     that a later commit modified (the run's own edits);
+#   - for a verified tree, files that differ from the reproduction or that
+#     the reproduction lacks;
+#   - files a task declared: every DIR/*.json holding {"patched":[path,...]}.
+#
+# diff prints a git diff of the patched files, each against its baseline:
+# the reproduced upstream file, else the file at commit when HEAD modified it,
+# else BASE (the whole file). --blobs FILE writes to FILE, length-framed as
+# "<id> blob <size>\n<bytes>\n", each upstream baseline file of at most 1 MiB
+# whose object is not in the repository; nothing is written to the repository.
+#
+# Reproduction never fetches: go runs with GOPROXY=off, GOSUMDB=off,
+# GOTOOLCHAIN=local and GOWORK=off, and a module missing from the module
+# cache leaves its tree unverified. Without go every tree is unverified.
+#
+# Exit 0 on success, 2 on bad input.
+set -euo pipefail
+export LC_ALL=C
+
+usage() { sed -n '4,5p' "$0" | sed 's/^# //' >&2; exit 2; }
+
+mode=${1:-}; shift || true
+case $mode in trees|diff) ;; *) usage ;; esac
+declared_dir= unified=0 blobs=
+while [ $# -gt 0 ]; do
+  case $1 in
+    --declared-dir) declared_dir=${2:?}; shift 2 ;;
+    --unified) unified=${2:?}; shift 2 ;;
+    --blobs) blobs=${2:?}; shift 2 ;;
+    --) shift; break ;;
+    -*) usage ;;
+    *) break ;;
+  esac
+done
+[ $# -ge 2 ] || usage
+base=$(git rev-parse --verify "$1^{commit}") || exit 2
+head=$(git rev-parse --verify "$2^{commit}") || exit 2
+shift 2
+summary=("$@")
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+gitq() { git -c core.quotePath=false "$@"; }
+offline_go() { GOPROXY=off GOSUMDB=off GOTOOLCHAIN=local GOWORK=off GOFLAGS= go "$@"; }
+have_go=; command -v go >/dev/null 2>&1 && have_go=1
+
+# under PATH ROOT: PATH is ROOT or lies beneath it.
+under() { [ "$1" = "$2" ] || [ "${1#"$2"/}" != "$1" ]; }
+in_summary() { local r; for r in "${summary[@]}"; do under "$1" "$r" && return 0; done; return 1; }
+
+# Roots, with their source and (go-module) module@version.
+declare -A source=() module=()
+if [ ${#summary[@]} -gt 0 ] && in_summary vendor && git cat-file -e "$head:vendor/modules.txt" 2>/dev/null; then
+  source[vendor]=go-vendor
+fi
+if [ -n "$have_go" ] && git cat-file -e "$head:go.mod" 2>/dev/null; then
+  mkdir -p "$tmp/mod"
+  git cat-file blob "$head:go.mod" > "$tmp/mod/go.mod"
+  # Each local replacement: its directory and the module version it stands
+  # for (the replace's own old version, else the required one).
+  while IFS=$'\t' read -r dir modver; do
+    root=$(realpath -m --relative-to=/r "/r/$dir")
+    case $root in ..|../*|.) continue ;; esac
+    in_summary "$root" || continue
+    source[$root]=go-module module[$root]=$modver
+  done < <(offline_go mod edit -json "$tmp/mod/go.mod" | jq -r '
+    (.Require // []) as $req
+    | (.Replace // [])[]
+    | select(.New.Version == null and (.New.Path | startswith("./") or startswith("../")))
+    | . as $r
+    | ($r.Old.Version // ($req | map(select(.Path == $r.Old.Path)) | .[0].Version // "")) as $v
+    | select($v != "")
+    | [$r.New.Path, ($r.Old.Path + "@" + $v)] | @tsv')
+fi
+
+# Changed files under the summarized roots, each assigned its deepest root.
+declare -A owner=()
+deepest() {
+  local f=$1 best= r
+  for r in "${!source[@]}"; do
+    if under "$f" "$r" && [ ${#r} -gt ${#best} ]; then best=$r; fi
+  done
+  if [ -z "$best" ]; then
+    for r in "${summary[@]}"; do under "$f" "$r" && best=$r; done
+  fi
+  printf '%s' "$best"
+}
+pathspecs=()
+for r in "${summary[@]}"; do pathspecs+=(":(top)$r"); done
+[ ${#pathspecs[@]} -gt 0 ] || { [ "$mode" = trees ] && printf '{"trees":[]}\n'; exit 0; }
+declare -A added=() deleted=() files=()
+while IFS= read -r -d '' rec; do
+  a=${rec%%$'\t'*}; rest=${rec#*$'\t'}; d=${rest%%$'\t'*}; f=${rest#*$'\t'}
+  r=$(deepest "$f")
+  [ -n "$r" ] || continue
+  owner[$f]=$r
+  [ -n "${source[$r]:-}" ] || source[$r]=shape
+  files[$r]=$(( ${files[$r]:-0} + 1 ))
+  if [ "$a" != - ]; then added[$r]=$(( ${added[$r]:-0} + a )); deleted[$r]=$(( ${deleted[$r]:-0} + d )); fi
+done < <(gitq diff --no-renames --numstat -z "$base" "$head" -- "${pathspecs[@]}")
+
+# Declared patches, as one NUL-separated list.
+declared=()
+if [ -n "$declared_dir" ] && [ -d "$declared_dir" ]; then
+  while IFS= read -r -d '' f; do declared+=("$f"); done < <(
+    find "$declared_dir" -maxdepth 1 -name '*.json' -type f -print0 | sort -z |
+      xargs -0 -r jq -j '(.patched // [])[] | select(type == "string") | . + "\u0000"')
+fi
+
+# reproduce ROOT: compare the tree at HEAD with what its source reproduces
+# offline. Prints each differing or missing file, NUL-terminated, and copies
+# each upstream counterpart to $tmp/up/<path>. Exit 1 when the tree cannot be
+# reproduced. The one ecosystem this slice reproduces is Go.
+reproduce() {
+  local r=$1 src=${source[$1]}
+  [ -n "$have_go" ] || return 1
+  case $src in
+    go-vendor) reproduce_go_vendor "$r" ;;
+    go-module) reproduce_go_module "$r" "${module[$r]}" ;;
+    *) return 1 ;;
+  esac
+}
+module_dir() { (cd "$tmp" && offline_go mod download -json "$1" 2>/dev/null) | jq -er '.Dir // empty'; }
+compare_file() { # PATH UPSTREAM: print PATH when it differs from UPSTREAM
+  local f=$1 up=$2
+  if [ -f "$up" ]; then
+    mkdir -p "$tmp/up/$(dirname -- "$f")"
+    cp -- "$up" "$tmp/up/$f"
+    git cat-file blob "$head:$f" | cmp -s - "$up" || printf '%s\0' "$f"
+  else
+    printf '%s\0' "$f"
+  fi
+}
+reproduce_go_vendor() {
+  local r=$1 line mod ver dir f rel best m
+  declare -A dirs=()
+  # vendor/modules.txt (written by go mod vendor): "# <module> <version>".
+  while IFS= read -r line; do
+    case $line in "# "*) ;; *) continue ;; esac
+    set -- $line
+    [ $# -ge 3 ] || continue
+    mod=$2 ver=$3
+    case $ver in v*) ;; *) continue ;; esac
+    dir=$(module_dir "$mod@$ver") || return 1
+    dirs[$mod]=$dir
+  done < <(git cat-file blob "$head:$r/modules.txt")
+  while IFS= read -r -d '' f; do
+    [ "${owner[$f]:-}" = "$r" ] || continue
+    [ "$f" != "$r/modules.txt" ] || continue
+    rel=${f#"$r"/} best=
+    for m in "${!dirs[@]}"; do
+      if [ "${rel#"$m"/}" != "$rel" ] && [ ${#m} -gt ${#best} ]; then best=$m; fi
+    done
+    if [ -z "$best" ]; then printf '%s\0' "$f"; continue; fi
+    compare_file "$f" "${dirs[$best]}/${rel#"$best"/}"
+  done < <(gitq ls-tree -r -z --name-only "$head" -- ":(top)$r")
+}
+reproduce_go_module() {
+  local r=$1 dir f
+  dir=$(module_dir "$2") || return 1
+  while IFS= read -r -d '' f; do
+    [ "${owner[$f]:-}" = "$r" ] || continue
+    compare_file "$f" "$dir/${f#"$r"/}"
+  done < <(gitq ls-tree -r -z --name-only "$head" -- ":(top)$r")
+}
+
+: > "$tmp/trees.jsonl"
+declare -A baseline=()   # patched file -> up | commit | base
+for r in $(printf '%s\n' "${!files[@]}" | sort); do
+  commit=$(gitq log --reverse --no-merges --diff-filter=A --format=%H "$base..$head" -- ":(top)$r" | sed -n 1p)
+  [ -n "$commit" ] || commit=$base
+  declare -A patched=()
+  # Files already there at BASE that the run modified, against BASE.
+  while IFS= read -r -d '' f; do
+    [ "${owner[$f]:-}" = "$r" ] || continue
+    patched[$f]=1 baseline[$f]=base
+  done < <(gitq diff --no-renames --name-only -z --diff-filter=MT "$base" "$head" -- ":(top)$r")
+  # Files there at the import commit that a later commit modified.
+  if [ "$commit" != "$base" ]; then
+    while IFS= read -r -d '' f; do
+      [ "${owner[$f]:-}" = "$r" ] || continue
+      patched[$f]=1
+      [ -n "${baseline[$f]:-}" ] || baseline[$f]=commit
+    done < <(gitq diff --no-renames --name-only -z --diff-filter=MT "$commit" "$head" -- ":(top)$r")
+  fi
+  verified=false
+  if [ "${source[$r]}" != shape ] && reproduce "$r" > "$tmp/repro"; then
+    verified=true
+    while IFS= read -r -d '' f; do
+      patched[$f]=1
+      if [ -f "$tmp/up/$f" ]; then baseline[$f]=up; else baseline[$f]=${baseline[$f]:-base}; fi
+    done < "$tmp/repro"
+    # A verified tree's baseline is upstream for every patched file it has.
+    for f in "${!patched[@]}"; do [ -f "$tmp/up/$f" ] && baseline[$f]=up; done
+  fi
+  for f in "${declared[@]}"; do
+    [ "${owner[$f]:-}" = "$r" ] || continue
+    git cat-file -e "$head:$f" 2>/dev/null || continue
+    patched[$f]=1
+    [ -n "${baseline[$f]:-}" ] || baseline[$f]=base
+  done
+  for f in "${!patched[@]}"; do git cat-file -e "$head:$f" 2>/dev/null && printf '%s\0' "$f"; done |
+    sort -z | jq -Rs 'split("\u0000") | map(select(. != ""))' > "$tmp/list.json"
+  n_files=${files[$r]} n_added=${added[$r]:-0} n_deleted=${deleted[$r]:-0}
+  jq -cn --arg root "$r" --arg source "${source[$r]}" --arg commit "$commit" \
+    --argjson files "$n_files" --argjson added "$n_added" --argjson deleted "$n_deleted" \
+    --slurpfile patched "$tmp/list.json" --argjson verified "$verified" \
+    '{root: $root, source: $source, commit: $commit, files: $files, added: $added, deleted: $deleted, patched: $patched[0], verified: $verified}' \
+    >> "$tmp/trees.jsonl"
+  jq -j '.[] | . + "\u0000"' "$tmp/list.json" >> "$tmp/patched"
+  for f in "${!patched[@]}"; do printf '%s\t%s\n' "$f" "$commit"; done >> "$tmp/commits"
+  unset patched
+done
+
+if [ "$mode" = trees ]; then
+  jq -cs '{trees: .}' "$tmp/trees.jsonl"
+  exit 0
+fi
+
+# diff: each patched file against its baseline.
+[ -z "$blobs" ] || : > "$blobs"
+[ -f "$tmp/patched" ] || exit 0
+declare -A commit_of=()
+while IFS=$'\t' read -r f c; do commit_of[$f]=$c; done < "$tmp/commits"
+frames=()
+while IFS= read -r -d '' f; do
+  case ${baseline[$f]:-base} in
+    up)
+      mkdir -p "$tmp/d/a/$(dirname -- "$f")" "$tmp/d/b/$(dirname -- "$f")"
+      cp -- "$tmp/up/$f" "$tmp/d/a/$f"
+      git cat-file blob "$head:$f" > "$tmp/d/b/$f"
+      (cd "$tmp/d" && git -c core.quotePath=false diff --no-index --no-prefix --no-color --no-ext-diff --no-textconv \
+        --full-index --unified="$unified" -- "a/$f" "b/$f") || [ $? -eq 1 ]
+      frames+=("$tmp/up/$f")
+      ;;
+    commit)
+      gitq diff --no-color --no-ext-diff --no-textconv --no-renames --full-index --unified="$unified" \
+        "${commit_of[$f]}" "$head" -- ":(top,literal)$f"
+      ;;
+    *)
+      gitq diff --no-color --no-ext-diff --no-textconv --no-renames --full-index --unified="$unified" \
+        "$base" "$head" -- ":(top,literal)$f"
+      ;;
+  esac
+done < "$tmp/patched"
+if [ -n "$blobs" ]; then
+  : > "$blobs"
+  for file in "${frames[@]}"; do
+    size=$(stat -c %s -- "$file")
+    [ "$size" -le 1048576 ] || continue
+    id=$(git hash-object -- "$file")
+    git cat-file -e "$id" 2>/dev/null && continue
+    { printf '%s blob %d\n' "$id" "$size"; cat -- "$file"; printf '\n'; } >> "$blobs"
+  done
+fi

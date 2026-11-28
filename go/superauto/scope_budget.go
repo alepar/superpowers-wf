@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 )
 
 func parseScopeLimits(epics, depth, files string) (scopeLimits, error) {
@@ -303,12 +305,21 @@ func scopeSizeFiles(v json.RawMessage) (files []string, declared bool, err error
 		v = []byte(encoded)
 	}
 	var size struct {
-		Files []string `json:"files"`
+		Files   []string            `json:"files"`
+		Imports []form.Of[RepoPath] `json:"imports"`
 	}
 	if err := json.Unmarshal(v, &size); err != nil {
 		return nil, false, err
 	}
-	return size.Files, size.Files != nil, nil
+	if size.Files == nil {
+		return nil, false, nil
+	}
+	// Each import root is one file scope (sw-d3yv).
+	files = slices.Clone(size.Files)
+	for _, root := range size.Imports {
+		files = append(files, root.String())
+	}
+	return files, true, nil
 }
 
 // offTreeBead reports whether row is a bead the workflow files off the tree:

@@ -4,20 +4,41 @@
 # call. Using the recorded per-task BASE (not HEAD~1) keeps multi-commit
 # tasks intact.
 #
-# Usage: review-package [--exclude GLOB]... PLAN_FILE BASE HEAD [OUTFILE]
+# Usage: review-package [--exclude GLOB]... [--import-trees SCRIPT --import-root ROOT...
+#                        [--declared-dir DIR]] PLAN_FILE BASE HEAD [OUTFILE]
 # Each --exclude GLOB (repo-root-relative) is dropped from the stat and the diff, and the package
 # states the review scope as code only, naming every glob it was passed. This script keeps no
 # exclusion list of its own: the caller (the workflow definition) passes the list.
+# --import-trees SCRIPT (the import-trees script) with each --import-root ROOT (a summarized
+# root, repeatable) adds the imported trees under those roots, and the files the range patched
+# there: each patched file is listed in the scope and stat sections and diffed against its
+# baseline in its own section, since an exclude pathspec drops it from the net diff.
+# --declared-dir DIR is passed through to import-trees.
 # Default OUTFILE: <repo-root>/.superpowers/sdd/<plan-basename>/review-<base7>..<head7>.diff
 # (named per range, so a re-review after fixes gets a distinct fresh file).
 set -euo pipefail
 
-excludes=()
-while [ $# -gt 0 ] && [ "$1" = "--exclude" ]; do
-  [ $# -ge 2 ] || { echo "--exclude needs a GLOB" >&2; exit 2; }
-  excludes+=("$2")
+excludes=() import_trees= import_roots=() declared_dir=
+while [ $# -gt 0 ]; do
+  case $1 in
+    --exclude|--import-trees|--import-root|--declared-dir) ;;
+    *) break ;;
+  esac
+  [ $# -ge 2 ] || { echo "$1 needs a value" >&2; exit 2; }
+  case $1 in
+    --exclude) excludes+=("$2") ;;
+    --import-trees) import_trees=$2 ;;
+    --import-root) import_roots+=("$2") ;;
+    --declared-dir) declared_dir=$2 ;;
+  esac
   shift 2
 done
+if [ -n "$import_trees" ] && [ ${#import_roots[@]} -eq 0 ]; then
+  echo "--import-trees needs at least one --import-root" >&2; exit 2
+fi
+if [ -z "$import_trees" ] && { [ ${#import_roots[@]} -gt 0 ] || [ -n "$declared_dir" ]; }; then
+  echo "--import-root and --declared-dir need --import-trees" >&2; exit 2
+fi
 # git pathspec: the whole tree minus each excluded glob; none when nothing was passed.
 pathspec=()
 if [ ${#excludes[@]} -gt 0 ]; then
@@ -26,7 +47,7 @@ if [ ${#excludes[@]} -gt 0 ]; then
 fi
 
 if [ $# -lt 3 ] || [ $# -gt 4 ]; then
-  echo "usage: review-package [--exclude GLOB]... PLAN_FILE BASE HEAD [OUTFILE]" >&2
+  echo "usage: review-package [--exclude GLOB]... [--import-trees SCRIPT --import-root ROOT... [--declared-dir DIR]] PLAN_FILE BASE HEAD [OUTFILE]" >&2
   exit 2
 fi
 
@@ -43,10 +64,35 @@ git rev-parse --verify --quiet "$head" >/dev/null || { echo "bad HEAD: $head" >&
 git merge-base --is-ancestor "$base" "$head" || { echo "HEAD is not a descendant of BASE: ${base}..${head}" >&2; exit 3; }
 [ "$(git rev-list --count "${base}..${head}")" -gt 0 ] || { echo "empty commit range: ${base}..${head}" >&2; exit 3; }
 
+# Imported trees (import-trees, run from the top level): the trees JSON, the patched files and
+# their diff against each baseline. A failure is bad input, never a silently dropped section.
+trees_json= patched=() patched_diff=
+if [ -n "$import_trees" ]; then
+  case $import_trees in /*) ;; *) import_trees=$PWD/$import_trees ;; esac
+  [ -f "$import_trees" ] || { echo "no such import-trees script: $import_trees" >&2; exit 2; }
+  it_flags=()
+  if [ -n "$declared_dir" ]; then
+    case $declared_dir in /*) ;; *) declared_dir=$PWD/$declared_dir ;; esac
+    it_flags=(--declared-dir "$declared_dir")
+  fi
+  top=$(git rev-parse --show-toplevel)
+  base_sha=$(git rev-parse --verify "${base}^{commit}") head_sha=$(git rev-parse --verify "${head}^{commit}")
+  trees_json=$(cd "$top" && bash "$import_trees" trees ${it_flags[@]+"${it_flags[@]}"} "$base_sha" "$head_sha" "${import_roots[@]}") ||
+    { echo "import-trees trees failed: $import_trees" >&2; exit 2; }
+  jq -e '.trees | type == "array"' <<<"$trees_json" >/dev/null 2>&1 ||
+    { echo "import-trees trees printed no trees JSON: $import_trees" >&2; exit 2; }
+  while IFS= read -r -d '' f; do patched+=("$f"); done < <(jq -j '.trees[].patched[] | . + "\u0000"' <<<"$trees_json")
+  if [ ${#patched[@]} -gt 0 ]; then
+    patched_diff=$(cd "$top" && bash "$import_trees" diff --unified 10 ${it_flags[@]+"${it_flags[@]}"} "$base_sha" "$head_sha" "${import_roots[@]}") ||
+      { echo "import-trees diff failed: $import_trees" >&2; exit 2; }
+  fi
+fi
+
 # Commits whose net diff is empty still yield a header-only package: a reviewer handed one
 # reviews nothing and reports clean (measured: ~40 such reviews on one run, HEAD resolved in the
 # wrong worktree). Refuse to write it, and say where HEAD was resolved.
-if git diff --quiet "${base}..${head}" ${pathspec[@]+"${pathspec[@]}"}; then
+# Files the range patched under an imported tree are a diff of their own.
+if git diff --quiet "${base}..${head}" ${pathspec[@]+"${pathspec[@]}"} && [ ${#patched[@]} -eq 0 ]; then
   echo "EMPTY RANGE: ${base}..${head} has no diff (HEAD resolved in $(pwd) as $(git rev-parse --short "$head")) — nothing to review; refusing to write a header-only package. Run this from the task worktree whose tip you mean to review." >&2
   exit 3
 fi
@@ -70,15 +116,31 @@ fi
   else
     echo "Code only. No exclude globs were passed to this package."
   fi
+  if [ ${#patched[@]} -gt 0 ]; then
+    echo "In scope although under an excluded tree: files this range patched there (see the patched-files section):"
+    for f in "${patched[@]}"; do echo "- $f"; done
+  fi
   echo
   echo "## Commits"
   git log --oneline "${base}..${head}"
   echo
   echo "## Files changed"
   git diff --stat "${base}..${head}" ${pathspec[@]+"${pathspec[@]}"}
+  for f in ${patched[@]+"${patched[@]}"}; do echo " $f (patched under an imported tree)"; done
   echo
   echo "## Diff"
   git diff -U10 "${base}..${head}" ${pathspec[@]+"${pathspec[@]}"}
+  if [ -n "$import_trees" ]; then
+    echo
+    echo "## Imported trees"
+    jq -r '.trees[] | "- \(.root)/: \(.files) files, +\(.added) -\(.deleted), imported at \(.commit[0:12]), \(if .verified then "verified" else "unverified" end), \(.patched | length) patched"' <<<"$trees_json"
+    [ "$(jq '.trees | length' <<<"$trees_json")" -gt 0 ] || echo "- none changed in this range"
+  fi
+  if [ ${#patched[@]} -gt 0 ]; then
+    echo
+    echo "## Patched files under imported trees (each against its baseline)"
+    printf '%s\n' "$patched_diff"
+  fi
 } > "$out"
 
 commits=$(git rev-list --count "${base}..${head}")

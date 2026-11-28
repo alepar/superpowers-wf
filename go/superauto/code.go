@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
@@ -1651,6 +1652,12 @@ type (
 		// cannot meet (a host or service it lacks), as UnverifiedPrefix +
 		// what and why: the task does the rest and completes (vision A1).
 		Unverified []string `json:"unverified,omitempty" maxlen:"1000"`
+		// Patched lists the files under an imported tree (vendor/,
+		// third_party/) this task changed by hand: edited after importing
+		// them, or imported already edited. Review and scope grading show
+		// these in full; the rest of the tree is one summary. Omitted when
+		// the task patched none.
+		Patched []form.Of[RepoPath] `json:"patched,omitempty"`
 	}
 	taskReviewDemand struct {
 		Reason     string      `json:"reason" maxlen:"2000"`
@@ -2010,7 +2017,6 @@ func taskChild() wf.Child[TaskItem, TaskResult] { return buildTask(false) }
 
 func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 	d := wf.New("task")
-	impls := wf.NewEnum(d, "impl-status", implDone, implAlreadyMerged)
 	verdicts := wf.NewEnum(d, "review-verdict", verdictClean, verdictNeedsFix, verdictInvalid)
 	fixes := wf.NewEnum(d, "fix-status", fixDone, fixDisputed)
 	rebasesE := wf.NewEnum(d, "rebase-status", rebaseDone, rebaseSuperseded)
@@ -2106,7 +2112,7 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 	// The workflow builds the review package the reviewer reads, in the task
 	// worktree, so no agent runs a skill script (a command a permission
 	// checker cannot match as one program).
-	reviewPkg := Invoke[ReviewPackage](d, ReviewPackageScript, append(reviewExcludeFlags(), taskAbs("brief.md"), "{taskBase}", "{head}", taskAbs("diff.patch"))...)
+	reviewPkg := Invoke[ReviewPackage](d, ReviewPackageScript, slices.Concat(reviewExcludeFlags(), reviewImportFlags(), []string{taskAbs("brief.md"), "{taskBase}", "{head}", taskAbs("diff.patch")})...)
 	reviewPkg.Cmd.In("{workdir}") // the task worktree
 	review := wf.NewAgent[Review, codeReviewVerdict](d).Dispatch(wf.ModelTier(wf.TierStandard))
 	fix := wf.NewAgent[Fix, codeFixOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
@@ -2332,10 +2338,23 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 			return o.Head, "HEAD"
 		}, codeImplOut{Status: implDone, Head: checkExampleHead}, codeImplOut{Status: implDone}),
 		unverifiedCheck(func(o codeImplOut) []string { return o.Unverified }, codeImplOut{Status: implDone, Head: checkExampleHead, Unverified: []string{unverifiedExample}}, codeImplOut{Status: implDone, Head: checkExampleHead, Unverified: []string{"macOS not checked"}}))
-	impl.RouteCases(wf.Cases(func(o codeImplOut) codeImplStatus { return o.Status }, impls,
-		wf.On(implDone, impl.To(reviewPkg.Cmd, "implemented")),
-		wf.On(implAlreadyMerged, impl.To(closeBead, "already merged: close only")),
-	))
+	// A task that patched files under an imported tree records them for every
+	// later review and scope read (sw-n892): self-attested, unioned with
+	// what history and the offline reproduction show.
+	// The status enum is registered for the output schema; Route below reads
+	// the status itself.
+	wf.NewEnum(d, "impl-status", implDone, implAlreadyMerged)
+	implemented := impl.To(reviewPkg.Cmd, "implemented")
+	alreadyMerged := impl.To(closeBead, "already merged: close only")
+	impl.Route(func(o codeImplOut, _ wf.Ctx) wf.Edge[Implement] {
+		switch {
+		case o.Status == implAlreadyMerged:
+			return alreadyMerged
+		case len(o.Patched) > 0:
+			return implemented.With(importPatchedEffect(o.Patched))
+		}
+		return implemented
+	}, implemented, implemented.With(importPatchedDeclared()), alreadyMerged)
 
 	// ReviewPackage: a built package goes to review. An empty range (or a
 	// head that does not descend from the task base: the script gives both
@@ -3421,18 +3440,23 @@ func reviewerParams() []wf.Input {
 }
 
 // packageOperands resolves the legacy review-package command's operands, NUL
-// separated: the script, the plan (the brief), the base, the head and the
-// package file. It writes nothing; it only reads the bound values back.
-var packageOperands = shell.Observe(shell.Run("printf", `%s\0`, "{assets}/subagent-driven-development/scripts/review-package", taskAbs("brief.md"), "{taskBase}", "{head}", taskAbs("diff.patch")).In("{workdir}"))
+// separated: the script, the plan (the brief), the base, the head, the
+// package file, the import-trees script and the declared-patches directory.
+// It writes nothing; it only reads the bound values back.
+var packageOperands = shell.Observe(shell.Run("printf", `%s\0`, "{assets}/subagent-driven-development/scripts/review-package", taskAbs("brief.md"), "{taskBase}", "{head}", taskAbs("diff.patch"), importTreesScript, inRecords(importPatchedDir)).In("{workdir}"))
 
 // renderPackageCommand is the legacy review-package command line, every
 // operand a shell word (sink.Argv), the excludes included.
 func renderPackageCommand(r shell.Result) (string, error) {
 	ops := strings.Split(strings.TrimSuffix(r.Stdout, "\x00"), "\x00")
-	if r.Exit != 0 || len(ops) != 5 {
+	if r.Exit != 0 || len(ops) != 7 {
 		return "", fmt.Errorf("review package operands unreadable (exit %d, %d operands)", r.Exit, len(ops))
 	}
-	return sink.Argv(slices.Concat([]string{"bash", ops[0]}, reviewExcludeFlags(), ops[1:])).Line(), nil
+	imports := []string{"--import-trees", ops[5], "--declared-dir", ops[6]}
+	for _, root := range ScopeSummaryRoots {
+		imports = append(imports, "--import-root", root)
+	}
+	return sink.Argv(slices.Concat([]string{"bash", ops[0]}, reviewExcludeFlags(), imports, ops[1:5])).Line(), nil
 }
 
 // reasonOr returns reason, or fallback when the agent gave none.

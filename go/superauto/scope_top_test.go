@@ -96,7 +96,7 @@ func TestTopScopeFrozenPatchProjectsOperativeSource(t *testing.T) {
 	write("behavior.md", "# Flow\n## Rationale\nnew rationale\n## Acceptance\n- Exit status is 2.\n")
 	git("add", ".")
 	git("commit", "-m", "candidate source")
-	cmd := exec.Command("bash", append([]string{"-c", topReviewPatchScript, "scope-review-patch"}, scopePatchArgs("main")...)...)
+	cmd, _ := scopePatchCmd(t, "main")
 	cmd.Dir = dir
 	data, err := cmd.Output()
 	if err != nil {
@@ -230,7 +230,7 @@ func TestTopScopeIntegratedReviewProjectsEvidenceWithoutProposingRepairs(t *test
 	)
 	world := newGateWorld()
 	read := shell.Observe(shell.Run("test-integrated-review"))
-	wftest.Set(world, read, shell.Result{Stdout: "reviewed-base\nreviewed-head\n0\n\n0\n\n"})
+	wftest.Set(world, read, shell.Result{Stdout: "reviewed-base\nreviewed-head\n0\n\n12\n{\"trees\":[]}\n"})
 	source := shell.Observe(shell.Run("test-integrated-review-source"))
 	code := CodeResult{InvocationID: "code",
 		Review: wf.Ref[FinalReview]{Path: "final-review.md"}, ReviewResult: &FinalReview{Findings: []ReviewFinding{

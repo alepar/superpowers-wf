@@ -379,7 +379,7 @@ func TestScopedReportSweepRegressionGradesEveryOperationInCombinedBead(t *testin
 	wftest.WrapRead(r.world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 		return func(d wf.ObservationDesc) (json.RawMessage, bool) {
 			if isArgvRead(d, topReviewPatchScript) {
-				return marshalCheckerExample(shell.Result{Stdout: "base1\ntip1\n0\n\n0\n\n"}), true
+				return marshalCheckerExample(shell.Result{Stdout: emptyScopePatch}), true
 			}
 			if args := scopedGradeRead(d); args != nil {
 				graded++

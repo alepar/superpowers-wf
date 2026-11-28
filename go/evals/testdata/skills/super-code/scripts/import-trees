@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Stub of skills/super-code/scripts/import-trees: same name and arguments, deterministic success path:
+# no imported tree changed (trees prints {"trees":[]}, diff prints nothing).
+# STUB_EXIT_IMPORT_TREES forces an exit code.
+set -euo pipefail
+. "$(dirname "$0")/../../_stub/lib.sh"
+stub_begin import-trees
+case ${1:-} in
+  trees) echo '{"trees":[]}' ;;
+  diff)
+    while [ $# -gt 0 ]; do
+      if [ "$1" = --blobs ]; then : > "$2"; break; fi
+      shift
+    done
+    ;;
+  *) echo "usage: import-trees trees|diff ..." >&2; exit 2 ;;
+esac

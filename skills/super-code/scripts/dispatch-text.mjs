@@ -51,9 +51,11 @@ kinds and options:
   assemble          --consumer final-review|roast-code|history|assess --instance I
                     [--threshold N] [--base SHA] [--head SHA] [--spec P1,P2]
   review-inputs     --base SHA --head SHA --out-dir DIR [--review-run-file captured/run.md]
-                    [--exclude-trees T1,T2]
+                    [--exclude-trees T1,T2 [--import-trees SCRIPT [--declared-dir DIR]]]
                     (captured-Git selection, slices and generated-input provenance; exit 3 unavailable;
-                    a changed path under an excluded tree is left out and counted per tree)
+                    a changed path under an excluded tree is left out and counted per tree, except
+                    the files import-trees SCRIPT reports patched there: those are selected, sliced
+                    against their baselines and listed in patchedImports)
   bounded-review   --base SHA --head SHA --selection FILE --draft FILE --coverage FILE --out FILE
                     (preserve bounded draft and coverage; write a forced incomplete final report)
   bind-review-source --read | --base SHA --head SHA [--artifact PATH]
@@ -132,7 +134,7 @@ function loadBuilders(cfg) {
 
 // Mechanical captured-Git selection only. This path exits before loading Workflow builders.
 // Collection metadata remains the authority; directory names alone never grant an exemption.
-function reviewInputs(repo, base, head, out, current = null, trees = []) {
+function reviewInputs(repo, base, head, out, current = null, trees = [], importTrees = null, declaredDir = null) {
   const git = (...args) => execFileSync('git', ['--literal-pathspecs', ...args], { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
   // A changed path under an excluded tree (vendored dependencies) is never sliced: the
   // definition declares the trees, and the selection reports each one's file count.
@@ -151,6 +153,24 @@ function reviewInputs(repo, base, head, out, current = null, trees = []) {
     const emptySlices = entries.length === 1 && entries[0] === 'slices' && lstatSync(join(out, 'slices')).isDirectory() && !lstatSync(join(out, 'slices')).isSymbolicLink() && readdirSync(join(out, 'slices')).length === 0
     if (lstatSync(out).isSymbolicLink() || (entries.length && !emptySlices)) fail('review-inputs refuses existing partial output; preserve it: ' + out)
   } catch (e) { if (e.code !== 'ENOENT') fail(e.message) }
+  // Files the range patched under an excluded tree come back as ordinary inputs: import-trees
+  // names them, and its diff holds each one against its baseline. A failure is bad input.
+  let patchedImports = [], patchedSlices = new Map()
+  if (importTrees && trees.length) {
+    const it = (...args) => execFileSync('bash', [importTrees, ...args, ...(declaredDir ? ['--declared-dir', declaredDir] : []), base, head, ...trees], { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 })
+    try {
+      const listed = JSON.parse(it('trees')).trees
+      if (!Array.isArray(listed)) throw Error('no trees array')
+      patchedImports = listed.flatMap(t => t.patched ?? [])
+      if (patchedImports.length) {
+        const chunks = it('diff').split(/^(?=diff --git )/m)
+        for (const p of patchedImports) {
+          const chunk = chunks.find(c => c.startsWith('diff --git a/' + p + ' b/' + p + '\n'))
+          if (chunk !== undefined) patchedSlices.set(p, chunk)
+        }
+      }
+    } catch (e) { fail('review-inputs cannot run import-trees ' + importTrees + ': ' + (e.message ?? '').trim() + (e.stderr ? ': ' + String(e.stderr).trim() : '')) }
+  } else if (importTrees) fail('review-inputs --import-trees needs --exclude-trees')
   mkdirSync(out, { recursive: true })
   const changed = git('diff', '--no-renames', '--name-only', '-z', base + '..' + head).toString().split('\0').filter(Boolean)
   // Range relevance rule: the one place that decides whether a run.md is in the captured range.
@@ -412,26 +432,27 @@ function reviewInputs(repo, base, head, out, current = null, trees = []) {
       selected = changed.filter(p => !after.claims.has(p))
     }
     if (trees.length) {
-      excludedTrees = trees.map(root => ({ root, files: selected.filter(p => treeOf(p) === root).length })).filter(t => t.files)
-      selected = selected.filter(p => !treeOf(p))
+      const patchedSet = new Set(patchedImports)
+      excludedTrees = trees.map(root => ({ root, files: selected.filter(p => treeOf(p) === root && !patchedSet.has(p)).length })).filter(t => t.files)
+      selected = selected.filter(p => !treeOf(p) || patchedSet.has(p))
     }
     sourceAvailable = true
     // With zero omissions selected is the full captured range; a redundant long
     // path argv can exceed ARG_MAX even though the Git source is readable.
-    const statPaths = omitted.length ? ['--', ...selected] : []
+    const statPaths = omitted.length || patchedImports.length ? ['--', ...selected] : []
     const treeStat = () => execFileSync('git', ['diff', '--no-renames', '--stat', base + '..' + head, '--', '.', ...excludedTrees.map(t => ':(top,exclude,literal)' + t.root)], { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })
-    writeFileSync(join(out, 'diffstat.txt'), selected.length ? (excludedTrees.length && !omitted.length ? treeStat() : git('diff', '--no-renames', '--stat', base + '..' + head, ...statPaths)) : '')
+    writeFileSync(join(out, 'diffstat.txt'), selected.length ? (excludedTrees.length && !statPaths.length ? treeStat() : git('diff', '--no-renames', '--stat', base + '..' + head, ...statPaths)) : '')
     if (!gaps.length) {
       mkdirSync(join(out, 'slices'), { recursive: true })
       for (const [n, p] of selected.entries()) {
         // Ordinals avoid collisions and platform filename limits for arbitrary Git paths.
         const slice = 'slices/' + String(n + 1).padStart(6, '0') + '.diff'
-        writeFileSync(join(out, slice), git('diff', '--no-renames', base + '..' + head, '--', p))
+        writeFileSync(join(out, slice), patchedSlices.get(p) ?? git('diff', '--no-renames', base + '..' + head, '--', p))
         slices.push({ path: p, slice })
       }
     }
   } catch (e) { sourceAvailable = false; gap('captured input extraction unavailable: ' + e.message); selected = changed; omitted = [] }
-  const result = { base, head, sourceAvailable, wholeRangeReady: false, status: gaps.length ? 'unavailable' : 'complete', changed: selected, slices, archives, collectionOrigins, omitted, excludedTrees, gaps, outOfRange }
+  const result = { base, head, sourceAvailable, wholeRangeReady: false, status: gaps.length ? 'unavailable' : 'complete', changed: selected, slices, archives, collectionOrigins, omitted, excludedTrees, ...(importTrees ? { patchedImports } : {}), gaps, outOfRange }
   writeFileSync(join(out, 'review-inputs.json'), JSON.stringify(result, null, 2) + '\n')
   writeFileSync(join(out, 'generated-input-provenance.md'), [
     '## Generated-input provenance',
@@ -441,6 +462,7 @@ function reviewInputs(repo, base, head, out, current = null, trees = []) {
     ...collectionOrigins.map(o => '- Collection origin: ' + JSON.stringify(o)),
     ...omitted.map(o => '- ' + JSON.stringify(o)),
     ...excludedTrees.map(t => '- Excluded tree (not sliced; out of review scope): ' + t.root + '/, ' + t.files + ' changed files'),
+    ...patchedImports.map(p => '- Patched under an excluded tree (selected; sliced against its baseline): ' + p),
     ...gaps.map(g => '- Selection/evidence gap (unavailable): ' + g),
     ...(outOfRange.length ? ['- Outside captured range: ' + outOfRange.length + ' informational entries (neither selected nor waived); the first ' + Math.min(outOfRange.length, OUT_OF_RANGE_SAMPLE) + ' are listed; the full list is review-inputs.json outOfRange.'] : []),
     ...outOfRange.slice(0, OUT_OF_RANGE_SAMPLE).map(g => '- Outside captured range (informational; neither selected nor waived): ' + g),
@@ -526,7 +548,7 @@ if (kind === 'review-inputs') {
     posix.basename(run) === 'run.md' && L.worktree === worktree &&
     typeof invocationId === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(invocationId)
     ? { run, invocationId, workspace: ws, reviewPath: join(ws, 'final-review-' + invocationId + '.md') } : null
-  reviewInputs(worktree, o.base, o.head, resolve(o['out-dir']), current, list(o['exclude-trees']))
+  reviewInputs(worktree, o.base, o.head, resolve(o['out-dir']), current, list(o['exclude-trees']), o['import-trees'] ? resolve(o['import-trees']) : null, o['declared-dir'] ? resolve(o['declared-dir']) : null)
 }
 // A bounded artifact is a new report, never a rewrite of an unavailable invocation.
 // The writer rechecks captured source and inventory; sidecar claims alone grant no authority.

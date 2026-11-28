@@ -47,7 +47,7 @@ func TestTopScopeCommittedConfigProjectsInFirstReviewAndRepair(t *testing.T) {
 	}
 	observe := func(base string) string {
 		t.Helper()
-		cmd := exec.Command("bash", append([]string{"-c", topReviewPatchScript, "scope-review-patch"}, scopePatchArgs(base)...)...)
+		cmd, _ := scopePatchCmd(t, base)
 		cmd.Dir = dir
 		out, err := cmd.Output()
 		if err != nil {

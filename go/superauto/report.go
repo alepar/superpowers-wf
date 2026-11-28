@@ -539,7 +539,7 @@ func scopeLine() string {
 func keptFindings(fs []ReviewFinding) []ReviewFinding {
 	var out []ReviewFinding
 	for _, f := range fs {
-		if !ReviewExcluded(f.Path) {
+		if !findingExcluded(f.Path) {
 			out = append(out, f)
 		}
 	}
@@ -549,7 +549,7 @@ func keptFindings(fs []ReviewFinding) []ReviewFinding {
 func keptReportFindings(fs []ReportFinding) []ReportFinding {
 	var out []ReportFinding
 	for _, f := range fs {
-		if !ReviewExcluded(locationPath(f.Location)) {
+		if !findingExcluded(locationPath(f.Location)) {
 			out = append(out, f)
 		}
 	}

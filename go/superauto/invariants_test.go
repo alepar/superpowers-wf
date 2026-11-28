@@ -982,6 +982,8 @@ func TestInvariant12WriteFences(t *testing.T) {
 					integrationAttach || // the locked merge edge can reattach HEAD at its unchanged configured tip
 					strings.HasPrefix(ef, "git.worktree_add key=task-worktree/") || strings.HasPrefix(ef, "shell.run key=task-worktree-rm/") || strings.HasPrefix(ef, "shell.run key=task-worktree-mark/") ||
 					strings.HasPrefix(ef, "shell.run key=task-brief/") || strings.HasPrefix(ef, "shell.run key=task-diff/") ||
+					dv.Name == "task" && s.Name == "Implement" && strings.HasPrefix(ef, "shell.run key=import-patched/{id}/") &&
+						strings.Contains(ef, "{records}/import-patched/task-{id}.json") || // the task's declared patches under an imported tree, for review and scope reads (sw-n892)
 					strings.HasPrefix(ef, "shell.run key=task-leftovers/") || // a task's own leftover worktree and branch, set aside before its cut
 					strings.HasPrefix(ef, "shell.run key=final-review/") || // the typed final review rendered to the plan workspace archive
 					strings.HasPrefix(ef, "shell.run key=build-output/") || // a red build's output tail, written to the task's plan-workspace log for the Rebase agent

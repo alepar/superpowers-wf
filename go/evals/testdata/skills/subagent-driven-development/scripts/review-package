@@ -5,7 +5,7 @@
 set -euo pipefail
 . "$(dirname "$0")/../../_stub/lib.sh"
 stub_begin review-package
-while [ $# -gt 0 ] && [ "$1" = "--exclude" ]; do shift 2; done
+while [ $# -gt 0 ]; do case $1 in --exclude|--import-trees|--import-root|--declared-dir) shift 2 ;; *) break ;; esac; done
 # The contract probe calls the success path bare; a definition call passes all four.
 [ $# -eq 4 ] || exit 0
 stub_need_file "$1"

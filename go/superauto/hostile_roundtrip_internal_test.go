@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -101,7 +102,7 @@ func TestHostileRenderPackageCommand(t *testing.T) {
 	for _, in := range hostileInputs(false) {
 		t.Run(in.Name, func(t *testing.T) {
 			brief := "/records/" + in.Value + "/brief.md"
-			ops := []string{printer, brief, "base-" + in.Value, "head", "/records/diff.patch"}
+			ops := []string{printer, brief, "base-" + in.Value, "head", "/records/diff.patch", "/assets/import-trees", "/records/import-patched"}
 			cmdline, err := renderPackageCommand(shell.Result{Stdout: strings.Join(ops, "\x00") + "\x00"})
 			if err != nil {
 				return // refused
@@ -111,7 +112,7 @@ func TestHostileRenderPackageCommand(t *testing.T) {
 			if !ok {
 				t.Fatalf("rendered %q does not run: %s", cmdline, why)
 			}
-			want := append(reviewExcludeFlags(), ops[1:]...)
+			want := slices.Concat(reviewExcludeFlags(), []string{"--import-trees", ops[5], "--declared-dir", ops[6], "--import-root", "vendor", "--import-root", "third_party"}, ops[1:5])
 			if strings.Join(argv, "\x01") != strings.Join(want, "\x01") {
 				t.Fatalf("rendered %q\nargv %q\nwant %q", cmdline, argv, want)
 			}

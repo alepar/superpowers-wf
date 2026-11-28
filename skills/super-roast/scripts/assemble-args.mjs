@@ -25,6 +25,12 @@ const USAGE = `usage: assemble-args --mode pr|design --inputs <header inputs> [o
   --exclude <glob>                PR mode, repeatable: a repo-root-relative glob dropped from the
                                   diff command and the computed stat (the caller passes the
                                   list; this script keeps none)
+  --import-trees <script> --import-root <root> [--declared-dir <dir>]
+                                  PR mode (design mode ignores them), with --repo/--base/--head;
+                                  --import-root repeatable:
+                                  runs the import-trees script over the summarized roots; files
+                                  the range patched under them join the triage listing and get
+                                  their own diff command (each against its baseline)
   --artifact <text>               PR mode: how scouts/judges name the change (default: --inputs)
   --independence <text>           independence label (default: the harness family, from --harness
                                   (default claude), ending \` · rung: manual fan-out\`)
@@ -49,6 +55,7 @@ const drift = msg => die(3, `prompt-file drift: ${msg}`)
 // ---- argv ----
 const opt = {}
 const excludes = []
+const importRoots = []
 const argv = process.argv.slice(2)
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i]
@@ -57,9 +64,10 @@ for (let i = 0; i < argv.length; i++) {
   if (a === '--quiet') { opt.quiet = true; continue }
   if (!a.startsWith('--') || i + 1 >= argv.length) die(2, `bad argument '${a}'\n${USAGE}`)
   if (a === '--exclude') { excludes.push(argv[++i]); continue }
+  if (a === '--import-root') { importRoots.push(argv[++i]); continue }
   opt[a.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = argv[++i]
 }
-const known = ['mode','inputs','iteration','priorReport','punchListed','profile','spec','context','repo','base','head','diffStat','artifact','independence','reviewReadiness','config','harness','resolvedModels','seatsSafe','reportDir','topic','date','out','quiet']
+const known = ['mode','inputs','iteration','priorReport','punchListed','profile','spec','context','repo','base','head','diffStat','artifact','independence','reviewReadiness','config','harness','resolvedModels','seatsSafe','reportDir','topic','date','out','quiet','importTrees','declaredDir']
 for (const k of Object.keys(opt)) if (!known.includes(k)) die(2, `unknown option --${k.replace(/[A-Z]/g, c => '-' + c.toLowerCase())}`)
 const textArg = v => v?.startsWith('@') ? readFileSync(v.slice(1), 'utf8') : v
 
@@ -192,8 +200,27 @@ if (mode === 'pr' && (opt.repo || opt.base || opt.head)) {
 }
 const pathspec = excludes.length ? [':(top)', ...excludes.map(g => `:(top,exclude,glob)${g}`)] : []
 const diffCmd = source ? `git -C ${shell(source.repo)} diff ${source.base}...${source.head}${pathspec.length ? ' -- ' + pathspec.map(shell).join(' ') : ''}` : null
+// Files the range patched under an imported tree (vendor/, third_party/): an exclude pathspec
+// drops them from diffCmd, so they get a command of their own, each against its baseline.
+// PR-mode flags, like the source flags: design mode ignores them, so one argv serves both modes.
+if ((opt.importTrees || opt.declaredDir || importRoots.length) && !(opt.importTrees && importRoots.length)) die(2, '--import-trees needs at least one --import-root (and --import-root, --declared-dir need --import-trees)')
+if (mode === 'pr' && opt.importTrees && !source) die(2, '--import-trees needs --repo, --base and --head')
+let patchedImports = [], patchedCmd = null
+if (mode === 'pr' && opt.importTrees) {
+  const script = resolve(opt.importTrees)
+  const declared = opt.declaredDir ? ['--declared-dir', resolve(opt.declaredDir)] : []
+  let top, trees
+  try {
+    top = execFileSync('git', ['-C', opt.repo, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+    trees = JSON.parse(execFileSync('bash', [script, 'trees', ...declared, source.base, source.head, ...importRoots], { cwd: top, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 })).trees
+  } catch (e) { die(2, `import-trees failed: ${gitError(e)}`) }
+  if (!Array.isArray(trees)) die(2, 'import-trees printed no trees array')
+  patchedImports = trees.flatMap(t => t.patched ?? [])
+  if (patchedImports.length) patchedCmd = `(cd ${shell(top)} && bash ${[script, 'diff', '--unified', '10', ...declared, source.base, source.head, ...importRoots].map(shell).join(' ')})`
+}
+const diffCmds = patchedCmd ? `${code(diffCmd)}, and the files patched under imported trees use ${code(patchedCmd)}` : code(diffCmd)
 const sourceInput = source
-  ? `Captured source: base ${source.base}, head ${source.head}. Read source with ${code(`git -C ${shell(source.repo)} show ${source.head}:<path>`)}; all diffs use ${code(diffCmd)}.`
+  ? `Captured source: base ${source.base}, head ${source.head}. Read source with ${code(`git -C ${shell(source.repo)} show ${source.head}:<path>`)}; all diffs use ${diffCmds}.`
   : 'The caller supplied patch data without a repository source pair. Review that data; obtain captured base/head commit identities before opening repository source or running a reproduction.'
 const artifact = opt.artifact ?? opt.inputs
 function triageInput() {
@@ -204,7 +231,8 @@ function triageInput() {
     const range = `${source.base}...${source.head}`
     const names = execFileSync('git', ['-C', opt.repo, 'diff', '--name-status', range, ...(pathspec.length ? ['--', ...pathspec] : [])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
     const stat = execFileSync('git', ['-C', opt.repo, 'diff', '--shortstat', range, ...(pathspec.length ? ['--', ...pathspec] : [])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
-    return `Diff ${range}:\n${names}\n${stat}`
+    const patched = patchedImports.length ? `\nPatched under imported trees (in scope; diff: \`${patchedCmd}\`):\n${patchedImports.map(p => `M\t${p}`).join('\n')}` : ''
+    return `Diff ${range}:\n${names}${patched}\n${stat}`
   } catch (e) { die(2, `git diff failed: ${gitError(e)}`) }
 }
 
@@ -260,7 +288,7 @@ if (mode === 'pr') {
   base = replaceLine(base, '[RECALL_POLICY]', recall, file)
   const diffLine = '- The diff (patch/hunks) under review.'
   if (!base.includes(diffLine)) drift(`${file}: inputs diff line not found`)
-  base = base.replace(diffLine, () => `- The diff under review: ${artifact}${diffCmd ? ` (\`${diffCmd}\`)` : ''}.`)
+  base = base.replace(diffLine, () => `- The diff under review: ${artifact}${diffCmd ? ` (\`${diffCmd}\`)` : ''}${patchedCmd ? `, plus the files patched under imported trees (\`${patchedCmd}\`)` : ''}.`)
   for (const sec of secs.filter(s => s.heading.startsWith('Lane: '))) {
     const name = sec.heading.slice('Lane: '.length).split(/[\s(]/)[0]
     if (name === 'regression' && !late) continue
@@ -320,7 +348,7 @@ for (const token of ['{{FINDINGS_JSON}}', '{{LEDGER_CANDIDATES_JSON}}', '{{MODE}
   const specMarker = '[SPEC_FILE_PATH — read the whole spec, not just the cited section]'
   core = replaceAll(core, specMarker, mode === 'design'
     ? `${opt.spec} — read the whole spec, not just the cited section`
-    : `${artifact} — read the diff${diffCmd ? ` (\`${diffCmd}\`)` : ''} and the files it touches, not just the cited hunk`, file)
+    : `${artifact} — read the diff${diffCmd ? ` (\`${diffCmd}\`)` : ''}${patchedCmd ? ` and the patched imported files' diff (\`${patchedCmd}\`)` : ''} and the files it touches, not just the cited hunk`, file)
   const prAdj = mode === 'pr' ? prose(section(secs, h => h.startsWith('PR mode adjustments'), file)) : ''
   const seatBlock = n => fence(section(secs, h => h.toLowerCase().endsWith(`— ${n}`), file), 0, file)
   prompts.seats = {}

@@ -1013,7 +1013,7 @@ async function main() {
     for (const [param, val] of [['BRIEF_FILE', `${PLANDIR}/task-1-brief.md`], ['REPORT_FILE', `${PLANDIR}/task-1-report.md`], ['DIFF_FILE', `${PLANDIR}/task-1-review-initial.diff`], ['REVIEW_FILE', `${PLANDIR}/task-1-review.md`], ['PLAN_FILE', PLANPATH], ['BASE', SHA('a')], ['SDD_SCRIPTS', SDD]]) {
       check(review?.includes(`[${param}] = ${val}`), `task-review prompt fills [${param}]`, review)
     }
-    check(review?.includes(`REVIEW PACKAGE, after the base check`) && review?.includes(`bash '${SDD}/review-package' '--exclude' `) && review?.includes(` '${PLANPATH}' <the [BASE] you use> `) && review?.includes(` '${PLANDIR}/task-1-review-initial.diff'\` and read [DIFF_FILE] only if it exits 0`), 'task-review prompt has the reviewer build the package by absolute path (this driver builds none)', review)
+    check(review?.includes(`REVIEW PACKAGE, after the base check`) && review?.includes(`bash '${SDD}/review-package' '--exclude' `) && review?.includes(`'third_party/**' '--import-trees' '${SKILLS}/super-code/scripts/import-trees' '--import-root' 'vendor' '--import-root' 'third_party' '${PLANPATH}'`) && review?.includes(` '${PLANPATH}' <the [BASE] you use> `) && review?.includes(` '${PLANDIR}/task-1-review-initial.diff'\` and read [DIFF_FILE] only if it exits 0`), 'task-review prompt has the reviewer build the package by absolute path (this driver builds none)', review)
     check(review?.includes("[TEST_PATHSPECS] = 'tests/**'") && review?.includes("'**/*_test.*'"), 'task-review prompt passes the default test pathspecs', review)
 
     const fix = promptOf(out.trace, 'fix:bd-101')

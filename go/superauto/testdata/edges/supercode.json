@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:f3a2447de3a37d71",
+ "hash": "sha256:cc7ba150f1f23716",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -111,9 +111,9 @@
   "edges": 1060,
   "denominator": 1058,
   "triggers": {
-   "derived": 829,
-   "recorded": 15,
-   "unknown": 214,
+   "derived": 827,
+   "recorded": 16,
+   "unknown": 215,
    "unreachable": 2
   },
   "drivers": {
@@ -140,7 +140,7 @@
    },
    "model": {
     "edges": 173,
-    "known": 154,
+    "known": 153,
     "covered": 12
    }
   }
@@ -5594,7 +5594,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@756",
-      "source": "go/superauto/code.go:84",
+      "source": "go/superauto/code.go:85",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/RoundEnd",
@@ -5701,7 +5701,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:1370",
+      "source": "go/superauto/code.go:1371",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/RoundEnd",
@@ -6147,7 +6147,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1-code-claude/.superpowers/state/supercode/runs/supercode-36c52a0af864/journal.jsonl@324",
-      "source": "go/superauto/code.go:393",
+      "source": "go/superauto/code.go:394",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/Finish",
@@ -6192,7 +6192,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1390"
+      "source": "go/superauto/code.go:1391"
      },
      "coverage": {
       "checker": false
@@ -6214,7 +6214,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@339",
-      "source": "go/superauto/code.go:1391",
+      "source": "go/superauto/code.go:1392",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/Finish",
@@ -6256,7 +6256,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1392"
+      "source": "go/superauto/code.go:1393"
      },
      "coverage": {
       "checker": false
@@ -6590,7 +6590,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1471"
+      "source": "go/superauto/code.go:1472"
      },
      "coverage": {
       "checker": false
@@ -6609,7 +6609,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@378",
-      "source": "go/superauto/code.go:1472",
+      "source": "go/superauto/code.go:1473",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/ReviewShape",
@@ -9024,7 +9024,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:876"
+      "source": "go/superauto/code.go:877"
      },
      "coverage": {
       "checker": true
@@ -9043,7 +9043,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:877"
+      "source": "go/superauto/code.go:878"
      },
      "coverage": {
       "checker": false
@@ -9493,7 +9493,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1009"
+      "source": "go/superauto/code.go:1010"
      },
      "coverage": {
       "checker": false
@@ -9512,7 +9512,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1012"
+      "source": "go/superauto/code.go:1013"
      },
      "coverage": {
       "checker": false
@@ -9625,7 +9625,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1040"
+      "source": "go/superauto/code.go:1041"
      },
      "coverage": {
       "checker": false
@@ -9644,7 +9644,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1041"
+      "source": "go/superauto/code.go:1042"
      },
      "coverage": {
       "checker": false
@@ -9663,7 +9663,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1042"
+      "source": "go/superauto/code.go:1043"
      },
      "coverage": {
       "checker": false
@@ -9685,7 +9685,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1046"
+      "source": "go/superauto/code.go:1047"
      },
      "coverage": {
       "checker": false
@@ -9704,7 +9704,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1052"
+      "source": "go/superauto/code.go:1053"
      },
      "coverage": {
       "checker": true
@@ -9792,7 +9792,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1100"
+      "source": "go/superauto/code.go:1101"
      },
      "coverage": {
       "checker": false
@@ -9820,7 +9820,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1090"
+      "source": "go/superauto/code.go:1091"
      },
      "coverage": {
       "checker": false
@@ -9839,7 +9839,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1052"
+      "source": "go/superauto/code.go:1053"
      },
      "coverage": {
       "checker": false
@@ -9913,7 +9913,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1186"
+      "source": "go/superauto/code.go:1187"
      },
      "coverage": {
       "checker": false
@@ -9935,7 +9935,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1187"
+      "source": "go/superauto/code.go:1188"
      },
      "coverage": {
       "checker": false
@@ -12008,18 +12008,14 @@
      "index": 2,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "case impl-status = implemented",
+     "guard": "route closure returns this candidate",
+     "effects": [
+      "shell.run key=import-patched/{id}/{digest} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"import-patched\", \"{records}/import-patched/task-{id}.json\"] dir=\"{workdir}\" stdin=\"{content}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/import-patched/task-{id}.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "submit",
-       "state": "supercode/super-code/task/Implement",
-       "output": {
-        "status": "implemented"
-       },
-       "value": "implemented",
-       "partial": true
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:1611"
      },
      "coverage": {
       "checker": true
@@ -12033,17 +12029,21 @@
      "index": 3,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "case impl-status = already-merged",
+     "guard": "route closure returns this candidate",
      "trigger": {
-      "status": "derived",
+      "status": "recorded",
+      "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/manufacture/r6-probe2/0084-supercode-FixGateRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@109",
+      "source": "go/superauto/code.go:2348",
       "step": {
        "op": "submit",
        "state": "supercode/super-code/task/Implement",
+       "path": "Code#1/Round[lf2-eoe.1]",
        "output": {
-        "status": "already-merged"
-       },
-       "value": "already-merged",
-       "partial": true
+        "status": "already-merged",
+        "head": "2e9a0b4d2c8926081b29eb5a6e7fd570d5ba27f4",
+        "completionKind": "synthetic",
+        "testPathspecs": "synthetic"
+       }
       }
      },
      "examples": [
@@ -12125,7 +12125,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:2347",
+      "source": "go/superauto/code.go:2366",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -12153,7 +12153,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:2348",
+      "source": "go/superauto/code.go:2367",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -12984,7 +12984,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@132",
-      "source": "go/superauto/code.go:2577",
+      "source": "go/superauto/code.go:2596",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/Merge",
@@ -13022,7 +13022,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2578"
+      "source": "go/superauto/code.go:2597"
      },
      "coverage": {
       "checker": true
@@ -13044,7 +13044,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2579"
+      "source": "go/superauto/code.go:2598"
      },
      "coverage": {
       "checker": false
@@ -13066,7 +13066,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2580"
+      "source": "go/superauto/code.go:2599"
      },
      "coverage": {
       "checker": false
@@ -13088,7 +13088,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2581"
+      "source": "go/superauto/code.go:2600"
      },
      "coverage": {
       "checker": false
@@ -13127,7 +13127,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@126",
-      "source": "go/superauto/code.go:2495",
+      "source": "go/superauto/code.go:2514",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -13165,7 +13165,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-ClosedUnmerged/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@167",
-      "source": "go/superauto/code.go:2498",
+      "source": "go/superauto/code.go:2517",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -13643,7 +13643,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@136",
-      "source": "go/superauto/code.go:2602",
+      "source": "go/superauto/code.go:2621",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/BuildCheck",
@@ -13684,7 +13684,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2603"
+      "source": "go/superauto/code.go:2622"
      },
      "coverage": {
       "checker": false
@@ -13721,7 +13721,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2617"
+      "source": "go/superauto/code.go:2636"
      },
      "coverage": {
       "checker": false
@@ -13743,7 +13743,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2618"
+      "source": "go/superauto/code.go:2637"
      },
      "coverage": {
       "checker": false
@@ -13777,7 +13777,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2638"
+      "source": "go/superauto/code.go:2657"
      },
      "coverage": {
       "checker": false
@@ -13799,7 +13799,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2639"
+      "source": "go/superauto/code.go:2658"
      },
      "coverage": {
       "checker": false
@@ -13833,7 +13833,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2646"
+      "source": "go/superauto/code.go:2665"
      },
      "coverage": {
       "checker": false
@@ -13855,7 +13855,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2647"
+      "source": "go/superauto/code.go:2666"
      },
      "coverage": {
       "checker": false
@@ -13877,7 +13877,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2648"
+      "source": "go/superauto/code.go:2667"
      },
      "coverage": {
       "checker": false
@@ -13896,7 +13896,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2649"
+      "source": "go/superauto/code.go:2668"
      },
      "coverage": {
       "checker": false
@@ -13938,7 +13938,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@138",
-      "source": "go/superauto/code.go:210",
+      "source": "go/superauto/code.go:211",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -13983,7 +13983,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:2709",
+      "source": "go/superauto/code.go:2728",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -14015,7 +14015,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/manufacture/r6-probe2/0084-supercode-FixGateRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@112",
-      "source": "go/superauto/code.go:2710",
+      "source": "go/superauto/code.go:2729",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -14121,7 +14121,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-Triage/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@109",
-      "source": "go/superauto/code.go:2732",
+      "source": "go/superauto/code.go:2751",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Blocker",
@@ -14178,7 +14178,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2741"
+      "source": "go/superauto/code.go:2760"
      },
      "coverage": {
       "checker": false
@@ -14356,7 +14356,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2814"
+      "source": "go/superauto/code.go:2833"
      },
      "coverage": {
       "checker": true
@@ -14377,7 +14377,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1631"
+      "source": "go/superauto/code.go:1632"
      },
      "coverage": {
       "checker": false
@@ -14395,7 +14395,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2820"
+      "source": "go/superauto/code.go:2839"
      },
      "coverage": {
       "checker": false
@@ -14485,7 +14485,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2757"
+      "source": "go/superauto/code.go:2776"
      },
      "coverage": {
       "checker": false
@@ -14508,7 +14508,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2758"
+      "source": "go/superauto/code.go:2777"
      },
      "coverage": {
       "checker": false
@@ -14530,7 +14530,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2759"
+      "source": "go/superauto/code.go:2778"
      },
      "coverage": {
       "checker": true
@@ -14553,7 +14553,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2760"
+      "source": "go/superauto/code.go:2779"
      },
      "coverage": {
       "checker": false
@@ -14918,7 +14918,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:863"
+      "source": "go/superauto/code.go:864"
      },
      "coverage": {
       "checker": false
@@ -17390,7 +17390,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1161"
+      "source": "go/superauto/scope_design_graph.go:1164"
      },
      "coverage": {
       "checker": false
@@ -17409,7 +17409,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1162"
+      "source": "go/superauto/scope_design_graph.go:1165"
      },
      "coverage": {
       "checker": false
@@ -17428,7 +17428,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1163"
+      "source": "go/superauto/scope_design_graph.go:1166"
      },
      "coverage": {
       "checker": false
@@ -17814,7 +17814,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1191"
+      "source": "go/superauto/scope_design_graph.go:1194"
      },
      "coverage": {
       "checker": false
@@ -18330,7 +18330,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1161"
+      "source": "go/superauto/scope_design_graph.go:1164"
      },
      "coverage": {
       "checker": false
@@ -18349,7 +18349,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1162"
+      "source": "go/superauto/scope_design_graph.go:1165"
      },
      "coverage": {
       "checker": false
@@ -18368,7 +18368,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1163"
+      "source": "go/superauto/scope_design_graph.go:1166"
      },
      "coverage": {
       "checker": false
@@ -18754,7 +18754,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1191"
+      "source": "go/superauto/scope_design_graph.go:1194"
      },
      "coverage": {
       "checker": false
@@ -19292,7 +19292,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1161"
+      "source": "go/superauto/scope_design_graph.go:1164"
      },
      "coverage": {
       "checker": false
@@ -19311,7 +19311,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1162"
+      "source": "go/superauto/scope_design_graph.go:1165"
      },
      "coverage": {
       "checker": false
@@ -19330,7 +19330,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1163"
+      "source": "go/superauto/scope_design_graph.go:1166"
      },
      "coverage": {
       "checker": false
@@ -19716,7 +19716,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1191"
+      "source": "go/superauto/scope_design_graph.go:1194"
      },
      "coverage": {
       "checker": false
@@ -21089,7 +21089,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1161"
+      "source": "go/superauto/scope_design_graph.go:1164"
      },
      "coverage": {
       "checker": false
@@ -21108,7 +21108,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1162"
+      "source": "go/superauto/scope_design_graph.go:1165"
      },
      "coverage": {
       "checker": false
@@ -21127,7 +21127,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1163"
+      "source": "go/superauto/scope_design_graph.go:1166"
      },
      "coverage": {
       "checker": false
@@ -21513,7 +21513,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1191"
+      "source": "go/superauto/scope_design_graph.go:1194"
      },
      "coverage": {
       "checker": false
@@ -22190,7 +22190,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1161"
+      "source": "go/superauto/scope_design_graph.go:1164"
      },
      "coverage": {
       "checker": false
@@ -22209,7 +22209,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1162"
+      "source": "go/superauto/scope_design_graph.go:1165"
      },
      "coverage": {
       "checker": false
@@ -22228,7 +22228,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1163"
+      "source": "go/superauto/scope_design_graph.go:1166"
      },
      "coverage": {
       "checker": false
@@ -22614,7 +22614,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1191"
+      "source": "go/superauto/scope_design_graph.go:1194"
      },
      "coverage": {
       "checker": false
@@ -23327,7 +23327,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1161"
+      "source": "go/superauto/scope_design_graph.go:1164"
      },
      "coverage": {
       "checker": false
@@ -23346,7 +23346,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1162"
+      "source": "go/superauto/scope_design_graph.go:1165"
      },
      "coverage": {
       "checker": false
@@ -23365,7 +23365,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1163"
+      "source": "go/superauto/scope_design_graph.go:1166"
      },
      "coverage": {
       "checker": false
@@ -23751,7 +23751,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1191"
+      "source": "go/superauto/scope_design_graph.go:1194"
      },
      "coverage": {
       "checker": false
@@ -30727,7 +30727,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:52"
+      "source": "go/superauto/code.go:53"
      },
      "coverage": {
       "checker": false

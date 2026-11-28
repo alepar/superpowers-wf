@@ -856,6 +856,26 @@ func reviewExcludeFlags() []string {
 	return out
 }
 
+// reviewImportFlags are the options review-package and assemble-args take to
+// bring the files a run patched under an imported tree back into review: the
+// import-trees script, the tasks' declared patches and each summarized root
+// (sw-n892).
+func reviewImportFlags() []string {
+	out := []string{"--import-trees", importTreesScript, "--declared-dir", inRecords(importPatchedDir)}
+	for _, r := range ScopeSummaryRoots {
+		out = append(out, "--import-root", r)
+	}
+	return out
+}
+
+// findingExcluded reports whether a finding on p is dropped: p is under
+// ReviewExcludes and not under a summarized root. A finding inside an
+// imported tree is kept, since review is shown only that tree's patched
+// files (sw-n892).
+func findingExcluded(p string) bool {
+	return ReviewExcluded(p) && !inSummaryRoot(path.Clean(strings.TrimPrefix(p, "./")))
+}
+
 // reviewExcludeShell is reviewExcludeFlags() as shell words (sink.Argv), for
 // prompt parameters a dispatched agent pastes into a script command line.
 func reviewExcludeShell() string { return sink.Argv(reviewExcludeFlags()).Line() }

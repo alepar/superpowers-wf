@@ -140,6 +140,22 @@ if grep -rq 'vendored-canary\|vendor/\|third_party/' "$T/out-$n/slices" "$T/out-
 grep -q '^- Excluded tree (not sliced; out of review scope): vendor/, 2 changed files$' "$T/out-$n/generated-input-provenance.md" && pass "V provenance names the excluded tree" || fail "V provenance excluded-tree line"
 sel "$PRIOR" "$V"
 [ "$(jq_ 'j.changed.length')" = "4" ] && pass "V without --exclude-trees every path is selected" || fail "V unexcluded selection $(jq_ 'j.changed.length')"
+[ "$(jq_ 'j.patchedImports === undefined')" = "true" ] && pass "V without --import-trees there is no patchedImports field" || fail "V patchedImports present without --import-trees"
+
+# Breaks caught: a file the run patched under a vendored tree dropped from review with the tree (sw-d3yv).
+IT="$REPO_ROOT/skills/super-code/scripts/import-trees"
+echo '// local-patch' >>vendor/example.com/lib/lib.go; g commit -qam patch-vendored; W=$(g rev-parse HEAD)
+sel "$PRIOR" "$W" --exclude-trees vendor,third_party --import-trees "$IT"
+expect "W a range that vendors two trees and patches one vendored file" 0
+[ "$(jq_ 'j.changed.join(" ")')" = "product.txt vendor/example.com/lib/lib.go" ] && pass "W the patched vendored file is selected; untouched vendored files stay out" || fail "W selected $(jq_ 'j.changed.join(" ")')"
+[ "$(jq_ 'JSON.stringify(j.patchedImports)')" = '["vendor/example.com/lib/lib.go"]' ] && pass "W patchedImports names the patched file" || fail "W patchedImports $(jq_ 'JSON.stringify(j.patchedImports)')"
+[ "$(jq_ 'JSON.stringify(j.excludedTrees)')" = '[{"root":"vendor","files":1},{"root":"third_party","files":1}]' ] && pass "W excluded trees count only the unpatched files" || fail "W excludedTrees $(jq_ 'JSON.stringify(j.excludedTrees)')"
+slice="$T/out-$n/$(jq_ 'j.slices.find(s=>s.path==="vendor/example.com/lib/lib.go").slice')"
+if grep -q '^+// local-patch$' "$slice" && ! grep -q '^new file mode' "$slice"; then pass "W the patched file is sliced against its import commit"; else fail "W patched slice"; cat "$slice"; fi
+grep -q 'vendor/example.com/lib/lib.go' "$T/out-$n/diffstat.txt" && ! grep -q 'tscreen.go\|modules.txt' "$T/out-$n/diffstat.txt" && pass "W the diffstat holds the patched file and no other vendored file" || fail "W diffstat"
+grep -q '^- Patched under an excluded tree (selected; sliced against its baseline): vendor/example.com/lib/lib.go$' "$T/out-$n/generated-input-provenance.md" && pass "W provenance names the patched file" || fail "W provenance patched line"
+sel "$PRIOR" "$W" --exclude-trees vendor,third_party --import-trees "$T/no-such-import-trees"
+expect "W a failing import-trees is bad input" 2
 
 # A spawn failure (here EACCES; EPERM under a sandbox) is named, never hidden behind "cannot verify".
 mkdir -p "$T/nogit"; : >"$T/nogit/git"; chmod -x "$T/nogit/git"

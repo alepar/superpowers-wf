@@ -1792,7 +1792,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		"--mode", "{mode}", "--inputs", "{inputsText}", "--iteration", "{round}", "--out", inRecords(roastArgsPath),
 		"--spec", "{target.path}", "--repo", ".", "--base", "{capturedBase}", "--head", "{capturedHead}",
 		"--prior-report", "{prior.path}", "--review-readiness", "@/dev/stdin",
-		"--harness", "{harness}", "--resolved-models", "{resolvedModels}"}, reviewExcludeFlags()...)...)
+		"--harness", "{harness}", "--resolved-models", "{resolvedModels}"}, slices.Concat(reviewExcludeFlags(), reviewImportFlags())...)...)
 	// S1, PR: the round's own assembly of the captured base..head (6.8
 	// super-auto table row 4); the readiness is derived from its result.
 	assembleText := Invoke[RoastAssembleText](d, DispatchTextAssemble,

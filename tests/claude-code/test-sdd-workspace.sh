@@ -217,6 +217,60 @@ PLAN
         echo "    exit: $rc"
     fi
 
+    # --- review-package --import-trees brings patched vendored files back as their own diffs ---
+    local it="$REPO_ROOT/skills/super-code/scripts/import-trees" vb vi
+    vb="$(cd "$repo" && git rev-parse HEAD)"
+    ( cd "$repo" && mkdir -p vendor/lib && printf 'pristine\n' > vendor/lib/keep.go \
+        && printf 'upstream\n' > vendor/lib/fix.go && printf 'use\n' > src/use.go && git add -A \
+        && git "${git_id[@]}" commit -qm import )
+    vi="$(cd "$repo" && git rev-parse HEAD)"
+    ( cd "$repo" && printf 'upstream\nlocal-patch-line\n' > vendor/lib/fix.go && git add -A \
+        && git "${git_id[@]}" commit -qm patch )
+    local ex=(--exclude 'vendor/**')
+    (cd "$repo" && "$SDD_SCRIPTS/review-package" "${ex[@]}" --import-trees "$it" --import-root vendor --import-root third_party plan-a.md "$vb" HEAD "$TEST_ROOT/imp.diff" >/dev/null)
+    local patched_sec
+    patched_sec="$(sed -n '/^## Patched files under imported trees (each against its baseline)$/,$p' "$TEST_ROOT/imp.diff")"
+    if [[ "$patched_sec" == *"local-patch-line"* && "$patched_sec" == *"vendor/lib/fix.go"* && "$patched_sec" != *"keep.go"* ]]; then
+        pass "review-package --import-trees diffs the patched vendored file and not the pristine one"
+    else
+        fail "review-package --import-trees diffs the patched vendored file and not the pristine one"
+        cat "$TEST_ROOT/imp.diff"
+    fi
+    if grep -qx -- '- vendor/: 2 files, +3 -0, imported at '"${vi:0:12}"', unverified, 1 patched' "$TEST_ROOT/imp.diff" \
+        && grep -qx -- '- vendor/lib/fix.go' "$TEST_ROOT/imp.diff" \
+        && grep -qx -- ' vendor/lib/fix.go (patched under an imported tree)' "$TEST_ROOT/imp.diff"; then
+        pass "review-package --import-trees summarizes the tree and lists the patched file in scope and stat"
+    else
+        fail "review-package --import-trees summarizes the tree and lists the patched file in scope and stat"
+        cat "$TEST_ROOT/imp.diff"
+    fi
+    # Without the flag the package is what the committed script writes, byte for byte.
+    git -C "$REPO_ROOT" show HEAD:skills/subagent-driven-development/scripts/review-package > "$TEST_ROOT/rp-old"
+    (cd "$repo" && "$SDD_SCRIPTS/review-package" "${ex[@]}" plan-a.md "$vb" HEAD "$TEST_ROOT/new.diff" >/dev/null)
+    (cd "$repo" && bash "$TEST_ROOT/rp-old" "${ex[@]}" plan-a.md "$vb" HEAD "$TEST_ROOT/old.diff" >/dev/null)
+    if cmp -s "$TEST_ROOT/new.diff" "$TEST_ROOT/old.diff" && ! grep -q '^## Imported trees' "$TEST_ROOT/new.diff"; then
+        pass "review-package without --import-trees writes the same package as before"
+    else
+        fail "review-package without --import-trees writes the same package as before"
+    fi
+    # A range whose only change is a patch under an excluded tree is not empty with --import-trees.
+    rc=0
+    (cd "$repo" && "$SDD_SCRIPTS/review-package" "${ex[@]}" plan-a.md "$vi" HEAD "$TEST_ROOT/onlyvendor.diff" >/dev/null 2>&1) || rc=$?
+    local rc2=0
+    (cd "$repo" && "$SDD_SCRIPTS/review-package" "${ex[@]}" --import-trees "$it" --import-root vendor plan-a.md "$vi" HEAD "$TEST_ROOT/onlyvendor.diff" >/dev/null 2>&1) || rc2=$?
+    if [[ "$rc" -eq 3 && "$rc2" -eq 0 ]] && grep -q 'local-patch-line' "$TEST_ROOT/onlyvendor.diff"; then
+        pass "a range holding only a patched vendored file is reviewable with --import-trees"
+    else
+        fail "a range holding only a patched vendored file is reviewable with --import-trees (exit $rc, $rc2)"
+    fi
+    rc=0
+    (cd "$repo" && "$SDD_SCRIPTS/review-package" "${ex[@]}" --import-trees "$TEST_ROOT/no-such-script" --import-root vendor plan-a.md "$vb" HEAD "$TEST_ROOT/bad.diff" >/dev/null 2>&1) || rc=$?
+    if [[ "$rc" -eq 2 ]]; then
+        pass "review-package exits 2 when import-trees cannot run"
+    else
+        fail "review-package exits 2 when import-trees cannot run (exit $rc)"
+    fi
+
     # --- Worktree isolation: a linked worktree resolves its own workspace ---
     local wt="$TEST_ROOT/wt"
     ( cd "$repo" && git worktree add -q "$wt" -b wt-feature )

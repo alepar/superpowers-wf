@@ -1269,6 +1269,10 @@ const (
 // or mark the row optional only with the script's own header as the reason.
 var runFiles = []runFile{
 	{path: runDir + "run.md", producer: top + "WriteRunMD", via: "argv"},
+	// A task's declared patches under an imported tree (sw-n892); the
+	// import-trees script reads the directory absent as no declaration.
+	{path: runDir + "import-patched/task-{id}.json", producer: code + "task/Implement", via: "effect"},
+	{path: runDir + "import-patched", optional: true},
 	{path: runDir + "run-brief.md", producer: top + "CreateRunMD", via: "effect"}, // only with Options.RunBrief; the roles read it absent as no brief (sw-a564)
 	{path: superauto.SpecPath, producer: design + "RootBrainstorm", via: "agent", artifact: "spec"},
 	{path: runDir + "baseline-source-v1", producer: design + "PrepareBaselineSource", via: "effect", evidence: "baseline-source-v1/{baselineSourceSHA256}.txt"},

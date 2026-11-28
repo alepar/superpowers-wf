@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"path"
 	"strings"
+
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 )
 
 // TaskSize records the concrete scope used to decide whether a task can remain a leaf.
@@ -14,6 +16,11 @@ type TaskSize struct {
 	Criteria      int      `json:"criteria"`
 	Interfaces    []string `json:"interfaces" maxlen:"1000"`
 	OpenQuestions []string `json:"open_questions" maxlen:"1000"`
+	// Imports lists the root of each tree the task imports rather than
+	// writes (a Go module vendor tree, a local module copy): each root counts
+	// as one file toward every cap, and files lists nothing beneath it
+	// (sw-d3yv).
+	Imports []form.Of[RepoPath] `json:"imports,omitempty"`
 }
 
 // UnmarshalJSON accepts the size object, and the same object JSON-encoded
@@ -85,6 +92,30 @@ func validateTaskSize(size TaskSize) error {
 		}
 		files[file] = true
 	}
+	roots := map[form.Of[RepoPath]]bool{}
+	for _, root := range size.Imports {
+		if root.IsZero() {
+			return fmt.Errorf("task size: imports contains a blank entry")
+		}
+		if roots[root] {
+			return fmt.Errorf("task size: imports contains duplicate %q", root)
+		}
+		if !importRootAllowed(root) {
+			return fmt.Errorf("task size: import root %q lies under none of %s; an imported tree goes under one of them", root, strings.Join(ScopeSummaryRoots, ", "))
+		}
+		roots[root] = true
+	}
+	for file := range files {
+		p, err := form.Parse[RepoPath](file)
+		if err != nil {
+			continue
+		}
+		for root := range roots {
+			if underRoot(p, root) {
+				return fmt.Errorf("task size: files lists %q under import root %q; the root stands for its whole tree", file, root)
+			}
+		}
+	}
 	interfaces := map[string]bool{}
 	for _, name := range size.Interfaces {
 		if strings.TrimSpace(name) == "" {
@@ -107,8 +138,23 @@ func classifyTaskSize(size TaskSize, limits leafSizeLimits) (promoVerdict, promo
 	if len(size.OpenQuestions) > 0 {
 		return promoPromote, promoQuestions
 	}
-	if len(size.Files) > limits.Files || size.Criteria > limits.Criteria || len(size.Interfaces) > limits.Interfaces {
+	if sizeFileCount(size) > limits.Files || size.Criteria > limits.Criteria || len(size.Interfaces) > limits.Interfaces {
 		return promoPromote, promoSize
 	}
 	return promoLeaf, promoNone
+}
+
+// sizeFileCount is the file scope a size declares: its files, and one per
+// import root.
+func sizeFileCount(size TaskSize) int { return len(size.Files) + len(size.Imports) }
+
+// importRootAllowed reports whether root lies under a summarized root, the
+// only trees review and scope grading summarize.
+func importRootAllowed(root form.Of[RepoPath]) bool {
+	for _, r := range ScopeSummaryRoots {
+		if underRoot(root, form.MustParse[RepoPath](r)) {
+			return true
+		}
+	}
+	return false
 }

@@ -170,7 +170,11 @@ func TestReviewPromptLegacyCommandBuildsThePackage(t *testing.T) {
 	if err := os.WriteFile(diff, []byte(run("git", "diff", base+".."+head, "--", "go/code.go")), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	cmd, err := renderPackageCommand(shell.Result{Stdout: strings.Join([]string{script, brief, base, head, diff}, "\x00") + "\x00"})
+	trees, err := filepath.Abs("../../skills/super-code/scripts/import-trees")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd, err := renderPackageCommand(shell.Result{Stdout: strings.Join([]string{script, brief, base, head, diff, trees, filepath.Join(dir, "import-patched")}, "\x00") + "\x00"})
 	if err != nil {
 		t.Fatal(err)
 	}
