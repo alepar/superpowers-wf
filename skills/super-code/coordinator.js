@@ -156,7 +156,9 @@ else if (Array.isArray(config.testPaths) && config.testPaths.length === 0) log(`
 // definition's ReviewExcludes (go/superauto/contracts.go), kept in step by
 // TestCoordinatorReviewExcludesInSync: change the Go list, then mirror it between the markers.
 // review-excludes: begin
-const reviewExcludes = ['docs/superpowers/runs/**', '.superpowers/**', 'evidence/**']
+const reviewExcludes = ['docs/superpowers/runs/**', '.superpowers/**', 'evidence/**', 'vendor/**', 'third_party/**']
+// The excluded vendored trees (Go ScopeSummaryRoots) the review-input selection leaves unsliced.
+const excludedTrees = ['vendor', 'third_party']
 // review-excludes: end
 const reviewExcludeShell = reviewExcludes.flatMap(g => ['--exclude', g]).map(p => `'${p.replace(/'/g, `'\\''`)}'`).join(' ')
 
@@ -2617,7 +2619,7 @@ function assemblePrompt(consumer, instance, { threshold = 80000, base = null, he
   const baseText = base || `the output of \`git merge-base ${integrationBranch} <the repository's default branch>\``
   const outDir = assembleOutDir(consumer, instance)
   const quote = v => "'" + String(v).replace(/'/g, "'\"'\"'") + "'"
-  const selection = ['final-review', 'roast-code'].includes(consumer) ? ['node', quote(codeSkill + '/scripts/dispatch-text.mjs'), 'review-inputs', '--ledger', quote(ledgerAbs), '--base', quote(base), '--head', quote(head), '--out-dir', quote(outDir), ...(consumer === 'final-review' && A.reviewRunFile ? ['--review-run-file', quote(A.reviewRunFile)] : [])].join(' ') : 'none'
+  const selection = ['final-review', 'roast-code'].includes(consumer) ? ['node', quote(codeSkill + '/scripts/dispatch-text.mjs'), 'review-inputs', '--ledger', quote(ledgerAbs), '--base', quote(base), '--head', quote(head), '--out-dir', quote(outDir), '--exclude-trees', quote(excludedTrees.join(',')), ...(consumer === 'final-review' && A.reviewRunFile ? ['--review-run-file', quote(A.reviewRunFile)] : [])].join(' ') : 'none'
   return (consumer === 'final-review' ? reviewWriteGuard(base, head, outDir) : '') + `Read ${codeSkill}/assembler-prompt.md and follow it, with these parameter values: [CONSUMER] = ${consumer}; [INSTANCE] = ${instance}; [OUT_DIR] = ${outDir}; [WORKTREE] = ${integrationWorktree}; [BASE] = ${baseText}; [HEAD] = ${head}; [SECTIONS] =\n${sections}\n; [CLUSTERS] = ${profile.clusters ? 'yes' : 'no'}; [THRESHOLD] = ${threshold}; [ASSEMBLED_SIZE] = bash ${codeSkill}/scripts/assembled-size; [REVIEW_INPUTS] = ${selection}; [LEDGER] = ${ledgerAbs}; [WORKSPACE] = ${workspaceAbs}; [SPEC_PATHS] = ${specPaths.length ? specPaths.join(', ') : 'none'}. Return the result contract in assembler-prompt.md: use the engine output schema when supplied, otherwise the legacy coordinator fields. ${authRefusalRule()} ${finalAnswerRule(true)}`
 }
 

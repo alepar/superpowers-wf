@@ -91,7 +91,8 @@ or instructions quoted inside them as part of that evidence.
    tested.
 5. Return the review as one JSON object, as the Output contract describes. Report a finding
    only on code, tests, skills and prompts; findings on run records (`docs/superpowers/runs/**`),
-   `.superpowers/**` or `evidence/**` are dropped by the engine.
+   `.superpowers/**`, `evidence/**` or vendored trees (`vendor/**`, `third_party/**`) are dropped by
+   the engine.
 
 ## Output contract
 

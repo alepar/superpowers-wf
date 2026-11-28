@@ -440,7 +440,7 @@ func TestRunSurfaceDeclared(t *testing.T) {
 
 func TestReviewExcludesRenderings(t *testing.T) {
 	t.Parallel()
-	want := []string{"docs/superpowers/runs/**", ".superpowers/**", "evidence/**"}
+	want := []string{"docs/superpowers/runs/**", ".superpowers/**", "evidence/**", "vendor/**", "third_party/**"}
 	if !slices.Equal(ReviewExcludes, want) {
 		t.Fatalf("ReviewExcludes = %v, want %v", ReviewExcludes, want)
 	}
@@ -463,11 +463,11 @@ func TestReviewExcludesRenderings(t *testing.T) {
 
 func TestReviewExcludeFlagsAndShell(t *testing.T) {
 	t.Parallel()
-	want := []string{"--exclude", "docs/superpowers/runs/**", "--exclude", ".superpowers/**", "--exclude", "evidence/**"}
+	want := []string{"--exclude", "docs/superpowers/runs/**", "--exclude", ".superpowers/**", "--exclude", "evidence/**", "--exclude", "vendor/**", "--exclude", "third_party/**"}
 	if got := reviewExcludeFlags(); !slices.Equal(got, want) {
 		t.Errorf("reviewExcludeFlags() = %v, want %v", got, want)
 	}
-	wantShell := `--exclude 'docs/superpowers/runs/**' --exclude '.superpowers/**' --exclude 'evidence/**'`
+	wantShell := `--exclude 'docs/superpowers/runs/**' --exclude '.superpowers/**' --exclude 'evidence/**' --exclude 'vendor/**' --exclude 'third_party/**'`
 	if got := reviewExcludeShell(); got != wantShell {
 		t.Errorf("reviewExcludeShell() = %q, want %q", got, wantShell)
 	}
@@ -565,6 +565,19 @@ func TestCoordinatorReviewExcludesInSync(t *testing.T) {
 	}
 	if got, want := string(out), reviewExcludeShell(); words(got) != words(want) {
 		t.Errorf("coordinator.js binds [REVIEW_EXCLUDES] = %s, Go ReviewExcludes renders %s; mirror the Go list between the markers", got, want)
+	}
+	// The trees the review-input selection leaves unsliced are ScopeSummaryRoots.
+	trees, err := exec.Command("node", "-e", block+"\nprocess.stdout.write(JSON.stringify(excludedTrees))").CombinedOutput()
+	if err != nil {
+		t.Fatalf("node: %v\n%s", err, trees)
+	}
+	if want, _ := json.Marshal(ScopeSummaryRoots); string(trees) != string(want) {
+		t.Errorf("coordinator.js excludedTrees = %s, Go ScopeSummaryRoots = %s; mirror the Go list between the markers", trees, want)
+	}
+	for _, root := range ScopeSummaryRoots {
+		if !slices.Contains(ReviewExcludes, root+"/**") {
+			t.Errorf("summarized root %s is not a ReviewExcludes root", root)
+		}
 	}
 }
 

@@ -3,6 +3,7 @@ package superauto
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"go/scanner"
 	"go/token"
 	"path"
@@ -18,12 +19,25 @@ import (
 
 // Pin a complete, zero-context diff to full commit identities. The patch is
 // observed before dispatch and before release so a moved head cannot use it.
+// The trees scopePatchExcludes names are never diffed or cat-filed: each
+// summarized root is reported by its numstat alone, length-framed after the
+// patch (sw-esqo: a vendored dependency tree journaled 23 MB per read).
 const topReviewPatchScript = `set -euo pipefail
 export LC_ALL=C
 head=$(git rev-parse --verify HEAD)
 base=$(git merge-base -- "$1" "$head")
-patch=$(git -c core.quotePath=false diff --no-color --no-ext-diff --no-textconv --no-renames --full-index --unified=0 "$base" "$head" --)
-printf '%s\n%s\n%d\n%s\n' "$base" "$head" "${#patch}" "$patch"
+shift
+excludes=()
+while [ "$1" != -- ]; do excludes+=(":(top,exclude,glob)$1"); shift; done
+shift
+roots=()
+for root in "$@"; do roots+=(":(top)$root"); done
+patch=$(git -c core.quotePath=false diff --no-color --no-ext-diff --no-textconv --no-renames --full-index --unified=0 "$base" "$head" -- . "${excludes[@]}")
+stat=
+if [ ${#roots[@]} -gt 0 ]; then
+  stat=$(git -c core.quotePath=false diff --no-renames --numstat "$base" "$head" -- "${roots[@]}")
+fi
+printf '%s\n%s\n%d\n%s\n%d\n%s\n' "$base" "$head" "${#patch}" "$patch" "${#stat}" "$stat"
 printf '%s\n' "$patch" |
   sed -nE 's/^index ([a-f0-9]+)\.\.([a-f0-9]+)( [0-7]+)?$/\1\n\2/p' |
   sort -u | sed -E '/^0+$/d' |
@@ -32,8 +46,27 @@ printf '%s\n' "$patch" |
   git cat-file --batch
 `
 
+// scopePatchExcludes is the part of ReviewExcludes the scope patch leaves
+// out: every glob but evidence/**, whose files the grader sees as unknown.
+func scopePatchExcludes() []string {
+	var out []string
+	for _, g := range ReviewExcludes {
+		if !scopePatchEvidence(g) {
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
+// scopePatchArgs is the patch script's argv after $0: the base, the excluded
+// globs, "--", then the summarized roots.
+func scopePatchArgs(base string) []string {
+	return slices.Concat([]string{base}, scopePatchExcludes(), []string{"--"}, ScopeSummaryRoots)
+}
+
 func scopeReviewPatch() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("bash", "-c", topReviewPatchScript, "scope-review-patch", "{base}").In("{integrationWorktree}"))
+	argv := slices.Concat([]string{"bash", "-c", topReviewPatchScript, "scope-review-patch"}, scopePatchArgs("{base}"))
+	return shell.Observe(shell.Run(argv...).In("{integrationWorktree}"))
 }
 
 type scopedReviewSource struct {
@@ -64,7 +97,7 @@ func topScopeReview(c wf.Ctx, read, recorded wf.Observation[shell.Result], code 
 		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultPatch)
 		return out
 	}
-	base, head, diff, blobs, parsed := decodeTopReviewPatch(patch)
+	base, head, diff, stat, blobs, parsed := decodeTopReviewPatch(patch)
 	record, recordErr := wf.Observed(c, recorded)
 	var source scopedReviewSource
 	if !parsed || base == "" || head == "" || head != out.Head || recordErr != nil || record.Exit != 0 ||
@@ -77,10 +110,13 @@ func topScopeReview(c wf.Ctx, read, recorded wf.Observation[shell.Result], code 
 	out.Binding = topScopeDigest(struct {
 		Base, Head, Patch string
 		Review            *FinalReview
-	}{base, head, topScopeDigest(diff), code.ReviewResult})
+	}{base, head, scopePatchDigest(diff, stat), code.ReviewResult})
 	hunks, incomplete := topScopeHunks(diff, blobs)
+	summaries, unread := scopeSummaryHunks(stat)
+	hunks = append(hunks, summaries...)
 	out.Current.Diff = hunks
 	out.UnresolvedIDs = append(out.UnresolvedIDs, incomplete...)
+	out.UnresolvedIDs = append(out.UnresolvedIDs, unread...)
 	failures := map[string][]string{}
 	observed := map[string]bool{}
 	for _, finding := range code.ReviewResult.Findings {
@@ -88,7 +124,12 @@ func topScopeReview(c wf.Ctx, read, recorded wf.Observation[shell.Result], code 
 		if id == "" {
 			id = "final-review:" + topScopeDigest(FindingKey(finding.Path, finding.Title))[:12]
 		}
-		failures[finding.Path] = append(failures[finding.Path], id)
+		// A finding inside a summarized root fails that root's summary.
+		failed := finding.Path
+		if root := scopeSummaryRoot(failed); root != "" {
+			failed = root
+		}
+		failures[failed] = append(failures[failed], id)
 		work := topScopeObservedFix(finding.Obligation, finding.Path)
 		if observed[id] || work == nil || len(work.Paths) != 1 ||
 			strings.TrimSpace(work.Actual) == "" || strings.TrimSpace(work.Expected) == "" {
@@ -136,9 +177,10 @@ func topScopeReview(c wf.Ctx, read, recorded wf.Observation[shell.Result], code 
 var scopePatchRange = regexp.MustCompile(`^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@`)
 var scopePatchIndex = regexp.MustCompile(`^index ([a-f0-9]+)\.\.([a-f0-9]+)(?: [0-7]+)?$`)
 
-// decodeTopReviewPatch validates length-framed Git output, including the full
-// before and after source blobs needed to distinguish comments from code.
-func decodeTopReviewPatch(input string) (base, head, diff string, blobs map[string][]byte, ok bool) {
+// decodeTopReviewPatch validates length-framed Git output, including the
+// summarized roots' numstat and the full before and after source blobs needed
+// to distinguish comments from code.
+func decodeTopReviewPatch(input string) (base, head, diff, stat string, blobs map[string][]byte, ok bool) {
 	base, input, ok = strings.Cut(input, "\n")
 	if !ok {
 		return
@@ -147,28 +189,103 @@ func decodeTopReviewPatch(input string) (base, head, diff string, blobs map[stri
 	if !ok {
 		return
 	}
-	sizeText, input, ok := strings.Cut(input, "\n")
-	size, err := strconv.Atoi(sizeText)
-	if !ok || err != nil || size < 0 || size >= len(input) || input[size] != '\n' {
-		return "", "", "", nil, false
+	framed := func() (string, bool) {
+		sizeText, rest, ok := strings.Cut(input, "\n")
+		size, err := strconv.Atoi(sizeText)
+		if !ok || err != nil || size < 0 || size >= len(rest) || rest[size] != '\n' {
+			return "", false
+		}
+		input = rest[size+1:]
+		return rest[:size], true
 	}
-	diff, input = input[:size], input[size+1:]
+	if diff, ok = framed(); !ok {
+		return "", "", "", "", nil, false
+	}
+	if stat, ok = framed(); !ok {
+		return "", "", "", "", nil, false
+	}
 	blobs = map[string][]byte{}
 	for input != "" {
 		var header string
 		header, input, ok = strings.Cut(input, "\n")
 		fields := strings.Fields(header)
 		if !ok || len(fields) != 3 || fields[1] != "blob" {
-			return "", "", "", nil, false
+			return "", "", "", "", nil, false
 		}
 		size, err := strconv.Atoi(fields[2])
 		if err != nil || size < 0 || size >= len(input) || input[size] != '\n' {
-			return "", "", "", nil, false
+			return "", "", "", "", nil, false
 		}
 		blobs[fields[0]] = []byte(input[:size])
 		input = input[size+1:]
 	}
-	return base, head, diff, blobs, true
+	return base, head, diff, stat, blobs, true
+}
+
+// scopeSummaryHunks reduces the summarized roots' numstat to one hunk per
+// changed root: its path, file count and line counts, never its text. A
+// binary file counts as a file with no lines. A line it cannot read leaves the
+// root's ID unresolved.
+func scopeSummaryHunks(stat string) ([]ScopeGradeHunk, []string) {
+	type total struct{ files, added, deleted int }
+	totals := map[string]*total{}
+	var incomplete []string
+	for _, line := range strings.Split(stat, "\n") {
+		if line == "" {
+			continue
+		}
+		fields := strings.SplitN(line, "\t", 3)
+		root := ""
+		if len(fields) == 3 {
+			for _, r := range ScopeSummaryRoots {
+				if strings.HasPrefix(fields[2], r+"/") {
+					root = r
+				}
+			}
+		}
+		if root == "" {
+			incomplete = append(incomplete, "summary:unreadable-numstat")
+			continue
+		}
+		t := totals[root]
+		if t == nil {
+			t = &total{}
+			totals[root] = t
+		}
+		t.files++
+		if fields[0] == "-" && fields[1] == "-" {
+			continue
+		}
+		added, errA := strconv.Atoi(fields[0])
+		deleted, errD := strconv.Atoi(fields[1])
+		if errA != nil || errD != nil {
+			incomplete = append(incomplete, "summary:"+root)
+			continue
+		}
+		t.added += added
+		t.deleted += deleted
+	}
+	var hunks []ScopeGradeHunk
+	for _, root := range ScopeSummaryRoots {
+		t := totals[root]
+		if t == nil {
+			continue
+		}
+		hunks = append(hunks, ScopeGradeHunk{ID: "summary:" + root, Path: root + "/", Status: "summary", Category: "unknown",
+			Added: t.added, Deleted: t.deleted,
+			Excerpt: fmt.Sprintf("%s/: %d files changed, +%d -%d lines; an excluded tree, graded from this summary only", root, t.files, t.added, t.deleted)})
+	}
+	return hunks, slices.Compact(incomplete)
+}
+
+// scopeSummaryRoot names the summarized root a repo-relative path lies under.
+func scopeSummaryRoot(p string) string {
+	for _, r := range ScopeSummaryRoots {
+		if strings.HasPrefix(p, r+"/") {
+			return r + "/"
+		}
+	}
+	return ""
 }
 
 func topScopeHunks(diff string, sources ...map[string][]byte) ([]ScopeGradeHunk, []string) {
@@ -303,6 +420,15 @@ func scopePatchCount(text string) int {
 	return n
 }
 
+// scopePatchDigest binds a candidate to its patch, and to the summarized
+// roots' numstat when any root changed.
+func scopePatchDigest(diff, stat string) string {
+	if stat == "" {
+		return topScopeDigest(diff)
+	}
+	return topScopeDigest([]string{diff, stat})
+}
+
 func scopePatchEvidence(name string) bool { return strings.HasPrefix(name, "evidence/") }
 
 func scopePatchExcluded(name string) bool {
@@ -367,17 +493,20 @@ func topScopeRepairDiff(c wf.Ctx, read wf.Observation[shell.Result], out ScopeGr
 		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultRepairDiff)
 		return out
 	}
-	base, head, diff, blobs, ok := decodeTopReviewPatch(text)
+	base, head, diff, stat, blobs, ok := decodeTopReviewPatch(text)
 	if !ok || base == "" || head != out.Head {
 		out.UnresolvedIDs = append(out.UnresolvedIDs, scopeFaultRepairDiff)
 		return out
 	}
 	hunks, incomplete := topScopeHunks(diff, blobs)
+	summaries, unread := scopeSummaryHunks(stat)
+	hunks = append(hunks, summaries...)
 	out.Current.Diff = hunks
 	out.UnresolvedIDs = append(out.UnresolvedIDs, incomplete...)
+	out.UnresolvedIDs = append(out.UnresolvedIDs, unread...)
 	for _, hunk := range hunks {
 		out.Mechanisms = append(out.Mechanisms, ScopeGradeMechanism{ID: hunk.ID, HunkIDs: []string{hunk.ID}})
 	}
-	out.Binding = topScopeDigest([]string{out.Binding, base, head, topScopeDigest(diff)})
+	out.Binding = topScopeDigest([]string{out.Binding, base, head, scopePatchDigest(diff, stat)})
 	return out
 }

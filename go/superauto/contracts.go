@@ -814,9 +814,10 @@ func Surface() RunSurface {
 }
 
 // ReviewExcludes is the one review-scope exclusion set: the globs of paths
-// that are run artifacts rather than code under review.
+// that are run artifacts, or vendored third-party trees, rather than code
+// under review.
 //
-// Owns: the three excluded globs and every rendering of them: reviewPathspec()
+// Owns: the excluded globs and every rendering of them: reviewPathspec()
 // (git `:(exclude,glob)` pathspecs for Go diff sites), reviewExcludeArgs() (the
 // argv a definition passes to the review-scope scripts, one entry per glob) and
 // ReviewExcluded (glob match used to drop typed findings on excluded paths).
@@ -825,7 +826,12 @@ func Surface() RunSurface {
 // receive the list as argv from the definition, Go diff sites append
 // reviewPathspec().
 // Extend by: a new exclusion is one entry in this list.
-var ReviewExcludes = []string{"docs/superpowers/runs/**", ".superpowers/**", "evidence/**"}
+var ReviewExcludes = []string{"docs/superpowers/runs/**", ".superpowers/**", "evidence/**", "vendor/**", "third_party/**"}
+
+// ScopeSummaryRoots are the excluded roots whose changes remain a scope fact:
+// scope grading sees each changed root once, as a summary of its file count
+// and line counts, never its text (sw-esqo). Each is a ReviewExcludes root.
+var ScopeSummaryRoots = []string{"vendor", "third_party"}
 
 // reviewPathspec renders ReviewExcludes as git exclude pathspecs, to append to
 // a `git diff -- <paths>` argument list.

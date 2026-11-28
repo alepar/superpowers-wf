@@ -14,8 +14,9 @@ import (
 )
 
 // scopeFixture is a two-commit repo whose second commit adds a run record, an
-// evidence file, a .superpowers file and one code file. Every Go diff consumer
-// must scope that range to the code file.
+// evidence file, a .superpowers file, vendored vendor/ and third_party/ files
+// and one code file. Every Go diff consumer must scope that range to the code
+// file.
 func scopeFixture(t *testing.T) (run func(args ...string) string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -33,7 +34,7 @@ func scopeFixture(t *testing.T) (run func(args ...string) string) {
 	}
 	run("git", "init", "-q")
 	run("git", "commit", "-q", "--allow-empty", "-m", "base")
-	for _, f := range []string{"docs/superpowers/runs/s/run.md", "evidence/e/log.txt", ".superpowers/sdd/e-plan/progress.md", "go/code.go"} {
+	for _, f := range []string{"docs/superpowers/runs/s/run.md", "evidence/e/log.txt", ".superpowers/sdd/e-plan/progress.md", "vendor/example.com/lib/lib.go", "third_party/tcell/tscreen.go", "go/code.go"} {
 		full := filepath.Join(dir, f)
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			t.Fatal(err)

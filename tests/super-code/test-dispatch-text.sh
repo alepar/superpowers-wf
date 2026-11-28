@@ -65,8 +65,8 @@ assert_has "$out" "EVIDENCE REVIEW" "evidence review branches before nonempty-di
 assert_lacks "$out" "REVIEW PACKAGE" "evidence review builds no package"
 run bash "$D" --ledger "$L" --stdout review --id ep.2 --n 2 --base "$PIN_BASE" --head "$PIN_HEAD"
 assert_has "$out" "[COMPLETION_KIND] = implementation" "legacy review keeps implementation intent"
-assert_has "$out" "/review-package' '--exclude' 'docs/superpowers/runs/**' '--exclude' '.superpowers/**' '--exclude' 'evidence/**' " "review has the package built, quoted, with the --exclude argv"
-assert_has "$out" "[REVIEW_EXCLUDES] = '--exclude' 'docs/superpowers/runs/**' '--exclude' '.superpowers/**' '--exclude' 'evidence/**'; " "review binds REVIEW_EXCLUDES to the --exclude argv"
+assert_has "$out" "/review-package' '--exclude' 'docs/superpowers/runs/**' '--exclude' '.superpowers/**' '--exclude' 'evidence/**' '--exclude' 'vendor/**' '--exclude' 'third_party/**' " "review has the package built, quoted, with the --exclude argv"
+assert_has "$out" "[REVIEW_EXCLUDES] = '--exclude' 'docs/superpowers/runs/**' '--exclude' '.superpowers/**' '--exclude' 'evidence/**' '--exclude' 'vendor/**' '--exclude' 'third_party/**'; " "review binds REVIEW_EXCLUDES to the --exclude argv"
 assert_has "$out" "read [DIFF_FILE] only if it exits 0" "review consumes the package only after a successful build"
 # No bracket parameter is left unfilled: every "[NAME] = " the template needs has a value.
 for p in $(grep -oE '\[[A-Z_]+\]' "$REPO_ROOT/skills/super-code/task-reviewer-prompt.md" | sort -u | tr -d '[]'); do
@@ -283,6 +283,7 @@ assert_has "$out" "[LEDGER] = $T/ws/rt.md" "the ledger path is the --ledger file
 assert_has "$out" "[WORKSPACE] = $T/ws;" "the workspace is the --ledger directory"
 assert_has "$out" "review-inputs --ledger '$T/ws/rt.md'" "review-inputs reads the --ledger file"
 assert_has "$out" "--out-dir '$AW/final-review-rt-1-final'" "review-inputs writes under the --ledger directory"
+assert_has "$out" "--out-dir '$AW/final-review-rt-1-final' --exclude-trees 'vendor,third_party'" "review-inputs leaves the vendored trees unsliced"
 assert_has "$out" "[WORKTREE] = $W;" "the worktree stays the Launch integration worktree"
 assert_lacks "$out" "$W/.superpowers" "no assembly path falls back to the worktree workspace"
 assert_has "$out" "[THRESHOLD] = 80000" "default threshold"

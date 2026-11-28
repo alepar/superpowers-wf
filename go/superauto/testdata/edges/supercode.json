@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:a46eee83b5d4c2ef",
+ "hash": "sha256:67d75e79bcdb83d5",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -6547,7 +6547,7 @@
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
      "effects": [
-      "shell.run key=final-review/{run}/{epic}/{invocationId} argv=[\"bash\", \"-c\", \"mkdir -p \\\"$(dirname -- \\\"$1\\\")\\\" || exit 1\\nt=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || exit 1\", \"final-review\", \"{records}/sdd/{epic}-plan/final-review-{invocationId}.md\"] dir=\"{integrationWorktree}\" stdin=\"U2NvcGU6IGNvZGUgb25seTsgZXhjbHVkaW5nIGRvY3Mvc3VwZXJwb3dlcnMvcnVucy8qKiwgLnN1cGVycG93ZXJzLyoqLCBldmlkZW5jZS8qKi4KCldob2xlLWVwaWMgcmV2aWV3IG9mIHRoZSBpbnRlZ3JhdGlvbiBicmFuY2guCgojIyBDaGVja3MKCm5vbmUKCiMjIFZlcmRpY3QKcmVhZHkKCiMjIE11c3QgZml4IGJlZm9yZSBsYW5kaW5nCi0gbm9uZQoKIyMgVW50ZXN0ZWQgc2NvcGUKLSBub25lCgojIyBEZWZlcnJlZCBPSwotIG5vbmUK\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/sdd/{epic}-plan/final-review-{invocationId}.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"final-review\"},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{epic}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{invocationId}\",\"Expand\":true}]"
+      "shell.run key=final-review/{run}/{epic}/{invocationId} argv=[\"bash\", \"-c\", \"mkdir -p \\\"$(dirname -- \\\"$1\\\")\\\" || exit 1\\nt=$(mktemp \\\"$1.XXXXXX\\\") || exit 1\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || exit 1\", \"final-review\", \"{records}/sdd/{epic}-plan/final-review-{invocationId}.md\"] dir=\"{integrationWorktree}\" stdin=\"U2NvcGU6IGNvZGUgb25seTsgZXhjbHVkaW5nIGRvY3Mvc3VwZXJwb3dlcnMvcnVucy8qKiwgLnN1cGVycG93ZXJzLyoqLCBldmlkZW5jZS8qKiwgdmVuZG9yLyoqLCB0aGlyZF9wYXJ0eS8qKi4KCldob2xlLWVwaWMgcmV2aWV3IG9mIHRoZSBpbnRlZ3JhdGlvbiBicmFuY2guCgojIyBDaGVja3MKCm5vbmUKCiMjIFZlcmRpY3QKcmVhZHkKCiMjIE11c3QgZml4IGJlZm9yZSBsYW5kaW5nCi0gbm9uZQoKIyMgVW50ZXN0ZWQgc2NvcGUKLSBub25lCgojIyBEZWZlcnJlZCBPSwotIG5vbmUK\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/sdd/{epic}-plan/final-review-{invocationId}.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"final-review\"},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{epic}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{invocationId}\",\"Expand\":true}]"
      ],
      "trigger": {
       "status": "derived",

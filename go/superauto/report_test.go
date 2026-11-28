@@ -256,7 +256,7 @@ func TestRenderReviewMarkdownScopeLineAndExclusions(t *testing.T) {
 	rr := renderRoastReport(in.Roasts[0], RoastReportHeader{Mode: "pr", Iteration: "2 of 3", Inputs: "main@abc", Profile: "internal tool", Coverage: "coverage: 1 confirmed"})
 	for name, md := range map[string]string{"final review": fr, "roast": rr} {
 		first, _, _ := strings.Cut(md, "\n")
-		want := "Scope: code only; excluding docs/superpowers/runs/**, .superpowers/**, evidence/**."
+		want := "Scope: code only; excluding docs/superpowers/runs/**, .superpowers/**, evidence/**, vendor/**, third_party/**."
 		if first != want {
 			t.Errorf("%s opens with %q, want %q", name, first, want)
 		}

@@ -124,7 +124,23 @@ PROV="$T/out-$n/generated-input-provenance.md"
 TOTAL=$(jq_ 'j.outOfRange.length')
 grep -q "^- Outside captured range: $TOTAL informational entries .*review-inputs.json" "$PROV" && pass "N count line names the total and review-inputs.json" || fail "N provenance count line"
 
-echo "Git that fails to spawn"
+echo "Vendored trees"
+# Breaks caught: a vendored dependency tree sliced into review inputs (sw-esqo: 621 vendored files).
+new_repo
+mkdir -p vendor/example.com/lib third_party/tcell
+echo 'package lib // vendored-canary' >vendor/example.com/lib/lib.go
+echo '# example.com/lib v1.0.0' >vendor/modules.txt
+echo 'package tcell // vendored-canary' >third_party/tcell/tscreen.go
+echo vendored >product.txt; g add -A; g commit -qm vendor; V=$(g rev-parse HEAD)
+sel "$PRIOR" "$V" --exclude-trees vendor,third_party
+expect "V a range that vendors two trees" 0
+[ "$(jq_ 'j.changed.join(" ")')" = "product.txt" ] && pass "V only the product path is selected" || fail "V selected $(jq_ 'j.changed.join(" ")')"
+[ "$(jq_ 'JSON.stringify(j.excludedTrees)')" = '[{"root":"vendor","files":2},{"root":"third_party","files":1}]' ] && pass "V each excluded tree is counted" || fail "V excludedTrees $(jq_ 'JSON.stringify(j.excludedTrees)')"
+if grep -rq 'vendored-canary\|vendor/\|third_party/' "$T/out-$n/slices" "$T/out-$n/diffstat.txt"; then fail "V a vendored file reached the slices or diffstat"; else pass "V no vendored file is sliced or in the diffstat"; fi
+grep -q '^- Excluded tree (not sliced; out of review scope): vendor/, 2 changed files$' "$T/out-$n/generated-input-provenance.md" && pass "V provenance names the excluded tree" || fail "V provenance excluded-tree line"
+sel "$PRIOR" "$V"
+[ "$(jq_ 'j.changed.length')" = "4" ] && pass "V without --exclude-trees every path is selected" || fail "V unexcluded selection $(jq_ 'j.changed.length')"
+
 # A spawn failure (here EACCES; EPERM under a sandbox) is named, never hidden behind "cannot verify".
 mkdir -p "$T/nogit"; : >"$T/nogit/git"; chmod -x "$T/nogit/git"
 NODE=$(command -v node)
