@@ -61,8 +61,8 @@ func TestCodeOuterBucketsDoNotClobber(t *testing.T) {
 func applyCodeSnapshot(t *testing.T, dir, ledger string, r CodeResult) {
 	t.Helper()
 	s := snapshotCode(r)
-	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, filepath.Join(dir, "missing-kept"))
-	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressRecords + "\x00" + s.Evidence)
+	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, filepath.Join(dir, "missing-kept"), "", progressLedgerTool(t), filepath.Join(dir, FormatPath))
+	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressInput + "\x00" + s.Evidence)
 	cmd.Dir = dir
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("snapshot: %v\n%s", err, b)
@@ -71,11 +71,7 @@ func applyCodeSnapshot(t *testing.T, dir, ledger string, r CodeResult) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	progress, err := os.ReadFile(ledger)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := matchCodeSnapshot(s, string(run), string(progress)); err != nil {
+	if err := matchCodeSnapshot(s, string(run), readProgressLedger(t, ledger, filepath.Join(dir, FormatPath))); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -225,8 +221,8 @@ func TestCodeProgressUsesPlanOrdinal(t *testing.T) {
 	plan := filepath.Join(dir, "E1-plan.md")
 	os.WriteFile(plan, []byte("## Task 16: Actual task\n\nBead: actual-id\n"), 0600)
 	s := snapshotCode(CodeResult{Counts: CodeLedger{Completed: []string{"actual-id"}}, ReviewVerdict: "not-run", Sweep: "not-run"})
-	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, "absent", plan)
-	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressRecords + "\x00" + s.Evidence)
+	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, "absent", plan, progressLedgerTool(t), filepath.Join(dir, FormatPath))
+	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressInput + "\x00" + s.Evidence)
 	cmd.Dir = dir
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("write: %v %s", err, b)
@@ -437,7 +433,8 @@ func TestCodeProgressWorkspaceDoesNotDirtyProduct(t *testing.T) {
 	run("git", "add", "product")
 	run("git", "-c", "user.name=fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture")
 	ledger := filepath.Join(t.TempDir(), "records/sdd/E1-plan/progress.md") // outside the product tree
-	run("bash", "-c", progressLaunchScript, "launch", ledger, "E1", "integration", "/worktree", "tag", "inv")
+	run("node", progressLedgerTool(t), "launch", "--ledger", ledger, "--format", filepath.Join(filepath.Dir(filepath.Dir(filepath.Dir(ledger))), FormatPath),
+		"--set", "mechanism", "ordinary-subagents", "--set", "epic", "E1", "--set", "branch", "integration", "--set", "integrationWorktree", "/worktree", "--set", "runTag", "tag", "--set", "invocationId", "inv", "--set", "mergeCheck", "none")
 	if status := run("git", "status", "--porcelain"); status != "" {
 		t.Fatalf("progress workspace dirtied product: %s", status)
 	}
@@ -518,8 +515,11 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 			t.Fatalf("snapshot writer: %v %s", err, b)
 		}
 		path := filepath.Join(dir, "records/run.md")
+		stale := "codeBuckets:\n  completed: stale\nSweep: stale [code-sweep]\n"
 		if strings.HasPrefix(damage, "ledger-") {
-			path = filepath.Join(dir, "records/sdd/E1-plan/progress.md")
+			// The progress records are what the check reads now.
+			path = filepath.Join(dir, "records/sdd/E1-plan", progressSidecarName)
+			stale = `{"v":1,"kind":"sweep","value":"stale"}` + "\n"
 		}
 		switch strings.TrimPrefix(damage, "ledger-") {
 		case "missing":
@@ -527,7 +527,7 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 				t.Fatal(err)
 			}
 		case "stale":
-			if err := os.WriteFile(path, []byte("codeBuckets:\n  completed: stale\nSweep: stale [code-sweep]\n"), 0600); err != nil {
+			if err := os.WriteFile(path, []byte(stale), 0600); err != nil {
 				t.Fatal(err)
 			}
 		case "malformed":
@@ -573,7 +573,20 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 		if raw, ok := emptyLedgerRead(d); ok {
 			return raw, true
 		}
-		if len(argv) != 2 || argv[0] != "cat" || (argv[1] != "/records/run.md" && argv[1] != "/records/sdd/E1-plan/progress.md") {
+		if len(argv) == 5 && argv[2] == progressFileReadScript {
+			// A progress ledger read: the writer's real files, missing as exit 3.
+			result := shell.Result{}
+			if damage == "ledger-unreadable" {
+				result.Exit = 1
+			} else if data, err := os.ReadFile(filepath.Join(dir, argv[4])); err != nil {
+				result.Exit = 3
+			} else {
+				result.Stdout = string(data)
+			}
+			raw, _ = json.Marshal(result)
+			return raw, true
+		}
+		if len(argv) != 2 || argv[0] != "cat" || argv[1] != "/records/run.md" {
 			return nil, false
 		}
 		result := shell.Result{}
@@ -780,21 +793,35 @@ func TestCodeSnapshotSemanticRecords(t *testing.T) {
 	applyCodeSnapshot(t, dir, ledger, result)
 	run, _ := os.ReadFile(filepath.Join(dir, "run.md"))
 	progress, _ := os.ReadFile(ledger)
+	records := readProgressLedger(t, ledger, filepath.Join(dir, FormatPath))
 	snap := snapshotCode(result)
-	if err := matchCodeSnapshot(snap, string(run), string(progress)); err != nil {
+	if err := matchCodeSnapshot(snap, string(run), records); err != nil {
 		t.Fatal(err)
+	}
+	// The records, not the view, are what the check reads now.
+	for name, drop := range map[string]func(ProgressRecord) bool{
+		"task":  func(r ProgressRecord) bool { return r.Kind == "task" && r.Task == "actual" },
+		"merge": func(r ProgressRecord) bool { return r.Kind == "merge" },
+		"sweep": func(r ProgressRecord) bool { return r.Kind == "sweep" },
+	} {
+		stale := records
+		stale.Records = slices.DeleteFunc(slices.Clone(records.Records), drop)
+		if err := matchCodeSnapshot(snap, string(run), stale); err == nil {
+			t.Errorf("accepted records without their %s", name)
+		}
 	}
 	for _, change := range []struct{ old, new string }{
 		{"  completed: actual", "  completed: other"}, {"  escalated: blocked", "  escalated:"}, {"  pendingRetry: retry", "  pendingRetry:"}, {"  parked: parked", "  parked:"}, {"  stalled: false", "  stalled: true"}, {"  review: not-run", "  review: ready"}, {"  sweep: not-run: engine sweep follows", "  sweep: green"},
 	} {
-		if err := matchCodeSnapshot(snap, strings.ReplaceAll(string(run), change.old, change.new), string(progress)); err == nil {
+		if err := matchCodeSnapshot(snap, strings.ReplaceAll(string(run), change.old, change.new), records); err == nil {
 			t.Errorf("accepted stale %s", change.old)
 		}
 	}
 	for _, change := range []struct{ old, new string }{
 		{"Task 1 (actual): complete [code-state]", ""}, {"complete [code-state]", "pending retry [code-state]"}, {"Merge: actual — complete [code-merge]", ""}, {"Task 2 (blocked): BLOCKED [code-state]", "Task x (blocked): BLOCKED [code-state]"}, {"Sweep: not-run: engine sweep follows [code-sweep]", ""},
 	} {
-		if err := matchCodeSnapshot(snap, string(run), strings.ReplaceAll(string(progress), change.old, change.new)); err == nil {
+		// A ledger written before the records is checked by its lines.
+		if err := matchCodeSnapshot(snap, string(run), progressLedger{Legacy: strings.ReplaceAll(string(progress), change.old, change.new)}); err == nil {
 			t.Errorf("accepted missing/stale %s", change.old)
 		}
 	}
@@ -808,16 +835,14 @@ func TestCodeSnapshotEvidenceWrittenAfterLedger(t *testing.T) {
 	ledger := filepath.Join(dir, "progress.md")
 	evidencePath := filepath.Join(dir, evidenceFile)
 	os.WriteFile(evidencePath, []byte("old-evidence"), 0600)
-	bin := t.TempDir()
-	shim := "#!/bin/bash\nfor a in \"$@\"; do [ \"$a\" = \"$FAIL_MV_TARGET\" ] && exit 1; done\nexec /bin/mv \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(bin, "mv"), []byte(shim), 0755); err != nil {
+	// The ledger cannot be replaced: a directory stands at its path.
+	if err := os.Mkdir(ledger, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	s := snapshotCode(CodeResult{Outcome: CodeBlockedOutcome, ReviewVerdict: "not-run", Sweep: "MEASUREMENT INVALID", Measurement: &SuiteMeasurement{Command: "suite", Status: "invalid", Exit: 1}})
-	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, filepath.Join(dir, "missing-kept"))
-	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressRecords + "\x00" + s.Evidence)
+	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, filepath.Join(dir, "missing-kept"), "", progressLedgerTool(t), filepath.Join(dir, FormatPath))
+	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressInput + "\x00" + s.Evidence)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "FAIL_MV_TARGET="+ledger)
 	if b, err := cmd.CombinedOutput(); err == nil {
 		t.Fatalf("snapshot succeeded despite failing ledger rename:\n%s", b)
 	}
@@ -845,11 +870,11 @@ func TestCodeSnapshotCompletedAccumulates(t *testing.T) {
 	if !strings.Contains(string(run), "  completed: E1.1, E1.2, E1.3\n") || strings.Contains(string(run), "  escalated: E1.3") || !strings.Contains(string(run), "  review: ready") {
 		t.Errorf("run.md block:\n%s", run)
 	}
-	progress, _ := os.ReadFile(ledger)
-	if err := matchCodeSnapshot(snapshotCode(second), string(run), string(progress)); err != nil {
+	progress := readProgressLedger(t, ledger, filepath.Join(dir, FormatPath))
+	if err := matchCodeSnapshot(snapshotCode(second), string(run), progress); err != nil {
 		t.Errorf("the accumulated block fails the snapshot check: %v", err)
 	}
-	if err := matchCodeSnapshot(snapshotCode(CodeResult{Counts: CodeLedger{Completed: []string{"E1.9"}}, ReviewVerdict: "ready", Sweep: "not-run: engine sweep follows"}), string(run), string(progress)); err == nil {
+	if err := matchCodeSnapshot(snapshotCode(CodeResult{Counts: CodeLedger{Completed: []string{"E1.9"}}, ReviewVerdict: "ready", Sweep: "not-run: engine sweep follows"}), string(run), progress); err == nil {
 		t.Error("a completed id the block lacks was accepted")
 	}
 	// A third launch escalates a reopened E1.2: it leaves completed.

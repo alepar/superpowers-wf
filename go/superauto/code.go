@@ -223,8 +223,12 @@ func onlyParkedWorkLeft(tree []treeRow, parked []ParkedEntry) bool {
 type codeRoundOut struct {
 	Snapshot        string `json:"snapshot"`
 	ProgressRecords string `json:"progressRecords"`
-	SnapshotKey     string `json:"snapshotKey" pattern:"^[A-Za-z0-9][A-Za-z0-9._:/-]*$"`
-	Evidence        string `json:"evidence"`
+	// Progress and ProgressInput are the snapshot's progress records
+	// (codeSnapshot).
+	Progress      progressSnapshot `json:"progress"`
+	ProgressInput string           `json:"progressInput"`
+	SnapshotKey   string           `json:"snapshotKey" pattern:"^[A-Za-z0-9][A-Za-z0-9._:/-]*$"`
+	Evidence      string           `json:"evidence"`
 	// LedgerRound and LedgerWrite are the round's task-fix dispute write:
 	// the ledger with this round's fix findings merged (base64), empty when none.
 	LedgerRound  int       `json:"ledgerRound"`
@@ -535,6 +539,7 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 		snap := snapshotCode(CodeResult{Outcome: CodeOutcome("round"), Counts: codeCounts(out, "round"), ReviewVerdict: "not-run", Sweep: codeSweepLine(wf.InputOf[CodeInput](c), codeSweepOut{})})
 		out.Snapshot = snap.Snapshot
 		out.ProgressRecords = snap.ProgressRecords
+		out.Progress, out.ProgressInput = snap.Progress, snap.ProgressInput
 		out.SnapshotKey = snap.SnapshotKey
 		out.Evidence = snap.Evidence
 		return out, nil
@@ -948,10 +953,10 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 	// with no null stalls at once.
 	roundSnapshot := wf.NewCompute[RoundSnapshotWritten](d, func(c wf.Ctx) (codeRound, error) {
 		out := wf.ComputedOf(c, roundEnd)
-		err := verifyCodeSnapshot(c, codeSnapshot{Snapshot: out.Snapshot, ProgressRecords: out.ProgressRecords, SnapshotKey: out.SnapshotKey})
+		err := verifyCodeSnapshot(c, codeSnapshot{Snapshot: out.Snapshot, ProgressRecords: out.ProgressRecords, Progress: out.Progress, SnapshotKey: out.SnapshotKey})
 		return out.Round, err
 	})
-	roundSnapshot.Observes(codeSnapshotRunRead(), codeSnapshotLedgerRead())
+	roundSnapshot.Observes(append([]wf.Reader{codeSnapshotRunRead()}, codeSnapshotLedgerRead().readers()...)...)
 	roundSnapshot.Retry(wf.Attempts(1, roundSnapshot.To(outageT, "round snapshot verification failed")).OnClass(wf.Unavailable, roundSnapshot.To(outageT, "round snapshot readback unavailable")))
 	// A partly blocked Code parks and carries on (fix-loop-depth.md §7): once
 	// at least one task landed, a round that leaves only blocked work (each
@@ -978,7 +983,7 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 	// planFrom plans over the tree, each open task's open prerequisites with
 	// ownership, and the progress ledger's merges (spw-x5r): every read failure
 	// is an error, never a fact.
-	planFrom := func(c wf.Ctx, treeObs, factsObs, progressObs wf.Observation[shell.Result]) (codeParkPlan, error) {
+	planFrom := func(c wf.Ctx, treeObs, factsObs wf.Observation[shell.Result], progressObs progressReads) (codeParkPlan, error) {
 		seen, err := wf.Observed(c, treeObs)
 		if err != nil {
 			return codeParkPlan{}, err
@@ -995,17 +1000,17 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 		if err != nil {
 			return codeParkPlan{}, err
 		}
-		progress, err := wf.Observed(c, progressObs)
+		merged, err := mergedTasks(c, progressObs)
 		if err != nil {
 			return codeParkPlan{}, err
 		}
-		return planParkingWith(wf.InputOf[CodeInput](c).EpicID, wf.ComputedOf(c, roundEnd), tree, prereqs, mergedTasks(progress.Stdout)), nil
+		return planParkingWith(wf.InputOf[CodeInput](c).EpicID, wf.ComputedOf(c, roundEnd), tree, prereqs, merged), nil
 	}
 	parkFacts, parkProgress := refixFacts(), progressRead()
 	parkTasks := wf.NewCompute[ParkTasks](d, func(c wf.Ctx) (codeParkPlan, error) {
 		return planFrom(c, parkTree, parkFacts, parkProgress)
 	})
-	parkTasks.Observes(parkTree, parkFacts, parkProgress)
+	parkTasks.Observes(append([]wf.Reader{parkTree, parkFacts}, parkProgress.readers()...)...)
 	parked := parkTasks.To(finishBuild, "the rest parked: carry on to Finish")
 	// A task ready since RoundEnd means the round is not done: back to the
 	// round (through the external-change check), nothing parked.
@@ -1036,7 +1041,7 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 	refixPlan := wf.NewCompute[RefixPlan](d, func(c wf.Ctx) (codeParkPlan, error) {
 		return planFrom(c, refixTree, refixFactsObs, refixProgress)
 	})
-	refixPlan.Observes(refixTree, refixFactsObs, refixProgress)
+	refixPlan.Observes(append([]wf.Reader{refixTree, refixFactsObs}, refixProgress.readers()...)...)
 	toRefix := refixPlan.To(repair, "a blocked task has open dependents: back to the fix loop, nothing parked")
 	refixReady := refixPlan.To(repair, "work ready again: back to the round, nothing parked")
 	toParkGate := refixPlan.To(parkGate, "nothing to re-fix: set the rest aside?")

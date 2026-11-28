@@ -287,16 +287,17 @@ func standaloneWorld(t *testing.T, defect string, snapshots ...*standaloneSnapsh
 		raw, _ := json.Marshal(e.Args["argv"])
 		_ = json.Unmarshal(raw, &argv)
 		stdin, _ := e.Args["stdin"].(string)
-		if len(argv) != 9 || argv[2] != codeSnapshotScript || strings.Contains(stdin, "sweep: not-run") {
+		if len(argv) != 11 || argv[2] != codeSnapshotScript || strings.Contains(stdin, "sweep: not-run") {
 			return
 		}
 		dir, _ := e.Args["dir"].(string)
-		path := snapshotFixturePath(dir, argv[6])
+		// The progress records are what the snapshot check reads.
+		path := snapshotFixturePath(dir, filepath.Join(filepath.Dir(argv[6]), progressSidecarName))
 		switch snapshot.damage {
 		case "missing":
 			delete(files, path)
 		case "stale":
-			files[path] = []byte("Sweep: stale [code-sweep]\n")
+			files[path] = []byte(`{"v":1,"kind":"sweep","value":"stale"}` + "\n")
 		}
 	})
 	// The report step wrote report.md into a clean worktree: what the finish step needs to open its menu.

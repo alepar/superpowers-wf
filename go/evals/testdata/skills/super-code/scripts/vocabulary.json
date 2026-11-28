@@ -39,5 +39,11 @@
     "IMPLEMENTED",
     "FIXED",
     "CLEAN"
+  ],
+  "engineTaskStates": [
+    "complete, parked",
+    "complete",
+    "BLOCKED",
+    "pending retry"
   ]
 }

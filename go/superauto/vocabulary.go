@@ -31,12 +31,23 @@ type Vocabulary struct {
 	TaskReportStatuses []string `json:"taskReportStatuses"`
 	// PassStatuses are the TaskReportStatuses that carry no items.
 	PassStatuses []string `json:"passStatuses"`
+	// EngineTaskStates are the states the code snapshot records for a task
+	// (snapshotCode), longest first where one begins another.
+	EngineTaskStates []string `json:"engineTaskStates"`
 }
 
 // VocabularyRoots are the skill trees the vocabulary is rendered into,
 // relative to go/: the real skills, and the evals' stub skills, whose
 // byte copies of real scripts (report-verdict-runtime) source it too.
 var VocabularyRoots = []string{"../skills", "evals/testdata/skills"}
+
+// The states the code snapshot records for a task.
+const (
+	EngineTaskComplete     = "complete"
+	EngineTaskBlocked      = "BLOCKED"
+	EngineTaskPendingRetry = "pending retry"
+	EngineTaskParked       = "complete, parked"
+)
 
 // Paths of the rendered vocabulary, relative to a skills root.
 const (
@@ -63,6 +74,7 @@ func ScriptVocabulary() Vocabulary {
 		LivePhases:         live,
 		TaskReportStatuses: []string{"DONE_WITH_CONCERNS", "DONE", "NEEDS_CONTEXT", "BLOCKED_AUTH", "BLOCKED", "IMPLEMENTED", "FIXED", "CLEAN", "NEEDS_FIX", "INVALID"},
 		PassStatuses:       []string{"DONE", "IMPLEMENTED", "FIXED", "CLEAN"},
+		EngineTaskStates:   []string{EngineTaskParked, EngineTaskComplete, EngineTaskBlocked, EngineTaskPendingRetry},
 	}
 }
 
@@ -79,6 +91,7 @@ func (v Vocabulary) vocabularySets() []struct {
 		{"VOCAB_LIVE_PHASES", v.LivePhases},
 		{"VOCAB_TASK_REPORT_STATUSES", v.TaskReportStatuses},
 		{"VOCAB_PASS_STATUSES", v.PassStatuses},
+		{"VOCAB_ENGINE_TASK_STATES", v.EngineTaskStates},
 	}
 }
 

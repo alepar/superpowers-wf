@@ -109,6 +109,15 @@ func (f *checkerNestedFiles) read(d wf.ObservationDesc) (json.RawMessage, bool) 
 		if len(argv) == 5 && argv[0] == "bash" && argv[1] == "-c" && argv[2] == receiptReadScript {
 			path = argv[4]
 		}
+		if len(argv) == 5 && argv[0] == "bash" && argv[1] == "-c" && argv[2] == progressFileReadScript {
+			// A progress ledger read: the file, or missing (exit 3).
+			r := wf.RunResult{Exit: 3}
+			if data, ok := f.files[argv[4]]; ok {
+				r = wf.RunResult{Stdout: string(data)}
+			}
+			raw, _ := json.Marshal(r)
+			return raw, true
+		}
 		if data, ok := f.files[path]; ok {
 			raw, _ := json.Marshal(wf.RunResult{Stdout: string(data)})
 			return raw, true

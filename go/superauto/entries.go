@@ -509,7 +509,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	// fix-loop exit, before the report. Its fixer is FixLoop's ledger item
 	// source (through ReviewRouteBack), budget FixRoundCap.
 	reviewRouteBack := wf.NewCompute[ReviewRouteBack](d, func(wf.Ctx) (bool, error) { return true, nil })
-	reviewProgress := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", inRecords(ProgressLedgerPath)))
+	reviewProgress := progressLedgerRead(ProgressLedgerPath)
 	reviewExit := ledgerExit(d, LedgerExitInputs{
 		Owner:  OwnerCode,
 		Site:   func(wf.Ctx) string { return "final-review" },

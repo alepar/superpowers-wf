@@ -1417,6 +1417,11 @@ var runFiles = []runFile{
 	{path: "{records}/sdd/{epicId}-plan/progress.md", producer: code + "DrainedSnapshot", via: "effect", evidence: "{codeProgressPath}"},
 	// The code ledger as the definitions name it: the records-relative {codeProgressPath} param under {records}.
 	{path: runDir + "{codeProgressPath}", producer: code + "DrainedSnapshot", via: "effect", evidence: "{codeProgressPath}"},
+	// The code ledger's records beside it and the run's format marker, written by the same
+	// snapshot effect through the progress ledger's writer (sw-y7pu 6b1).
+	{path: sddDir + "progress.jsonl", producer: code + "DrainedSnapshot", via: "effect", evidence: "progress-ledger.mjs"},
+	{path: "{records}/sdd/{epicId}-plan/progress.jsonl", producer: code + "DrainedSnapshot", via: "effect", evidence: "progress-ledger.mjs"},
+	{path: runDir + "format.json", producer: code + "DrainedSnapshot", via: "effect"},
 	// The plan workspace directory itself (report-status --collect --workspace): the snapshot writers create it.
 	{path: strings.TrimSuffix(sddDir, "/"), optional: true},
 	// The local design's tree dump, written by the local decompose edge.

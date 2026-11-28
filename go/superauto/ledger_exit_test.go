@@ -326,7 +326,7 @@ func noLedgerYet(w *wftest.World, records, worktree, head string) {
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "findings", records+"/"+FindingsPath)), shell.Result{})
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "finding-decisions", records+"/"+FindingDecisionsPath)), shell.Result{})
 	// No merge recorded in the progress ledger (codeLanding reads it).
-	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", records+"/sdd/E1-plan/progress.md")), shell.Result{})
+	setLegacyProgress(w, records+"/sdd/E1-plan/progress.md", shell.Result{})
 	noDesignCoverageRecords(w, records)
 	wftest.Set(w, git.RevParse(worktree, "HEAD"), head)
 }
@@ -338,7 +338,7 @@ func withNoLedger(w *wftest.World) *wftest.World {
 	for _, root := range []string{"/records", "records"} {
 		wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "findings", root+"/"+FindingsPath)), shell.Result{})
 		// No merge recorded in the progress ledger (codeLanding reads it).
-		wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", root+"/sdd/E1-plan/progress.md")), shell.Result{})
+		setLegacyProgress(w, root+"/sdd/E1-plan/progress.md", shell.Result{})
 		noDesignCoverageRecords(w, root)
 	}
 	return w

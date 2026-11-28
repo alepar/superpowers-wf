@@ -170,7 +170,7 @@ func TestParkedFixBeadKeepsItsFindingOpen(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			r := newTopRun(t)
 			if c.merged {
-				wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", "/records/sdd/E1-plan/progress.md")),
+				setLegacyProgress(r.world, "/records/sdd/E1-plan/progress.md",
 					shell.Result{Stdout: "Task 1 (F1): complete [code-state]\nMerge: F1 — complete [code-merge]\n"})
 			}
 			r.verdictClean(topReport2)

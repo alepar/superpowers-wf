@@ -783,7 +783,7 @@ func newTopRunWithRecords(t *testing.T, sk, root string) *topRun {
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", parkedReadScript, "parked-read", rec(ParkedPath))), shell.Result{})                  // nothing parked
 	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "finish-build", rec(FinishBuildPath)).In(topWT)), shell.Result{}) // no finish build ran
 	// No task merged yet: the progress ledger the code-roast settlement reads.
-	wftest.Set(w, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", root+"/sdd/E1-plan/progress.md")), shell.Result{})
+	setLegacyProgress(w, root+"/sdd/E1-plan/progress.md", shell.Result{})
 	r.world = w
 	repairWorld(t, r, "pass")
 	return r

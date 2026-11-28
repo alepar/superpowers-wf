@@ -1,0 +1,10 @@
+{"v":1,"kind":"carried","text":"# SDD ledger — plan: E1-plan.md"}
+{"v":1,"kind":"launch","mechanism":"ordinary-subagents","epic":"E1","branch":"super-auto/demo","integrationWorktree":".worktrees/super-auto/s1","runTag":"tag1","invocationId":"inv1","mergeCheck":"none"}
+{"v":1,"kind":"carried","text":"Task 3 (E1.3): complete (commits abc1234..def5678, review clean)","task":"E1.3","ordinal":3}
+{"v":1,"kind":"carried","text":"Recovery: {\"id\":\"E1.4\",\"kind\":\"pending-closure\"}"}
+{"v":1,"kind":"carried","text":""}
+{"v":1,"kind":"task","task":"E1.1","ordinal":1,"state":"complete"}
+{"v":1,"kind":"merge","task":"E1.1"}
+{"v":1,"kind":"task","task":"E1.2","ordinal":2,"state":"complete, parked"}
+{"v":1,"kind":"task","task":"E1.4","ordinal":4,"state":"BLOCKED"}
+{"v":1,"kind":"sweep","value":"abc1234 — 10 passed, 0 failed, 0 errors, 0 skipped; failing: none; command: go test ./... @ abc1234"}

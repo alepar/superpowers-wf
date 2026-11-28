@@ -100,7 +100,7 @@ type LedgerExitInputs struct {
 	// Progress is the code progress ledger: its task-state records are the
 	// evidence that an entry's fix ran (Limit). Nil: the site makes no
 	// limitations.
-	Progress *wf.Observation[shell.Result]
+	Progress *progressReads
 	// Grace names, when the loop is parked (Spent), the open entries that
 	// get one more route-back instead of being parked. Eligibility rides the
 	// check's output (Grace) through a preliminary decision; the grant is
@@ -268,20 +268,6 @@ func attemptedFixBeads(e LedgerEntry, beads []bd.Issue, epic string) []bd.Issue 
 	return out
 }
 
-// reTaskEnded is a progress-ledger record of a task whose child instance
-// ended with a result: merged, or blocked (escalated). A pending retry or a
-// parked task never ran to a result.
-var reTaskEnded = regexp.MustCompile(`(?m)^Task [0-9]+ \((\S+)\): (?:complete|BLOCKED) \[code-state\]$`)
-
-// endedTasks is the set of tasks the progress ledger records as ended.
-func endedTasks(progress string) map[string]bool {
-	out := map[string]bool{}
-	for _, m := range reTaskEnded.FindAllStringSubmatch(progress, -1) {
-		out[m[1]] = true
-	}
-	return out
-}
-
 // lastAttemptSeq is the Seq of the entry's latest attempt at the site.
 func lastAttemptSeq(e LedgerEntry, site string) int {
 	for i := len(e.History) - 1; i >= 0; i-- {
@@ -367,16 +353,16 @@ func defaultLanding(_ wf.Ctx, e LedgerEntry, beads []bd.Issue, head string) (str
 // supercode's final-review exit and the finish's escalate-only exit all
 // settle code entries through it, so no exit applies an entry by an older
 // bead while its latest fix is open.
-func codeLanding(progress wf.Observation[shell.Result]) LedgerLanding {
+func codeLanding(progress progressReads) LedgerLanding {
 	return func(c wf.Ctx, e LedgerEntry, beads []bd.Issue, head string) (string, string, bool) {
 		if e.Owner == OwnerDesign {
 			return defaultLanding(c, e, beads, head)
 		}
-		pr, err := wf.Observed(c, progress)
+		merged, err := mergedTasks(c, progress)
 		if err != nil {
 			return "", "", false
 		}
-		bead, ok := latestFixLanded(e, beads, mergedTasks(pr.Stdout))
+		bead, ok := latestFixLanded(e, beads, merged)
 		return bead, head, ok
 	}
 }
@@ -1011,11 +997,10 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 				_, upheld := upheldDispute(e)
 				return e.Status == StatusOpen && upheld
 			}) {
-				pr, err := wf.Observed(c, *in.Progress)
-				if err != nil {
+				var err error
+				if ran, err = endedTasks(c, *in.Progress); err != nil {
 					return ledgerCheckOut{}, err
 				}
-				ran = endedTasks(pr.Stdout)
 				l, uphold, disputeSpent = finishDisputeAttempts(l, site, round, in.TryDispute(c), beads, in.Epic(c), ran)
 			}
 		}
@@ -1058,11 +1043,10 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 		}
 		if (spent || disputeSpent) && in.Progress != nil {
 			if ran == nil {
-				pr, err := wf.Observed(c, *in.Progress)
-				if err != nil {
+				var err error
+				if ran, err = endedTasks(c, *in.Progress); err != nil {
 					return ledgerCheckOut{}, err
 				}
-				ran = endedTasks(pr.Stdout)
 			}
 			epic := in.Epic(c)
 			l = Limit(l, func(e LedgerEntry) []string {
@@ -1110,7 +1094,7 @@ func ledgerExit(d *wf.Def, in LedgerExitInputs) LedgerExitStates {
 		return out, nil
 	})
 	if in.Progress != nil {
-		check.Observes(ledgerRead, in.EpicBeads, in.Head, *in.Progress)
+		check.Observes(append([]wf.Reader{ledgerRead, in.EpicBeads, in.Head}, in.Progress.readers()...)...)
 	} else {
 		check.Observes(ledgerRead, in.EpicBeads, in.Head)
 	}

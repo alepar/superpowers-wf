@@ -601,7 +601,6 @@ func argvString(e wf.ExternalEffect) string {
 	a = strings.ReplaceAll(a, runPhaseScript, "<run-phase-script>")
 	a = strings.ReplaceAll(a, runBucketsScript, "<run-buckets-script>")
 	a = strings.ReplaceAll(a, treeDumpScript, "<tree-dump-script>")
-	a = strings.ReplaceAll(a, progressLaunchScript, "<progress-launch-script>")
 	a = strings.ReplaceAll(a, runMDCreateFromStdinScript, "<run-md-script>")
 	return strings.ReplaceAll(a, runMDCreateScript, "<run-md-script>")
 }

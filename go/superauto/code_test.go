@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -443,7 +444,7 @@ func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
 		}
 		return
 	}
-	if len(argv) != 9 || argv[0] != "bash" || argv[1] != "-c" || argv[2] != codeSnapshotScript || argv[3] != "code-snapshot" {
+	if len(argv) != 11 || argv[0] != "bash" || argv[1] != "-c" || argv[2] != codeSnapshotScript || argv[3] != "code-snapshot" {
 		return
 	}
 	dir, err := os.MkdirTemp("", "code-snapshot-files-")
@@ -456,7 +457,7 @@ func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
 	for _, slot := range []struct {
 		index int
 		name  string
-	}{{4, "run.md"}, {6, "progress.md"}, {7, "kept.txt"}, {8, "plan.md"}} {
+	}{{4, "run.md"}, {6, "progress.md"}, {7, "kept.txt"}, {8, "plan.md"}, {10, FormatPath}} {
 		argv[slot.index] = filepath.Join(dir, slot.name)
 		if data, ok := files[snapshotFixturePath(workingDir, original[slot.index])]; ok {
 			if err := os.WriteFile(argv[slot.index], data, 0600); err != nil {
@@ -464,6 +465,15 @@ func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
 			}
 		}
 	}
+	// The sidecar beside the ledger, and the real writer.
+	sidecar := filepath.Join(filepath.Dir(original[6]), progressSidecarName)
+	if data, ok := files[snapshotFixturePath(workingDir, sidecar)]; ok {
+		if err := os.WriteFile(filepath.Join(dir, progressSidecarName), data, 0600); err != nil {
+			panic(err)
+		}
+	}
+	_, source, _, _ := runtime.Caller(0)
+	argv[9] = filepath.Join(filepath.Dir(source), "..", "..", "skills", "super-code", "scripts", "progress-ledger.mjs")
 	cmd := exec.Command(argv[0], argv[1:]...)
 	stdin, _ := e.Args["stdin"].(string)
 	cmd.Stdin = strings.NewReader(stdin)
@@ -471,7 +481,10 @@ func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		panic(fmt.Sprintf("snapshot fixture writer: %v: %s", err, out))
 	}
-	for _, index := range []int{4, 6} {
+	if data, err := os.ReadFile(filepath.Join(dir, progressSidecarName)); err == nil {
+		files[snapshotFixturePath(workingDir, sidecar)] = data
+	}
+	for _, index := range []int{4, 6, 10} {
 		data, err := os.ReadFile(argv[index])
 		if err != nil {
 			panic(err)
@@ -531,6 +544,17 @@ func (files codeSnapshotFiles) read(d wf.ObservationDesc) (json.RawMessage, bool
 		// The ledger observation: a missing file reads as empty output.
 		dir, _ := d.Args["dir"].(string)
 		raw, _ = json.Marshal(wf.RunResult{Stdout: string(files[snapshotFixturePath(dir, argv[4])])})
+		return raw, true
+	}
+	if len(argv) == 5 && argv[2] == progressFileReadScript {
+		// A progress ledger read: a file the fixture has not written is missing.
+		dir, _ := d.Args["dir"].(string)
+		data, ok := files[snapshotFixturePath(dir, argv[4])]
+		r := wf.RunResult{Stdout: string(data)}
+		if !ok {
+			r = wf.RunResult{Exit: 3}
+		}
+		raw, _ = json.Marshal(r)
 		return raw, true
 	}
 	if len(argv) != 2 || argv[0] != "cat" {
@@ -714,16 +738,6 @@ func newTracker(w *wftest.World, beads ...trackedBead) *tracker {
 			}
 			out, _ := json.Marshal(facts)
 			raw, _ := json.Marshal(shell.Result{Stdout: string(out)})
-			return raw, true
-		case tr.liveTree && isArgvRead(d, receiptReadScript) && strings.HasSuffix(fmt.Sprint(d.Args["argv"]), "progress.md]"):
-			// The progress ledger: every closed bead merged.
-			var lines []string
-			for _, b := range tr.beads {
-				if tr.closed[b.ID] {
-					lines = append(lines, "Merge: "+b.ID+" — complete [code-merge]")
-				}
-			}
-			raw, _ := json.Marshal(shell.Result{Stdout: strings.Join(lines, "\n")})
 			return raw, true
 		case d.Adapter == "bd" && d.Op == "epic_close_eligible":
 			ids := []string{}
@@ -4332,6 +4346,11 @@ func TestBlockedReentryCountsEarlierLandings(t *testing.T) {
 		tk.liveTree, tk.blockersHold = true, true
 		if landedBefore {
 			tk.closed["t0"] = true
+			// The earlier launch's snapshot recorded t0 merged.
+			plan := "/records/sdd/E1-plan/"
+			tk.files[snapshotFixturePath("", "/records/"+FormatPath)] = []byte(`{"progress":1}` + "\n")
+			tk.files[snapshotFixturePath("", plan+progressSidecarName)] = []byte(`{"v":1,"kind":"task","task":"t0","ordinal":1,"state":"complete"}` + "\n" + `{"v":1,"kind":"merge","task":"t0"}` + "\n")
+			tk.files[snapshotFixturePath("", plan+"progress.md")] = []byte("Task 1 (t0): complete [code-state]\nMerge: t0 — complete [code-merge]\n")
 		}
 		bad := wftest.SubmitAt("Implement", codeImplOut{})
 		steps := script(exhaust(2, bad), wftest.SubmitAt("Triage", codeTriageOut{Verdict: triageEscalate}))

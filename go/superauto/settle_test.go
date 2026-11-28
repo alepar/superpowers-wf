@@ -69,7 +69,7 @@ func TestLandedFinalReviewFixesAreSettledInTheLoop(t *testing.T) {
 		}
 	})
 	// The progress ledger records the landed fix beads as merged.
-	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", "/records/sdd/E1-plan/progress.md")),
+	setLegacyProgress(r.world, "/records/sdd/E1-plan/progress.md",
 		shell.Result{Stdout: "Merge: FA1 — complete [code-merge]\nMerge: FB2 — complete [code-merge]\n"})
 	line := func(id string, seq int) string { return fmt.Sprintf("\nentry: %s seq: %d", id, seq) }
 	r.fixRound(nil, ScopeFilterResult{}, "")
@@ -209,7 +209,7 @@ func TestCodeExitSettlesByTheLatestFix(t *testing.T) {
 		{ID: "S1", Title: "Integration sweep: demo"}, {ID: "G1", Title: "Gate: fix loop exited"},
 		{ID: "C1", Title: "fix-code-1: C", Status: bd.Closed, Parent: "E1", Description: fmt.Sprintf("C\nentry: %s seq: %d", f.ID, first)},
 		{ID: "C2", Title: "fix-code-2: C", Status: bd.Open, Parent: "E1", Description: fmt.Sprintf("C\nentry: %s seq: %d", f.ID, second)}})
-	wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", "/records/sdd/E1-plan/progress.md")),
+	setLegacyProgress(r.world, "/records/sdd/E1-plan/progress.md",
 		shell.Result{Stdout: "Merge: C1 — complete [code-merge]\n"})
 	r.verdictClean(topReport1)
 	unlanded := drainedCodeResult()

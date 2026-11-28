@@ -5,3 +5,4 @@ VOCAB_RUN_PHASES=(design roast-design code roast-code fix-loop report finish don
 VOCAB_LIVE_PHASES=(design roast-design code roast-code fix-loop report finish capped-blocking)
 VOCAB_TASK_REPORT_STATUSES=(DONE_WITH_CONCERNS DONE NEEDS_CONTEXT BLOCKED_AUTH BLOCKED IMPLEMENTED FIXED CLEAN NEEDS_FIX INVALID)
 VOCAB_PASS_STATUSES=(DONE IMPLEMENTED FIXED CLEAN)
+VOCAB_ENGINE_TASK_STATES=('complete, parked' complete BLOCKED 'pending retry')

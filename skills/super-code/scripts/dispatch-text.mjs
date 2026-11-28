@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url'
 import assemblyArchive from './assembly-archive.cjs'
 const { validateFailedAssembly, boundedReport } = assemblyArchive
 import collectionRecords from '../../super-auto/scripts/collection-records.cjs'
+import { read as readProgress } from './progress-ledger.mjs'
 const { clusterStateGaps, runScope, ownRecord, archiveOf } = collectionRecords
 
 const OUT_OF_RANGE_SAMPLE = 20
@@ -478,7 +479,16 @@ const kind = o._[0]
 if (!o.ledger) fail('--ledger is required')
 let ledgerText = ''
 try { ledgerText = readFileSync(o.ledger, 'utf8') } catch (e) { fail(`cannot read ledger ${o.ledger}: ${e.message}`) }
-const L = launchFrom(ledgerText)
+// A run that keeps progress records (records/format.json beside the records root) names its
+// launch in a launch record; one written before them, in its Launch: line.
+const progress = (() => {
+  try { return readProgress(o.ledger, resolve(dirname(resolve(o.ledger)), '..', '..', 'format.json')) }
+  catch (e) { fail(`progress ledger ${o.ledger}: ${e.message}`) }
+})()
+const launchRecord = progress.marker ? progress.records.filter(r => r.kind === 'launch').pop() : null
+const L = progress.marker
+  ? (launchRecord ? { epic: launchRecord.epic, branch: launchRecord.branch, worktree: launchRecord.integrationWorktree, runTag: launchRecord.runTag, invocationId: launchRecord.invocationId, mergeCheck: launchRecord.mergeCheck } : {})
+  : launchFrom(ledgerText)
 const epic = o.epic || L.epic, branch = o.branch || L.branch, worktree = o.worktree || L.worktree
 if (!epic || !branch || !worktree) fail('epic, branch and integration worktree are needed: no Launch: line names them, and no --epic/--branch/--worktree was given')
 const mergeCheck = o['merge-check'] ?? L.mergeCheck

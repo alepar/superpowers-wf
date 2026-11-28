@@ -53,6 +53,7 @@ SUITES=(
   'go|bash go/scripts/test'
   'test-gate.sh|bash tests/test-suite/test-gate.sh'
   'replay-harness.mjs|node tests/super-code/replay-harness.mjs'
+  'progress-ledger.mjs|node tests/super-code/progress-ledger.mjs'
   'test-run-profile.sh|bash tests/super-code/test-run-profile.sh'
   'test-dispatch-text.sh|bash tests/super-code/test-dispatch-text.sh'
   'super-design/test-scripts.sh|bash tests/super-design/test-scripts.sh'

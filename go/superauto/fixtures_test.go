@@ -88,7 +88,22 @@ func fixtureAssets(t *testing.T) string {
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte("fixture asset "+rel+"\n"), 0o644); err != nil {
+		body := []byte("fixture asset " + rel + "\n")
+		// The progress ledger's writer runs for real in an effect: it and the
+		// vocabulary it loads are the real files.
+		if rel == "super-code/scripts/progress-ledger.mjs" {
+			for _, real := range []string{rel, VocabularyJSONPath} {
+				data, err := os.ReadFile(filepath.Join(filepath.Dir(source), "..", "..", "skills", real))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(root, real), data, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			continue
+		}
+		if err := os.WriteFile(path, body, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}

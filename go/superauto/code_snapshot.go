@@ -23,10 +23,27 @@ type codeSnapshot struct {
 	Snapshot        string    `json:"snapshot"`
 	ProgressRecords string    `json:"progressRecords"`
 	SnapshotKey     string    `json:"snapshotKey" pattern:"^[A-Za-z0-9][A-Za-z0-9._:/-]*$"`
+	// Progress is the engine's progress records as the writer takes them
+	// (progress-ledger.mjs snapshot), and ProgressInput the same as its
+	// stdin. ProgressRecords stays the legacy check's input for a ledger
+	// written before the records.
+	Progress      progressSnapshot `json:"progress"`
+	ProgressInput string           `json:"progressInput"`
 	// Evidence is the hex-encoded producer measurement, written to
 	// evidenceFile beside the progress ledger; the sweep scalar carries only a
 	// pointer to it. Empty when there is no measurement.
 	Evidence string `json:"evidence"`
+}
+
+// progressSnapshot is the input of progress-ledger.mjs snapshot.
+type progressSnapshot struct {
+	Tasks []progressTask `json:"tasks"`
+	Sweep string         `json:"sweep"`
+}
+
+type progressTask struct {
+	Task  string `json:"task"`
+	State string `json:"state"`
 }
 
 // evidenceFile is the file, beside the progress ledger under {records}, that
@@ -44,17 +61,19 @@ func sweepEvidencePath(records, progressPath string) string {
 // stay in the existing bucket block until their owner verifies a disposition.
 func snapshotCode(r CodeResult) codeSnapshot {
 	var b, tasks strings.Builder
+	progress := progressSnapshot{Tasks: []progressTask{}}
 	for _, category := range []struct {
 		name  string
 		ids   []string
 		state string
 	}{
-		{"completed", r.Counts.Completed, "complete"}, {"escalated", r.Counts.Escalated, "BLOCKED"},
-		{"pendingRetry", r.Counts.PendingRetry, "pending retry"}, {"parked", r.Counts.Parked, "complete, parked"},
+		{"completed", r.Counts.Completed, EngineTaskComplete}, {"escalated", r.Counts.Escalated, EngineTaskBlocked},
+		{"pendingRetry", r.Counts.PendingRetry, EngineTaskPendingRetry}, {"parked", r.Counts.Parked, EngineTaskParked},
 	} {
 		fmt.Fprintf(&b, "  %s: %s\n", category.name, strings.Join(category.ids, ", "))
 		for _, id := range category.ids {
 			fmt.Fprintf(&tasks, "%s\t%s\n", id, category.state)
+			progress.Tasks = append(progress.Tasks, progressTask{Task: id, State: category.state})
 		}
 	}
 	fmt.Fprintf(&b, "  stalled: %t\n  review: %s\n", r.Outcome == CodeBlockedOutcome || r.Outcome == CodeStalledOutcome || r.Outcome == CodeConflictUnresolvedOutcome, r.ReviewVerdict)
@@ -73,17 +92,21 @@ func snapshotCode(r CodeResult) codeSnapshot {
 	}
 	fmt.Fprintf(&b, "  sweep: %s\n", sweep)
 	text := b.String()
-	return codeSnapshot{Snapshot: text, ProgressRecords: tasks.String(), SnapshotKey: fmt.Sprintf("%x", sha256.Sum256([]byte(string(r.Outcome)+text+tasks.String()+evidenceHex))), Evidence: evidenceHex}
+	progress.Sweep = sweep
+	input, err := json.Marshal(progress)
+	if err != nil {
+		panic("superauto: marshalling the progress snapshot: " + err.Error()) // strings only
+	}
+	return codeSnapshot{Snapshot: text, ProgressRecords: tasks.String(), Progress: progress, ProgressInput: string(input), SnapshotKey: fmt.Sprintf("%x", sha256.Sum256([]byte(string(r.Outcome)+text+tasks.String()+evidenceHex))), Evidence: evidenceHex}
 }
 
 // codeSnapshotScript replaces Code-owned bucket values file by file: run.md,
 // then the progress ledger, then the evidence file the sweep lines point to. All values
 // arrive as data. It keeps unknown bucket fields verbatim, including unresolved
 // cleanup facts; missing or empty fresh kept files cannot prove cleanup.
-const codeSnapshotScript = `p=$1; key=$2; ledger=$3; kept=$4; plan=${5:-}
+const codeSnapshotScript = `p=$1; key=$2; ledger=$3; kept=$4; plan=${5:-}; # $6 progress-ledger.mjs, $7 format.json
 mkdir -p "$(dirname "$p")" "$(dirname "$ledger")" || exit 1
 [ -f "$p" ] || : > "$p"
-[ -f "$ledger" ] || : > "$ledger"
 # Payloads travel on stdin, never through argv or an environment string.
 data=$(mktemp -d "$p.snapshot.$key.XXXXXX") || exit 1
 trap 'rm -rf "$data"' EXIT
@@ -133,39 +156,14 @@ if [ -s "$kept" ]; then
  fi
 fi
 chmod 644 "$t" && mv "$t" "$p" || exit 1
-# Existing task ordinals and review/Recovery prose remain authoritative.
-# A snapshot updates one managed current-state record per task, preserving
-# historical/free-text records. Replay produces exactly the same file.
-t=$(mktemp "$ledger.XXXXXX") || exit 1
-: > "$data/ordinals"
-if [ -f "$plan" ]; then
- awk '/^## Task [0-9]+:/ {n=$3;sub(/:$/,"",n)} /^Bead: / && n {print $2 "\t" n}' "$plan" > "$data/ordinals" || exit 1
-fi
-awk '
-FILENAME==ARGV[1] {split($0,v,"\t"); ordinal[v[1]]=v[2]+0; if(v[2]>max) max=v[2]+0; next}
-FILENAME==ARGV[2] {if($0!="") {rs[++records]=$0; split($0,v,"\t"); incoming[v[1]]=1}; next}
-FILENAME==ARGV[3] {if(/^  sweep:/) {sub(/^  sweep: ?/,""); sweep=$0}; next}
-/^Task [0-9]+ \([^)]+\):/ {
- id=$0; sub(/^Task [0-9]+ \(/,"",id); sub(/\):.*$/,"",id)
- n=$2+0; if (!(id in existing)) {ordinal[id]=n; existing[id]=1}; if(n>max) max=n
- if($0 ~ / \[code-state\]$/ && (id in incoming)) next
-}
-/^Merge: .* \[code-merge\]$/ && ($2 in incoming) { next }
-/ \[code-sweep\]$/ { next }
-{lines[++count]=$0}
-END {
- for(i=1;i<=count;i++) print lines[i]
- for(i=1;i<=records;i++) {
-  split(rs[i],v,"\t"); id=v[1]; if(!(id in ordinal)) ordinal[id]=++max
-  print "Task " ordinal[id] " (" id "): " v[2] " [code-state]"
-  if(v[2]=="complete") print "Merge: " id " — complete [code-merge]"
- }
- print "Sweep: " sweep " [code-sweep]"
-}' "$data/ordinals" "$data/records" "$data/block" "$ledger" > "$t" && chmod 644 "$t" && mv "$t" "$ledger" || { [ -z "$te" ] || rm -f "$te"; exit 1; }
+# The progress records are the engine's (progress-ledger.mjs): it replaces its own task,
+# merge and sweep records, keeps every other record and its ordinals, and writes the records,
+# then progress.md rendered from them, then the format marker.
+node "$6" snapshot --ledger "$ledger" --format "$7" --plan "$plan" < "$data/records" || { [ -z "$te" ] || rm -f "$te"; exit 1; }
 if [ -n "$te" ]; then mv "$te" "$(dirname "$ledger")/sweep-evidence.hex" || { rm -f "$te"; exit 1; }; fi`
 
 func codeSnapshotEffect() wf.Effect {
-	return shell.Effect(wf.KeyOf("code-snapshot", "{invocationId}", "{snapshotKey}"), shell.Run("bash", "-c", codeSnapshotScript, "code-snapshot", inRecords(RunMDPath), "{snapshotKey}", inRecords("{codeProgressPath}"), inRecords(worktreesKeptPath), inRecords(PlanWorkspacePath+"/{epic}-plan.md")).WithStdin("{snapshot}\x00{progressRecords}\x00{evidence}"))
+	return shell.Effect(wf.KeyOf("code-snapshot", "{invocationId}", "{snapshotKey}"), shell.Run("bash", "-c", codeSnapshotScript, "code-snapshot", inRecords(RunMDPath), "{snapshotKey}", inRecords("{codeProgressPath}"), inRecords(worktreesKeptPath), inRecords(PlanWorkspacePath+"/{epic}-plan.md"), progressLedgerScript, inRecords(FormatPath)).WithStdin("{snapshot}\x00{progressInput}\x00{evidence}"))
 }
 
 type codeSnapshotWritten[S any] struct{}
@@ -179,7 +177,7 @@ func codeSnapshotBefore[S any](d *wf.Def, target, failed wf.State, facts func(wf
 	checked := wf.NewCompute[codeSnapshotWritten[S], persisted](d, func(c wf.Ctx) (persisted, error) {
 		return persisted{}, verifyCodeSnapshot(c, wf.ComputedOf(c, s))
 	})
-	checked.Observes(codeSnapshotRunRead(), codeSnapshotLedgerRead())
+	checked.Observes(append([]wf.Reader{codeSnapshotRunRead()}, codeSnapshotLedgerRead().readers()...)...)
 	checked.Retry(wf.Retry[codeSnapshotWritten[S]](wf.Const(1), checked.To(failed, "snapshot verification failed")).OnClass(wf.Unavailable, checked.To(failed, "snapshot readback unavailable")))
 	done := checked.To(target, "snapshot persisted")
 	checked.Route(func(persisted, wf.Ctx) wf.Edge[codeSnapshotWritten[S]] { return done }, done)
@@ -195,8 +193,12 @@ func codeCounts(t codeRoundOut, reason string) CodeLedger {
 func codeSnapshotRunRead() wf.Observation[shell.Result] {
 	return shell.Observe(shell.Run("cat", inRecords(RunMDPath)))
 }
-func codeSnapshotLedgerRead() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("cat", inRecords("{codeProgressPath}")))
+
+// codeSnapshotLedgerRead reads the progress ledger the snapshot writes
+// ({codeProgressPath} binds to ProgressLedgerPath): through the structural
+// path, so its records file is found beside it.
+func codeSnapshotLedgerRead() progressReads {
+	return progressLedgerRead(ProgressLedgerPath)
 }
 
 // edgeError is the failed effects of r as one line ("adapter.op outcome:
@@ -225,17 +227,18 @@ func verifyCodeSnapshot(c wf.Ctx, expected codeSnapshot) error {
 	if err != nil {
 		return err
 	}
-	ledger, err := wf.Observed(c, codeSnapshotLedgerRead())
-	if err != nil {
-		return err
-	}
-	if run.Exit != 0 || ledger.Exit != 0 {
+
+	if run.Exit != 0 {
 		return fmt.Errorf("persist Code snapshot: readback unavailable")
 	}
-	return matchCodeSnapshot(expected, run.Stdout, ledger.Stdout)
+	progress, err := codeSnapshotLedgerRead().ledger(c)
+	if err != nil {
+		return fmt.Errorf("persist Code snapshot: %w", err)
+	}
+	return matchCodeSnapshot(expected, run.Stdout, progress)
 }
 
-func matchCodeSnapshot(expected codeSnapshot, run, ledger string) error {
+func matchCodeSnapshot(expected codeSnapshot, run string, progress progressLedger) error {
 	wanted := map[string]string{}
 	for _, line := range strings.Split(strings.TrimSuffix(expected.Snapshot, "\n"), "\n") {
 		key, value, _ := strings.Cut(line, ":")
@@ -277,6 +280,52 @@ func matchCodeSnapshot(expected codeSnapshot, run, ledger string) error {
 		if seen[key] != 1 {
 			return fmt.Errorf("persist Code snapshot: missing or duplicate %s", strings.TrimSpace(key))
 		}
+	}
+	if !progress.Marker {
+		return matchLegacyProgress(expected, progress.Legacy)
+	}
+	return matchProgressRecords(expected.Progress, progress.Records)
+}
+
+// matchProgressRecords checks the records hold the snapshot: one task record
+// per task in its state, a merge record exactly for each complete one, and
+// the one sweep record.
+func matchProgressRecords(want progressSnapshot, records []ProgressRecord) error {
+	tasks, merges := map[string][]string{}, map[string]int{}
+	var sweeps []string
+	for _, r := range records {
+		switch r.Kind {
+		case "task":
+			tasks[r.Task] = append(tasks[r.Task], r.State)
+		case "merge":
+			merges[r.Task]++
+		case "sweep":
+			sweeps = append(sweeps, r.Value)
+		}
+	}
+	for _, t := range want.Tasks {
+		if got := tasks[t.Task]; len(got) != 1 || got[0] != t.State {
+			return fmt.Errorf("persist Code snapshot: missing, duplicate or stale task %s", t.Task)
+		}
+		if n := merges[t.Task]; (t.State == EngineTaskComplete) != (n == 1) || n > 1 {
+			return fmt.Errorf("persist Code snapshot: missing or duplicate merge %s", t.Task)
+		}
+	}
+	if len(sweeps) != 1 || sweeps[0] != want.Sweep {
+		return fmt.Errorf("persist Code snapshot: missing, duplicate or stale sweep")
+	}
+	return nil
+}
+
+// matchLegacyProgress is the check of a ledger written before progress
+// records: its tagged lines, read as they always were.
+func matchLegacyProgress(expected codeSnapshot, ledger string) error {
+	// The expected sweep is the snapshot block's, as a held run journaled it
+	// before Progress existed.
+	wanted := map[string]string{}
+	for _, line := range strings.Split(strings.TrimSuffix(expected.Snapshot, "\n"), "\n") {
+		key, value, _ := strings.Cut(line, ":")
+		wanted[key] = strings.TrimPrefix(value, " ")
 	}
 	lines := strings.Split(ledger, "\n")
 	for _, record := range strings.Split(strings.TrimSuffix(expected.ProgressRecords, "\n"), "\n") {

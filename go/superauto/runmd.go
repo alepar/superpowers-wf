@@ -107,16 +107,16 @@ func treeDumpEffect(key wf.Key, epic string) wf.Effect {
 	return shell.Effect(key, shell.RunWith("bash", "-c", treeDumpScript, "tree-dump", "sp:"+epic, effectRecordPath(treeDumpPath)).InTemplate(wf.Template("{workdir}")))
 }
 
-// progressLaunchScript appends the `Launch:` line of the code ledger
-// (<records>/sdd/<epic>-plan/progress.md, $1) that dispatch-text reads its
-// epic, branch and integration worktree from: $2 epic, $3 branch, $4 the
-// integration worktree, $5 run tag, $6 invocation id.
-const progressLaunchScript = `mkdir -p "$(dirname "$1")" && printf 'Launch: mechanism ordinary-subagents · epic %s · branch %s · integrationWorktree %s · runTag %s · invocationId %s · mergeCheck none\n' "$2" "$3" "$4" "$5" "$6" >> "$1"`
-
-// launchLedgerEffect appends the Launch line when a launch of super-code starts.
+// launchLedgerEffect records a launch of super-code in the code ledger
+// (<records>/sdd/<epic>-plan/progress.md, whose Launch: line dispatch-text
+// reads its epic, branch and integration worktree from): a launch record,
+// through the progress ledger's writer, so the view keeps it.
 func launchLedgerEffect() wf.Effect {
-	return shell.Effect(wf.KeyOf("progress-launch", "{epic}", "{invocationId}"), shell.RunWith("bash", "-c", progressLaunchScript, "progress-launch",
-		effectRecordPath("{codeProgressPath}"), "{epic}", topSkillBranchPrefix+"{slug}", wf.PathText("{worktree}"), "{runTag}", "{invocationId}"))
+	return shell.Effect(wf.KeyOf("progress-launch", "{epic}", "{invocationId}"), shell.RunWith("node", wf.PathText(progressLedgerAsset), "launch",
+		"--ledger", effectRecordPath("{codeProgressPath}"), "--format", effectRecordPath(FormatPath),
+		"--set", "mechanism", "ordinary-subagents", "--set", "epic", wf.Template("{epic}"), "--set", "branch", wf.Template(topSkillBranchPrefix+"{slug}"),
+		"--set", "integrationWorktree", wf.PathText("{worktree}"), "--set", "runTag", wf.Template("{runTag}"),
+		"--set", "invocationId", wf.Template("{invocationId}"), "--set", "mergeCheck", "none"))
 }
 
 // runFieldReadScript prints the value of the first `field:` line of run.md:

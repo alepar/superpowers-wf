@@ -572,9 +572,9 @@ func parsePrereqs(r shell.Result) (map[string][]openPrereq, error) {
 }
 
 // progressRead is RefixPlan's and ParkTasks's read of the code progress
-// ledger, whose code-merge lines are the durable evidence of landed tasks.
-func progressRead() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", inRecords("{codeProgressPath}")).In("{integrationWorktree}"))
+// ledger, whose merge records are the durable evidence of landed tasks.
+func progressRead() progressReads {
+	return progressLedgerRead(ProgressLedgerPath, "{integrationWorktree}")
 }
 
 // refixDecision is RefixPlan's next step.

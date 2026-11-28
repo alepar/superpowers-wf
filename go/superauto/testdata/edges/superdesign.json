@@ -10385,7 +10385,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/ledger_exit.go:1250"
+      "source": "go/superauto/ledger_exit.go:1234"
      },
      "coverage": {
       "checker": false
@@ -48715,7 +48715,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:863"
+      "source": "go/superauto/code.go:868"
      },
      "coverage": {
       "checker": false
@@ -50193,7 +50193,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/ledger_exit.go:1250"
+      "source": "go/superauto/ledger_exit.go:1234"
      },
      "coverage": {
       "checker": false

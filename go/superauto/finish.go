@@ -464,7 +464,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// open entry is escalated cap reached and, with the undecided ones, goes to
 	// FindingDecision; keep-and-file files their beads. A ledger it cannot read
 	// stalls the finish, so the root stays open.
-	finishProgress := shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", inRecords(ProgressLedgerPath)))
+	finishProgress := progressLedgerRead(ProgressLedgerPath)
 	exit := ledgerExit(d, LedgerExitInputs{
 		Owner: OwnerAll, Site: func(wf.Ctx) string { return "finish" },
 		RequireObligation: func(c wf.Ctx) bool { return wf.InputOf[FinishInput](c).Options.RequireObligation },

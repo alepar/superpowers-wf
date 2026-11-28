@@ -973,9 +973,10 @@ func TestProgressLaunchFailureIsBestEffort(t *testing.T) {
 	t.Parallel()
 	w := newGateWorld()
 	newTracker(w, trackedBead{ID: "t1"})
-	wftest.Exit(w, 1, "bash", "-c", progressLaunchScript)
+	assets := skillsRootDir(t)
+	wftest.Exit(w, 1, "node", assets+"/super-code/scripts/progress-ledger.mjs", "launch")
 	steps := append(taskScript(headH1), finishScript()...)
-	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
+	tr := wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(assets), wftest.WithParams(harnessParams(t)), wftest.WithWorld(w), wftest.WithTB(t)).Run(steps...)
 	if tr.Terminal() != "harnessDrained" {
 		t.Fatalf("terminal %q, want harnessDrained (route %v)", tr.Terminal(), tr.Route())
 	}

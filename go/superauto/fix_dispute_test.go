@@ -145,7 +145,7 @@ func TestUpheldFixerDisputeGetsOneFixAttempt(t *testing.T) {
 				{ID: "F1", Title: "fix-code-1: adjudicated", Parent: "E1", Status: bd.Closed,
 					Description: fmt.Sprintf("entry: %s seq: %d\nnot landed: remediation did not work", f.ID, l.Seq+2)},
 			})
-			wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "progress", "/records/sdd/E1-plan/progress.md")), shell.Result{Stdout: "Task 1 (F1): BLOCKED [code-state]\n"})
+			setLegacyProgress(r.world, "/records/sdd/E1-plan/progress.md", shell.Result{Stdout: "Task 1 (F1): BLOCKED [code-state]\n"})
 			steps := []wftest.Step{
 				designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
 				wftest.SubmitAt("CodeFixPropose", planOf(f.ID)),
