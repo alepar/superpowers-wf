@@ -1175,8 +1175,8 @@ report paths, worktree, branch, integration branch, and `[WORKSPACE_SETUP]` — 
 commands for this attempt (fresh cut, stacked cut, re-cut after a cancellation, reuse on a restart,
 or a review re-entry). The template's step 0 runs them before anything else: cut or reuse the
 worktree and branch, merge any stack parents, find `base`, run `scripts/already-merged` on a reused
-branch and before a fresh cut, write the brief with `task-brief`, and check that the toolchain resolves inside the
-worktree. It returns before implementing with `ALREADY_MERGED` (closed by a close-only step),
+branch and before a fresh cut, and write the brief with `task-brief`; where the project installs its own
+code into an environment, the tests import this worktree's copy (a system toolchain is fine as is). It returns before implementing with `ALREADY_MERGED` (closed by a close-only step),
 `STACK_CONFLICT` (the task waits for its parents to merge) or `SETUP_FAILED` (routed to the blocker
 path like any BLOCKED, the cause as its finding); a review re-entry whose branch exists returns
 `IMPLEMENTED` with `base` and `head` and implements nothing. An `IMPLEMENTED` report without `base`

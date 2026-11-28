@@ -90,10 +90,11 @@ Work in [WORKTREE] (branch `[BRANCH]`, cut from `[INTEGRATION_BRANCH]`).
 
 0. Workspace setup, before anything else. Run the steps your dispatch gives as
    [WORKSPACE_SETUP] exactly as written: they cut or reuse the worktree and branch, merge any stack
-   parents, find the base commit, write the brief to [BRIEF_FILE], and check that the toolchain
-   resolves inside [WORKTREE]. An ordinary error a step ran into (a cache path, say) you may fix,
-   saying so in the report; otherwise return `SETUP_FAILED` with the cause. Return
-   early, without implementing, when the setup says to: `ALREADY_MERGED` (with `base`),
+   parents, find the base commit, and write the brief to [BRIEF_FILE]. If the project installs its
+   own code into an environment (an editable install, a workspace link), the tests must import this
+   worktree's copy, not another checkout's; a system toolchain is fine as is. An ordinary error a
+   step ran into (a cache path, say) you may fix, saying so in the report; otherwise return
+   `SETUP_FAILED` with the cause. Return early, without implementing, when the setup says to: `ALREADY_MERGED` (with `base`),
    `STACK_CONFLICT` or `SETUP_FAILED` (each with `finding` naming the cause), or `IMPLEMENTED` with
    `base` and `head` for a review re-entry whose branch already holds the implementation. Otherwise
    continue; the base you found is [BASE] below.
