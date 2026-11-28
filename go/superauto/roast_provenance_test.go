@@ -443,7 +443,7 @@ func TestScopedCodeRoundStillDispatchesFullPRRoster(t *testing.T) {
 	if err := os.WriteFile(filepath.Join("records", "s1-roast-pr-2-args.json"), args, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"correctness", "security", "premortem", "simplicity-design", "hot-path-perf", "concurrency-async", "regression", "testing"}
+	want := []string{"correctness", "security", "premortem", "simplicity-design", "hot-path-perf", "concurrency-async", "text-formats", "regression", "testing"}
 	steps := []wftest.Step{wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{"testing"}, Domains: []string{}})}
 	for range want {
 		steps = append(steps, wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{}}))

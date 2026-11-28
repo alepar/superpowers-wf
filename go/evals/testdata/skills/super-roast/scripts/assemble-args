@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
 done
 case "$mode" in pr|design) ;; *) echo "assemble-args: --mode must be pr or design" >&2; exit 2 ;; esac
 if [ "$mode" = pr ]; then
-  names="correctness security premortem simplicity-design hot-path-perf concurrency-async data-migrations deploy-safety api-contract observability testing test-causality-lifecycle test-isolation-environment test-suite-cost dependency hygiene-docs"
+  names="correctness security premortem simplicity-design hot-path-perf concurrency-async text-formats data-migrations deploy-safety api-contract observability testing test-causality-lifecycle test-isolation-environment test-suite-cost dependency hygiene-docs"
 else
   names="premortem completeness yagni failure-mode feasibility security maintainer"
 fi

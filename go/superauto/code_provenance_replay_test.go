@@ -484,7 +484,7 @@ func checkReplayFullPRRoster(t *testing.T, in RoastInput) {
 	if err := json.Unmarshal(body, &args); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"correctness", "security", "premortem", "simplicity-design", "hot-path-perf", "concurrency-async", "regression"}
+	want := []string{"correctness", "security", "premortem", "simplicity-design", "hot-path-perf", "concurrency-async", "text-formats", "regression"}
 	if !slices.Equal(args.Config.CoreLanes, want) {
 		t.Errorf("R2 PR core lanes = %v, want full roster %v", args.Config.CoreLanes, want)
 	}

@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:3c6e6400f8ff576f",
+ "hash": "sha256:8223247bda9ad055",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -15408,7 +15408,14 @@
    "kind": "compute",
    "output": "designGraphCapture",
    "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-design/ScopeGraphPrepare[PromoRepair]",
+    "path": "Design#1",
+    "outputRef": "runbrief-rerun-off/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@136 (24773 bytes, sha256:0700a25cc797e04c)"
+   },
    "defaultEdge": "superdesign/super-design/ScopeGraphPrepare[PromoRepair]/edge[0]",
+   "defaultSource": "recorded via superauto/super-design/ScopeGraphPrepare[PromoRepair]",
    "edges": [
     {
      "id": "superdesign/super-design/ScopeGraphPrepare[PromoRepair]/edge[0]",

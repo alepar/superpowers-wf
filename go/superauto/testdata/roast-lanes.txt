@@ -6,6 +6,7 @@ pr premortem
 pr simplicity-design
 pr hot-path-perf
 pr concurrency-async
+pr text-formats
 pr data-migrations
 pr deploy-safety
 pr api-contract

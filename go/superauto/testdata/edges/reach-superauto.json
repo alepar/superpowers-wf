@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:f504548596cc769e",
+ "hash": "sha256:3f4545c83719c735",
  "agents": {
   "total": 165,
   "noStub": 68,
@@ -343,10 +343,10 @@
    ]
   },
   {
-   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
+   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
    "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 6,
@@ -354,7 +354,7 @@
     "superauto/redesign-cycle/super-roast/RoastDedupe",
     "superauto/redesign-cycle/super-roast/RoastProvenanceJudge",
     "superauto/redesign-cycle/super-roast/RoastReporter",
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
     "superauto/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -944,15 +944,15 @@
    ]
   },
   {
-   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "edge": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
    "from": "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun"
+    "superauto/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -7559,55 +7559,43 @@
     },
     {
      "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[0]",
+     "edge": "superauto/CodeLanded/edge[5]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "output": true
      }
     },
     {
-     "state": "superauto/SweepPrepare",
-     "edge": "superauto/SweepPrepare/edge[3]",
-     "world": "needs-stub",
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
+     "world": "needs-fault-stub",
      "step": {
-      "op": "compute",
-      "state": "superauto/SweepPrepare",
-      "output": {
-       "record": {
-        "beadIds": null,
-        "diagnoses": null,
-        "finalGreen": false,
-        "initialFailures": 0,
-        "invocations": null,
-        "measurements": null,
-        "receipts": null
-       },
-       "reuse": false,
-       "sweepAttempt": 1
-      }
+      "op": "fail",
+      "state": "superauto/scope-grade/scopeGradePrepare",
+      "class": "transient",
+      "times": 1
      }
     },
     {
-     "state": "superauto/ReportSweep",
-     "edge": "superauto/ReportSweep/edge[0]",
-     "world": "needs-stub",
+     "state": "superauto/ScopeGradeFirstReview",
+     "edge": "superauto/ScopeGradeFirstReview/edge[2]",
      "step": {
-      "op": "settle",
-      "state": "superauto/ReportSweep",
-      "exit": 0,
-      "stdout": "ok  \tlanternfall\t(cached)\nok  \tlanternfall/internal/ansi\t(cached)\nok  \tlanternfall/internal/content\t(cached)\nok  \tlanternfall/internal/gfx\t(cached)\nok  \tlanternfall/internal/grid\t(cached)\nok  \tlanternfall/internal/player\t(cached)\nok  \tlanternfall/internal/render\t(cached)\nok  \tlanternfall/internal/scene\t(cached)\nok  \tlanternfall/internal/timeline\t(cached)\nok  \tlanternfall/internal/tty\t(cached)\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/bl-sonnet/rewind1/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"8c099e18ddcc8ab511e9b75572c15ca37cb06e08\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/bl-sonnet/rewind1/state/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/bl-sonnet/rewind1/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"8c099e18ddcc8ab511e9b75572c15ca37cb06e08\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/bl-sonnet/rewind1/state/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"invalid\",\"durationMs\":46,\"tip\":\"8c099e18ddcc8ab511e9b75572c15ca37cb06e08\"}\n"
+      "op": "child",
+      "state": "superauto/ScopeGradeFirstReview",
+      "marker": "ScopeGradeStop"
      }
     },
     {
-     "state": "superauto/SweepMeasurementRead",
-     "edge": "superauto/SweepMeasurementRead/edge[3]",
-     "world": "needs-stub",
+     "state": "superauto/ScopeApplyReview",
+     "edge": "superauto/ScopeApplyReview/edge[1]",
+     "world": "needs-fault-stub",
      "step": {
-      "op": "compute",
-      "state": "superauto/SweepMeasurementRead",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2550 (6440 bytes, sha256:6a396804028ce495)"
+      "op": "fail",
+      "state": "superauto/ScopeApplyReview",
+      "class": "transient",
+      "times": 1
      }
     },
     {
@@ -8244,55 +8232,43 @@
     },
     {
      "state": "superauto/CodeLanded",
-     "edge": "superauto/CodeLanded/edge[0]",
+     "edge": "superauto/CodeLanded/edge[5]",
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/CodeLanded",
-      "output": false
+      "output": true
      }
     },
     {
-     "state": "superauto/SweepPrepare",
-     "edge": "superauto/SweepPrepare/edge[3]",
-     "world": "needs-stub",
+     "state": "superauto/scope-grade/scopeGradePrepare",
+     "edge": "superauto/scope-grade/scopeGradePrepare/edge[1]",
+     "world": "needs-fault-stub",
      "step": {
-      "op": "compute",
-      "state": "superauto/SweepPrepare",
-      "output": {
-       "record": {
-        "beadIds": null,
-        "diagnoses": null,
-        "finalGreen": false,
-        "initialFailures": 0,
-        "invocations": null,
-        "measurements": null,
-        "receipts": null
-       },
-       "reuse": false,
-       "sweepAttempt": 1
-      }
+      "op": "fail",
+      "state": "superauto/scope-grade/scopeGradePrepare",
+      "class": "transient",
+      "times": 1
      }
     },
     {
-     "state": "superauto/ReportSweep",
-     "edge": "superauto/ReportSweep/edge[0]",
-     "world": "needs-stub",
+     "state": "superauto/ScopeGradeFirstReview",
+     "edge": "superauto/ScopeGradeFirstReview/edge[2]",
      "step": {
-      "op": "settle",
-      "state": "superauto/ReportSweep",
-      "exit": 0,
-      "stdout": "ok  \tlanternfall\t(cached)\nok  \tlanternfall/internal/ansi\t(cached)\nok  \tlanternfall/internal/content\t(cached)\nok  \tlanternfall/internal/gfx\t(cached)\nok  \tlanternfall/internal/grid\t(cached)\nok  \tlanternfall/internal/player\t(cached)\nok  \tlanternfall/internal/render\t(cached)\nok  \tlanternfall/internal/scene\t(cached)\nok  \tlanternfall/internal/timeline\t(cached)\nok  \tlanternfall/internal/tty\t(cached)\n\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/bl-sonnet/rewind1/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"8c099e18ddcc8ab511e9b75572c15ca37cb06e08\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/bl-sonnet/rewind1/state/runs/superauto-158eea91b436/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/bl-sonnet/rewind1/workspace/.worktrees/super-auto/idea-lanternfall-a-five-minute-space\",\"revision\":\"8c099e18ddcc8ab511e9b75572c15ca37cb06e08\",\"clean\":false},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/bl-sonnet/rewind1/state/runs/superauto-158eea91b436/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"invalid\",\"durationMs\":46,\"tip\":\"8c099e18ddcc8ab511e9b75572c15ca37cb06e08\"}\n"
+      "op": "child",
+      "state": "superauto/ScopeGradeFirstReview",
+      "marker": "ScopeGradeStop"
      }
     },
     {
-     "state": "superauto/SweepMeasurementRead",
-     "edge": "superauto/SweepMeasurementRead/edge[3]",
-     "world": "needs-stub",
+     "state": "superauto/ScopeApplyReview",
+     "edge": "superauto/ScopeApplyReview/edge[1]",
+     "world": "needs-fault-stub",
      "step": {
-      "op": "compute",
-      "state": "superauto/SweepMeasurementRead",
-      "outputRef": "bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2550 (6440 bytes, sha256:6a396804028ce495)"
+      "op": "fail",
+      "state": "superauto/ScopeApplyReview",
+      "class": "transient",
+      "times": 1
      }
     },
     {

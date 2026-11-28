@@ -54,7 +54,7 @@ var (
 	// PRLanes is every "## Lane: x" of scout-prompts-pr.md, regression included.
 	PRLanes = []string{
 		"regression", "correctness", "security", "premortem", "simplicity-design",
-		"hot-path-perf", "concurrency-async", "data-migrations", "deploy-safety",
+		"hot-path-perf", "concurrency-async", "text-formats", "data-migrations", "deploy-safety",
 		"api-contract", "observability", "testing", "test-causality-lifecycle",
 		"test-isolation-environment", "test-suite-cost", "dependency", "hygiene-docs",
 	}

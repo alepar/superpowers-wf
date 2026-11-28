@@ -30,7 +30,8 @@ files, in this order. The script `assemble-args` would have produced the same ob
    needs a prior report; round 1 takes none. When the pre-flight says `scopedAmend: true`, use the
    late-round stance even if the previous report is unavailable. Use an empty report string when absent.
 2. Config. Start from `remainderCap: 50` and `iterationCap: 3`. PR mode adds `coreLanes`: `correctness`,
-   `security`, `premortem`, `simplicity-design`, `hot-path-perf`, `concurrency-async`. Design mode adds
+   `security`, `premortem`, `simplicity-design`, `hot-path-perf`, `concurrency-async`, `text-formats`.
+   Design mode adds
    `coreLenses`: `premortem`, `completeness`, `yagni`, `failure-mode`, `feasibility`, and `widenLenses`:
    `security`, `maintainer` (retained in args for compatibility). Set `models` to the
    run's concrete model for each role's tier, read from the tier map `{{resolvedModels}}` (JSON, tier to model;
