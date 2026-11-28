@@ -176,7 +176,7 @@ func TestLedgerExitNoOpRouteBackEscalatesAtBudget(t *testing.T) {
 	if e.Status != StatusEscalated || e.Reason != "cap reached" || !e.Parked || Attempts(e, "code-roast") != 2 || lastEvent(e) != EventKept {
 		t.Errorf("entry %+v", e)
 	}
-	if len(r.created) != 1 || r.created[0].Title != keptBeadTitle(e) || !strings.Contains(r.created[0].Description, "entry: "+e.Ref()) {
+	if len(r.created) != 1 || r.created[0].Title != keptBeadTitle(e) || !filedUnder(r.created[0], e.Ref(), keptSeq(e)) {
 		t.Errorf("kept beads %+v", r.created)
 	}
 	work, _ := os.ReadFile(filepath.Join("records", LedgerWorkItemsPath))

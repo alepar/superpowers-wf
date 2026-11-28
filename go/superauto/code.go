@@ -1734,6 +1734,11 @@ type (
 		ID          string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
 		Title       string `json:"title"`
 		Description string `json:"description"`
+		// Entry is the ledger entry the bead was filed for, from its
+		// record (or its one entry line when filed before the record);
+		// absent from a brief journaled before the record, which fixEntry
+		// reads from Description.
+		Entry *spEntry `json:"entry,omitempty"`
 	}
 	// codePrepared is where one task works: its worktree (also the {workdir}
 	// of every agent of the child), the integration tip it was cut from and
@@ -1801,7 +1806,11 @@ fi`
 // adopted TaskPrepare can finish its recorded writer without leaking the old
 // description into the instruction.
 func briefFromBead(b bd.Issue) codeBriefOut {
-	return codeBriefOut{ID: b.ID, Title: b.Title, Description: stripAbstractionDigests(b.Description)}
+	out := codeBriefOut{ID: b.ID, Title: b.Title, Description: stripAbstractionDigests(b.Description)}
+	if es, err := beadEntries(b); err == nil && len(es) == 1 {
+		out.Entry = &es[0]
+	}
+	return out
 }
 
 func stripAbstractionDigests(description string) string {
@@ -1930,27 +1939,48 @@ legacykeylabel() {
 }
 `
 
-// blockerListScript lists the beads carrying the key label of bound key ID
-// $1 (the task's blocker beads in this run), open and closed, as bd prints
-// them.
-const blockerListScript = keyLabelSH + `bd list --label "$(keylabel "$1")" --all --limit 0 --json`
+// blockerListScript lists task $1's own blocker beads in run $2 (bound
+// blocker key ID $3 for the ones filed before the record), open and closed,
+// as bd prints them: run_blockers, which finds them by their record through
+// the task's blocks edges and the blocker label, never by key label text
+// (sw-xjwn slice 5b). It exits 3 when those disagree and 4 on an unreadable
+// record (decodeBlockerList's typed errors).
+//
+// A successor or forked run has its own run id, so it never finds the
+// blockers of the run it continues: it files a fresh blocker with the
+// current cause, deliberately (blockerKey), and the earlier run's blocker is
+// a prerequisite it does not own (refixFactsScript).
+const blockerListScript = keyLabelSH + runBlockersSH + `set -o pipefail
+run_blockers "$1" "$2" "$3"`
 
 // blockerList is the task's blocker beads read (blockerListScript).
 func blockerList() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("bash", "-c", blockerListScript, "blocker-list", blockerKeyID()).In("{integrationWorktree}"))
+	return shell.Observe(shell.RunWith("bash", "-c", blockerListScript, "blocker-list", wf.Template("{id}"), wf.Template("{run}"), wf.Template(blockerKeyID())).InTemplate(wf.Template("{integrationWorktree}")))
 }
+
+// errBlockerUncertain is a task whose blocks edges and blocker records name
+// different blockers of this run: the run cannot tell which is its blocker
+// and picks none.
+var errBlockerUncertain = errors.New("blocker uncertain")
 
 // decodeBlockerList decodes blockerListScript's output; a failed read is an error.
 func decodeBlockerList(r shell.Result) ([]bd.Issue, error) {
-	if r.Exit != 0 {
+	switch r.Exit {
+	case 0:
+	case 3:
+		return nil, fmt.Errorf("%w: %s", errBlockerUncertain, strings.TrimSpace(r.Stderr))
+	case 4:
+		return nil, fmt.Errorf("%w: %s", errSPData, strings.TrimSpace(r.Stderr))
+	default:
 		return nil, fmt.Errorf("blocker-list exited %d: %s", r.Exit, strings.TrimSpace(r.Stderr))
 	}
 	var rows []struct {
-		ID          string   `json:"id"`
-		Title       string   `json:"title"`
-		Description string   `json:"description"`
-		Status      string   `json:"status"`
-		Labels      []string `json:"labels"`
+		ID          string          `json:"id"`
+		Title       string          `json:"title"`
+		Description string          `json:"description"`
+		Status      string          `json:"status"`
+		Labels      []string        `json:"labels"`
+		Metadata    json.RawMessage `json:"metadata"`
 	}
 	if strings.TrimSpace(r.Stdout) != "" {
 		if err := json.Unmarshal([]byte(r.Stdout), &rows); err != nil {
@@ -1959,7 +1989,7 @@ func decodeBlockerList(r shell.Result) ([]bd.Issue, error) {
 	}
 	out := make([]bd.Issue, 0, len(rows))
 	for _, b := range rows {
-		out = append(out, bd.Issue{ID: b.ID, Title: b.Title, Description: b.Description, Status: bd.Status(b.Status), Labels: b.Labels})
+		out = append(out, bd.Issue{ID: b.ID, Title: b.Title, Description: b.Description, Status: bd.Status(b.Status), Labels: b.Labels, Metadata: b.Metadata})
 	}
 	return out, nil
 }
@@ -1967,9 +1997,11 @@ func decodeBlockerList(r shell.Result) ([]bd.Issue, error) {
 // blockerDescription is the blocker bead's body, read first by the run's
 // Triage step and then, when triage cannot settle it, by the person who clears
 // it (section B2 of the escalation-and-recovery plan): the cause verbatim,
-// what to do, and how the run resumes once it is closed.
-const blockerDescription = "Blocked task: {id}\n" +
-	"Cause: {reason}\n\n" +
+// what to do, and how the run resumes once it is closed. It is prose: the run
+// reads the task, the run and the cause from the bead's record
+// (blockerMetadata), never from this text.
+const blockerDescription = "This bead blocks task {id}. The cause, as the run recorded it:\n\n" +
+	"{reason}\n\n" +
 	"The cause above says what blocked the step and what the step needs. The run's triage step reads it first and " +
 	"re-dispatches {id} with a clarification when the plan, the spec and the beads settle it.\n\n" +
 	"What to do: when the task stays held, supply what the cause names (grant the access, approve the action or " +
@@ -2011,6 +2043,9 @@ func (o codeFixOut) taskFixFindings(brief codeBriefOut, review codeReviewVerdict
 func (b codeBriefOut) fixEntry() (string, int) {
 	if !strings.HasPrefix(b.Title, "fix-code-") {
 		return "", 0
+	}
+	if b.Entry != nil {
+		return b.Entry.Ref, b.Entry.Seq
 	}
 	links := reEntryLine.FindAllStringSubmatch(b.Description, -1)
 	if len(links) != 1 {
@@ -2763,6 +2798,7 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 		Type:        "task",
 		Labels:      []string{"blocker"},
 		Description: blockerDescription,
+		Metadata:    blockerMetadata,
 	}))
 	// The same cause again (a Close refused a second time) files nothing: the
 	// bead that carries it is the task's blocker, reopened by BlockerEdge if a
@@ -3558,13 +3594,19 @@ func failedStageReason(id, st string, ev blockerEvidence) string {
 	return "task " + id + ": stage " + st + " failed (attempts spent or refused, or the merge did not land); the stage's refusal and failure records in the run's journal say why"
 }
 
-// blockerFor is the bead of beads that carries cause, by the Cause line of
-// blockerDescription.
+// blockerFor is the bead of beads that carries cause: its record's cause, or
+// the Cause line of a blocker filed before the record.
 func blockerFor(beads []bd.Issue, cause string) (bd.Issue, bool) {
 	for _, b := range beads {
-		if strings.Contains(b.Description, "Cause: "+cause+"\n") {
+		d, ok, err := beadSPData(b)
+		if err == nil && ok && d.Cause == cause ||
+			err == nil && !ok && strings.Contains(b.Description, "Cause: "+cause+"\n") {
 			return b, true
 		}
 	}
 	return bd.Issue{}, false
 }
+
+// blockerMetadata is the blocker bead's record: whose blocker it is (the
+// task and the run) and the cause verbatim, bound with the bead.
+var blockerMetadata = spMetadata(spData{Kind: spKindBlocker, Task: "{id}", Run: "{run}", Cause: "{reason}"})

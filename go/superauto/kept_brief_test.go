@@ -158,11 +158,14 @@ func TestKeptBriefAgainstRealBd(t *testing.T) {
 		t.Fatalf("brief write printed %q", out)
 	}
 	row := show(k1)
-	if want := brief + "\nentry: 0000000000f1 seq: 3"; row["description"] != want || slices.Contains(labels(k1), labelNeedsBrief) {
-		t.Fatalf("briefed bead: description %q (want the brief and its provenance line) labels %v", row["description"], labels(k1))
+	// The brief is the description; the provenance is the bead's record,
+	// which the brief's metadata merge keeps.
+	md, _ := json.Marshal(row["metadata"])
+	if row["description"] != brief || slices.Contains(labels(k1), labelNeedsBrief) {
+		t.Fatalf("briefed bead: description %q (want the brief) labels %v", row["description"], labels(k1))
 	}
-	if ids := entryBeads([]bd.Issue{{ID: k1, Description: row["description"].(string)}}); len(ids) == 0 {
-		t.Fatalf("the briefed description lost its ledger provenance: %q", row["description"])
+	if !filedUnder(bd.Issue{ID: k1, Description: row["description"].(string), Metadata: md}, "0000000000f1", 3) {
+		t.Fatalf("the briefed bead lost its ledger provenance: %s", md)
 	}
 	meta, _ := json.Marshal(row["metadata"].(map[string]any)[metaSize])
 	if got, err := metaTaskSize(map[string]json.RawMessage{metaSize: meta}); err != nil || got == nil || !slices.Equal(got.Files, []string{"worker.go"}) {
@@ -736,8 +739,8 @@ func TestKeptBriefB3Replay(t *testing.T) {
 	if got := readyIDs(); got != ids[0] {
 		t.Fatalf("ready = %q, want only the briefed %s", got, ids[0])
 	}
-	if d := run("", "bash", "-c", `bd show "$1" --json | jq -r '(if type == "array" then .[0] else . end) | .description'`, "show", ids[0]); !strings.Contains(d, "\nentry: 48dbc823af7e seq: 69") {
-		t.Fatalf("the brief lost the ledger provenance line: %q", d)
+	if d := run("", "bash", "-c", `bd show "$1" --json | jq -c '(if type == "array" then .[0] else . end) | .metadata.sp_data.entry'`, "show", ids[0]); strings.TrimSpace(d) != `{"ref":"48dbc823af7e","seq":69}` {
+		t.Fatalf("the brief lost the ledger provenance record: %q", d)
 	}
 	facts, _ = collectScopeFacts(epic, tree())
 	if len(facts.BriefNeeded) != 0 {

@@ -72,8 +72,9 @@ func TestBlockerEffectsAgainstRealBd(t *testing.T) {
 	var blocker bd.Issue
 	for _, run := range []string{"run,part", strings.Repeat("r", 195), "run1"} {
 		blocker = apply(bd.Create(bd.IssueKey("blocker", task.ID+"/"+run), bd.Issue{Title: "blocker: " + task.ID, Type: "task", Labels: []string{"blocker"},
-			Description: strings.ReplaceAll(strings.ReplaceAll(blockerDescription, "{id}", task.ID), "{reason}", "network unavailable")}))
-		cmd := exec.Command("bash", "-c", blockerListScript, "blocker-list", strings.NewReplacer("{id}", task.ID, "{run}", run).Replace(blockerKeyID()))
+			Description: strings.ReplaceAll(strings.ReplaceAll(blockerDescription, "{id}", task.ID), "{reason}", "network unavailable"),
+			Metadata:    spMetadata(spData{Kind: spKindBlocker, Task: task.ID, Run: run, Cause: "network unavailable"})}))
+		cmd := exec.Command("bash", "-c", blockerListScript, "blocker-list", task.ID, run, strings.NewReplacer("{id}", task.ID, "{run}", run).Replace(blockerKeyID()))
 		cmd.Dir = dir
 		cmd.Env = append(os.Environ(), "BEADS_ACTOR=")
 		out, err := cmd.Output()

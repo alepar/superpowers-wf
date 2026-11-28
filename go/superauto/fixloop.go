@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -320,13 +321,9 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		return initial
 	}
 	var approvedFix *wf.Compute[ScopeApplyFix, topScopeDecision]
-	description := func(it topPunchItem) string {
-		body := it.Description + "\nCovers: " + it.Key
-		if it.Entry != "" {
-			body += "\n" + entryLine(it.entryRef(), it.Seq)
-		}
-		return body
-	}
+	// A fix bead's description is the work item's prose; what it covers and
+	// the ledger entry it was filed under are its record (fixRecord).
+	description := func(it topPunchItem) string { return it.Description }
 	fixWire := wf.NewCompute[FixWire](d, func(c wf.Ctx) (topFixBeads, error) {
 		beads, err := wf.Observed(c, in.EpicBeads)
 		if err != nil {
@@ -344,7 +341,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 				for _, item := range batch.Items {
 					expected := title(c, roundOf(c), item)
 					at := slices.IndexFunc(beads, func(bead bd.Issue) bool { return bead.Title == expected })
-					if at < 0 || beads[at].Parent != in.Epic(c) || beads[at].Description != description(item) {
+					if at < 0 || beads[at].Parent != in.Epic(c) || beads[at].Description != description(item) || !sameFixRecord(beads[at], item) {
 						return topFixBeads{}, fmt.Errorf("scope fix read-back does not match filed repair %s", expected)
 					}
 				}
@@ -431,7 +428,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 	}
 
 	// Fix beads: reopen the epic, file each in-scope finding with the I3 triple
-	// and a Covers: line, and block the sweep on it with a `blocked-by <id>:
+	// and its record (what it covers), and block the sweep on it with a `blocked-by <id>:
 	// consumes ...` reason. The declared candidate carries the template effects
 	// (render, hash and invariant 5 read them); the route closure returns the same
 	// edge with one concrete effect set per finding, which is what runs.
@@ -462,7 +459,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		effs := []wf.Effect{bd.UpdateStatus(wf.KeyOf("fix", "reopen", epic, fmt.Sprint(round)), epic, bd.Open)}
 		for _, it := range out.Items {
 			t := title(c, round, it)
-			effs = append(effs, bd.Create(bd.IssueKey("sp:"+epic, t), designIssueIn(epic, t, description(it), "sp:"+epic)))
+			effs = append(effs, bd.Create(bd.IssueKey("sp:"+epic, t), withRecord(designIssueIn(epic, t, description(it), "sp:"+epic), fixRecord(it))))
 		}
 		if out.Ledger != nil {
 			effs = append(effs, ledgerWriteEffect(ledgerWriteKey("fixloop-"+in.LedgerSite, fmt.Sprint(round), fmt.Sprint(out.Ledger.Seq)), *out.Ledger))
@@ -481,7 +478,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		fixDeclared := fixBase.With(
 			bd.UpdateStatus(wf.KeyOf("fix", "reopen", "{epicId}", "{round}"), "{epicId}", bd.Open),
 			bd.Create(bd.IssueKey("sp:{epicId}", tmplTitle),
-				designIssueIn("{epicId}", tmplTitle, "{finding.description}\nCovers: {finding.key}", "sp:{epicId}")))
+				withRecord(designIssueIn("{epicId}", tmplTitle, "{finding.description}", "sp:{epicId}"), spData{Kind: spKindFix, Covers: []string{"{finding.key}"}})))
 		wf.RouteValue(fixBeads, haveWork,
 			wf.OnRoute(true, func(c wf.Ctx) wf.Edge[FileFixBeads] {
 				return fixBase.With(fixEffects(c, planned(c))...)
@@ -556,7 +553,7 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 		}, append([]wf.Edge[ScopeApplyFix]{file.With(
 			bd.UpdateStatus(wf.KeyOf("fix", "reopen", "{epicId}", "{round}"), "{epicId}", bd.Open),
 			bd.Create(bd.IssueKey("sp:{epicId}", tmplTitle),
-				designIssueIn("{epicId}", tmplTitle, "{finding.description}\nCovers: {finding.key}", "sp:{epicId}"))),
+				withRecord(designIssueIn("{epicId}", tmplTitle, "{finding.description}", "sp:{epicId}"), spData{Kind: spKindFix, Covers: []string{"{finding.key}"}}))),
 			correct.With(topSetField("scopeGrade", "{scopeGrade}")), stop.With(topSetField("scopeGrade", "{scopeGrade}"))}, verdicts...)...)
 		apply.Retry(wf.Attempts(1, stop).OnClass(wf.Unavailable, stop).OnClass(wf.Blocked, stop))
 	}
@@ -603,4 +600,30 @@ func hasEntryItems(items []topPunchItem) bool {
 // verbs become the {round} and {finding.title} placeholders.
 func fixTitleTemplate(format string) string {
 	return strings.NewReplacer("%d", "{round}", "%s", "{finding.title}").Replace(format)
+}
+
+// fixRecord is the record of the fix bead filed for it: the key it covers
+// and, for an item of a ledger entry, that entry and the Seq of the event it
+// was filed under.
+func fixRecord(it topPunchItem) spData {
+	d := spData{Kind: spKindFix, Covers: []string{it.Key}}
+	if it.Entry != "" {
+		d.Entry = &spEntry{Ref: it.entryRef(), Seq: it.Seq}
+	}
+	return d
+}
+
+// sameFixRecord reports whether bead b carries the record fixRecord(it)
+// files it with.
+func sameFixRecord(b bd.Issue, it topPunchItem) bool {
+	d, ok, err := beadSPData(b)
+	want := fixRecord(it)
+	want.V = spDataVersion
+	return err == nil && ok && reflect.DeepEqual(d, want)
+}
+
+// withRecord is is with d as its record.
+func withRecord(is bd.Issue, d spData) bd.Issue {
+	is.Metadata = spMetadata(d)
+	return is
 }

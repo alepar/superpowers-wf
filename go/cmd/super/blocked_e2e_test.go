@@ -29,6 +29,24 @@ type bdIssue struct {
 	Status       string    `json:"status"`
 	Labels       []string  `json:"labels"`
 	Dependencies []bdIssue `json:"dependencies"`
+	// Metadata is raw: bd prints a dependency's metadata as a JSON string.
+	Metadata json.RawMessage `json:"metadata"`
+}
+
+// spRecord is the bead's sp_data record, from metadata bd printed as an
+// object or as a JSON string.
+func (b bdIssue) spRecord() (r struct{ Kind, Task, Cause string }) {
+	raw := b.Metadata
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		raw = json.RawMessage(s)
+	}
+	var md struct {
+		SPData json.RawMessage `json:"sp_data"`
+	}
+	_ = json.Unmarshal(raw, &md)
+	_ = json.Unmarshal(md.SPData, &r)
+	return r
 }
 
 func (s *smoke) bdJSON(args ...string) []bdIssue {
@@ -193,8 +211,14 @@ func TestSuperBlockedTaskHandsBackThenSuccessorMergesIt(t *testing.T) {
 	if blocker.ID == "" || !slices.Contains(blocker.Labels, "blocker") || blocker.Status == "closed" {
 		t.Fatalf("Sub's dependencies %+v: want an open blocker bead edged to it", sub.Dependencies)
 	}
-	if !strings.Contains(blocker.Description, "Cause: task "+sub.ID+": stage Implement blocked: "+blockedCause) {
+	cause := "task " + sub.ID + ": stage Implement blocked: " + blockedCause
+	if !strings.Contains(blocker.Description, cause) {
 		t.Errorf("blocker description does not carry the cause verbatim:\n%s", blocker.Description)
+	}
+	// The bound record: whose blocker it is and the cause, as the run reads it.
+	if shown := s.bdJSON("show", blocker.ID); len(shown) != 1 || shown[0].spRecord().Kind != "blocker" ||
+		shown[0].spRecord().Task != sub.ID || !strings.HasPrefix(shown[0].spRecord().Cause, cause) {
+		t.Errorf("blocker record %+v: want kind blocker, task %s and the cause bound", shown, sub.ID)
 	}
 	filed := 0
 	for _, r := range s.bdJSON("list", "--all", "--limit", "0", "-l", "blocker") {

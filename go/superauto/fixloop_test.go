@@ -172,10 +172,10 @@ func TestFixLoopLedgerHooks(t *testing.T) {
 		t.Fatalf("created %+v", created)
 	}
 	own, back, kept := created[0], created[1], created[2]
-	if own.Title != "fix-code-0: leaks" || !strings.Contains(own.Description, entryLine(f.ID, attempts[0])) {
+	if own.Title != "fix-code-0: leaks" || !filedUnder(own, f.ID, attempts[0]) || strings.Contains(own.Description, "entry: ") {
 		t.Errorf("own-round bead %+v", own)
 	}
-	if !strings.HasPrefix(back.Title, fmt.Sprintf("fix-code-0: [a%d] %s", attempts[1], f.ID)) || !strings.Contains(back.Description, entryLine(f.ID, attempts[1])) {
+	if !strings.HasPrefix(back.Title, fmt.Sprintf("fix-code-0: [a%d] %s", attempts[1], f.ID)) || !filedUnder(back, f.ID, attempts[1]) {
 		t.Errorf("route-back bead %+v", back)
 	}
 	if kept.Title != keptBeadTitle(e) {

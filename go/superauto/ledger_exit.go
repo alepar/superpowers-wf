@@ -192,37 +192,35 @@ type limitClose struct {
 
 var reEntryLine = regexp.MustCompile(`(?m)^entry: ([0-9a-f]{12})(?: seq: ([0-9]+))?[ \t]*$`)
 
-// entryLine is the description line every bead filed for a ledger entry
-// carries: the entry id and the Seq of the ledger event (an attempt or a kept
-// decision) it was filed under.
+// entryLine is the description line a bead filed for a ledger entry carried
+// before the record (spData.Entry): the entry id and the Seq of the ledger
+// event (an attempt or a kept decision) it was filed under. Only tests and
+// the read-only fallback (reEntryLine) use it now.
 func entryLine(id string, seq int) string { return fmt.Sprintf("entry: %s seq: %d", id, seq) }
 
-// unlandedBead is true for a fix bead Code closed unlanded (its "not
-// landed:" line): closed with no merge, it never settles its entry.
+// unlandedBead is true for a fix bead Code closed unlanded (its record's
+// notLanded, or the "not landed:" line of a bead filed before the record):
+// closed with no merge, it never settles its entry. An unreadable record
+// counts as unlanded: such a bead is never taken as a landed fix.
 func unlandedBead(b bd.Issue) bool {
-	for _, l := range strings.Split(b.Description, "\n") {
-		if strings.HasPrefix(strings.TrimSpace(l), unlandedLinePrefix) {
-			return true
-		}
-	}
-	return false
+	d, err := beadData(b)
+	return err != nil || d.NotLanded != ""
 }
 
 // notLanded is the latest not-landed cause of an entry's fix beads: the bead
 // Code closed unlanded and its blocker's cause.
 type notLanded struct{ Bead, Cause string }
 
-// notLandedCauses maps each entry to the "not landed:" line of its latest
-// fix bead (by the Seq its entry line names) that has one.
+// notLandedCauses maps each entry to the not-landed cause of its latest fix
+// bead (by the Seq its record names) that has one.
 func notLandedCauses(beads []bd.Issue) map[string]notLanded {
 	out := map[string]notLanded{}
 	for id, bs := range entryBeads(beads) {
 		best := -1
 		for _, b := range bs {
-			for _, l := range strings.Split(b.Description, "\n") {
-				if c, ok := strings.CutPrefix(strings.TrimSpace(l), unlandedLinePrefix); ok && b.Seq > best {
-					best, out[id] = b.Seq, notLanded{Bead: b.ID, Cause: strings.TrimSpace(c)}
-				}
+			d, err := beadData(b.Issue)
+			if err == nil && d.NotLanded != "" && b.Seq > best {
+				best, out[id] = b.Seq, notLanded{Bead: b.ID, Cause: d.NotLanded}
 			}
 		}
 	}
@@ -236,14 +234,16 @@ type entryBead struct {
 	Seq int
 }
 
-// entryBeads maps each entry id to the epic beads whose description carries its
-// entry line, in listing order.
+// entryBeads maps each entry id to the epic beads filed for it (their
+// record's entry, or the entry lines of a bead filed before the record), in
+// listing order. A bead whose record does not decode is filed for no entry:
+// it never settles one.
 func entryBeads(beads []bd.Issue) map[string][]entryBead {
 	out := map[string][]entryBead{}
 	for _, b := range beads {
-		for _, m := range reEntryLine.FindAllStringSubmatch(b.Description, -1) {
-			seq, _ := strconv.Atoi(m[2])
-			out[m[1]] = append(out[m[1]], entryBead{b, seq})
+		es, _ := beadEntries(b)
+		for _, e := range es {
+			out[e.Ref] = append(out[e.Ref], entryBead{b, e.Seq})
 		}
 	}
 	return out
@@ -433,10 +433,12 @@ func boundKeptTitle(t string) string {
 func keptBeadEffect(epic string, e LedgerEntry) wf.Effect {
 	t := keptBeadTitle(e)
 	raw, _ := json.Marshal(keptBeadSize(e))
-	return keptCreate(bd.IssueKey("sp:"+epic, t), epic, t, strings.TrimSpace(e.Text)+"\n"+entryLine(e.Ref(), keptSeq(e)), string(raw))
+	return keptCreate(bd.IssueKey("sp:"+epic, t), epic, t, strings.TrimSpace(e.Text), string(raw), e.Ref(), strconv.Itoa(keptSeq(e)))
 }
 
-// keptCreate files a kept entry's bead with its sp_size in one keyed step
+// keptCreate files a kept entry's bead with its sp_size and its record (the
+// ledger entry ref and the Seq of its kept event: spData kind kept) in one
+// keyed step
 // (Codex baseline 2026-11-17: kept beads filed without a size stopped design
 // at ScopeAdmission). bd.Create cannot carry metadata and a create's result
 // is not in bind scope, so a separate sizing step would race the create; this
@@ -446,9 +448,13 @@ func keptBeadEffect(epic string, e LedgerEntry) wf.Effect {
 // filed twice. The key label is derived inside the script from the key ID
 // passed in argv: wf binds placeholders in argv as it binds them in the key,
 // so the label is computed on the same bound text the adapter hashes.
-func keptCreate(key wf.Key, epic, title, desc, size string) wf.Effect {
+//
+// It stays a script, the one create path for kept beads (sw-xjwn slice 5b,
+// vision's option a): bd.Create can now carry metadata, but not the brief
+// gate an unsized bead is born blocked by, reconcile_kept or own_deps.
+func keptCreate(key wf.Key, epic, title, desc, size, ref, seq string) wf.Effect {
 	keyID := bd.Create(key, bd.Issue{Title: title}).KeyID()
-	return shell.Effect(key, shell.Run("bash", "-c", keptCreateScript, "ledger-kept", keyID, title, epic).WithStdin(keptStdin(size, desc)).InTemplate(wf.Template("{workdir}")))
+	return shell.Effect(key, shell.Run("bash", "-c", keptCreateScript, "ledger-kept", keyID, title, epic, ref, seq).WithStdin(keptStdin(size, desc)).InTemplate(wf.Template("{workdir}")))
 }
 
 // keptStdin is what keptCreateScript reads on stdin: the size object, compact
@@ -520,8 +526,13 @@ func hasKeptKeyLabel(labels []string, keyID string) (string, bool) {
 const keptSizedJQ = `((.metadata // {}).sp_size // null) as $s | ($s != null and $s != "null")`
 
 // keptCreateScript files or reconciles the kept bead: $1 the bound key ID,
-// $2 title (within bd's limit), $3 parent epic, and on stdin the size object
-// and the description (keptStdin), which bd reads from files. A bead matches
+// $2 title (within bd's limit), $3 parent epic, $4 the entry ref and $5 the
+// Seq of its kept event, and on stdin the size object and the description
+// (keptStdin), which bd reads from files. jq builds the metadata, sp_size
+// and the record (sp_data), from those; nothing is concatenated as text.
+// A bead found under the key, title and parent whose record names another
+// entry is not this effect's bead: refused, never reconciled. One without a
+// record (filed before it) keeps its entry line, read-only. A bead matches
 // by key label, title and parent; when none carries the key label, the
 // label's form before sink.Label is tried where that is consulted
 // (legacykeylabel), as the bd adapter's Check finds a create. No match: create it with the size as metadata; an
@@ -532,12 +543,12 @@ const keptSizedJQ = `((.metadata // {}).sp_size // null) as $s | ($s != null and
 // the bead's id.
 const keptCreateScript = `set -euo pipefail
 shopt -s inherit_errexit
-kid=$1 title=$2 epic=$3
+kid=$1 title=$2 epic=$3 ref=$4 seq=$5
 in='' desc='' meta=''
 trap 'rm -f "$in" "$desc" "$meta"' EXIT
 in=$(mktemp) desc=$(mktemp) meta=$(mktemp)
 cat > "$in"
-head -n 1 "$in" | jq -c '{sp_size: .}' > "$meta"
+head -n 1 "$in" | jq -c --arg ref "$ref" --arg seq "$seq" '{sp_size: ., sp_data: {v: 1, kind: "` + spKindKept + `", entry: {ref: $ref, seq: ($seq | tonumber)}}}' > "$meta"
 tail -n +2 "$in" > "$desc"
 ` + keptGateSH + keptOwnerDepsSH + `
 ` + keyLabelSH + `key=$(keylabel "$kid") legacy=$(legacykeylabel "$kid")
@@ -562,6 +573,8 @@ if [ "$n" = 0 ]; then
 elif [ "$n" = 1 ]; then
   row=$(printf '%s' "$match" | jq -c '.[0]')
   id=$(printf '%s' "$row" | jq -er .id)
+  printf '%s' "$row" | jq -e --slurpfile m "$meta" '` + spDataJQ + ` spdata as $s | $s == null or ($s.kind == $m[0].sp_data.kind and $s.entry == $m[0].sp_data.entry)' >/dev/null ||
+    { echo "ledger-kept: $id carries $found and the title but a record of another entry" >&2; exit 1; }
   reconcile_kept "$id" "$row" "$meta" "$bkey" "$epic"
 else
   echo "ledger-kept: more than one bead carries $found" >&2; exit 1
@@ -600,7 +613,8 @@ const beadInTreeSH = `in_tree() {
 // (in_tree): a run label alone places neither, and an unlabelled intermediate
 // parent hides neither. A kept bead outside the tree gets no edges. Skipped
 // owners: closed tasks, epics, the bead itself, kept and fix beads (an entry
-// line: two kept beads never block each other), and owners ID already has a
+// in the record, or the entry line of a bead filed before it: two kept beads
+// never block each other), and owners ID already has a
 // blocks edge on. An existing related edge gives way to the blocks edge (bd
 // keeps one edge per pair); any other type is left alone and the blocks edge
 // skipped. An edge bd refuses as a cycle is already ordered the other way.
@@ -619,11 +633,11 @@ const keptOwnerDepsSH = beadInTreeSH + `own_deps() {
   fi
   bd dep list "$id" --json | jq -c '[.[]? | {id, type: (.dependency_type // "")}]' > "$hf"
   bd list --label "sp:$epic" --all --limit 0 --json > "$rf"
-  for t in $(jq -n -r --arg id "$id" --slurpfile f "$ff" --slurpfile have "$hf" --slurpfile rows "$rf" '` + keptPathNormJQ + `
+  for t in $(jq -n -r --arg id "$id" --slurpfile f "$ff" --slurpfile have "$hf" --slurpfile rows "$rf" '` + keptPathNormJQ + spDataJQ + `
     ($f[0] | map(norm)) as $want
     | $rows[0][]
     | select(.id != $id and (.status // "") != "closed" and (.issue_type // "") != "epic")
-    | select((.description // "") | split("\n") | any(test("^entry: [0-9a-f]{12}")) | not)
+    | select(spdata as $s | if $s != null then $s.entry == null else ((.description // "") | split("\n") | any(test("^entry: [0-9a-f]{12}")) | not) end)
     | select([(.metadata // {}).sp_size | if type == "string" then (fromjson? // {}) else . end | objects | .files // [] | .[] | strings | norm] as $tf | any($want[]; . as $x | $tf | index($x) != null))
     | select(.id as $x | [($have[0] // [])[] | select(.id == $x and .type == "blocks")] | length == 0)
     | .id'); do
@@ -1380,7 +1394,7 @@ func keptReconcileDeclared() wf.Effect {
 
 func keptBeadDeclared() wf.Effect {
 	t := "ledger-kept: [k{entry.seq}] {entry.id} [{entry.severity}] {entry.anchor}"
-	return keptCreate(bd.IssueKey("sp:{epic}", t), "{epic}", t, "{entry.text}\nentry: {entry.id} seq: {entry.seq}", "{entry.size}")
+	return keptCreate(bd.IssueKey("sp:{epic}", t), "{epic}", t, "{entry.text}", "{entry.size}", "{entry.id}", "{entry.seq}")
 }
 
 // ptr is a pointer to v.

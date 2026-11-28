@@ -298,7 +298,8 @@ func TestFinishLedgerEntryKeepsTheRootOpen(t *testing.T) {
 	var kept bool
 	for _, e := range wftest.Applied(w) {
 		if is, ok := keptCreatedIssue(e); ok {
-			kept = kept || strings.Contains(is.Description, "entry: "+mustEntry(t, l, f.ID).Ref())
+			es, _ := beadEntries(is)
+			kept = kept || len(es) == 1 && es[0].Ref == mustEntry(t, l, f.ID).Ref()
 		}
 	}
 	if !kept {

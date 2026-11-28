@@ -63,12 +63,9 @@ func newCodeProvenanceReplay(t *testing.T, initial string) *codeProvenanceReplay
 		if err := json.Unmarshal(raw, &issue); err != nil {
 			t.Fatal(err)
 		}
-		for _, line := range strings.Split(issue.Description, "\n") {
-			parts := strings.Fields(line)
-			if len(parts) != 4 || parts[0] != "entry:" || parts[2] != "seq:" {
-				continue
-			}
-			if f, ok := r.finds[parts[1]]; ok {
+		es, _ := beadEntries(issue)
+		for _, e := range es {
+			if f, ok := r.finds[e.Ref]; ok {
 				issue.ID = f.landing.ID
 				issue.Status = bd.Open
 				r.filed[issue.ID] = issue

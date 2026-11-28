@@ -296,6 +296,11 @@ func fill(v reflect.Value, n *int) {
 			}
 		}
 	}
+	// Raw JSON (a bead's metadata) is filled with a JSON value.
+	if v.Type() == reflect.TypeFor[json.RawMessage]() {
+		v.SetBytes([]byte(`{"s":` + strconv.Itoa(*n) + `}`))
+		return
+	}
 	switch v.Kind() {
 	case reflect.String:
 		v.SetString("s" + strconv.Itoa(*n))

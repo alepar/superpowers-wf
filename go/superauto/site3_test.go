@@ -3,6 +3,7 @@ package superauto
 import (
 	"encoding/base64"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -62,7 +63,7 @@ func TestSiteThreeRoutesBackToFixLoop(t *testing.T) {
 
 	var routeBeads []bd.Issue
 	for _, is := range created {
-		if strings.Contains(is.Title, "[a") && strings.Contains(is.Description, "entry: "+f.ID+" seq: ") {
+		if strings.Contains(is.Title, "[a") && filedFor(is, f.ID) {
 			routeBeads = append(routeBeads, is)
 		}
 	}
@@ -77,4 +78,10 @@ func TestSiteThreeRoutesBackToFixLoop(t *testing.T) {
 	if l.RouteBacks["code-roast"] != 1 || e.Status != StatusEscalated || !e.Parked || e.Reason != SpentCause(2) { // its fake Code child ran no fix: parked, not a limitation
 		t.Errorf("visits %d, entry %+v", l.RouteBacks["code-roast"], e)
 	}
+}
+
+// filedFor reports whether bead b was filed for ledger entry ref.
+func filedFor(b bd.Issue, ref string) bool {
+	es, err := beadEntries(b)
+	return err == nil && slices.ContainsFunc(es, func(e spEntry) bool { return e.Ref == ref })
 }

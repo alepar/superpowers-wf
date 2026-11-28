@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -89,11 +90,13 @@ func withKeptSizes(t *testing.T, tree string, kept []LedgerEntry) string {
 // records it; false for any other effect.
 func keptCreatedIssue(e wf.ExternalEffect) (bd.Issue, bool) {
 	argv := argvOf(e)
-	if e.Adapter != "shell" || len(argv) != 7 || argv[3] != "ledger-kept" {
+	if e.Adapter != "shell" || len(argv) != 9 || argv[3] != "ledger-kept" {
 		return bd.Issue{}, false
 	}
 	_, desc := keptStdinParts(e)
-	return bd.Issue{Title: argv[5], Description: desc, Parent: argv[6], Labels: []string{"sp:" + argv[6]}}, true
+	seq, _ := strconv.Atoi(argv[8])
+	return bd.Issue{Title: argv[5], Description: desc, Parent: argv[6], Labels: []string{"sp:" + argv[6]},
+		Metadata: spMetadata(spData{Kind: spKindKept, Entry: &spEntry{Ref: argv[7], Seq: seq}})}, true
 }
 
 // expandingBdStub is a stub bd (bash) that answers list with the file
@@ -155,7 +158,7 @@ func TestLedgerKeptBeadsCarryTheirSize(t *testing.T) {
 	for _, e := range rec.Kept {
 		x, ok := keptBeadEffect(rec.Epic, e).(wf.ExternalEffect)
 		argv := argvOf(x)
-		if !ok || len(argv) != 7 || argv[3] != "ledger-kept" || argv[5] != keptBeadTitle(e) || argv[6] != rec.Epic {
+		if !ok || len(argv) != 9 || argv[3] != "ledger-kept" || argv[5] != keptBeadTitle(e) || argv[6] != rec.Epic {
 			t.Fatalf("%s: kept create %v", e.ID, argv)
 		}
 		// The key label derived from the key ID is the one the adapter
@@ -226,7 +229,7 @@ func TestKeptCreateScript(t *testing.T) {
 		want         string // the write it makes, "" for none
 		fails        bool
 	}{
-		{"none: create with the size", `[]`, `create ledger-kept: t --json --labels sp:e,key:bd/sp:e/ledger-kept: t --parent e --no-inherit-labels --metadata {"sp_size":{"files":[],"criteria":1,"interfaces":[],"open_questions":["q"]}} --body-file d`, false},
+		{"none: create with the size", `[]`, `create ledger-kept: t --json --labels sp:e,key:bd/sp:e/ledger-kept: t --parent e --no-inherit-labels --metadata {"sp_size":{"files":[],"criteria":1,"interfaces":[],"open_questions":["q"]},"sp_data":{"v":1,"kind":"kept","entry":{"ref":"cccccccccccc","seq":1}}} --body-file d`, false},
 		{"created but unsized: size it", `[{"id":"e.1","title":"ledger-kept: t","parent":"e"}]`, `update e.1 --metadata {"sp_size":` + size + `}`, false},
 		{"sized: keep it", `[{"id":"e.1","title":"ledger-kept: t","parent":"e","metadata":{"sp_size":{"files":["a.go"],"criteria":2,"interfaces":[],"open_questions":[]}}}]`, "", false},
 		{"stored \"null\": size it", `[{"id":"e.1","title":"ledger-kept: t","parent":"e","metadata":{"sp_size":"null"}}]`, `update e.1 --metadata {"sp_size":` + size + `}`, false},
@@ -242,7 +245,7 @@ func TestKeptCreateScript(t *testing.T) {
 			}
 			// list answers only for the key label, as bd list --label does.
 			expandingBdStub(t, dir, log, key, listed, "/dev/null")
-			cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", kid, title, epic)
+			cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", kid, title, epic, "cccccccccccc", "1")
 			cmd.Stdin = strings.NewReader(keptStdin(size, "d"))
 			cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
 			out, err := cmd.CombinedOutput()
@@ -581,7 +584,7 @@ esac
 		t.Fatal(err)
 	}
 	size := `{"files":[],"criteria":1,"interfaces":[],"open_questions":["` + keptUnsizedMarker + ` x was observed at y"]}`
-	cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", "bd/sp:e/ledger-kept: t", "ledger-kept: t", "e")
+	cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", "bd/sp:e/ledger-kept: t", "ledger-kept: t", "e", "cccccccccccc", "1")
 	cmd.Stdin = strings.NewReader(keptStdin(size, "d"))
 	cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
 	out, err := cmd.Output()
@@ -658,7 +661,7 @@ func TestKeptKeyLabelEscapesEveryCSVSpecialCharacter(t *testing.T) {
 			t.Fatal(err)
 		}
 		expandingBdStub(t, dir, log, keptKeyLabel(k), listed, "/dev/null")
-		cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", k, "ledger-kept: t", "e")
+		cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", k, "ledger-kept: t", "e", "cccccccccccc", "1")
 		cmd.Stdin = strings.NewReader(keptStdin(`{"files":[],"criteria":1,"interfaces":[],"open_questions":[]}`, "d"))
 		cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
 		if out, err := cmd.CombinedOutput(); err != nil {

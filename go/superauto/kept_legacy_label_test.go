@@ -99,7 +99,7 @@ func TestKeptCreateScriptFindsTheLegacyLabel(t *testing.T) {
 			}
 			// list answers the sized bead only for the label it was stamped with.
 			expandingBdStub(t, dir, log, tc.stamped, listed, "/dev/null")
-			cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", tc.kid, title, epic)
+			cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", tc.kid, title, epic, "cccccccccccc", "1")
 			cmd.Stdin = strings.NewReader(keptStdin(size, "d"))
 			cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
 			out, err := cmd.CombinedOutput()
@@ -141,7 +141,7 @@ func TestKeptCreateScriptPrefersTheCurrentLabel(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(dir, "bd"), []byte(stub), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", kid, title, epic)
+			cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", kid, title, epic, "cccccccccccc", "1")
 			cmd.Stdin = strings.NewReader(keptStdin(size, "d"))
 			cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
 			out, err := cmd.Output()
@@ -156,7 +156,7 @@ func TestKeptCreateScriptPrefersTheCurrentLabel(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "bd"), []byte(stub), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", kid, title, epic)
+	cmd := exec.Command("bash", "-c", keptCreateScript, "ledger-kept", kid, title, epic, "cccccccccccc", "1")
 	cmd.Stdin = strings.NewReader(keptStdin(size, "d"))
 	cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"))
 	if out, err := cmd.CombinedOutput(); err == nil {

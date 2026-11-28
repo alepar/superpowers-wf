@@ -134,11 +134,15 @@ fi
 }
 
 // unlandedFromParked (node, argv: parked.json, findings.json) prints one key
-// per line for each record still parked (parked: true) whose bead is a fix:
-// a punch-item fix ("fix-code-N: <key>") gives its key; a route-back or kept
-// fix ("fix-code-N: [aS] <entry> [SEV] <anchor>", "ledger-kept: [kS] <entry>
-// ...") gives its entry's keys from the typed ledger. A parked record that
-// cannot be decoded fails the call: an unread parked fix is not proven landed.
+// per line for each record still parked (parked: true) whose bead is a fix
+// or kept bead, from the bead's record (data) kept with it: one filed for a
+// ledger entry gives its entry's keys from the typed ledger, any other its
+// covers. A record parked before the bead had one is read from its title,
+// read-only: a punch-item fix ("fix-code-N: <key>") gives its key; a
+// route-back or kept fix ("fix-code-N: [aS] <entry> [SEV] <anchor>",
+// "ledger-kept: [kS] <entry> ...") gives its entry's keys. A parked record
+// that cannot be decoded fails the call: an unread parked fix is not proven
+// landed.
 const unlandedFromParked = `const fs = require("node:fs");
 const [parkedPath, ledgerPath] = process.argv.slice(1);
 const recs = JSON.parse(fs.readFileSync(parkedPath, "utf8"));
@@ -146,14 +150,23 @@ if (!Array.isArray(recs)) throw new Error("parked record is not a list");
 let entries = [];
 try { entries = JSON.parse(fs.readFileSync(ledgerPath, "utf8")).entries || []; } catch (e) {}
 const keys = new Set();
+const entryKeys = ref => { const e = entries.find(x => x.id === ref); for (const k of (e && e.keys) || []) keys.add(k); };
 for (const r of recs) {
-  if (!r || r.parked !== true || typeof r.title !== "string") continue;
+  if (!r || r.parked !== true) continue;
+  if (r.data !== undefined) {
+    const d = r.data;
+    if (!d || typeof d !== "object" || d.v !== 1) throw new Error("parked record " + r.id + " has an unreadable data record");
+    if (d.kind !== "` + spKindFix + `" && d.kind !== "` + spKindKept + `") continue;
+    if (d.entry && typeof d.entry.ref === "string") entryKeys(d.entry.ref);
+    else for (const k of d.covers || []) keys.add(k);
+    continue;
+  }
+  if (typeof r.title !== "string") continue;
   const m = /^(?:fix-code-[0-9]+|ledger-kept): (.*)$/.exec(r.title);
   if (!m) continue;
   const ref = /^\[[ak][0-9]+\] ([0-9a-f]{12}) \[/.exec(m[1]);
   if (!ref) { keys.add(m[1]); continue; }
-  const e = entries.find(x => x.id === ref[1]);
-  for (const k of (e && e.keys) || []) keys.add(k);
+  entryKeys(ref[1]);
 }
 for (const k of keys) console.log(k);`
 

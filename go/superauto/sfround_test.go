@@ -150,8 +150,10 @@ func TestLastRoundShouldFixGetsOneExtraRound(t *testing.T) {
 			var proposalLedgerUnreadable, windowsFixFiled, unplanned bool
 			r.onApply = func(e wf.ExternalEffect) {
 				if e.Adapter == "bd" && e.Op == "create" {
-					args, _ := json.Marshal(e.Args)
-					windowsFixFiled = windowsFixFiled || strings.Contains(string(args), "entry: "+windowsID+" seq:")
+					raw, _ := json.Marshal(e.Args["issue"])
+					var is bd.Issue
+					_ = json.Unmarshal(raw, &is)
+					windowsFixFiled = windowsFixFiled || filedFor(is, windowsID)
 				}
 				if e.Adapter != "shell" {
 					return

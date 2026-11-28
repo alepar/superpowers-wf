@@ -62,6 +62,10 @@ type ParkedEntry struct {
 	NotParked string `json:"notParked,omitempty"`
 	Unparked  string `json:"unparked,omitempty"`
 	Prior     string `json:"prior"` // the status it was parked from
+	// Data is the bead's record (sp_data) when it was parked, absent for a
+	// bead without one: what the parked fix covers, read instead of its
+	// title (unlandedFromParked).
+	Data *spData `json:"data,omitempty"`
 }
 
 // parkedLockSH is the one lock every parked.json writer (park, unpark, a
@@ -87,17 +91,21 @@ const parkedLockSH = `plock() {
 punlock() { if [ -n "${_held:-}" ]; then rmdir "$_held" 2>/dev/null; _held=; fi; exec 9>&- 2>/dev/null; :; }
 `
 
-// nitIdentityJQ validates a Nit-only fix bead under the named epic.
-const nitIdentityJQ = `. as $r
-    | ($r.description // "") as $d
+// nitIdentityJQ validates a Nit-only fix bead under the named epic: no
+// ledger entry and covers that are all Nit or FYI, from its record (the
+// prefix lines of a bead filed before the record).
+const nitIdentityJQ = spDataJQ + `. as $r
+    | ($r.description // "") as $d | ($r | spdata) as $s
+    | (if $s != null then ($s.entry == null) else ($d | test("(?m)^entry: ") | not) end) as $noentry
+    | (if $s != null then ($s.covers // []) else [$d | match("(?m)^Covers: (.+)$"; "g") | .captures[0].string] end) as $covers
     | [($r.parent // "") == $e, (($r.labels // []) | index("sp:" + $e)) != null,
-       (($r.labels // []) | index($k)) != null, ($d | test("(?m)^entry: ") | not),
-       ([$d | match("(?m)^Covers: (.+)$"; "g") | .captures[0].string] | length > 0 and all(startswith("[Nit]") or startswith("[FYI]")))]
+       (($r.labels // []) | index($k)) != null, $noentry,
+       ($covers | length > 0 and all(startswith("[Nit]") or startswith("[FYI]")))]
     | all`
 
 // parkScript parks bead $1 (kind $2, parking step $3, $4 true for the
 // unclaimed guard) and upserts its parked.json entry at $5; the reason is
-// stdin. The update is guarded by --if-status open (and --if-assignee ”): a
+// stdin. The parked entry keeps the bead's record (Data). The update is guarded by --if-status open (and --if-assignee ”): a
 // bead that changed meanwhile (exit 13) is recorded as not parked, never
 // forced, unless it is already deferred, which is an earlier attempt of this
 // park. The record is written whole, through a temp file and a rename.
@@ -109,6 +117,7 @@ cat > "$tmp/reason" || exit 1
 reason=$(cat "$tmp/reason")
 show() { bd show "$id" --json 2>/dev/null | jq --arg m "$mark" -r "(if type == \"array\" then .[0] else . end) | $1"; }
 title=$(show '.title // ""') || { echo "park: cannot read $id" >&2; exit 1; }
+data=$(bd show "$id" --json | jq -c '` + spDataJQ + ` (if type == "array" then .[0] else . end) | spdata') || { echo "park: cannot read $id's record" >&2; exit 1; }
 target=deferred note="parked ($kind): $reason"
 [ "$kind" = ` + ParkNitDropped + ` ] && target=closed note="dropped: nit: $reason"
 parked=true why=
@@ -171,8 +180,9 @@ old='[]'
 if [ -s "$rec" ]; then old=$(cat "$rec") || exit 1; fi
 t=$(mktemp "$rec.XXXXXX") || exit 1
 printf '%s' "$title" > "$tmp/title" && printf '%s' "$why" > "$tmp/why" || exit 1
-printf '%s' "$old" | jq --arg id "$id" --rawfile title "$tmp/title" --arg kind "$kind" --arg step "$step" --rawfile reason "$tmp/reason" --argjson parked "$parked" --rawfile why "$tmp/why" \
-  '[.[] | select(.id != $id)] + [{id: $id, title: $title, kind: $kind, step: $step, reason: $reason, parked: $parked, prior: "open"} + (if $why == "" then {} else {notParked: $why} end)]' > "$t" &&
+printf '%s' "$data" > "$tmp/data" || exit 1
+printf '%s' "$old" | jq --arg id "$id" --rawfile title "$tmp/title" --arg kind "$kind" --arg step "$step" --rawfile reason "$tmp/reason" --argjson parked "$parked" --rawfile why "$tmp/why" --slurpfile data "$tmp/data" \
+  '[.[] | select(.id != $id)] + [{id: $id, title: $title, kind: $kind, step: $step, reason: $reason, parked: $parked, prior: "open"} + (if $why == "" then {} else {notParked: $why} end) + (if $data[0] == null then {} else {data: $data[0]} end)]' > "$t" &&
   chmod 644 "$t" && mv "$t" "$rec" || { rm -f "$t"; exit 1; }
 punlock
 echo "$([ "$parked" = true ] && echo parked || echo "not parked ($why)") $id ($kind)"`

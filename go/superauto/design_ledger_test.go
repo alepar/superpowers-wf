@@ -210,7 +210,7 @@ func siteOneAtTheBudget(t *testing.T, o Options) {
 			kept = append(kept, b)
 		}
 	}
-	if len(kept) != 1 || !strings.Contains(kept[0].Description, "entry: "+f.ID) {
+	if len(kept) != 1 || !filedFor(kept[0], f.ID) {
 		t.Errorf("kept beads %+v", kept)
 	}
 	// The kept bead is created with its complete sp_size in the one keyed

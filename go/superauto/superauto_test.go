@@ -1056,7 +1056,7 @@ func TestCodeRoastNotConvergedTakesFixRound(t *testing.T) {
 		}
 	}
 	if created == nil || created.Title != "fix-code-1: [Blocking] a.go:1" || created.Parent != "E1" || !created.NoInheritLabels ||
-		created.RootLabel != "sp:E1" || !strings.Contains(created.Description, "Covers: [Blocking] a.go:1") {
+		created.RootLabel != "sp:E1" || !slices.Equal(must2(beadData(*created)).Covers, []string{"[Blocking] a.go:1"}) {
 		t.Errorf("fix bead %+v: want fix-code-1 under E1 with the I3 triple and a Covers line", created)
 	}
 	if dep == nil || dep["dependent"] != "S1" || dep["blocker"] != "F1" || dep["reason"] != "blocked-by F1: consumes a.go:1" {

@@ -413,9 +413,9 @@ const keptBriefCloseSH = `close_gate() {
 const keptBriefWriteScript = `set -euo pipefail
 shopt -s inherit_errexit
 id=$1 epic=$2
-in='' desc='' meta='' old=''
-trap 'rm -f "$in" "$desc" "$meta" "$old"' EXIT
-in=$(mktemp) desc=$(mktemp) meta=$(mktemp) old=$(mktemp)
+in='' desc='' meta=''
+trap 'rm -f "$in" "$desc" "$meta"' EXIT
+in=$(mktemp) desc=$(mktemp) meta=$(mktemp)
 cat > "$in"
 skip() { printf 'skip %s: %s\n' "$id" "$1"; exit 0; }
 ` + keptBriefCloseSH + keptOwnerDepsSH + `
@@ -428,11 +428,11 @@ if [ "$(printf '%s' "$row" | jq '(.labels // []) | index("` + labelNeedsBrief + 
   [ "$live" = "$adm" ] || skip "changed since admission"
   status=$(printf '%s' "$row" | jq -r '.status // ""')
   [ "$status" = open ] || skip "status $status"
-  printf '%s' "$row" | jq -r '.description // ""' > "$old"
-  jq -j '.description' "$in" > "$desc"
-  { grep -E '^entry: [0-9a-f]{12}( seq: [0-9]+)?[[:space:]]*$' "$old" || true; } | while IFS= read -r line; do
-    grep -qxF -- "$line" "$desc" || printf '\n%s' "$line" >> "$desc"
-  done
+  printf '%s' "$row" | jq -j --slurpfile i "$in" '` + spDataJQ + ` $i[0].description as $n
+    | if spdata != null then $n
+      else ($n | split("\n")) as $have
+        | [(.description // "") | match("(?m)^entry: [0-9a-f]{12}( seq: [0-9]+)?[ \\t]*$"; "g") | .string | select(. as $l | $have | index($l) == null)]
+        | $n + (map("\n" + .) | join("")) end' > "$desc"
   printf '%s' "$row" | jq -c --slurpfile i "$in" '(.metadata // {}) + {sp_size: $i[0].size}' > "$meta"
   rc=0
   bd update "$id" --if-status open --if-assignee '' --body-file "$desc" --metadata "@$meta" --remove-label "` + labelNeedsBrief + `" >/dev/null || rc=$?

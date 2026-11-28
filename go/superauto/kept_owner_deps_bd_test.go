@@ -148,12 +148,12 @@ func TestOwnerDepsOnARealBd(t *testing.T) {
 	size := `{"files":["./internal/tty/display.go"],"criteria":1,"interfaces":[],"open_questions":[]}`
 	t.Run("filed (create)", func(t *testing.T) {
 		w, _ := newOwnerWorld(t, nil)
-		k := w.script(keptStdin(size, "colour-mode glyphs\nentry: cccccccccccc seq: 1"), keptCreateScript, "ledger-kept", "bd/sp:"+w.epic+"/ledger-kept: t", "ledger-kept: t", w.epic)
+		k := w.script(keptStdin(size, "colour-mode glyphs\nentry: cccccccccccc seq: 1"), keptCreateScript, "ledger-kept", "bd/sp:"+w.epic+"/ledger-kept: t", "ledger-kept: t", w.epic, "cccccccccccc", "1")
 		if got := w.blockers(k); !slices.Equal(got, w.want) {
 			t.Errorf("filed kept bead blocked by %v, want %v (every in-tree owner; never the foreign task)", got, w.want)
 		}
 		// A replay adds nothing and does not fail.
-		w.script(keptStdin(size, "colour-mode glyphs\nentry: cccccccccccc seq: 1"), keptCreateScript, "ledger-kept", "bd/sp:"+w.epic+"/ledger-kept: t", "ledger-kept: t", w.epic)
+		w.script(keptStdin(size, "colour-mode glyphs\nentry: cccccccccccc seq: 1"), keptCreateScript, "ledger-kept", "bd/sp:"+w.epic+"/ledger-kept: t", "ledger-kept: t", w.epic, "cccccccccccc", "1")
 		if got := w.blockers(k); !slices.Equal(got, w.want) {
 			t.Errorf("after a replay: blocked by %v, want %v", got, w.want)
 		}

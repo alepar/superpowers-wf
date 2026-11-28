@@ -780,15 +780,13 @@ func (tr *tracker) apply(e wf.ExternalEffect) {
 		if json.Unmarshal(raw, &is) == nil {
 			if id, ok := strings.CutPrefix(is.Title, "blocker: "); ok {
 				tr.blockerFor[id] = true
-				for _, l := range strings.Split(is.Description, "\n") {
-					if c, ok := strings.CutPrefix(l, "Cause: "); ok {
-						tr.blockerCause[id] = c
-					}
-					if c, ok := tr.causeFor[id]; ok {
-						tr.blockerCause[id] = c
-					}
-					tr.openedAt[id] = tr.tick()
+				if d, ok, err := beadSPData(is); err == nil && ok {
+					tr.blockerCause[id] = d.Cause
 				}
+				if c, ok := tr.causeFor[id]; ok {
+					tr.blockerCause[id] = c
+				}
+				tr.openedAt[id] = tr.tick()
 			}
 		}
 	}
@@ -798,7 +796,7 @@ func (tr *tracker) apply(e wf.ExternalEffect) {
 		tr.unlanded = append(tr.unlanded, argv[4])
 	}
 	// RefixPlan's re-fix closes the task's blocker: it is ready again.
-	if e.Adapter == "shell" && e.Op == "run" && len(argv) == 7 && argv[2] == refixScript {
+	if e.Adapter == "shell" && e.Op == "run" && len(argv) == 8 && argv[2] == refixScript {
 		delete(tr.blockerFor, argv[4])
 		tr.refixed = append(tr.refixed, argv[4])
 	}
@@ -900,23 +898,22 @@ func blockerListRead(d wf.ObservationDesc) (string, bool) {
 	if d.Adapter != "shell" || len(argv) < 5 || argv[2] != blockerListScript {
 		return "", false
 	}
-	rest, ok := strings.CutPrefix(argv[4], "bd/blocker/")
-	task, _, _ := strings.Cut(rest, "/")
-	return task, ok
+	return argv[4], argv[4] != ""
 }
 
 // blockerListResult is blockerListScript's output for beads, as bd prints them.
 func blockerListResult(beads ...bd.Issue) json.RawMessage {
 	type row struct {
-		ID          string   `json:"id"`
-		Title       string   `json:"title"`
-		Description string   `json:"description"`
-		Status      string   `json:"status"`
-		Labels      []string `json:"labels"`
+		ID          string          `json:"id"`
+		Title       string          `json:"title"`
+		Description string          `json:"description"`
+		Status      string          `json:"status"`
+		Labels      []string        `json:"labels"`
+		Metadata    json.RawMessage `json:"metadata,omitempty"`
 	}
 	rows := []row{}
 	for _, b := range beads {
-		rows = append(rows, row{b.ID, b.Title, b.Description, string(b.Status), b.Labels})
+		rows = append(rows, row{b.ID, b.Title, b.Description, string(b.Status), b.Labels, b.Metadata})
 	}
 	out, _ := json.Marshal(rows)
 	raw, _ := json.Marshal(shell.Result{Stdout: string(out)})
@@ -930,7 +927,8 @@ func fakeBlockerRead(d wf.ObservationDesc) (json.RawMessage, bool) {
 	if !ok {
 		return nil, false
 	}
-	return blockerListResult(bd.Issue{ID: "blocker-" + task, Title: "blocker: " + task, Status: bd.Open, Labels: []string{"blocker", blockerKeyLabelFor(task, "run1")}}), true
+	return blockerListResult(bd.Issue{ID: "blocker-" + task, Title: "blocker: " + task, Status: bd.Open, Labels: []string{"blocker", blockerKeyLabelFor(task, "run1")},
+		Metadata: spMetadata(spData{Kind: spKindBlocker, Task: task, Run: "run1"})}), true
 }
 
 // fakeHeadRead supplies the default reads for task simulations.

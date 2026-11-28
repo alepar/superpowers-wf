@@ -154,8 +154,8 @@ func sweepRepairIssues(epic, invocation string, groups []sweepCause, scoped bool
 	for _, group := range groups {
 		title := "sweep-" + invocation + "/" + group.Key + ": " + group.Title
 		body := group.Description + "\nScope fence: approved spec only; preserve Goal.\nTests: " + strings.Join(group.Tests, ", ") +
-			"\nEvidence: " + strings.Join(group.Evidence, ", ") + "\nCovers: " + group.Key
-		issues = append(issues, designIssueIn(epic, title, body, "sp:"+epic))
+			"\nEvidence: " + strings.Join(group.Evidence, ", ")
+		issues = append(issues, withRecord(designIssueIn(epic, title, body, "sp:"+epic), spData{Kind: spKindFix, Covers: []string{group.Key}}))
 	}
 	return issues
 }

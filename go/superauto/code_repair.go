@@ -36,11 +36,13 @@ type treeRow struct {
 	// Deps are the ids this bead depends on by a blocks edge (ParkTasks's
 	// dependency closure).
 	Deps []string `json:"deps,omitempty"`
-	// Entry is the ledger entry a fix-loop fix bead covers, from its
-	// description's entry line (FixLoop writes it); "" for any other bead.
+	// Entry is the ledger entry a fix-loop fix bead covers, from its record
+	// (the entry line of a bead filed before the record); "" for any other
+	// bead.
 	Entry string `json:"entry,omitempty"`
-	// Covers are the keys the filing's Covers: lines name: what the run's
-	// work items filed the bead for (a Nit drop's evidence).
+	// Covers are the keys the bead's record covers (the Covers: lines of a
+	// bead filed before the record): what the run's work items filed the bead
+	// for (a Nit drop's evidence).
 	Covers []string `json:"covers,omitempty"`
 }
 
@@ -91,10 +93,13 @@ func workTask(r treeRow) bool {
 }
 
 // externalTreeScript prints the epic's tree ($1) with each bead's assignee,
-// which bd.ListByLabel does not carry.
+// which bd.ListByLabel does not carry. An unreadable record halts it (exit
+// 4): parseTree's error, never a bead without one.
 const externalTreeScript = `set -o pipefail
 bd list --label "sp:$1" --all --limit 0 --json |
-  jq -ce '[.[] | { id, title: (.title // ""), closedAt: (.closed_at // ""), status, assignee: (.assignee // ""), type: (.issue_type // ""), labels: (.labels // []), deps: [(.dependencies // [])[] | select(.type == "blocks") | .depends_on_id], entry: ([(.description // "") | match("(?m)^entry: (\\S+) seq: [0-9]+$") | .captures[0].string] | first // ""), covers: [(.description // "") | match("(?m)^Covers: (.+)$"; "g") | .captures[0].string] }]'`
+  jq -ce '` + spDataJQ + ` [.[] | spdata as $s | { id, title: (.title // ""), closedAt: (.closed_at // ""), status, assignee: (.assignee // ""), type: (.issue_type // ""), labels: (.labels // []), deps: [(.dependencies // [])[] | select(.type == "blocks") | .depends_on_id],
+    entry: (if $s != null then ($s.entry.ref // "") else ([(.description // "") | match("(?m)^entry: (\\S+) seq: [0-9]+$") | .captures[0].string] | first // "") end),
+    covers: (if $s != null then ($s.covers // []) else [(.description // "") | match("(?m)^Covers: (.+)$"; "g") | .captures[0].string] end) }]'`
 
 // externalTree is ExternalRepair's tree read.
 func externalTree() wf.Observation[shell.Result] {

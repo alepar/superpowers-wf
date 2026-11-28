@@ -369,31 +369,23 @@ func prereqMerged(r treeRow, ps []openPrereq, merged map[string]bool, byID map[s
 	return ""
 }
 
-// runBlockerJQ defines runblocker($id; $k): the exact match of this run's
-// blocker of task $id with key label $k (spw-zqc): the blocker label, the
-// key, the title "blocker: <id>" and the first line "Blocked task: <id>". A
-// bead that only carries the key is not one. Every script that closes or
-// owns a task's blockers uses it.
-const runBlockerJQ = `def runblocker($id; $k): ((.labels // []) | index("blocker")) != null and ((.labels // []) | index($k)) != null and .title == "blocker: \($id)" and (((.description // "") | split("\n") | first) == "Blocked task: \($id)");`
-
-// blockerRetireScript closes task $1's open blockers of this run (key label
-// $2) once the task has closed: a cause that no longer holds anything is not
-// left open (r3-sonnet r1s-ixz). It closes only exact matches: the blocker
-// label, the key, the title "blocker: $1" and the line "Blocked task: $1".
-// Any bead with the key that is not exactly that makes it close nothing. It
-// is cleanup: what it cannot close is reported, and the landing stands.
-const blockerRetireScript = keyLabelSH + `k=$(keylabel "$2")
-rows=$(bd list --label "$k" --status open --json 2>/dev/null) || { echo "blocker-retire: cannot list $1's blockers" >&2; exit 0; }
-odd=$(printf '%s' "$rows" | jq -r --arg id "$1" --arg k "$k" '` + runBlockerJQ + ` [.[] | select(runblocker($id; $k) | not) | .id] | join(" ")' 2>/dev/null) || { echo "blocker-retire: unreadable list for $1" >&2; exit 0; }
-[ -z "$odd" ] || { echo "blocker-retire: $odd carry $1's key but are not its blocker; nothing closed" >&2; exit 0; }
-for b in $(printf '%s' "$rows" | jq -r '.[].id'); do
+// blockerRetireScript closes task $1's open blockers of run $2 (blocker key
+// ID $3 for the ones filed before the record) once the task has closed: a
+// cause that no longer holds anything is not left open (r3-sonnet r1s-ixz).
+// It closes only the run's own blockers (run_blockers: by record, or a
+// pre-record blocker's exact match); when the lookups disagree or a record
+// is unreadable it closes nothing. It is cleanup: what it cannot close is
+// reported, and the landing stands.
+const blockerRetireScript = keyLabelSH + runBlockersSH + `set -o pipefail
+mine=$(run_blockers "$1" "$2" "$3" 2>&1) || { echo "blocker-retire: $1's blockers unreadable, nothing closed: $mine" >&2; exit 0; }
+for b in $(printf '%s' "$mine" | jq -r '.[] | select(.status != "closed") | .id'); do
   bd close "$b" --reason "its task $1 closed" >/dev/null 2>&1 || echo "blocker-retire: could not close $b" >&2
 done
 exit 0`
 
 // blockerRetire retires the task's own blockers on its close.
 func blockerRetire() wf.Effect {
-	return shell.Effect(wf.KeyOf("blocker-retire", "{id}"), shell.Run("bash", "-c", blockerRetireScript, "blocker-retire", "{id}", blockerKeyID()).In("{integrationWorktree}"))
+	return shell.Effect(wf.KeyOf("blocker-retire", "{id}"), shell.RunWith("bash", "-c", blockerRetireScript, "blocker-retire", wf.Template("{id}"), wf.Template("{run}"), wf.Template(blockerKeyID())).InTemplate(wf.Template("{integrationWorktree}")))
 }
 
 // fixLoopBead is true for a fix bead the fix loop filed: its entry line, a
@@ -504,30 +496,29 @@ func partialRound(out codeRoundOut) codeRoundOut {
 const RefixRoundCap = 2
 
 // refixScript sends blocked task $1 back to the fix loop (its re-fix $2). It
-// acts only on the blocker beads this run filed for the task, by their key
-// label $3: any other blocker (a person's, one shared with other tasks)
-// stays as it is. While such a blocker is open, the cause it recorded (the
+// acts only on the blocker beads run $3 filed for the task (run_blockers,
+// with bound blocker key ID $4 for the ones filed before the record): any
+// other blocker (a person's, one shared with other tasks) stays as it is. While such a blocker is open, the cause it recorded (the
 // build output tail, the rebase's or Triage's reason) goes on the task as a
 // comment, once, which the re-dispatched implementer reads with bd comments,
 // and the blocker is closed. Then the task is labelled refixLabelPrefix+$2
-// (its own re-fix count) and each of those blockers is retired (key label
-// removed, so the next block files a fresh bead with its own cause). The key
-// stays until its bead is closed, and every step is safe to repeat, so a
-// retry after any failure finishes the work. A task with no blocker of this
-// run left is done: exit 0.
-const refixScript = keyLabelSH + `set -o pipefail
-id=$1 n=$2 key=$(keylabel "$3")
-deps=$(bd dep list "$id" --json) || { echo "refix: cannot read $id" >&2; exit 1; }
-keyed=$(printf '%s' "$deps" | jq -c --arg k "$key" '[.[] | select(.dependency_type == "blocks" and ((.labels // []) | index($k)) != null)]') || exit 1
-odd=$(printf '%s' "$keyed" | jq -r --arg id "$id" --arg k "$key" '` + runBlockerJQ + ` [.[] | select(.status != "closed" and (runblocker($id; $k) | not)) | .id] | join(" ")') || exit 1
-[ -z "$odd" ] || { echo "refix: $id left as it is: $odd carry its key but are not its blocker"; exit 0; }
-mine=$(printf '%s' "$keyed" | jq -c --arg id "$id" --arg k "$key" '` + runBlockerJQ + ` [.[] | select(runblocker($id; $k))]') || exit 1
+// (its own re-fix count) and each of those blockers is retired: its record
+// marked retired, merged into its metadata, and, for one filed before the
+// record, its key label removed, so the next block files a fresh bead with
+// its own cause. Every step is safe to repeat, so a retry after any failure
+// finishes the work. A task with no blocker of this run left is done: exit 0.
+const refixScript = keyLabelSH + runBlockersSH + `set -o pipefail
+id=$1 n=$2 run=$3 key=$(keylabel "$4")
+retire_dir=$(mktemp -d) || exit 1
+trap 'rm -rf "$retire_dir"' EXIT
+mine=$(run_blockers "$id" "$run" "$4" 2>"$retire_dir/err") || { rc=$?; if [ "$rc" = 3 ]; then echo "refix: $id left as it is: $(cat "$retire_dir/err")"; exit 0; fi; echo "refix: $id's blockers unreadable (exit $rc): $(cat "$retire_dir/err")" >&2; exit 1; }
+mine=$(printf '%s' "$mine" | jq -c '[.[] | select((.dependency_type // "blocks") == "blocks")]') || exit 1
 [ "$(printf '%s' "$mine" | jq 'length')" != 0 ] || { echo "refix: $id has no blocker of this run"; exit 0; }
 open=$(printf '%s' "$mine" | jq -c '[.[] | select(.status != "closed")]') || exit 1
 if [ "$(printf '%s' "$open" | jq 'length')" != 0 ]; then
   said=$(bd comments "$id" --json | jq --arg p "refix $n:" 'any(.[]?; (.text // "") | startswith($p))') || { echo "refix: cannot read comments of $id" >&2; exit 1; }
   if [ "$said" != true ]; then
-    cause=$(printf '%s' "$open" | jq -r '.[] | "\(.id): \(.description // "")"')
+    cause=$(printf '%s' "$open" | jq -r '` + spDataJQ + ` .[] | "\(.id): \(spdata.cause // .description // "")"')
     bd comments add "$id" "refix $n: an earlier attempt of this task was blocked, and open tasks depend on it, so it is not parked: it is dispatched again. Clear the cause its blocker recorded:
 $cause" >/dev/null || { echo "refix: comment on $id failed" >&2; exit 1; }
   fi
@@ -537,25 +528,37 @@ $cause" >/dev/null || { echo "refix: comment on $id failed" >&2; exit 1; }
 fi
 bd update "$id" --add-label "` + refixLabelPrefix + `$n" >/dev/null || { echo "refix: labelling $id failed" >&2; exit 1; }
 for b in $(printf '%s' "$mine" | jq -r '.[].id'); do
-  bd update "$b" --remove-label "$key" >/dev/null || { echo "refix: retiring $b failed" >&2; exit 1; }
+  row=$(bd show "$b" --json | jq -c '(if type == "array" then .[0] else . end)') || { echo "refix: cannot read $b" >&2; exit 1; }
+  if printf '%s' "$row" | jq -e '` + spDataJQ + ` spdata != null' >/dev/null; then
+    printf '%s' "$row" | jq -c '` + spDataJQ + ` (.metadata // {}) + {sp_data: (spdata + {retired: true})}' > "$retire_dir/m.json" || exit 1
+    bd update "$b" --metadata "@$retire_dir/m.json" >/dev/null || { echo "refix: retiring $b failed" >&2; exit 1; }
+  else
+    bd update "$b" --remove-label "$key" >/dev/null || { echo "refix: retiring $b failed" >&2; exit 1; }
+  fi
 done
 echo "refix $id"`
 
 // refixFactsScript prints, for each open work task of epic $1, its open
 // blocks-prerequisites (inside the epic's tree or not) with ownership: owned
-// when the bead carries this run's blocker key for that task ($2<id>$3).
+// when the bead is run $4's own blocker of that task (blockerof: by its
+// record; one filed before the record by its exact match under the bound
+// blocker key ID $2<id>$3). A blocker of an earlier run (a successor's or
+// fork's predecessor) is not owned. The cause is the record's (a pre-record
+// blocker's Cause line); the prerequisites are the implementer's
+// "prerequisite: <id>" lines in the record's cause, which its prompt asks
+// for (a pre-record blocker's anywhere in its description, as before).
 const refixFactsScript = keyLabelSH + `set -o pipefail
 ids=$(bd list --label "sp:$1" --all --limit 0 --json | jq -r '.[] | select(.status == "open") | .id') || exit 1
 for id in $ids; do
   k=$(keylabel "$2$id$3")
-  bd dep list "$id" --json | jq -c --arg id "$id" --arg k "$k" '` + runBlockerJQ + ` {($id): [.[] | select(.dependency_type == "blocks" and .status != "closed") | {id, owned: runblocker($id; $k), cause: ([(.description // "") | match("(?m)^Cause: (.*)$") | .captures[0].string] | first // ""), prereqs: [(.description // "") | match("(?m)^prerequisite: (\\S+)\\s*$"; "g") | .captures[0].string], opened: (.created_at // "")}]}' || { echo "refix-facts: cannot read $id" >&2; exit 1; }
+  bd dep list "$id" --json | jq -c --arg id "$id" --arg run "$4" --arg k "$k" '` + spDataJQ + ` {($id): [.[] | select(.dependency_type == "blocks" and .status != "closed") | spdata as $s | (if $s != null then ($s.cause // "") else (.description // "") end) as $text | (if $s != null then $text else ([$text | match("(?m)^Cause: (.*)$") | .captures[0].string] | first // "") end) as $cause | {id, owned: blockerof($id; $run; $k), cause: ($cause | split("\n") | first // ""), prereqs: [$text | match("(?m)^prerequisite: (\\S+)\\s*$"; "g") | .captures[0].string], opened: (.created_at // "")}]}' || { rc=$?; echo "refix-facts: cannot read $id (exit $rc)" >&2; exit 1; }
 done | jq -cs 'add // {}'`
 
 // refixFacts is RefixPlan's and ParkTasks's read of the open tasks'
 // prerequisites (refixFactsScript).
 func refixFacts() wf.Observation[shell.Result] {
 	before, after, _ := strings.Cut(blockerKeyID(), "{id}")
-	return shell.Observe(shell.Run("bash", "-c", refixFactsScript, "refix-facts", "{epic}", before, after).In("{integrationWorktree}"))
+	return shell.Observe(shell.RunWith("bash", "-c", refixFactsScript, "refix-facts", wf.Template("{epic}"), before, wf.Template(after), wf.Template("{run}")).InTemplate(wf.Template("{integrationWorktree}")))
 }
 
 // parsePrereqs decodes refixFactsScript's output; a failed or garbled read is
@@ -608,55 +611,69 @@ func refixStep(p codeParkPlan, round codeRound, finishReds int) refixDecision {
 }
 
 // unlandedScript closes fix bead $1 unlanded: the cause (stdin, one line)
-// goes onto its description as a "not landed:" line, which the fix loop's
-// settlement and work items read for the finding's re-plan; then the run's
-// own blocker of it (key label $2) is closed, and the bead. It revalidates
-// first and writes nothing when the bead moved since planning: assigned, an
-// open work-task dependent, or an open prerequisite the run does not own (the
-// next plan sees the change). A close that still fails is undone: the
-// blocker reopened and the description restored. A closed bead is left
-// alone, and a bead whose line is there is not edited again.
-const unlandedScript = keyLabelSH + `set -o pipefail
-id=$1 key=$(keylabel "$2")
+// goes into the bead's record as notLanded (merged into its metadata), which
+// the fix loop's settlement and work items read for the finding's re-plan;
+// then run $2's own blocker of it (run_blockers, bound blocker key ID $3 for
+// the ones filed before the record) is closed, and the bead. A bead filed
+// before the record is given one built from its prefix lines (covers, its
+// entry line) with jq, so nothing reads it from text again; its description
+// is never edited. It revalidates first and writes nothing when the bead
+// moved since planning: assigned, an open work-task dependent, or an open
+// prerequisite the run does not own (the next plan sees the change). A close
+// that still fails is undone: the blocker reopened and the metadata
+// restored. A closed bead is left alone, and a bead whose record already
+// says so is not written again.
+const unlandedScript = keyLabelSH + runBlockersSH + `set -o pipefail
+id=$1 run=$2 key=$(keylabel "$3")
 cause=$(tr '\n' ' ')
 first='(if type == "array" then .[0] else . end)'
 show=$(bd show "$id" --json) || exit 1
-status=$(printf '%s' "$show" | jq -er "$first | .status") || exit 1
+row=$(printf '%s' "$show" | jq -c "$first") || exit 1
+status=$(printf '%s' "$row" | jq -er ".status") || exit 1
 [ "$status" = closed ] && exit 0
 skip() { echo "unlanded: $id left as it is: $1"; exit 0; }
 [ "$status" = open ] || skip "status $status"
-who=$(printf '%s' "$show" | jq -r "$first | .assignee // \"\"") || exit 1
+who=$(printf '%s' "$row" | jq -r ".assignee // \"\"") || exit 1
 [ -z "$who" ] || skip "assigned to $who"
 deps=$(bd dep list "$id" --direction=up -t blocks --json | jq -r '[.[] | select(.status != "closed" and (.issue_type // "") != "epic" and (.issue_type // "") != "gate" and (((.labels // []) - ["blocker","sp:review","sp:gate","human-gate","human"]) == (.labels // [])))] | map(.id) | join(" ")') || exit 1
 [ -z "$deps" ] || skip "open dependents $deps"
-held=$(bd dep list "$id" -t blocks --json | jq -r --arg id "$id" --arg k "$key" '` + runBlockerJQ + ` [.[] | select(.status != "closed" and (runblocker($id; $k) | not))] | map(.id) | join(" ")') || exit 1
+held=$(bd dep list "$id" -t blocks --json | jq -r --arg id "$id" --arg run "$run" --arg k "$key" '` + spDataJQ + ` [.[] | select(.status != "closed" and (blockerof($id; $run; $k) | not))] | map(.id) | join(" ")') || exit 1
 [ -z "$held" ] || skip "held by $held, which the run does not own"
-blockers=$(bd list --label "$key" --status open --json) || exit 1
-odd=$(printf '%s' "$blockers" | jq -r --arg id "$id" --arg k "$key" '` + runBlockerJQ + ` [.[] | select(runblocker($id; $k) | not) | .id] | join(" ")') || exit 1
-[ -z "$odd" ] || skip "$odd carry its key but are not its blocker"
+blockers=$(run_blockers "$id" "$run" "$3") || { rc=$?; [ "$rc" != 3 ] || skip "its blockers are uncertain"; exit 1; }
+blockers=$(printf '%s' "$blockers" | jq -c '[.[] | select(.status != "closed")]') || exit 1
 taken=$(printf '%s' "$blockers" | jq -r '[.[] | select((.assignee // "") != "") | "\(.id) (\(.assignee))"] | join(" ")') || exit 1
 [ -z "$taken" ] || skip "its blocker is assigned: $taken"
 ids=$(printf '%s' "$blockers" | jq -r '.[].id') || exit 1
-desc=$(printf '%s' "$show" | jq -r "$first | .description // \"\"") || exit 1
-line="` + unlandedLinePrefix + `$cause"
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+printf '%s' "$row" | jq -c '.metadata // {}' > "$tmp/old.json" || exit 1
+printf '%s' "$cause" > "$tmp/cause" || exit 1
+printf '%s' "$row" | jq -c --rawfile raw "$tmp/cause" '` + spDataJQ + `
+  ($raw | sub("^\\s+"; "") | sub("\\s+$"; "")) as $c | (.description // "") as $d
+  | (spdata // {v: 1, kind: "` + spKindFix + `",
+      covers: [$d | match("(?m)^Covers: (.+)$"; "g") | .captures[0].string],
+      entry: ([$d | match("(?m)^entry: ([0-9a-f]{12})(?: seq: ([0-9]+))?[ \t]*$") | {ref: .captures[0].string, seq: ((.captures[1].string // "0") | tonumber)}] | first)}
+     | with_entries(select(.value != null and .value != []))) as $s
+  | if $s.notLanded == $c then empty else (.metadata // {}) + {sp_data: ($s + {notLanded: $c})} end' > "$tmp/new.json" || exit 1
 edited= closed=
 undo() {
   for b in $closed; do bd reopen "$b" >/dev/null 2>&1 || echo "unlanded: could not reopen $b" >&2; done
-  if [ -n "$edited" ]; then printf '%s' "$desc" | bd update "$id" --body-file - >/dev/null 2>&1 || echo "unlanded: could not restore $id's description" >&2; fi
+  if [ -n "$edited" ]; then bd update "$id" --metadata "@$tmp/old.json" >/dev/null 2>&1 || echo "unlanded: could not restore $id's metadata" >&2; fi
   echo "unlanded: $1; undone" >&2
   exit 1
 }
-case "$desc" in
-  *"$line"*) ;;
-  *) printf '%s\n\n%s\n' "$desc" "$line" | bd update "$id" --body-file - >/dev/null || undo "editing $id failed"; edited=1 ;;
-esac
+if [ -s "$tmp/new.json" ]; then
+  bd update "$id" --metadata "@$tmp/new.json" >/dev/null || undo "recording $id's cause failed"
+  edited=1
+fi
 for b in $ids; do
   bd close "$b" --reason "its task $id goes back to its finding for a re-plan" >/dev/null || undo "closing blocker $b failed"
   closed="$closed $b"
 done
 bd close "$id" --reason "not landed: its fix needs a re-plan; the finding goes back to the fix loop" >/dev/null || undo "closing $id failed"`
 
-// unlandedLinePrefix starts the line unlandedScript adds to a fix bead.
+// unlandedLinePrefix starts the "not landed:" line unlandedScript added to a
+// fix bead before the record; legacyBeadData reads it, read-only.
 const unlandedLinePrefix = "not landed: "
 
 // unlandedEffects closes each Unlanded fix bead of p, keyed by the bead.
@@ -670,7 +687,7 @@ func unlandedEffects(p codeParkPlan) []wf.Effect {
 
 // unlandedEffect runs unlandedScript for fix bead id with its cause.
 func unlandedEffect(id, cause string) wf.Effect {
-	return shell.Effect(wf.KeyOf("unlanded", id), shell.RunWith("bash", "-c", unlandedScript, "unlanded", id, blockerKeyText(id)).WithStdin(cause).InTemplate(wf.Template("{integrationWorktree}")))
+	return shell.Effect(wf.KeyOf("unlanded", id), shell.RunWith("bash", "-c", unlandedScript, "unlanded", id, wf.Template("{run}"), blockerKeyText(id)).WithStdin(cause).InTemplate(wf.Template("{integrationWorktree}")))
 }
 
 // refixEffects sends each Refix task of p back to the fix loop, keyed by the
@@ -688,7 +705,7 @@ func refixEffects(p codeParkPlan) []wf.Effect {
 // key ID for it (blockerKeyID with the task's id; {run} binds the run): the
 // script computes the label.
 func refixEffect(key wf.Key, id, n string) wf.Effect {
-	return shell.Effect(key, shell.RunWith("bash", "-c", refixScript, "refix", id, n, blockerKeyText(id)).InTemplate(wf.Template("{integrationWorktree}")))
+	return shell.Effect(key, shell.RunWith("bash", "-c", refixScript, "refix", id, n, wf.Template("{run}"), blockerKeyText(id)).InTemplate(wf.Template("{integrationWorktree}")))
 }
 
 func blockerKeyText(id string) wf.Text {
