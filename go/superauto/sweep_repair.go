@@ -186,7 +186,8 @@ func resetCarriedSweepRepair() wf.Effect {
 
 // Only the sweep field changes. Latest Code buckets and cleanup facts retain
 // their original bytes, including unknown/new fields owned by other phases.
-const sweepFactsScript = `t=$(mktemp "$1.XXXXXX") || exit 1
+const sweepFactsScript = runRecordArg + `if [ -n "$RR" ]; then node "$RR" bucket --run "$1" --key sweep --value "$2"; rc=$?; [ "$rc" = 7 ] || exit "$rc"; fi
+t=$(mktemp "$1.XXXXXX") || exit 1
 V="$2" awk '
 /^codeBuckets:/ { bucket=1; seen=1; print; print "  sweep: " ENVIRON["V"]; next }
 bucket && /^[ \t]+sweep:/ { next }
@@ -214,7 +215,7 @@ func sweepFacts(m SuiteMeasurement) wf.Effect {
 			return sweepFactOf(m.Status)
 		}
 	}()
-	return shell.Effect(wf.KeyOf("sweep-facts", fact), shell.RunWith("bash", "-c", sweepFactsScript, "sweep-facts", effectRecordPath(RunMDPath), fact).InTemplate(wf.Template("{workdir}")))
+	return shell.Effect(wf.KeyOf("sweep-facts", fact), shell.RunWith("bash", "-c", sweepFactsScript, "sweep-facts", effectRecordPath(RunMDPath), fact, runRecordScript).InTemplate(wf.Template("{workdir}")))
 }
 
 // sweepDirtyNoteCap bounds, in bytes, the dirty-tree note the sweep's run.md
@@ -233,7 +234,7 @@ const sweepDirtyNoteCap = 2048
 // it. Nothing dirty: nothing is written.
 // Arguments: the records directory, run.md, the invalid sweep fact and the
 // sweepFix text the note follows.
-const sweepDirtyFactsScript = suiteIdentityScript + `recs=$1; runmd=$2; fact=$3; fix=$4
+const sweepDirtyFactsScript = runRecordArg + suiteIdentityScript + `recs=$1; runmd=$2; fact=$3; fix=$4
 dir=$recs
 now=$(capture)
 note=$(printf '%s' "$now" | node -e '
@@ -291,7 +292,7 @@ func sweepDirtyFacts(fact, fix string, ids ...SuiteIdentity) []wf.Effect {
 		return nil
 	}
 	return []wf.Effect{shell.Effect(wf.KeyOf("sweep-dirty-facts", "{run}", fmt.Sprintf("%x", h.Sum(nil))),
-		shell.RunWith("bash", "-c", sweepDirtyFactsScript, "sweep-dirty-facts", effectRecordPath(""), effectRecordPath(RunMDPath), fact, fix).InTemplate(wf.Template("{workdir}")))}
+		shell.RunWith("bash", "-c", sweepDirtyFactsScript, "sweep-dirty-facts", effectRecordPath(""), effectRecordPath(RunMDPath), fact, fix, runRecordScript).InTemplate(wf.Template("{workdir}")))}
 }
 
 // Collection intent uses the existing collection schema and history validator,
@@ -311,6 +312,10 @@ const previous=history.latest.get(id);
 if(previous)process.exit(previous.settled?3:0);
 const record=Object.fromEntries([['invocationId',id],['workspace',path.resolve(workspace)],['reviewPath',null],['review','pending'],['required',[]],['settled',false],...(scope?[['run',scope.run]]:[])]);
 if(!h.validCollection(record))process.exit(2);
+// The run record's writer appends it (run-record.mjs approve); a run on the text path (exit 7)
+// takes the line in run.md's approvals block, as before.
+const rr=require('node:child_process').spawnSync('node',[path.join(path.dirname(path.resolve(helper)),'run-record.mjs'),'approve','--run',run,'--type','review-collection'],{input: JSON.stringify(record),stdio:['pipe','inherit','inherit']});
+if(rr.status!==7)process.exit(rr.status===null?1:rr.status);
 const lines=text.trimEnd().split('\n');let start=lines.indexOf('approvals:');if(start<0){lines.push('approvals:');start=lines.length-1;}
 let end=start+1;while(end<lines.length&&!/^[A-Za-z][A-Za-z0-9-]*:/.test(lines[end]))end++;
 lines.splice(end,0,'- review-collection · '+JSON.stringify(record));

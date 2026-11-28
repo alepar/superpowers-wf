@@ -3,9 +3,7 @@ package main
 import (
 	"bytes"
 	"io"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -78,11 +76,7 @@ func flagValue(args []string, name string) string {
 // successor of def enters at (superauto.SuccessorPhase over the run.md in its
 // records), "" when it cannot be told.
 func successorNote(def, records string) string {
-	raw, err := os.ReadFile(filepath.Join(records, superauto.RunMDPath))
-	if err != nil {
-		raw = nil
-	}
-	if ph := superauto.SuccessorPhase(def, string(raw)); ph != "" {
+	if ph := superauto.SuccessorPhaseIn(def, records); ph != "" {
 		return "from " + ph
 	}
 	return ""

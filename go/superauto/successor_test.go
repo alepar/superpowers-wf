@@ -94,36 +94,34 @@ func TestSuccessorPhase(t *testing.T) {
 	}
 }
 
-// runMDFacts reads what ResumeDiscovery's three line reads print.
+// runMDFacts reads what ResumeDiscovery's line reads print for a run.md
+// without the record: the legacy reader (run-record.mjs get), first line
+// whole.
 func TestRunMDFactsMatchTheLineReads(t *testing.T) {
 	t.Parallel()
 	needBash(t)
 	path := filepath.Join(t.TempDir(), "run.md")
 	for _, text := range []string{predecessorRunMD, strings.Replace(predecessorRunMD, "  stalled: true\n", "", 1), "phase: code\n",
-		strings.Replace(predecessorRunMD, "roastCodeExit: converged", "roastCodeExit: unavailable (assemble-args: exit 2)", 1)} {
+		strings.Replace(predecessorRunMD, "roastCodeExit: converged", "roastCodeExit: unavailable (assemble-args: exit 2)", 1),
+		"phase: code\nepic: E1\nphase: done\nepic: E2\n"} {
 		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 			t.Fatal(err)
 		}
 		run := func(script string, args ...string) string {
-			out, err := exec.Command("bash", append([]string{"-c", script, "read"}, append([]string{path}, args...)...)...).Output()
+			out, err := exec.Command("bash", append([]string{"-c", script, "read"}, append(append([]string{path}, args...), realRunRecord(t))...)...).Output()
 			if err != nil {
 				t.Fatalf("%s: %v", script, err)
 			}
 			return strings.TrimSpace(string(out))
 		}
-		phase, epic, stalled, roastExit := runMDFacts(text)
+		phase, epic := runMDFacts(text)
 		if want := run(runFieldReadScript, "phase"); phase != want {
 			t.Errorf("phase %q, the line read prints %q", phase, want)
 		}
 		if want := run(runFieldReadScript, "epic"); epic != want {
 			t.Errorf("epic %q, the line read prints %q", epic, want)
 		}
-		if want := run(codeStalledReadScript); stalled != want {
-			t.Errorf("stalled %q, the line read prints %q", stalled, want)
-		}
-		if want := run(runFieldReadScript, "roastCodeExit"); roastExit != want {
-			t.Errorf("roastCodeExit %q, the line read prints %q", roastExit, want)
-		}
+
 	}
 }
 

@@ -811,7 +811,7 @@ func TestInvariant11IdempotentEffects(t *testing.T) {
 // A matching key alone cannot authorize another command or destination.
 func snapshotWriteAllowed(effect string) bool {
 	const prefix = "shell.run key=code-snapshot/{invocationId}/{snapshotKey} argv="
-	const suffix = ` dir="" stdin="{snapshot}\x00{progressInput}\x00{evidence}"`
+	const suffix = ` dir="" stdin="{snapshot}\x00{progressInput}\x00{buckets}\x00{evidence}"`
 	if !strings.HasPrefix(effect, prefix) || !strings.HasSuffix(effect, suffix) {
 		return false
 	}
@@ -819,7 +819,7 @@ func snapshotWriteAllowed(effect string) bool {
 	// a control-byte marker rendered as \x1e. Compare the complete argv so
 	// recognizing that marker cannot authorize a different script or path.
 	argv := []string{"bash", "-c", codeSnapshotScript, "code-snapshot",
-		inRecords(RunMDPath), "{snapshotKey}", inRecords("{codeProgressPath}"), inRecords(worktreesKeptPath), inRecords(PlanWorkspacePath + "/{epic}-plan.md"), progressLedgerScript, inRecords(FormatPath)}
+		inRecords(RunMDPath), "{snapshotKey}", inRecords("{codeProgressPath}"), inRecords(worktreesKeptPath), inRecords(PlanWorkspacePath + "/{epic}-plan.md"), progressLedgerScript, inRecords(FormatPath), runRecordAsset}
 	quoted := make([]string, len(argv))
 	for i, arg := range argv {
 		quoted[i] = fmt.Sprintf("%q", arg)
@@ -841,8 +841,9 @@ func TestSnapshotWriteFenceRejectsOtherDestinations(t *testing.T) {
 		strings.Replace(effect, `dir=""`, `dir="/another/tree"`, 1),
 		strings.Replace(effect, "code-snapshot/{invocationId}", "another-operation/{invocationId}", 1),
 		strings.Replace(effect, `"{snapshotKey}",`, `"{snapshot}",`, 1),
-		strings.Replace(effect, `stdin="{snapshot}\x00{progressInput}\x00{evidence}"`, `stdin="{snapshot}"`, 1),
-		strings.TrimSuffix(effect, ` stdin="{snapshot}\x00{progressInput}\x00{evidence}"`),
+		strings.Replace(effect, `stdin="{snapshot}\x00{progressInput}\x00{buckets}\x00{evidence}"`, `stdin="{snapshot}"`, 1),
+		strings.TrimSuffix(effect, ` stdin="{snapshot}\x00{progressInput}\x00{buckets}\x00{evidence}"`),
+		strings.Replace(effect, fmt.Sprintf("%q", runRecordAsset), fmt.Sprintf("%q", "/tmp/other-writer.mjs"), 1),
 	} {
 		if changed == effect || snapshotWriteAllowed(changed) {
 			t.Errorf("snapshot fence accepted changed operation/destination: %s", changed)
@@ -870,7 +871,7 @@ func requireSnapshotStopEdges(t *testing.T, check wf.StateView, failed, unavaila
 	read := func(name, file string) string {
 		return fmt.Sprintf(`shell.run argv=["bash", "-c", %q, %q, %q] dir=""`, progressFileReadScript, name, inRecords(file))
 	}
-	wantReads := []string{fmt.Sprintf(`shell.run argv=["cat", %q] dir=""`, inRecords(RunMDPath)),
+	wantReads := []string{fmt.Sprintf(`shell.run argv=["node", %q, "read", "--run", %q] dir=""`, runRecordAsset, inRecords(RunMDPath)),
 		read("format", FormatPath), read("progress-records", PlanWorkspacePath+"/"+progressSidecarName), read("progress", ProgressLedgerPath)}
 	if !slices.Equal(check.Observes, wantReads) || check.Retry == nil || check.Retry.MaxConst != 1 {
 		t.Fatalf("%s lacks bounded checked file readback: %+v", check.Name, check)
@@ -917,7 +918,7 @@ func TestInvariant12WriteFences(t *testing.T) {
 	for _, edge := range code.Edges {
 		for _, ef := range edge.Effects {
 			reportPhase := edge.To == "ReportStatusSnapshot" && edge.Label == "requirement conflict: report with acceptance open" &&
-				shellWrite(ef, "run-phase/{slug}/report", runPhaseScript, "{workdir}", "run-field", "phase", "report", "{records}/run.md")
+				shellWrite(ef, "run-phase/{slug}/report", runPhaseScript, "{workdir}", "run-field", "phase", "report", "{records}/run.md", runRecordAsset)
 			if !reportPhase && !strings.HasPrefix(ef, "shell.run key=run-buckets/") {
 				t.Errorf("Code Sub edge carries effect %q: the parent writes nothing while the coordinator runs", ef)
 			}

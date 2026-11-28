@@ -229,7 +229,7 @@ func TestForeignClaimGoesToAPerson(t *testing.T) {
 		var argv []string
 		raw, _ := json.Marshal(e.Args["argv"])
 		_ = json.Unmarshal(raw, &argv)
-		if len(argv) == 7 && argv[2] == externalRepairScript && argv[4] == "person" {
+		if len(argv) == 8 && argv[2] == externalRepairScript && argv[4] == "person" {
 			pinned = argv[6] == "t2=in_progress="+hex.EncodeToString([]byte("someone-else"))
 		}
 	}

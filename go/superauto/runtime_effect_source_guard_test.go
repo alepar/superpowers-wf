@@ -44,7 +44,7 @@ var definitionEffectOperands = map[string][]string{
 	"code.go:triageEscalation:triage-detail:shell.Run":                 {"{id}"},
 	"code_park.go:blockerRetire:blocker-retire:In":                     {"{integrationWorktree}"},
 	"code_park.go:blockerRetire:blocker-retire:shell.Run":              {"{id}"},
-	"code_snapshot.go:codeSnapshotEffect:code-snapshot:shell.Run":      {"inRecords()", "inRecords(sdd/{epic}-plan/{epic}-plan.md)", "inRecords(sdd/{epic}-plan/worktrees-kept-{invocationId}.txt)", "inRecords({codeProgressPath})", "{snapshotKey}"},
+	"code_snapshot.go:codeSnapshotEffect:code-snapshot:shell.Run":      {"inRecords()", "inRecords(sdd/{epic}-plan/{epic}-plan.md)", "inRecords(sdd/{epic}-plan/worktrees-kept-{invocationId}.txt)", "inRecords({codeProgressPath})", "{snapshotKey}", "{assets}/super-auto/scripts/run-record.mjs"},
 	"design.go:buildDesign:bd update:shell.Run":                        {"sp_depth={depth}", "sp_order={order}", "{id}"},
 	"design.go:buildDesign:key-abs-apply:In":                           {"{workdir}"},
 	"design.go:buildDesign:key-abs-apply:shell.Run":                    {"docs/superpowers/specs/{slug}/{slug}-design.md"},

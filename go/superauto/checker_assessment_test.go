@@ -335,11 +335,14 @@ func registeredCheckerFactory(t *testing.T, registration wf.Registration, codeBe
 			wftest.Set(world, bd.CloseEligible("e1"), []string{})
 			wftest.Set(world, bd.ListByLabel("blocker"), []bd.Issue{})
 			wftest.Set(world, bd.ListByLabel("verify-for:e1"), []bd.Issue{})
+			// The run record's reader: a new run has written no run.md the
+			// checker world follows, so it reads as none.
+			wftest.Set(world, shell.Observe(shell.Run("node", filepath.Join(assets, "super-auto", "scripts", "run-record.mjs"), "read", "--run", filepath.Join(runParams["records"], "run.md"))),
+				shell.Result{Stdout: `{"marker":false,"legacy":""}`})
 			// A new run has no carried phase/epic or stalled bucket to resume.
 			for _, field := range []string{"phase", "epic"} {
-				wftest.Set(world, shell.Observe(shell.Run("bash", "-c", runFieldReadScript, "run-field-read", filepath.Join(runParams["records"], "run.md"), field)), shell.Result{})
+				wftest.Set(world, shell.Observe(shell.Run("bash", "-c", runFieldReadScript, "run-field-read", filepath.Join(runParams["records"], "run.md"), field, filepath.Join(assets, "super-auto", "scripts", "run-record.mjs"))), shell.Result{})
 			}
-			wftest.Set(world, shell.Observe(shell.Run("bash", "-c", codeStalledReadScript, "code-stalled-read", filepath.Join(runParams["records"], "run.md"))), shell.Result{})
 			wftest.WrapRead(world, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 				return func(d wf.ObservationDesc) (json.RawMessage, bool) {
 					if raw, ok := checkerScopeObservation(d); ok {

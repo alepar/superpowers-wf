@@ -143,7 +143,7 @@ func parseTree(r shell.Result) ([]treeRow, error) {
 // A run.md a run wrote before the record (an externalChange line, no
 // external-change.json) has its line split once, on "; ", into notes kept
 // verbatim ({task, note}): the record starts from them.
-const externalRepairScript = `set -o pipefail
+const externalRepairScript = runRecordArg + `set -o pipefail
 mode=$1 runmd=$2 pairs=$3
 rec="$(dirname "$runmd")/` + externalChangePath + `"
 notes=$(mktemp) || exit 1
@@ -190,6 +190,7 @@ line=$(jq -r '[.[] | if .note then .note
     | if .outcome == "reopened" then "\(.task) (\($w) outside the run, reopened by a person)"
       elif .outcome == "left" then "\(.task) (changed again after it was shown, left as it is)"
       else "\(.task) (\($w) outside the run)" end end] | join("; ")' "$rec") || exit 1
+if [ -n "$RR" ]; then node "$RR" bucket --run "$runmd" --key externalChange --value "$line"; rc=$?; [ "$rc" = 7 ] || exit "$rc"; fi
 t=$(mktemp "$runmd.XXXXXX") || exit 1
 if grep -q '^codeBuckets:' "$runmd"; then
   awk -v line="  externalChange: $line" '
@@ -208,5 +209,5 @@ const externalChangePath = "external-change.json"
 // externalRepairArgv is the argv of a state that runs externalRepairScript in
 // mode over ExternalRepair's surfaced pairs.
 func externalRepairArgv(mode string) []string {
-	return []string{"bash", "-c", externalRepairScript, "external-repair", mode, inRecords(RunMDPath), "{surface}"}
+	return []string{"bash", "-c", externalRepairScript, "external-repair", mode, inRecords(RunMDPath), "{surface}", runRecordAsset}
 }

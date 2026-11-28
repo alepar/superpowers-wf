@@ -711,10 +711,9 @@ func TestReportSweepResumeRevalidatesFinalGreen(t *testing.T) {
 	record := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{producer: "sweep-record", at: 1, receipt: rawReceipt(saved.Receipts[0], worldIdentity(1))}, "pass")
 	*record = *saved
 	wftest.Set(resumed.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
-	wftest.Set(resumed.world, demoLineRead("phase"), shell.Result{Stdout: "report\n"})
-	wftest.Set(resumed.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
-	wftest.Set(resumed.world, demoStalledRead(), shell.Result{Stdout: "false\n"})
-	wftest.Set(resumed.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: "converged\n"})
+	wftest.Set(resumed.world, demoLineRead(resumed, "phase"), shell.Result{Stdout: "report\n"})
+	wftest.Set(resumed.world, demoLineRead(resumed, "epic"), shell.Result{Stdout: "E1\n"})
+	wftest.Set(resumed.world, demoLineRead(resumed, "roastCodeExit"), shell.Result{Stdout: "converged\n"})
 	resumed.params["epic"] = "E1"
 	resumed.params["invocationId"] = "code-1"
 	tr := resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, codeDrained())
@@ -734,10 +733,9 @@ func TestReportSweepResumeRejectsUnacceptedGreen(t *testing.T) {
 	*record = sweepRepairRecord{Measurements: saved.Measurements}
 	suiteExit(resumed.world, 1) // The previous measurement never supplied this failed receipt.
 	wftest.Set(resumed.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
-	wftest.Set(resumed.world, demoLineRead("phase"), shell.Result{Stdout: "report\n"})
-	wftest.Set(resumed.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
-	wftest.Set(resumed.world, demoStalledRead(), shell.Result{Stdout: "false\n"})
-	wftest.Set(resumed.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: "converged\n"})
+	wftest.Set(resumed.world, demoLineRead(resumed, "phase"), shell.Result{Stdout: "report\n"})
+	wftest.Set(resumed.world, demoLineRead(resumed, "epic"), shell.Result{Stdout: "E1\n"})
+	wftest.Set(resumed.world, demoLineRead(resumed, "roastCodeExit"), shell.Result{Stdout: "converged\n"})
 	resumed.params["epic"] = "E1"
 	resumed.params["invocationId"] = "code-1"
 	tr := resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, codeDrained())
@@ -783,10 +781,9 @@ func TestSuccessorRemeasuresInItsOwnRecordsDir(t *testing.T) {
 		record := repairWorldWithWriteFailure(t, r, failure, "pass")
 		*record = pred
 		wftest.Set(r.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
-		wftest.Set(r.world, demoLineRead("phase"), shell.Result{Stdout: "done\n"})
-		wftest.Set(r.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
-		wftest.Set(r.world, demoStalledRead(), shell.Result{Stdout: "false\n"})
-		wftest.Set(r.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: "converged\n"})
+		wftest.Set(r.world, demoLineRead(r, "phase"), shell.Result{Stdout: "done\n"})
+		wftest.Set(r.world, demoLineRead(r, "epic"), shell.Result{Stdout: "E1\n"})
+		wftest.Set(r.world, demoLineRead(r, "roastCodeExit"), shell.Result{Stdout: "converged\n"})
 		r.params["epic"] = "E1"
 		r.params["invocationId"] = "code-1"
 		return r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, codeDrained()), record
@@ -984,7 +981,7 @@ func TestReportPairInvalidFactsChecked(t *testing.T) {
 				if len(argv) < 4 {
 					return
 				}
-				if !(argv[3] == "sweep-facts" && argv[len(argv)-1] == "INVALID measurement") && !(argv[3] == "run-field" && len(argv) > 5 && argv[4] == "sweepFix" && argv[5] == "INVALID post-draft product pair; report blocked") {
+				if !(argv[3] == "sweep-facts" && len(argv) > 5 && argv[5] == "INVALID measurement") && !(argv[3] == "run-field" && len(argv) > 5 && argv[4] == "sweepFix" && argv[5] == "INVALID post-draft product pair; report blocked") {
 					return
 				}
 				argv = inDir(dir, argv)
@@ -1018,7 +1015,9 @@ func TestReportPairInvalidFactsChecked(t *testing.T) {
 				var argv []string
 				raw, _ := json.Marshal(d.Args["argv"])
 				_ = json.Unmarshal(raw, &argv)
-				if len(argv) != 5 || argv[0] != "bash" || argv[3] != "report-invalid-facts" {
+				// The run record's reader (runRecordRead): this run.md has no
+				// record, so it reads as the legacy text.
+				if len(argv) != 5 || argv[0] != "node" || argv[2] != "read" {
 					return nil, false
 				}
 				result := shell.Result{}
@@ -1029,7 +1028,8 @@ func TestReportPairInvalidFactsChecked(t *testing.T) {
 					if err != nil {
 						result.Exit = 1
 					} else {
-						result.Stdout = string(data)
+						state, _ := json.Marshal(map[string]any{"marker": false, "legacy": string(data)})
+						result.Stdout = string(state)
 					}
 				}
 				raw, _ = json.Marshal(result)
@@ -1419,6 +1419,10 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 						t.Helper()
 						argv = slices.Clone(argv)
 						for i := range argv {
+							if p, ok := typedAssetPath(argv[i]); ok {
+								argv[i] = p
+								continue
+							}
 							if argv[i] == "/records" || strings.HasPrefix(argv[i], "/records/") {
 								argv[i] = recordsDir + strings.TrimPrefix(argv[i], "/records")
 							}
@@ -1537,10 +1541,9 @@ func TestPhaseOneFinalPairAcceptance(t *testing.T) {
 					copyRecord := repairWorldWithWriteFailure(t, resumed, sweepWriteFailure{producer: "sweep-record", at: 1, receipt: &firstReceipt}, "pass")
 					*copyRecord = record
 					wftest.Set(resumed.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
-					wftest.Set(resumed.world, demoLineRead("phase"), shell.Result{Stdout: "report\n"})
-					wftest.Set(resumed.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
-					wftest.Set(resumed.world, demoStalledRead(), shell.Result{Stdout: "false\n"})
-					wftest.Set(resumed.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: "converged\n"})
+					wftest.Set(resumed.world, demoLineRead(resumed, "phase"), shell.Result{Stdout: "report\n"})
+					wftest.Set(resumed.world, demoLineRead(resumed, "epic"), shell.Result{Stdout: "E1\n"})
+					wftest.Set(resumed.world, demoLineRead(resumed, "roastCodeExit"), shell.Result{Stdout: "converged\n"})
 					resumed.params["epic"] = "E1"
 					resumed.params["invocationId"] = "code-1"
 					tr = resumed.run(t, Options{Autonomous: true, SkipCodeRoast: true}, codeDrained())
@@ -1767,7 +1770,7 @@ func TestReportSweepInvalidAppliesDirtyFacts(t *testing.T) {
 			if got := effect.Args["dir"]; got != topWT {
 				t.Errorf("sweep dirty facts working directory = %q, want %s", got, topWT)
 			}
-			if len(argv) != 8 || argv[4] != "/records" || argv[5] != "/records/"+RunMDPath {
+			if len(argv) != 9 || argv[4] != "/records" || argv[5] != "/records/"+RunMDPath {
 				t.Errorf("sweep dirty facts arguments = %q, want the bound records and run.md paths", argv[3:])
 			}
 		}

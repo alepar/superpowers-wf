@@ -444,7 +444,7 @@ func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
 		}
 		return
 	}
-	if len(argv) != 11 || argv[0] != "bash" || argv[1] != "-c" || argv[2] != codeSnapshotScript || argv[3] != "code-snapshot" {
+	if len(argv) != 12 || argv[0] != "bash" || argv[1] != "-c" || argv[2] != codeSnapshotScript || argv[3] != "code-snapshot" {
 		return
 	}
 	dir, err := os.MkdirTemp("", "code-snapshot-files-")
@@ -465,7 +465,14 @@ func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
 			}
 		}
 	}
-	// The sidecar beside the ledger, and the real writer.
+	// The run record beside run.md (sw-y7pu 6c).
+	runSidecar := filepath.Join(filepath.Dir(original[4]), runRecordSidecar)
+	if data, ok := files[snapshotFixturePath(workingDir, runSidecar)]; ok {
+		if err := os.WriteFile(filepath.Join(dir, runRecordSidecar), data, 0600); err != nil {
+			panic(err)
+		}
+	}
+	// The sidecar beside the ledger, and the real writers.
 	sidecar := filepath.Join(filepath.Dir(original[6]), progressSidecarName)
 	if data, ok := files[snapshotFixturePath(workingDir, sidecar)]; ok {
 		if err := os.WriteFile(filepath.Join(dir, progressSidecarName), data, 0600); err != nil {
@@ -474,6 +481,7 @@ func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
 	}
 	_, source, _, _ := runtime.Caller(0)
 	argv[9] = filepath.Join(filepath.Dir(source), "..", "..", "skills", "super-code", "scripts", "progress-ledger.mjs")
+	argv[11] = filepath.Join(filepath.Dir(source), "..", "..", "skills", "super-auto", "scripts", "run-record.mjs")
 	cmd := exec.Command(argv[0], argv[1:]...)
 	stdin, _ := e.Args["stdin"].(string)
 	cmd.Stdin = strings.NewReader(stdin)
@@ -483,6 +491,9 @@ func (files codeSnapshotFiles) apply(e wf.ExternalEffect) {
 	}
 	if data, err := os.ReadFile(filepath.Join(dir, progressSidecarName)); err == nil {
 		files[snapshotFixturePath(workingDir, sidecar)] = data
+	}
+	if data, err := os.ReadFile(filepath.Join(dir, runRecordSidecar)); err == nil {
+		files[snapshotFixturePath(workingDir, runSidecar)] = data
 	}
 	for _, index := range []int{4, 6, 10} {
 		data, err := os.ReadFile(argv[index])
@@ -556,6 +567,11 @@ func (files codeSnapshotFiles) read(d wf.ObservationDesc) (json.RawMessage, bool
 		}
 		raw, _ = json.Marshal(r)
 		return raw, true
+	}
+	if len(argv) == 5 && argv[0] == "node" && argv[2] == "read" && argv[3] == "--run" {
+		// The run record's reader (runRecordRead), over the fixture's files.
+		dir, _ := d.Args["dir"].(string)
+		return files.runState(dir, argv[4]), true
 	}
 	if len(argv) != 2 || argv[0] != "cat" {
 		return nil, false
@@ -818,7 +834,7 @@ func (tr *tracker) apply(e wf.ExternalEffect) {
 	// ExternalRepair's record and a person's reopen, as the real script does
 	// them when every guard holds (TestExternalRepairScript runs the real
 	// script against a scratch bd, guards included).
-	if e.Adapter == "shell" && e.Op == "run" && len(argv) == 7 && argv[2] == externalRepairScript {
+	if e.Adapter == "shell" && e.Op == "run" && len(argv) == 8 && argv[2] == externalRepairScript {
 		for _, pair := range strings.Fields(argv[6]) {
 			id, _, _ := strings.Cut(pair, "=")
 			if argv[4] == "record" {
@@ -4689,4 +4705,26 @@ func TestReviewerPromptNamesTheOutputFields(t *testing.T) {
 			t.Errorf("codeReviewVerdict has no %q field", f)
 		}
 	}
+}
+
+// runState is what run-record.mjs read prints for run.md at path in the
+// fixture's files: the record when format.json marks it, else run.md's text.
+func (files codeSnapshotFiles) runState(dir, path string) json.RawMessage {
+	var format struct {
+		Run int `json:"run"`
+	}
+	_ = json.Unmarshal(files[snapshotFixturePath(dir, filepath.Join(filepath.Dir(path), FormatPath))], &format)
+	var out []byte
+	if format.Run == 1 {
+		rec, ok := files[snapshotFixturePath(dir, filepath.Join(filepath.Dir(path), runRecordSidecar))]
+		if !ok {
+			raw, _ := json.Marshal(wf.RunResult{Exit: 3, Stderr: "missing-record"})
+			return raw
+		}
+		out, _ = json.Marshal(map[string]any{"marker": true, "record": json.RawMessage(rec)})
+	} else {
+		out, _ = json.Marshal(map[string]any{"marker": false, "legacy": string(files[snapshotFixturePath(dir, path)])})
+	}
+	raw, _ := json.Marshal(wf.RunResult{Stdout: string(out)})
+	return raw
 }

@@ -583,9 +583,9 @@ func runFieldArgv(e wf.ExternalEffect) []string {
 	}
 	var argv []string
 	_ = json.Unmarshal(raw, &argv)
-	if len(argv) == 6 && argv[2] == runFieldTextScript {
+	if len(argv) == 7 && argv[2] == runFieldTextScript {
 		stdin, _ := e.Args["stdin"].(string)
-		return []string{argv[0], argv[1], runFieldScript, argv[3], argv[4], stdin, argv[5]}
+		return []string{argv[0], argv[1], runFieldScript, argv[3], argv[4], stdin, argv[5], argv[6]}
 	}
 	return argv
 }
@@ -597,6 +597,8 @@ func argvString(e wf.ExternalEffect) string {
 	argv := runFieldArgv(e)
 	// The run.md writer scripts are fixed text; the argv after them is the data.
 	a := strings.Join(argv, " ")
+	// The run record's writer rides as a typed asset path, bound when it runs.
+	a = strings.ReplaceAll(a, "\x1ewf.path:"+runRecordAsset, "<run-record>")
 	a = strings.ReplaceAll(a, runFieldScript, "<run-field-script>")
 	a = strings.ReplaceAll(a, runPhaseScript, "<run-phase-script>")
 	a = strings.ReplaceAll(a, runBucketsScript, "<run-buckets-script>")

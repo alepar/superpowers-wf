@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -499,9 +500,33 @@ func rec(p string) string { return filepath.Join("/records", demoPath(p)) }
 func inDir(dir string, argv []string) []string {
 	out := make([]string, len(argv))
 	for i, a := range argv {
+		if p, ok := typedAssetPath(a); ok {
+			out[i] = p
+			continue
+		}
 		out[i] = strings.ReplaceAll(a, "/records/", dir+"/records/")
 	}
 	return out
+}
+
+// typedAssetPath resolves a typed path in a journaled argv ("\x1ewf.path:"
+// and the path) that names a skill file to that file in the build checkout,
+// which runs for real (the run record's writer); ok is false for any other
+// argument.
+func typedAssetPath(a string) (string, bool) {
+	rest, ok := strings.CutPrefix(a, "\x1ewf.path:")
+	if !ok {
+		return "", false
+	}
+	_, source, _, _ := runtime.Caller(0)
+	skills := filepath.Join(filepath.Dir(source), "..", "..", "skills")
+	if r, ok := strings.CutPrefix(rest, "{assets}/"); ok {
+		return filepath.Join(skills, r), true
+	}
+	if i := strings.Index(rest, "/super-auto/scripts/"); i >= 0 {
+		return filepath.Join(skills, rest[i+1:]), true
+	}
+	return rest, true
 }
 
 // TestScenarioFailedPushSkipsPRAndStalls drives 6.8 Option 2's failure on the

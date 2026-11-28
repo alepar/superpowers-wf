@@ -58,7 +58,8 @@
 #     slot other than `stopped` counts as `proceeded`.
 #   roastCodeCapped: SKILL.md §Cap disposition, on a cap or thrash exit with Blocking open. Absent: nothing.
 #   roastCodeExit: the phase-5 loop exit (run-state.md). A `degraded…` or `unavailable (<cause>)`
-#     value: qualifier `code roast: <value>`; any other value or none: nothing.
+#     value: qualifier `code roast: <value>`; any other value of a known kind (vocabulary.sh
+#     VOCAB_ROAST_CODE_EXITS) or none: nothing. A value of any other kind: exit 2.
 #   findingsLedger, findingsLedgerDesign: the loops' ledgers (super-design/scripts/findings-ledger
 #     rows `- <key> · raised r<M>@<sha> · <status> · …`), paths relative to RUN_MD's directory.
 #     Absent: the code loop's `findings-ledger-code.md` beside RUN_MD when it exists (the Go
@@ -496,7 +497,7 @@ for(let i=0;i<args.length;i++){
 }
 let text;try{text=fs.readFileSync(run,'utf8')}catch(e){console.error(e.message);process.exit(2)}
 const dir=path.dirname(path.resolve(run));
-function append(type,data){if(type==='review-collection'&&scope&&!data.run)data={...data,run:scope.run};const line='- '+type+' · '+JSON.stringify(data);const prior=text.split('\n');if(type==='review-collection'){const previous=prior.filter(l=>{try{if(!l.startsWith('- review-collection · '))return false;const p=JSON.parse(l.slice('- review-collection · '.length));return p.invocationId===data.invocationId&&ownRecord(p,scope)}catch{return false}}).at(-1);if(previous===line)return}else if(prior.includes(line))return;const lines=text.trimEnd().split('\n');let start=lines.indexOf('approvals:');if(start<0){lines.push('approvals:');start=lines.length-1}let end=start+1;while(end<lines.length&&!/^[A-Za-z][A-Za-z0-9-]*:/.test(lines[end]))end++;lines.splice(end,0,line);text=lines.join('\n')+'\n';const pending=run+'.collection-tmp-'+process.pid;fs.writeFileSync(pending,text);fs.renameSync(pending,run);}
+function append(type,data){if(type==='review-collection'&&scope&&!data.run)data={...data,run:scope.run};const line='- '+type+' · '+JSON.stringify(data);const prior=text.split('\n');if(type==='review-collection'){const previous=prior.filter(l=>{try{if(!l.startsWith('- review-collection · '))return false;const p=JSON.parse(l.slice('- review-collection · '.length));return p.invocationId===data.invocationId&&ownRecord(p,scope)}catch{return false}}).at(-1);if(previous===line)return}else if(prior.includes(line))return;const rr=cp.spawnSync('node',[path.join(scriptDir,'run-record.mjs'),'approve','--run',run,'--type',type],{input: JSON.stringify(data),stdio:['pipe','inherit','inherit']});if(rr.status!==7){if(rr.status!==0){console.error('report-status: the run record refused the '+type+' record');process.exit(rr.status===null?1:rr.status)}text=fs.readFileSync(run,'utf8');return}const lines=text.trimEnd().split('\n');let start=lines.indexOf('approvals:');if(start<0){lines.push('approvals:');start=lines.length-1}let end=start+1;while(end<lines.length&&!/^[A-Za-z][A-Za-z0-9-]*:/.test(lines[end]))end++;lines.splice(end,0,line);text=lines.join('\n')+'\n';const pending=run+'.collection-tmp-'+process.pid;fs.writeFileSync(pending,text);fs.renameSync(pending,run);}
 const {runScope,ownRecord,evidenceId,archiveOf,sourcePrefix,validCollection,recordHash,sameBundle,sameResult,collectionHistory,clusterNeedsResult,clusterStateGaps}=require(path.join(scriptDir,'collection-records.cjs'));
 const {TYPE,validateFailedAssembly}=require(path.resolve(scriptDir,'../../super-code/scripts/assembly-archive.cjs'));
 const scope=runScope(run);
@@ -749,7 +750,7 @@ if [ "${RS_SKIP_ACCEPTANCE:-}" != 1 ] && awk '/^- root-acceptance/ { found=1; ex
   fi
 fi
 
-RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKED=$parkedn RS_GAPS=$gapn RS_GAPS_UNREADABLE=$gapbad awk -v stalled="$stalled" -v tip="$tip" '
+RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_EXITS=$(printf '%s\n' "${VOCAB_ROAST_CODE_EXITS[@]}") RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKED=$parkedn RS_GAPS=$gapn RS_GAPS_UNREADABLE=$gapbad awk -v stalled="$stalled" -v tip="$tip" '
   function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
   function truthy(v) { v = tolower(trim(v)); return v == "true" || v == "t" || v == "yes" || v == "1" }
   function isempty(v) { v = tolower(trim(v)); return v == "" || v == "none" || v == "-" }
@@ -958,6 +959,12 @@ RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_CONTINUITY=$continuity RS
     n = split(ENVIRON["RS_PHASES"], phases, "\n")  # one token per line (vocabulary.sh)
     for (i = 1; i <= n; i++) isphase[phases[i]] = 1
     if (!(phase in isphase)) { print "not a phase token: " phase > "/dev/stderr"; exit 2 }
+    # roastCodeExit is a kind, a kind and " (<cause>)", or degraded-<step> (vocabulary.sh,
+    # VOCAB_ROAST_CODE_EXITS); any other kind is refused, never read past.
+    n = split(ENVIRON["RS_EXITS"], exits, "\n")
+    for (i = 1; i <= n; i++) isexit[exits[i]] = 1
+    rck = rce; sub(/ \(.*\)$/, "", rck); sub(/^degraded-[a-z][a-z-]*$/, "degraded", rck)
+    if (rce != "" && !(rck in isexit)) { print "roastCodeExit: not a roastCodeExit kind: " rce > "/dev/stderr"; exit 2 }
     if (dcapped) addq("design roast capped-blocking")
     addkeys(capc); addkeys(capd)
     if (ledc == "" && system("test -f \"$RS_RUNDIR/findings-ledger-code.md\"") == 0) ledc = "findings-ledger-code.md"

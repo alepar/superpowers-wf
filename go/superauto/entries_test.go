@@ -348,7 +348,13 @@ func TestEntriesRunMDHeaderArgs(t *testing.T) {
 			}
 		}
 		argv := write.Argv
-		if c.mode != "" {
+		// The run record's writer rides last (runRecordArg strips it).
+		if len(argv) == 0 || argv[len(argv)-1] != runRecordAsset {
+			t.Errorf("%s: WriteRunMD argv ends %v, want the run record's writer", c.def.Name(), argv)
+			continue
+		}
+		argv = argv[:len(argv)-1]
+		{
 			if len(argv) == 0 || argv[len(argv)-1] != c.mode {
 				t.Errorf("%s: WriteRunMD argv ends %v, want mode %q", c.def.Name(), argv, c.mode)
 				continue
@@ -750,8 +756,9 @@ func newSuperCodeReportWorld(t *testing.T, result CodeResult) *superCodeReportWo
 		var argv []string
 		raw, _ := json.Marshal(e.Args["argv"])
 		_ = json.Unmarshal(raw, &argv)
-		if len(argv) == 6 && argv[3] == "sweep-facts" {
+		if len(argv) == 7 && argv[3] == "sweep-facts" {
 			argv[4] = r.runMD
+			argv[6] = realRunRecord(t)
 			if out, err := exec.Command(argv[0], argv[1:]...).CombinedOutput(); err != nil {
 				t.Errorf("sweep-facts effect: %v\n%s", err, out)
 			}

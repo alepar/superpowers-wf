@@ -40,6 +40,11 @@ type Vocabulary struct {
 	// OrdinaryRecordKinds are the record kinds the ordinary path writes
 	// (progress-kinds.mjs). The engine reads them as known and acts on none.
 	OrdinaryRecordKinds []string `json:"ordinaryRecordKinds"`
+	// RoastCodeExits are the kinds of run.md's roastCodeExit value, which
+	// super-auto writes when the code-roast loop ends: a value is a kind, a
+	// kind and " (<cause>)", or degraded-<step>. report-status refuses a
+	// value of any other kind (sw-y7pu 6c).
+	RoastCodeExits []string `json:"roastCodeExits"`
 }
 
 // VocabularyRoots are the skill trees the vocabulary is rendered into,
@@ -83,6 +88,8 @@ func ScriptVocabulary() Vocabulary {
 		EngineTaskStates:    []string{EngineTaskParked, EngineTaskComplete, EngineTaskBlocked, EngineTaskPendingRetry},
 		OrdinaryRecordKinds: []string{"header", "entry", "merge-line", "merge-cleanup", "cleanup", "recovery", "edge-add", "human-action", "launch-args", "sweep-baseline", "split-unconfirmed", "split-refused", "split-partial", "split", "process-sweep", "sweep-result", "metrics", "final-review", "text"},
 		OrdinaryTaskStates:  []string{"complete", "parked finding", "landed", "released", "minor (deferred)", "cancelled", "stacked on", "fix pass", "BLOCKED-AUTH", "BLOCKED", "waiting on", "pending retry"},
+		RoastCodeExits: []string{topRoastCodeExitConverged, "thrash", "capped", "operator-skipped", "degraded", "unavailable", "no-in-scope",
+			"collection-gap", "redesign-unfiled", topRoastCodeExitReentryBlocked, "product-done", "fix-verification-unavailable", "baseline-fix-unverified"},
 	}
 }
 
@@ -102,6 +109,7 @@ func (v Vocabulary) vocabularySets() []struct {
 		{"VOCAB_ENGINE_TASK_STATES", v.EngineTaskStates},
 		{"VOCAB_ORDINARY_TASK_STATES", v.OrdinaryTaskStates},
 		{"VOCAB_ORDINARY_RECORD_KINDS", v.OrdinaryRecordKinds},
+		{"VOCAB_ROAST_CODE_EXITS", v.RoastCodeExits},
 	}
 }
 

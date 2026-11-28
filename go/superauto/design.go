@@ -599,7 +599,7 @@ const (
 // its latest phase, a resume with a new --model-map included.
 func setPhase(token string) wf.Effect {
 	return shell.Effect(wf.KeyWith("run-phase", wf.Template("{slug}"), token),
-		shell.RunWith("bash", "-c", runPhaseScript, "run-field", "phase", token, effectRecordPath(RunMDPath)).WithStdinTemplate(wf.Template("{resolvedModels}")).InTemplate(wf.Template("{workdir}")))
+		shell.RunWith("bash", "-c", runPhaseScript, "run-field", "phase", token, effectRecordPath(RunMDPath), runRecordScript).WithStdinTemplate(wf.Template("{resolvedModels}")).InTemplate(wf.Template("{workdir}")))
 }
 
 // sweepTitlePrefix starts the title of the Integration sweep bead.

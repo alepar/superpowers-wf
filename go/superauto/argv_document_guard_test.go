@@ -67,6 +67,8 @@ var argvScalars = map[string]string{
 	"go/superauto/park.go:e":                                     "the epic's bd status, one word",
 	"go/superauto/ledger_exit.go:gate":                           "one bead id",
 	"go/superauto/code_park.go:key":                              "a bd key label (keylabel), at most 200 bytes: hashed past that",
+	"go/superauto/runmd.go:ctx":                                  "the context preflight's first line (head -n 1)",
+	"go/superauto/runmd.go:rv":                                   "the final review's verdict line, one line (awk getline)",
 	"go/superauto/sp_data.go:k":                                  "a bd key label (keylabel), at most 200 bytes: hashed past that",
 	"go/superauto/code_park.go:k":                                "a bd key label (keylabel), at most 200 bytes: hashed past that",
 	"go/superauto/ledger_exit.go:id":                             "one bead id (own_deps)",

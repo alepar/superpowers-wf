@@ -26,8 +26,8 @@ func promotionStopSeed(t *testing.T) (func() *wftest.Sim, wftest.FuzzConfig) {
 		r := newTopRun(t)
 		r.skills = root
 		// run.md as the stop reads it: still in design, with the epic Decompose filed.
-		wftest.Set(r.world, demoLineRead("phase"), shell.Result{Stdout: "design\n"})
-		wftest.Set(r.world, demoLineRead("epic"), shell.Result{Stdout: "e1\n"})
+		wftest.Set(r.world, demoLineRead(r, "phase"), shell.Result{Stdout: "design\n"})
+		wftest.Set(r.world, demoLineRead(r, "epic"), shell.Result{Stdout: "e1\n"})
 		tree := []map[string]any{
 			dumpBead("e1.1", "detector", meta(metaOwns, "ColorDetector"), func(b map[string]any) { b["metadata"].(map[string]any)[metaSize] = promotedSizeForTest() }),
 			dumpBead("e1.2", "scene", meta(metaConsumes, "ColorDetector"), blocks("e1.1")),

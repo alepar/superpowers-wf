@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -29,6 +30,11 @@ type codeSnapshot struct {
 	// written before the records.
 	Progress      progressSnapshot `json:"progress"`
 	ProgressInput string           `json:"progressInput"`
+	// Buckets is Code's bucket facts as the run record's writer takes them
+	// (run-record.mjs buckets, without kept, which the script adds from the
+	// kept file); empty in a snapshot journaled before sw-y7pu 6c, which
+	// writes run.md as text.
+	Buckets string `json:"buckets"`
 	// Evidence is the hex-encoded producer measurement, written to
 	// evidenceFile beside the progress ledger; the sweep scalar carries only a
 	// pointer to it. Empty when there is no measurement.
@@ -93,18 +99,24 @@ func snapshotCode(r CodeResult) codeSnapshot {
 	fmt.Fprintf(&b, "  sweep: %s\n", sweep)
 	text := b.String()
 	progress.Sweep = sweep
+	stalled := r.Outcome == CodeBlockedOutcome || r.Outcome == CodeStalledOutcome || r.Outcome == CodeConflictUnresolvedOutcome
+	bucketsJSON, err := json.Marshal(codeBucketsInput{Completed: nonNil(r.Counts.Completed), Escalated: nonNil(r.Counts.Escalated),
+		PendingRetry: nonNil(r.Counts.PendingRetry), Parked: nonNil(r.Counts.Parked), Stalled: stalled, Review: r.ReviewVerdict, Sweep: sweep})
+	if err != nil {
+		panic("superauto: marshalling the bucket snapshot: " + err.Error()) // strings only
+	}
 	input, err := json.Marshal(progress)
 	if err != nil {
 		panic("superauto: marshalling the progress snapshot: " + err.Error()) // strings only
 	}
-	return codeSnapshot{Snapshot: text, ProgressRecords: tasks.String(), Progress: progress, ProgressInput: string(input), SnapshotKey: fmt.Sprintf("%x", sha256.Sum256([]byte(string(r.Outcome)+text+tasks.String()+evidenceHex))), Evidence: evidenceHex}
+	return codeSnapshot{Snapshot: text, ProgressRecords: tasks.String(), Progress: progress, ProgressInput: string(input), Buckets: string(bucketsJSON), SnapshotKey: fmt.Sprintf("%x", sha256.Sum256([]byte(string(r.Outcome)+text+tasks.String()+evidenceHex))), Evidence: evidenceHex}
 }
 
 // codeSnapshotScript replaces Code-owned bucket values file by file: run.md,
 // then the progress ledger, then the evidence file the sweep lines point to. All values
 // arrive as data. It keeps unknown bucket fields verbatim, including unresolved
 // cleanup facts; missing or empty fresh kept files cannot prove cleanup.
-const codeSnapshotScript = `p=$1; key=$2; ledger=$3; kept=$4; plan=${5:-}; # $6 progress-ledger.mjs, $7 format.json
+const codeSnapshotScript = runRecordArg + `p=$1; key=$2; ledger=$3; kept=$4; plan=${5:-}; # $6 progress-ledger.mjs, $7 format.json
 mkdir -p "$(dirname "$p")" "$(dirname "$ledger")" || exit 1
 [ -f "$p" ] || : > "$p"
 # Payloads travel on stdin, never through argv or an environment string.
@@ -114,6 +126,7 @@ IFS= read -r -d '' block || exit 1
 printf '%s' "$block" > "$data/block" || exit 1
 IFS= read -r -d '' recs || true
 printf '%s' "$recs" > "$data/records" || exit 1
+IFS= read -r -d '' bk || true
 cat > "$data/evidence" || exit 1
 # The evidence blob lives beside the ledger, not in run.md. Stage it now so a
 # staging failure aborts before anything is replaced; publish it last (below),
@@ -124,6 +137,17 @@ if [ -s "$data/evidence" ]; then
  te=$(mktemp "$(dirname "$ledger")/sweep-evidence.hex.XXXXXX") || exit 1
  cat "$data/evidence" > "$te" && chmod 644 "$te" || { rm -f "$te"; exit 1; }
 fi
+# The run record (run-record.mjs buckets): the bucket facts and the kept paths, jq-built. A run on
+# the text path (exit 7), or a snapshot journaled before the record (no bucket facts), edits run.md
+# as before.
+rr=7
+if [ -n "$RR" ] && [ -n "$bk" ]; then
+ printf '%s' "$bk" > "$data/buckets" || exit 1
+ { [ -s "$kept" ] && awk 'NF' "$kept"; true; } | jq -Rsc --slurpfile b "$data/buckets" '$b[0] + {kept: (split("\n") | map(select(. != "")))}' |
+  node "$RR" buckets --run "$p"; rr=$?
+ [ "$rr" = 0 ] || [ "$rr" = 7 ] || exit "$rr"
+fi
+if [ "$rr" = 7 ]; then
 t=$(mktemp "$p.XXXXXX") || exit 1
 awk '/^codeBuckets:/ { skip=1; next } skip && /^[ \t]/ { next } { skip=0; print }' "$p" > "$t" || exit 1
 printf 'codeBuckets:\n%s' "$block" >> "$t"
@@ -144,11 +168,11 @@ if [ -n "$oc" ]; then
 fi
 # Append newly retained resources without erasing any prior unknown.
 if [ -s "$kept" ]; then
- wk=$(awk 'NF {printf "%s%s",(n++ ? ", " : ""),$0}' "$kept")
  old=$(awk '/^  worktreesKept:/ {sub(/^  worktreesKept: ?/,"");print}' "$t")
- case "$old" in *"$wk"*) wk= ;; esac
+ # Kept roots join by equality, never by substring (a root nested in one already kept is added).
+ wk=$(awk -v old="$old" 'BEGIN { n = split(old, o, /, /); for (i = 1; i <= n; i++) if (o[i] != "" && !(o[i] in s)) { s[o[i]] = 1; out = out (c++ ? ", " : "") o[i] } } NF && !($0 in s) { s[$0] = 1; out = out (c++ ? ", " : "") $0 } END { printf "%s", out }' "$kept")
+ [ "$wk" != "$old" ] || wk=
  if [ -n "$wk" ]; then
-  if [ -n "$old" ]; then wk="$old, $wk"; fi
   t2=$(mktemp "$p.XXXXXX") || exit 1
   awk '!/^  worktreesKept:/' "$t" > "$t2"
   printf '  worktreesKept: %s\n' "$wk" >> "$t2"
@@ -156,6 +180,7 @@ if [ -s "$kept" ]; then
  fi
 fi
 chmod 644 "$t" && mv "$t" "$p" || exit 1
+fi
 # The progress records are the engine's (progress-ledger.mjs): it replaces its own task,
 # merge and sweep records, keeps every other record and its ordinals, and writes the records,
 # then progress.md rendered from them, then the format marker.
@@ -163,7 +188,7 @@ node "$6" snapshot --ledger "$ledger" --format "$7" --plan "$plan" < "$data/reco
 if [ -n "$te" ]; then mv "$te" "$(dirname "$ledger")/sweep-evidence.hex" || { rm -f "$te"; exit 1; }; fi`
 
 func codeSnapshotEffect() wf.Effect {
-	return shell.Effect(wf.KeyOf("code-snapshot", "{invocationId}", "{snapshotKey}"), shell.Run("bash", "-c", codeSnapshotScript, "code-snapshot", inRecords(RunMDPath), "{snapshotKey}", inRecords("{codeProgressPath}"), inRecords(worktreesKeptPath), inRecords(PlanWorkspacePath+"/{epic}-plan.md"), progressLedgerScript, inRecords(FormatPath)).WithStdin("{snapshot}\x00{progressInput}\x00{evidence}"))
+	return shell.Effect(wf.KeyOf("code-snapshot", "{invocationId}", "{snapshotKey}"), shell.Run("bash", "-c", codeSnapshotScript, "code-snapshot", inRecords(RunMDPath), "{snapshotKey}", inRecords("{codeProgressPath}"), inRecords(worktreesKeptPath), inRecords(PlanWorkspacePath+"/{epic}-plan.md"), progressLedgerScript, inRecords(FormatPath), runRecordAsset).WithStdin("{snapshot}\x00{progressInput}\x00{buckets}\x00{evidence}"))
 }
 
 type codeSnapshotWritten[S any] struct{}
@@ -190,8 +215,10 @@ func codeCounts(t codeRoundOut, reason string) CodeLedger {
 	return CodeLedger{Completed: t.Completed, Escalated: t.Escalated, PendingRetry: t.PendingRetry, Parked: t.Parked, Closed: t.Closed, Blocked: t.Blocked, Deferred: t.Deferred, StopReason: reason}
 }
 
+// codeSnapshotRunRead reads the run's state back through the record's
+// reader (runRecordRead).
 func codeSnapshotRunRead() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("cat", inRecords(RunMDPath)))
+	return runRecordRead()
 }
 
 // codeSnapshotLedgerRead reads the progress ledger the snapshot writes
@@ -228,14 +255,52 @@ func verifyCodeSnapshot(c wf.Ctx, expected codeSnapshot) error {
 		return err
 	}
 
-	if run.Exit != 0 {
-		return fmt.Errorf("persist Code snapshot: readback unavailable")
+	st, err := decodeRunState(run)
+	if err != nil {
+		return fmt.Errorf("persist Code snapshot: readback unavailable: %w", err)
 	}
 	progress, err := codeSnapshotLedgerRead().ledger(c)
 	if err != nil {
 		return fmt.Errorf("persist Code snapshot: %w", err)
 	}
-	return matchCodeSnapshot(expected, run.Stdout, progress)
+	if st.Marker {
+		if err := matchRecordBuckets(expected, st.Record.CodeBuckets); err != nil {
+			return err
+		}
+		return matchProgress(expected, progress)
+	}
+	return matchCodeSnapshot(expected, st.Legacy, progress)
+}
+
+// matchRecordBuckets checks the record holds the snapshot's bucket facts:
+// completed holds this launch's ids (it accumulates), the rest equal.
+func matchRecordBuckets(expected codeSnapshot, b *runBuckets) error {
+	var want codeBucketsInput
+	if err := json.Unmarshal([]byte(expected.Buckets), &want); err != nil {
+		return fmt.Errorf("persist Code snapshot: the snapshot has no bucket facts for the run record")
+	}
+	if b == nil {
+		return fmt.Errorf("persist Code snapshot: expected one bucket block")
+	}
+	for _, id := range want.Completed {
+		if !slices.Contains(b.Completed, id) {
+			return fmt.Errorf("persist Code snapshot: stale completed")
+		}
+	}
+	for name, pair := range map[string][2][]string{"escalated": {b.Escalated, want.Escalated}, "pendingRetry": {b.PendingRetry, want.PendingRetry}, "parked": {b.Parked, want.Parked}} {
+		if !slices.Equal(pair[0], pair[1]) {
+			return fmt.Errorf("persist Code snapshot: stale %s", name)
+		}
+	}
+	switch {
+	case b.Stalled == nil || *b.Stalled != want.Stalled:
+		return fmt.Errorf("persist Code snapshot: stale stalled")
+	case b.Review == nil || *b.Review != want.Review:
+		return fmt.Errorf("persist Code snapshot: stale review")
+	case b.Sweep == nil || *b.Sweep != want.Sweep:
+		return fmt.Errorf("persist Code snapshot: stale sweep")
+	}
+	return nil
 }
 
 func matchCodeSnapshot(expected codeSnapshot, run string, progress progressLedger) error {
@@ -281,6 +346,11 @@ func matchCodeSnapshot(expected codeSnapshot, run string, progress progressLedge
 			return fmt.Errorf("persist Code snapshot: missing or duplicate %s", strings.TrimSpace(key))
 		}
 	}
+	return matchProgress(expected, progress)
+}
+
+// matchProgress checks the progress ledger holds the snapshot.
+func matchProgress(expected codeSnapshot, progress progressLedger) error {
 	if !progress.Marker {
 		return matchLegacyProgress(expected, progress.Legacy)
 	}
@@ -384,4 +454,23 @@ func holdsAll(got, want string) bool {
 		}
 	}
 	return true
+}
+
+// codeBucketsInput is run-record.mjs buckets' input, less the kept paths.
+type codeBucketsInput struct {
+	Completed    []string `json:"completed"`
+	Escalated    []string `json:"escalated"`
+	PendingRetry []string `json:"pendingRetry"`
+	Parked       []string `json:"parked"`
+	Stalled      bool     `json:"stalled"`
+	Review       string   `json:"review"`
+	Sweep        string   `json:"sweep"`
+}
+
+// nonNil is ids, or an empty list: a bucket the snapshot writes is a list.
+func nonNil(ids []string) []string {
+	if ids == nil {
+		return []string{}
+	}
+	return ids
 }

@@ -227,8 +227,11 @@ type codeRoundOut struct {
 	// (codeSnapshot).
 	Progress      progressSnapshot `json:"progress"`
 	ProgressInput string           `json:"progressInput"`
-	SnapshotKey   string           `json:"snapshotKey" pattern:"^[A-Za-z0-9][A-Za-z0-9._:/-]*$"`
-	Evidence      string           `json:"evidence"`
+	// Buckets is the snapshot's bucket facts for the run record
+	// (codeSnapshot.Buckets); empty in a round journaled before sw-y7pu 6c.
+	Buckets     string `json:"buckets"`
+	SnapshotKey string `json:"snapshotKey" pattern:"^[A-Za-z0-9][A-Za-z0-9._:/-]*$"`
+	Evidence    string `json:"evidence"`
 	// LedgerRound and LedgerWrite are the round's task-fix dispute write:
 	// the ledger with this round's fix findings merged (base64), empty when none.
 	LedgerRound  int       `json:"ledgerRound"`
@@ -540,6 +543,7 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 		out.Snapshot = snap.Snapshot
 		out.ProgressRecords = snap.ProgressRecords
 		out.Progress, out.ProgressInput = snap.Progress, snap.ProgressInput
+		out.Buckets = snap.Buckets
 		out.SnapshotKey = snap.SnapshotKey
 		out.Evidence = snap.Evidence
 		return out, nil
@@ -953,7 +957,7 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 	// with no null stalls at once.
 	roundSnapshot := wf.NewCompute[RoundSnapshotWritten](d, func(c wf.Ctx) (codeRound, error) {
 		out := wf.ComputedOf(c, roundEnd)
-		err := verifyCodeSnapshot(c, codeSnapshot{Snapshot: out.Snapshot, ProgressRecords: out.ProgressRecords, Progress: out.Progress, SnapshotKey: out.SnapshotKey})
+		err := verifyCodeSnapshot(c, codeSnapshot{Snapshot: out.Snapshot, ProgressRecords: out.ProgressRecords, Progress: out.Progress, Buckets: out.Buckets, SnapshotKey: out.SnapshotKey})
 		return out.Round, err
 	})
 	roundSnapshot.Observes(append([]wf.Reader{codeSnapshotRunRead()}, codeSnapshotLedgerRead().readers()...)...)
@@ -2586,7 +2590,7 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 	// a person; an autonomous run leaves it closed and parks it.
 	reopenClosed := closedCheck.To(closedUnmerged, "closed elsewhere, not integrated: record it and ask").With(
 		shell.Effect(wf.KeyOf("closed-unmerged", "{id}", "{head}"),
-			shell.RunWith("bash", "-c", externalRepairScript, "external-repair", "record", effectRecordPath(RunMDPath), "{id}=closed").In("{integrationWorktree}")))
+			shell.RunWith("bash", "-c", externalRepairScript, "external-repair", "record", effectRecordPath(RunMDPath), "{id}=closed", runRecordScript).In("{integrationWorktree}")))
 	checkFailed := closedCheck.To(blocker, "closed-elsewhere ancestry check failed").With(failedAt["Merge"].Inc())
 	closedCheck.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[ClosedCheck] {
 		switch r.Exit {

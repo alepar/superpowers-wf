@@ -31,7 +31,7 @@ func ctxScript(t *testing.T, dir string) string {
 func createRunMD(t *testing.T, dir, path, ctx string, idea string) string {
 	t.Helper()
 	out, err := exec.Command("bash", "-c", runMDCreateScript, "run-md", path, "2026-11-04-demo",
-		"false", "true", "false", "true", "workflow", "demo-20261104T010203", ctx, idea, "main").CombinedOutput()
+		"false", "true", "false", "true", "workflow", "demo-20261104T010203", ctx, idea, "main", "", "", "", "", "", realRunRecord(t)).CombinedOutput()
 	if err != nil {
 		t.Fatalf("create script: %v\n%s", err, out)
 	}
@@ -462,7 +462,7 @@ func TestRunMDFreshPathRewritesCarriedRunMD(t *testing.T) {
 	// super-auto's WriteRunMD passes the fresh mode, and its written edge
 	// records the predecessor line.
 	w := topState(t, "WriteRunMD")
-	if n := len(w.Argv); n == 0 || w.Argv[n-1] != "fresh" {
+	if n := len(w.Argv); n < 2 || w.Argv[n-2] != "fresh" || w.Argv[n-1] != runRecordAsset {
 		t.Errorf("super-auto WriteRunMD argv %v does not end with the fresh mode", w.Argv)
 	}
 	recorded := false

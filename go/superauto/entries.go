@@ -131,7 +131,7 @@ func newEntryPrelude(d *wf.Def, slug wf.Param, base wf.Param, skill string, phas
 	writeRunMD := shell.Command[WriteRunMD](d, shell.Run("bash", "-c", script, "run-md", inRecords(RunMDPath), "{slug}",
 		"{planOneShot}", "{skipPlanRoast}", "{skipCodeRoast}", "{autonomous}", "{tools}", "{runTag}",
 		"{assets}/super-code/scripts/context-preflight", ideaArg, "{base}", "{repo}/"+topWorktreePath+"/docs/superpowers/runs/{slug}/run.md",
-		skill, string(phase), epic).WithStdin(ideaStdin))
+		skill, string(phase), epic, "", runRecordAsset).WithStdin(ideaStdin))
 	createRunMD := Invoke[CreateRunMD](d, RunMarkerRegister,
 		"--skill", "super-auto", "--worktree", wf.PathTemplate("{integrationWorktree}"), "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
 	stopHard := wf.NewTerminal[StopHard](d, wf.Stopped)

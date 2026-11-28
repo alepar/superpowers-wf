@@ -91,6 +91,22 @@ func fixtureAssets(t *testing.T) string {
 		body := []byte("fixture asset " + rel + "\n")
 		// The progress ledger's writer runs for real in an effect: it, the
 		// record kinds it imports and the vocabulary it loads are the real files.
+		// So does the run record's writer (sw-y7pu 6c).
+		if rel == "super-auto/scripts/run-record.mjs" {
+			for _, real := range []string{rel, VocabularyJSONPath} {
+				data, err := os.ReadFile(filepath.Join(filepath.Dir(source), "..", "..", "skills", real))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.MkdirAll(filepath.Dir(filepath.Join(root, real)), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(root, real), data, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			continue
+		}
 		if rel == "super-code/scripts/progress-ledger.mjs" {
 			for _, real := range []string{rel, "super-code/scripts/progress-kinds.mjs", VocabularyJSONPath} {
 				data, err := os.ReadFile(filepath.Join(filepath.Dir(source), "..", "..", "skills", real))

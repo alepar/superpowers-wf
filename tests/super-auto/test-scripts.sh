@@ -175,6 +175,19 @@ for exit in converged 'unavailable (review-inputs cannot verify captured commit 
   case $exit in converged) want="status: clean" ;; *) want="status: clean [degraded: code roast: $exit]" ;; esac
   assert_eq "$(rs_status "$T/roast-exit.md" --tip 3f9c2e1)" "$want" "roastCodeExit $exit: a degraded or unavailable exit is a code roast qualifier"
 done
+# The kinds super-auto writes that run-state.md did not list are known kinds; any other kind is
+# refused (exit 2), never skipped (sw-y7pu 6c).
+for exit in product-done fix-verification-unavailable baseline-fix-unverified degraded-round-work 'operator-skipped (budget)'; do
+  { cat "$RF/clean.md"; printf 'roastCodeExit: %s\n' "$exit"; } > "$T/roast-exit.md"
+  run bash "$RS" "$T/roast-exit.md" --tip 3f9c2e1
+  assert_eq "$code" 0 "roastCodeExit $exit is a known kind"
+done
+for exit in done-ish 'converged-ish (x)' 'unknown (cause)'; do
+  { cat "$RF/clean.md"; printf 'roastCodeExit: %s\n' "$exit"; } > "$T/roast-exit.md"
+  run bash "$RS" "$T/roast-exit.md" --tip 3f9c2e1
+  assert_eq "$code" 2 "roastCodeExit $exit: an unknown kind is refused"
+  assert_has "$(cat "$T/err")" "not a roastCodeExit kind" "roastCodeExit $exit: the refusal names it"
+done
 assert_eq "$(rs_status "$RF/code-capped.md")" "status: not ready: 2 Blocking unresolved" "roastCodeCapped keys (comma-bearing locations) count as unresolved Blocking"
 assert_eq "$(rs_status "$RF/code-thrash.md")" "status: not ready: 2 Blocking unresolved" "roastCodeCapped written at a thrash exit counts its keys"
 assert_eq "$(rs_status "$RF/disputed-capped.md" --tip 9e8d7c6)" "status: not ready: 1 Blocking unresolved" "a disputed Blocking ledger row whose key roastCodeCapped also holds counts once"

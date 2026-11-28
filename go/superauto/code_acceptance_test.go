@@ -287,7 +287,7 @@ func standaloneWorld(t *testing.T, defect string, snapshots ...*standaloneSnapsh
 		raw, _ := json.Marshal(e.Args["argv"])
 		_ = json.Unmarshal(raw, &argv)
 		stdin, _ := e.Args["stdin"].(string)
-		if len(argv) != 11 || argv[2] != codeSnapshotScript || strings.Contains(stdin, "sweep: not-run") {
+		if len(argv) != 12 || argv[2] != codeSnapshotScript || strings.Contains(stdin, "sweep: not-run") {
 			return
 		}
 		dir, _ := e.Args["dir"].(string)

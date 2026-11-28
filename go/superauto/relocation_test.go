@@ -76,7 +76,7 @@ func TestRoastCodeCappedFieldPathArgument(t *testing.T) {
 	t.Parallel()
 	e := setRunFieldPath(wf.KeyOf("k"), "roastCodeCapped", "capped-round-{round} · ", "{reportPath}")
 	argv := argvOf(e.(wf.ExternalEffect))
-	if len(argv) != 8 || argv[7] != "{reportPath}" || strings.Contains(argv[5], "reportPath") {
+	if len(argv) != 9 || argv[7] != "{reportPath}" || strings.Contains(argv[5], "reportPath") {
 		t.Fatalf("the path is not a whole argument: %q", argv)
 	}
 	dir := t.TempDir()

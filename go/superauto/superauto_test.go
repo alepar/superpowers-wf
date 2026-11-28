@@ -1281,13 +1281,18 @@ func runToFirstInstruction(t *testing.T, r *topRun) []string {
 
 // demoLineRead is the observation readRunField declares, with the demo slug
 // bound.
-func demoLineRead(field string) wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("bash", "-c", runFieldReadScript, "run-field-read", rec(RunMDPath), field))
+func demoLineRead(r *topRun, field string) wf.Observation[shell.Result] {
+	return shell.Observe(shell.Run("bash", "-c", runFieldReadScript, "run-field-read", rec(RunMDPath), field, r.skills+"/super-auto/scripts/run-record.mjs"))
 }
 
-// demoStalledRead is the observation readCodeStalled declares.
-func demoStalledRead() wf.Observation[shell.Result] {
-	return shell.Observe(shell.Run("bash", "-c", codeStalledReadScript, "code-stalled-read", rec(RunMDPath)))
+// realRunRecord is the run record's writer and reader in the build checkout.
+func realRunRecord(t *testing.T) string {
+	t.Helper()
+	p, err := filepath.Abs(filepath.Join("..", "..", "skills", "super-auto", "scripts", "run-record.mjs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
 
 // ResumeDiscovery reads the phase, the epic and codeBuckets.stalled from the
@@ -1296,13 +1301,12 @@ func demoStalledRead() wf.Observation[shell.Result] {
 func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 	t.Parallel()
 	ours := []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}}
-	stalledRead, roastRead := "", ""
+	roastRead := ""
 	setup := func(r *topRun, wts []git.Worktree, phase, epic string, phaseExit int) {
 		wftest.Set(r.world, git.WorktreeList("/repo"), wts)
-		wftest.Set(r.world, demoLineRead("phase"), shell.Result{Stdout: phase, Exit: phaseExit})
-		wftest.Set(r.world, demoLineRead("epic"), shell.Result{Stdout: epic})
-		wftest.Set(r.world, demoStalledRead(), shell.Result{Stdout: stalledRead})
-		wftest.Set(r.world, demoLineRead("roastCodeExit"), shell.Result{Stdout: roastRead})
+		wftest.Set(r.world, demoLineRead(r, "phase"), shell.Result{Stdout: phase, Exit: phaseExit})
+		wftest.Set(r.world, demoLineRead(r, "epic"), shell.Result{Stdout: epic})
+		wftest.Set(r.world, demoLineRead(r, "roastCodeExit"), shell.Result{Stdout: roastRead})
 	}
 	next := func(r *topRun) string {
 		route := runToFirstInstruction(t, r)
@@ -1315,7 +1319,7 @@ func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 	// Code with work left (stalled: true, or no bucket yet): Code over the
 	// epic, whatever phase the predecessor reached.
 	for _, stalled := range []string{"true\n", ""} {
-		stalledRead = stalled
+		_ = stalled // the stalled bucket is not read (a dead read, sw-y7pu 6c)
 		for _, ph := range Phases {
 			want := "Code"
 			if !phaseNeedsEpic(ph) {
@@ -1330,7 +1334,6 @@ func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 	}
 	// Code drained (stalled: false): the report and the finish once the run
 	// reached its report; before that the fix loop may have filed more, so Code.
-	stalledRead = "false\n"
 	drained := map[Phase]string{
 		PhaseDesign: "Design", PhaseRoastDesign: "Design", PhaseCode: "Code", PhaseRoastCode: "Code",
 		// A drained predecessor past Code enters at Code too: its final review
@@ -1357,7 +1360,7 @@ func TestResumeDiscoveryReadsLineFormat(t *testing.T) {
 			t.Errorf("phase done, Code drained, roastCodeExit %q: enters at %s, want %s", exit, got, want)
 		}
 	}
-	stalledRead, roastRead = "", ""
+	roastRead = ""
 	// An empty epic read means phase 1 never got that far: a phase past the
 	// design stops instead of resuming over it.
 	for _, ph := range Phases {
@@ -1403,9 +1406,8 @@ func TestResumeBindsWorkdirAndEpic(t *testing.T) {
 	t.Parallel()
 	r := newTopRun(t)
 	wftest.Set(r.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
-	wftest.Set(r.world, demoLineRead("phase"), shell.Result{Stdout: "code\n"})
-	wftest.Set(r.world, demoLineRead("epic"), shell.Result{Stdout: "E1\n"})
-	wftest.Set(r.world, demoStalledRead(), shell.Result{})
+	wftest.Set(r.world, demoLineRead(r, "phase"), shell.Result{Stdout: "code\n"})
+	wftest.Set(r.world, demoLineRead(r, "epic"), shell.Result{Stdout: "E1\n"})
 	sim := wftest.New(fakedDefinition(), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(quietTB{t}))
 	tr := sim.Run(wftest.Settle(true))
 	var spawned, issued string
@@ -1720,7 +1722,7 @@ func runMDWrites(t *testing.T, w *wftest.World, phase Phase) [][]string {
 		}
 		var argv []string
 		_ = json.Unmarshal(raw, &argv)
-		if len(argv) != 7 || (argv[2] != runFieldScript && argv[2] != runPhaseScript) {
+		if len(argv) != 8 || (argv[2] != runFieldScript && argv[2] != runPhaseScript) {
 			continue
 		}
 		out = append(out, argv)
@@ -1764,7 +1766,7 @@ func TestResumeAtCodeOnRealRunMD(t *testing.T) {
 			}
 		}
 		read := func(field string) shell.Result {
-			out, err := exec.Command("bash", "-c", runFieldReadScript, "run-field-read", path, field).Output()
+			out, err := exec.Command("bash", "-c", runFieldReadScript, "run-field-read", path, field, realRunRecord(t)).Output()
 			if err != nil {
 				t.Fatalf("read %s: %v", field, err)
 			}
@@ -1772,13 +1774,8 @@ func TestResumeAtCodeOnRealRunMD(t *testing.T) {
 		}
 		r := newTopRun(t)
 		wftest.Set(r.world, git.WorktreeList("/repo"), []git.Worktree{{Path: "/repo/" + topWT, Branch: "super-auto/demo"}})
-		wftest.Set(r.world, demoLineRead("phase"), read("phase"))
-		wftest.Set(r.world, demoLineRead("epic"), read("epic"))
-		stalled, err := exec.Command("bash", "-c", codeStalledReadScript, "code-stalled-read", path).Output()
-		if err != nil {
-			t.Fatalf("read codeBuckets.stalled: %v", err)
-		}
-		wftest.Set(r.world, demoStalledRead(), shell.Result{Stdout: string(stalled)})
+		wftest.Set(r.world, demoLineRead(r, "phase"), read("phase"))
+		wftest.Set(r.world, demoLineRead(r, "epic"), read("epic"))
 		return wftest.New(fakedDefinition(), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world), wftest.WithTB(quietTB{t})).Run(wftest.Settle(true))
 	}
 	spawned := func(tr *wftest.Trace) string {

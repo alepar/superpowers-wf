@@ -1,6 +1,9 @@
 package superauto
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -71,7 +74,48 @@ func SuccessorPhase(entry, runMD string) string {
 	default:
 		return ""
 	}
-	phase, epic, _, _ := runMDFacts(runMD)
+	phase, epic := runMDFacts(runMD)
+	return successorPhaseOf(phase, epic)
+}
+
+// SuccessorPhaseIn is SuccessorPhase over the run state in records: the run
+// record when format.json marks it (sw-y7pu 6c), else run.md's text. A marker
+// without its record tells nothing ("").
+func SuccessorPhaseIn(entry, records string) string {
+	if entry != EntrySuperAuto {
+		return SuccessorPhase(entry, "")
+	}
+	var format struct {
+		Run int `json:"run"`
+	}
+	if raw, err := os.ReadFile(filepath.Join(records, FormatPath)); err == nil && json.Unmarshal(raw, &format) == nil && format.Run == 1 {
+		raw, err := os.ReadFile(filepath.Join(records, runRecordSidecar))
+		var r runRecord
+		if err != nil || json.Unmarshal(raw, &r) != nil || r.V != 1 {
+			return ""
+		}
+		var phase struct {
+			Token   string `json:"token"`
+			Skipped bool   `json:"skipped"`
+		}
+		for _, f := range r.Fields {
+			if f.Name == "phase" {
+				_ = json.Unmarshal(f.Value, &phase)
+			}
+		}
+		epic, _ := r.field("epic")
+		return successorPhaseOf(phase.Token, epic)
+	}
+	raw, err := os.ReadFile(filepath.Join(records, RunMDPath))
+	if err != nil {
+		return ""
+	}
+	return SuccessorPhase(entry, string(raw))
+}
+
+// successorPhaseOf is the successor's entry phase for a run at phase with
+// epic.
+func successorPhaseOf(phase, epic string) string {
 	token, ok := parsePhase(phase)
 	if !ok {
 		return ""
@@ -79,45 +123,14 @@ func SuccessorPhase(entry, runMD string) string {
 	return entryPhase(successorEntry(token, epic))
 }
 
-// runMDFacts reads what readRunField("phase"), readRunField("epic"),
-// readCodeStalled and readRunField("roastCodeExit") print from run.md's text:
-// the first `phase:`, `epic:` and `roastCodeExit:` lines, and the stalled
-// value inside the codeBuckets block.
-func runMDFacts(text string) (phase, epic, stalled, roastExit string) {
-	var gotPhase, gotEpic, gotStalled, gotRoast, inBuckets bool
-	for _, line := range strings.Split(text, "\n") {
-		if inBuckets && line != "" && line[0] != ' ' && line[0] != '\t' {
-			inBuckets = false
-		}
-		switch {
-		case line == "codeBuckets:":
-			inBuckets = true
-		case inBuckets && !gotStalled && strings.HasPrefix(line, "  stalled:"):
-			stalled, gotStalled = strings.TrimSpace(strings.TrimPrefix(line, "  stalled:")), true
-		case !gotPhase && strings.HasPrefix(line, "phase: "):
-			phase, gotPhase = fieldValue(line), true
-		case !gotEpic && strings.HasPrefix(line, "epic: "):
-			epic, gotEpic = fieldValue(line), true
-		case !gotRoast && strings.HasPrefix(line, "roastCodeExit: "):
-			roastExit, gotRoast = fieldValue(line), true
-		}
-	}
-	return phase, epic, stalled, roastExit
+// runMDFacts is the legacy reader's phase and epic of a run.md written
+// without the run record: the first `phase:` and `epic:` lines' whole values
+// (legacyField), trimmed, as readRunField reads them.
+func runMDFacts(text string) (phase, epic string) {
+	phase, _ = legacyField(text, "phase")
+	epic, _ = legacyField(text, "epic")
+	return strings.TrimSpace(phase), strings.TrimSpace(epic)
 }
-
-// fieldValue is awk -F': ' '{print $2}' of a `field: value` line.
-func fieldValue(line string) string {
-	parts := strings.Split(line, ": ")
-	if len(parts) < 2 {
-		return ""
-	}
-	return strings.TrimSpace(parts[1])
-}
-
-// codeStalledReadScript prints the stalled value of run.md's codeBuckets block
-// ($1), nothing when the block or the line is absent; it exits non-zero when
-// the file cannot be read.
-const codeStalledReadScript = `awk '/^codeBuckets:/ { inside = 1; next } inside && /^[^ \t]/ { inside = 0 } inside && /^  stalled:/ { sub(/^  stalled: ?/, ""); print; exit }' "$1"`
 
 // runPredecessorScript writes `predecessor: <id>` into run.md ($1) when this
 // run ($2) is a successor: its id is the engine's chain form <base>.<n>, n >=
@@ -126,7 +139,7 @@ const codeStalledReadScript = `awk '/^codeBuckets:/ { inside = 1; next } inside 
 // run.md). Anything else writes nothing, so an explicit --run-id that only
 // looks like a chain member gets no line. Then runFieldScript replaces or
 // appends the field. No brace pair appears that reads as a {placeholder}.
-const runPredecessorScript = `p=$1; run=$2
+const runPredecessorScript = runRecordArg + `p=$1; run=$2
 n=$(printf %s "$run" | sed -n 's/^.*\.\([0-9][0-9]*\)$/\1/p')
 [ -n "$n" ] && [ "$n" -ge 2 ] || exit 0
 b=$(printf %s "$run" | sed 's/\.[0-9][0-9]*$//')
@@ -141,7 +154,7 @@ set -- predecessor "$pred" "$p"
 // entry prelude's run.md edge).
 func setPredecessor() wf.Effect {
 	return shell.Effect(wf.KeyOf("run-field", "{slug}", "predecessor", "{run}"),
-		shell.RunWith("bash", "-c", runPredecessorScript, "run-predecessor", effectRecordPath(RunMDPath), "{run}"))
+		shell.RunWith("bash", "-c", runPredecessorScript, "run-predecessor", effectRecordPath(RunMDPath), "{run}", runRecordScript))
 }
 
 // carriedRoundsScript prints the highest roast round of mode $3 (pr for the

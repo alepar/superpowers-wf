@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"compress/gzip"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -57,7 +58,7 @@ func TestReplayH3RefusesLegacyPromotion(t *testing.T) {
 	t.Parallel()
 	journal := keptJournal(t, "h3-auto-hermes")
 	requireKeptLegacyPromotionRefused(t, journal)
-	rep, err := wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: observeFirst(recordedGateTreeReads(journal), noCarriedRounds), SameKey: true})
+	rep, err := wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: observeFirst(recordedGateTreeReads(journal), recordedRunFieldReads(journal), noCarriedRounds), SameKey: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,6 +68,9 @@ func TestReplayH3RefusesLegacyPromotion(t *testing.T) {
 	for _, k := range rep.Injected {
 		if strings.Contains(k, `"graph-gate-tree"`) {
 			continue // answered from the recorded read of the earlier script
+		}
+		if strings.Contains(k, `"run-field-read"`) {
+			continue // answered from the recorded read of the earlier script (recordedRunFieldReads)
 		}
 		if !strings.Contains(k, `"carried-rounds"`) {
 			t.Fatalf("an injected read other than carried-rounds: %s\n%s", k, rep)
@@ -177,15 +181,18 @@ func TestReplayH3cRefusesLegacyPromotion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bare.Stop.Kind != "read" || !strings.Contains(bare.Stop.Now, "carried-rounds") || bare.Verdict != wf.VerdictInconclusive {
-		t.Fatalf("a bare replay should stop, inconclusive, at the carried-rounds read:\n%s", bare)
+	// The first read the kept run never made is ResumeDiscovery's phase
+	// read, which goes through the run record's reader since sw-y7pu 6c
+	// (before it, the carried-rounds read).
+	if bare.Stop.Kind != "read" || !strings.Contains(bare.Stop.Now, "run-field-read") || bare.Verdict != wf.VerdictInconclusive {
+		t.Fatalf("a bare replay should stop, inconclusive, at the run field read:\n%s", bare)
 	}
 
 	observe, err := wf.ReplayFixture(filepath.Join("testdata", "replay", "h3c-observe.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	rep, err := wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: observeFirst(recordedGateTreeReads(journal), observe), SameKey: true})
+	rep, err := wf.ReplayWith(journal, Definition(), "", wf.ReplayOptions{Observe: observeFirst(recordedGateTreeReads(journal), recordedRunFieldReads(journal), observe), SameKey: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +200,7 @@ func TestReplayH3cRefusesLegacyPromotion(t *testing.T) {
 		t.Fatalf("pre-v1 history did not stop at the new source transport:\n%s", rep)
 	}
 	for _, k := range rep.Injected {
-		if !strings.Contains(k, `"carried-rounds"`) && !strings.Contains(k, `"graph-gate-tree"`) {
+		if !strings.Contains(k, `"carried-rounds"`) && !strings.Contains(k, `"graph-gate-tree"`) && !strings.Contains(k, `"run-field-read"`) {
 			t.Fatalf("the fixture answered a read other than carried-rounds or the recorded gate tree: %s", k)
 		}
 	}
@@ -303,5 +310,40 @@ func requireKeptLegacyPromotionRefused(t *testing.T, journal []wf.JournalRecord)
 	}
 	if effects := wftest.Applied(world); len(effects) != 0 {
 		t.Fatalf("legacy promotion caused effects: %+v", effects)
+	}
+}
+
+// recordedRunFieldReads answers a run.md field read (readRunField) the
+// current definition makes, which carries the run record's reader (sw-y7pu
+// 6c), with the recorded read of the same field by the earlier script: a
+// recorded run predates the record, and the legacy reader prints the same
+// first line.
+func recordedRunFieldReads(journal []wf.JournalRecord) func(wf.ObservationDesc) (json.RawMessage, bool) {
+	key := func(d wf.ObservationDesc) (string, bool) {
+		argv, _ := d.Args["argv"].([]any)
+		if d.Adapter != "shell" || len(argv) < 6 || argv[0] != "bash" || argv[3] != "run-field-read" {
+			return "", false
+		}
+		return fmt.Sprint(argv[5]), true
+	}
+	recorded := map[string]json.RawMessage{}
+	for _, r := range journal {
+		var d wf.ObservedData
+		if r.Kind != wf.JournalObserved || json.Unmarshal(r.Data, &d) != nil || d.Error != "" || d.Unavailable {
+			continue
+		}
+		if k, ok := key(d.Desc); ok {
+			if _, seen := recorded[k]; !seen {
+				recorded[k] = d.Value
+			}
+		}
+	}
+	return func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		k, ok := key(d)
+		if !ok {
+			return nil, false
+		}
+		v, ok := recorded[k]
+		return v, ok
 	}
 }

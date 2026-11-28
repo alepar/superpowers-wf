@@ -80,5 +80,20 @@
     "metrics",
     "final-review",
     "text"
+  ],
+  "roastCodeExits": [
+    "converged",
+    "thrash",
+    "capped",
+    "operator-skipped",
+    "degraded",
+    "unavailable",
+    "no-in-scope",
+    "collection-gap",
+    "redesign-unfiled",
+    "reentry-blocked",
+    "product-done",
+    "fix-verification-unavailable",
+    "baseline-fix-unverified"
   ]
 }

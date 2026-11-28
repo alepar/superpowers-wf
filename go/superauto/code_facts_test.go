@@ -61,17 +61,13 @@ func TestCodeOuterBucketsDoNotClobber(t *testing.T) {
 func applyCodeSnapshot(t *testing.T, dir, ledger string, r CodeResult) {
 	t.Helper()
 	s := snapshotCode(r)
-	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, filepath.Join(dir, "missing-kept"), "", progressLedgerTool(t), filepath.Join(dir, FormatPath))
-	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressInput + "\x00" + s.Evidence)
+	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, filepath.Join(dir, "missing-kept"), "", progressLedgerTool(t), filepath.Join(dir, FormatPath), realRunRecord(t))
+	cmd.Stdin = strings.NewReader(snapshotStdin(s))
 	cmd.Dir = dir
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("snapshot: %v\n%s", err, b)
 	}
-	run, err := os.ReadFile(filepath.Join(dir, "run.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := matchCodeSnapshot(s, string(run), readProgressLedger(t, ledger, filepath.Join(dir, FormatPath))); err != nil {
+	if err := matchRunState(t, s, dir, readProgressLedger(t, ledger, filepath.Join(dir, FormatPath))); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -227,8 +223,8 @@ func TestCodeProgressUsesPlanOrdinal(t *testing.T) {
 	plan := filepath.Join(dir, "E1-plan.md")
 	os.WriteFile(plan, []byte("## Task 16: Actual task\n\nBead: actual-id\n"), 0600)
 	s := snapshotCode(CodeResult{Counts: CodeLedger{Completed: []string{"actual-id"}}, ReviewVerdict: "not-run", Sweep: "not-run"})
-	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, "absent", plan, progressLedgerTool(t), filepath.Join(dir, FormatPath))
-	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressInput + "\x00" + s.Evidence)
+	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, "absent", plan, progressLedgerTool(t), filepath.Join(dir, FormatPath), realRunRecord(t))
+	cmd.Stdin = strings.NewReader(snapshotStdin(s))
 	cmd.Dir = dir
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("write: %v %s", err, b)
@@ -511,6 +507,10 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 		}
 		failing = false
 		for i := range argv {
+			if p, ok := typedAssetPath(argv[i]); ok {
+				argv[i] = p
+				continue
+			}
 			argv[i] = strings.Replace(argv[i], "/records/", dir+"/records/", 1) // {records} is bound to /records
 		}
 		cmd := exec.Command(argv[0], argv[1:]...)
@@ -522,6 +522,11 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 		}
 		path := filepath.Join(dir, "records/run.md")
 		stale := "codeBuckets:\n  completed: stale\nSweep: stale [code-sweep]\n"
+		// A run that keeps the record: the check reads run.json (sw-y7pu 6c).
+		if _, err := os.Stat(filepath.Join(dir, "records", runRecordSidecar)); err == nil {
+			path = filepath.Join(dir, "records", runRecordSidecar)
+			stale = `{"v":1,"title":{"skill":"s","slug":"s"},"fields":[],"codeBuckets":{"completed":["stale"],"escalated":[],"pendingRetry":[],"parked":[],"stalled":false,"review":"x","sweep":"stale","worktreesKept":[],"externalChange":null},"approvals":[]}` + "\n"
+		}
 		if strings.HasPrefix(damage, "ledger-") {
 			// The progress records are what the check reads now.
 			path = filepath.Join(dir, "records/sdd/E1-plan", progressSidecarName)
@@ -588,6 +593,26 @@ func roundSnapshotFiles(t *testing.T, w *wftest.World, tracker *tracker, damage 
 				result.Exit = 3
 			} else {
 				result.Stdout = string(data)
+			}
+			raw, _ = json.Marshal(result)
+			return raw, true
+		}
+		if len(argv) == 5 && argv[0] == "node" && argv[2] == "read" && argv[4] == "/records/run.md" {
+			// The run record's reader, run for real over the fixture's files.
+			result := shell.Result{}
+			if damage == "unreadable" {
+				result.Exit = 1
+			} else {
+				cmd := exec.Command("node", realRunRecord(t), "read", "--run", filepath.Join(dir, argv[4]))
+				var out, errb strings.Builder
+				cmd.Stdout, cmd.Stderr = &out, &errb
+				if err := cmd.Run(); err != nil {
+					result.Exit = 1
+					if x, ok := err.(*exec.ExitError); ok {
+						result.Exit = x.ExitCode()
+					}
+				}
+				result.Stdout, result.Stderr = out.String(), errb.String()
 			}
 			raw, _ = json.Marshal(result)
 			return raw, true
@@ -846,8 +871,8 @@ func TestCodeSnapshotEvidenceWrittenAfterLedger(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := snapshotCode(CodeResult{Outcome: CodeBlockedOutcome, ReviewVerdict: "not-run", Sweep: "MEASUREMENT INVALID", Measurement: &SuiteMeasurement{Command: "suite", Status: "invalid", Exit: 1}})
-	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, filepath.Join(dir, "missing-kept"), "", progressLedgerTool(t), filepath.Join(dir, FormatPath))
-	cmd.Stdin = strings.NewReader(s.Snapshot + "\x00" + s.ProgressInput + "\x00" + s.Evidence)
+	cmd := exec.Command("bash", "-c", codeSnapshotScript, "snapshot", filepath.Join(dir, "run.md"), s.SnapshotKey, ledger, filepath.Join(dir, "missing-kept"), "", progressLedgerTool(t), filepath.Join(dir, FormatPath), realRunRecord(t))
+	cmd.Stdin = strings.NewReader(snapshotStdin(s))
 	cmd.Dir = dir
 	if b, err := cmd.CombinedOutput(); err == nil {
 		t.Fatalf("snapshot succeeded despite failing ledger rename:\n%s", b)
@@ -890,4 +915,30 @@ func TestCodeSnapshotCompletedAccumulates(t *testing.T) {
 	if !strings.Contains(string(run), "  completed: E1.1, E1.3\n") || !strings.Contains(string(run), "  escalated: E1.2\n") {
 		t.Errorf("run.md block after a reopened task escalated:\n%s", run)
 	}
+}
+
+// snapshotStdin is the code-snapshot effect's stdin for s.
+func snapshotStdin(s codeSnapshot) string {
+	return s.Snapshot + "\x00" + s.ProgressInput + "\x00" + s.Buckets + "\x00" + s.Evidence
+}
+
+// matchRunState checks the run's state in dir holds s, as the snapshot's
+// readback does: the record when format.json marks it, else run.md's text.
+func matchRunState(t *testing.T, s codeSnapshot, dir string, progress progressLedger) error {
+	t.Helper()
+	out, err := exec.Command("node", realRunRecord(t), "read", "--run", filepath.Join(dir, "run.md")).Output()
+	if err != nil {
+		t.Fatalf("run-record read: %v", err)
+	}
+	st, err := decodeRunState(shell.Result{Stdout: string(out)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Marker {
+		if err := matchRecordBuckets(s, st.Record.CodeBuckets); err != nil {
+			return err
+		}
+		return matchProgress(s, progress)
+	}
+	return matchCodeSnapshot(s, st.Legacy, progress)
 }
