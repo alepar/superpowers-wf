@@ -93,6 +93,15 @@ func TestAmendFilingPartitionResolvesFindingIDs(t *testing.T) {
 // the filing checkpoint in order and the keys of the effects applied.
 func filingReturnRun(t *testing.T, redirects int, partition func(ScopeGradeInput) *ScopeGradePartition) (*wftest.Trace, []string, []string) {
 	t.Helper()
+	tr, graded, applied, _ := filingRunWith(t, redirects, partition, nil)
+	return tr, graded, applied
+}
+
+// filingRunWith is filingReturnRun over the tasks an earlier attempt of the
+// cycle filed, prior: the label lists them and the epic's tree reads them
+// (their assignee, when set, as claimed). It also returns the world.
+func filingRunWith(t *testing.T, redirects int, partition func(ScopeGradeInput) *ScopeGradePartition, prior []map[string]any) (*wftest.Trace, []string, []string, *wftest.World) {
+	t.Helper()
 	const original = "Make the film."
 	baseline := checkerBaselineSpec(original)
 	candidate := frozenAmendCandidateOut{Digest: strings.Repeat("a", 64), Record: strings.Repeat("b", 64), Parent: amendLastGood, Base: baseline,
@@ -107,6 +116,10 @@ func filingReturnRun(t *testing.T, redirects int, partition func(ScopeGradeInput
 	published := false
 	var graded, applied []string
 	var filed []bd.Issue
+	for _, b := range prior {
+		filed = append(filed, bd.Issue{ID: b["id"].(string), Title: b["title"].(string), Parent: b["parent"].(string),
+			Description: b["description"].(string), Status: bd.Status(b["status"].(string))})
+	}
 	const label = "sp:redesign-design-1"
 	redirected := map[string]bool{}
 	w := redesignWorld()
@@ -116,6 +129,17 @@ func filingReturnRun(t *testing.T, redirects int, partition func(ScopeGradeInput
 			if d.Adapter == "bd" && d.Op == "list" && d.Args["label"] == label {
 				raw, _ := json.Marshal(filed)
 				return raw, true
+			}
+			if prior != nil {
+				if out, ok := gateRead(d, prior...); ok {
+					return out, true
+				}
+				// The epic's own label lists the earlier attempt's tasks too.
+				if d.Adapter == "bd" && d.Op == "list" && d.Args["label"] == "sp:e1" {
+					epic := []bd.Issue{{ID: "e1.2", Type: "epic", Parent: "e1"}, {ID: "e1.3", Type: "epic", Parent: "e1"}, {ID: "old", Parent: "e1.2"}}
+					raw, _ := json.Marshal(append(epic, filed...))
+					return raw, true
+				}
 			}
 			if published && d.Adapter == "git" && d.Op == "head" {
 				return json.RawMessage(`"` + amendSecondLastGood + `"`), true
@@ -183,7 +207,7 @@ func filingReturnRun(t *testing.T, redirects int, partition func(ScopeGradeInput
 	draft := AmendDraft{Status: AmendWritten, LastGood: amendLastGood, Amend: AmendRecord{Loop: LoopDesign, Cycle: 1}}
 	tr := redesignSimAt(t, w, planOut(t, filedPlan), Options{}, skillsRootFor(t), original).
 		Run(wftest.SubmitAt("Started", draft), roastRound(Converged, 0, "r.md"))
-	return tr, graded, applied
+	return tr, graded, applied, w
 }
 
 // 8272's partition now applies: the glyph item is filed narrowed, after one
