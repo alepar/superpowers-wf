@@ -179,11 +179,13 @@ func checkerBaselineRead(d wf.ObservationDesc, goal string) (json.RawMessage, bo
 // harvested output pool. Each world uses the same heads and tracker IDs.
 func checkerProgress(entry string) map[string][]json.RawMessage {
 	progress := map[string][]json.RawMessage{
-		"RoastTriage":        {json.RawMessage(`{"lanes":[],"domains":[]}`)},
-		"RoastScoutRun":      {json.RawMessage(`{"findings":[]}`)},
-		"RoastScoutRunOther": {json.RawMessage(`{"findings":[]}`)},
-		"RoastDedupe":        {json.RawMessage(`{"groups":[]}`)},
-		"RoastReporter":      {marshalCheckerExample(okReport)},
+		"RoastTriage":              {json.RawMessage(`{"lanes":[],"domains":[]}`)},
+		"RoastScoutRun":            {json.RawMessage(`{"findings":[]}`)},
+		"RoastScoutRunOther":       {json.RawMessage(`{"findings":[]}`)},
+		"RoastScoutFixReview":      {json.RawMessage(`{"findings":[],"reviewedFixIds":[]}`)},
+		"RoastScoutFixReviewOther": {json.RawMessage(`{"findings":[],"reviewedFixIds":[]}`)},
+		"RoastDedupe":              {json.RawMessage(`{"groups":[]}`)},
+		"RoastReporter":            {marshalCheckerExample(okReport)},
 	}
 	if entry == EntrySuperAuto {
 		// The checker’s sound graph fixture has an empty admitted leaf roster.

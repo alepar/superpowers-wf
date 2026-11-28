@@ -16,12 +16,13 @@ import (
 // names honest against the served definitions.
 // Extend by: a new review-class agent state is one name here.
 var reviewClassStates = []string{
-	"Review",          // super-code task review (code.go)
-	"FinalRev",        // super-code final review (code.go)
-	"RoastScoutRun",   // super-roast scout lane (roast.go)
-	"RoastSeatJudge",  // super-roast judge seat (roast.go)
-	"CoverageReview",  // super-design coverage reviewer 1 (design.go)
-	"CoverageReview2", // super-design coverage reviewer 2 (design.go)
+	"Review",              // super-code task review (code.go)
+	"FinalRev",            // super-code final review (code.go)
+	"RoastScoutRun",       // super-roast scout lane (roast.go)
+	"RoastScoutFixReview", // super-roast scoped regression lens with fixes to review (roast.go)
+	"RoastSeatJudge",      // super-roast judge seat (roast.go)
+	"CoverageReview",      // super-design coverage reviewer 1 (design.go)
+	"CoverageReview2",     // super-design coverage reviewer 2 (design.go)
 }
 
 // statusFileName is the run record the snapshot Command writes: the engine's

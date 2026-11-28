@@ -74,7 +74,7 @@ func (a tinycalc) gradeScope(in wf.Instruction, _ Env) (json.RawMessage, error) 
 		row := superauto.ScopeGradeRow{MechanismID: mechanism.ID, Action: "keep",
 			RequirementIDs: []string{}, UnresolvedFailureIDs: slices.Clone(mechanism.FailureIDs),
 			Check:        "The bounded tinycalc implementation and focused tests cover the requested arithmetic behavior.",
-			Attributions: map[string]string{}}
+			Attributions: map[string]superauto.ScopeAttribution{}}
 		for _, id := range append(slices.Clone(mechanism.TaskIDs), mechanism.HunkIDs...) {
 			row.Attributions[id] = "direct"
 		}

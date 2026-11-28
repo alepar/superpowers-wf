@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -887,27 +888,29 @@ type (
 
 // States of the scout, panel and seat child definitions.
 type (
-	RoastScoutFamily       struct{}
-	RoastScoutRun          struct{}
-	RoastScoutRunOther     struct{}
-	RoastScoutDone         struct{}
-	RoastScoutDead         struct{}
-	RoastScoutUnavailable  struct{}
-	RoastPanelRoster       struct{}
-	RoastPanelSeats        struct{}
-	RoastPanelDecision     struct{}
-	RoastPanelRefuteRoster struct{}
-	RoastPanelRefute       struct{}
-	RoastPanelSettled      struct{}
-	RoastPanelLost         struct{}
-	RoastSeatJudge         struct{}
-	RoastSeatConfirmed     struct{}
-	RoastSeatRefuted       struct{}
-	RoastSeatUnverified    struct{}
-	RoastSeatDead          struct{}
-	RoastIdentityJudge     struct{}
-	RoastIdentitySettled   struct{}
-	RoastIdentityLost      struct{}
+	RoastScoutFamily         struct{}
+	RoastScoutRun            struct{}
+	RoastScoutRunOther       struct{}
+	RoastScoutFixReview      struct{}
+	RoastScoutFixReviewOther struct{}
+	RoastScoutDone           struct{}
+	RoastScoutDead           struct{}
+	RoastScoutUnavailable    struct{}
+	RoastPanelRoster         struct{}
+	RoastPanelSeats          struct{}
+	RoastPanelDecision       struct{}
+	RoastPanelRefuteRoster   struct{}
+	RoastPanelRefute         struct{}
+	RoastPanelSettled        struct{}
+	RoastPanelLost           struct{}
+	RoastSeatJudge           struct{}
+	RoastSeatConfirmed       struct{}
+	RoastSeatRefuted         struct{}
+	RoastSeatUnverified      struct{}
+	RoastSeatDead            struct{}
+	RoastIdentityJudge       struct{}
+	RoastIdentitySettled     struct{}
+	RoastIdentityLost        struct{}
 )
 
 // ---------------------------------------------------------------- prompt tables
@@ -1094,35 +1097,67 @@ func checkScoutFindings(fs []RoastScoutFinding) error {
 // family.
 func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 	d := wf.New(name)
-	pick := wf.NewCompute[RoastScoutFamily](d, func(c wf.Ctx) (bool, error) { return wf.InputOf[RoastLane](c).Other, nil })
-	run := wf.NewAgent[RoastScoutRun, RoastScoutResult](d)
-	other := wf.NewAgent[RoastScoutRunOther, RoastScoutResult](d)
+	// A lane that carries reviewFixes (the scoped amendment's regression
+	// lens) runs on a fix-review state, whose answer alone has
+	// reviewedFixIds; every other scout's answer has no such field, so it
+	// cannot fill it (sw-tydx).
+	pick := wf.NewCompute[RoastScoutFamily](d, func(c wf.Ctx) (roastScoutPick, error) {
+		l := wf.InputOf[RoastLane](c)
+		return roastScoutPick{Other: l.Other, Review: l.ReviewFixes != nil}, nil
+	})
+	run := wf.NewAgent[RoastScoutRun, RoastScoutAnswer](d)
+	other := wf.NewAgent[RoastScoutRunOther, RoastScoutAnswer](d)
+	review := wf.NewAgent[RoastScoutFixReview, RoastScoutReviewAnswer](d)
+	reviewOther := wf.NewAgent[RoastScoutFixReviewOther, RoastScoutReviewAnswer](d)
 	done := wf.NewTerminal[RoastScoutDone](d, wf.Success)
 	dead := wf.NewTerminal[RoastScoutDead](d, wf.Stopped)
 	unavailable := wf.NewTerminal[RoastScoutUnavailable](d, wf.Stopped)
 	home, away := pick.To(run, "home family"), pick.To(other, "other family")
-	pick.Route(func(o bool, _ wf.Ctx) wf.Edge[RoastScoutFamily] {
-		if o {
+	reviewHome, reviewAway := pick.To(review, "home family, fixes to review"), pick.To(reviewOther, "other family, fixes to review")
+	pick.Route(func(o roastScoutPick, _ wf.Ctx) wf.Edge[RoastScoutFamily] {
+		switch {
+		case o.Review && o.Other:
+			return reviewAway
+		case o.Review:
+			return reviewHome
+		case o.Other:
 			return away
 		}
 		return home
-	}, home, away)
+	}, home, away, reviewHome, reviewAway)
 	run.Dispatch(wf.ModelTier(wf.TierStrong))
 	other.Dispatch(wf.OnFamily(wf.FamilyOther), wf.ModelTier(wf.TierStrong))
+	review.Dispatch(wf.ModelTier(wf.TierStrong))
+	reviewOther.Dispatch(wf.OnFamily(wf.FamilyOther), wf.ModelTier(wf.TierStrong))
 	run.Spec(scoutPrompt(d, "RoastScoutRun"), wf.Attempts(1, run.To(dead, "scout dead: counted, lane lost")).
-		OnClass(wf.Blocked, run.To(dead, "scout blocked: counted, lane lost")), scoutChecks()...)
+		OnClass(wf.Blocked, run.To(dead, "scout blocked: counted, lane lost")), scoutFindingsCheck())
 	other.Spec(scoutPrompt(d, "RoastScoutRunOther"), wf.Attempts(1, other.To(dead, "other-family scout dead: counted, lane lost")).
 		OnClass(wf.Blocked, other.To(dead, "other-family scout blocked: counted, lane lost")).
-		OnClass(wf.Unavailable, other.To(unavailable, "other family unavailable: counted, lane lost")), scoutChecks()...)
+		OnClass(wf.Unavailable, other.To(unavailable, "other family unavailable: counted, lane lost")), scoutFindingsCheck())
+	review.Spec(scoutPrompt(d, "RoastScoutFixReview"), wf.Attempts(1, review.To(dead, "fix-review scout dead: counted, lane lost")).
+		OnClass(wf.Blocked, review.To(dead, "fix-review scout blocked: counted, lane lost")), scoutReviewChecks()...)
+	reviewOther.Spec(scoutPrompt(d, "RoastScoutFixReviewOther"), wf.Attempts(1, reviewOther.To(dead, "other-family fix-review scout dead: counted, lane lost")).
+		OnClass(wf.Blocked, reviewOther.To(dead, "other-family fix-review scout blocked: counted, lane lost")).
+		OnClass(wf.Unavailable, reviewOther.To(unavailable, "other family unavailable: counted, lane lost")), scoutReviewChecks()...)
 	run.Then(run.To(done, "findings returned"))
 	other.Then(other.To(done, "other-family findings returned"))
+	review.Then(review.To(done, "findings and reviewed fixes returned"))
+	reviewOther.Then(reviewOther.To(done, "other-family findings and reviewed fixes returned"))
 	// The family tag is the harness the accepted output came from (claude,
 	// codex, ...), from the engine's hand-out record, never the scout's word.
 	wf.Yield(done, func(c wf.Ctx) RoastScoutResult {
 		l := wf.InputOf[RoastLane](c)
-		res, family := wf.OutputOf(c, run), wf.HarnessOf(c, run)
-		if l.Other {
-			res, family = wf.OutputOf(c, other), wf.HarnessOf(c, other)
+		var res RoastScoutResult
+		var family string
+		switch {
+		case l.ReviewFixes != nil && l.Other:
+			res, family = wf.OutputOf(c, reviewOther).result(), wf.HarnessOf(c, reviewOther)
+		case l.ReviewFixes != nil:
+			res, family = wf.OutputOf(c, review).result(), wf.HarnessOf(c, review)
+		case l.Other:
+			res, family = wf.OutputOf(c, other).result(), wf.HarnessOf(c, other)
+		default:
+			res, family = wf.OutputOf(c, run).result(), wf.HarnessOf(c, run)
 		}
 		res.Lane, res.Family, res.Unavailable = l.Name, family, false
 		return res
@@ -1136,22 +1171,78 @@ func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 	return wf.Typed[RoastLane, RoastScoutResult](d)
 }
 
+// roastScoutPick is where a lane's scout runs: its family, and whether it
+// has fixes to review.
+type roastScoutPick struct {
+	Other  bool `json:"other"`
+	Review bool `json:"review"`
+}
+
+// UnmarshalJSON also reads the pick a journal recorded before sw-tydx, a bare
+// bool (the family), as a pick with no fixes to review.
+func (p *roastScoutPick) UnmarshalJSON(raw []byte) error {
+	var other bool
+	if json.Unmarshal(raw, &other) == nil {
+		*p = roastScoutPick{Other: other}
+		return nil
+	}
+	type wire roastScoutPick
+	var w wire
+	if err := json.Unmarshal(raw, &w); err != nil {
+		return err
+	}
+	*p = roastScoutPick(w)
+	return nil
+}
+
+// RoastScoutAnswer is an ordinary scout's answer: its findings only.
+type RoastScoutAnswer struct {
+	Findings []RoastScoutFinding `json:"findings"`
+}
+
+func (a RoastScoutAnswer) result() RoastScoutResult { return RoastScoutResult{Findings: a.Findings} }
+
+// RoastScoutReviewAnswer is the fix-review scout's answer: its findings and
+// the IDs of the requested fixes it checked, each one of its request's.
+type RoastScoutReviewAnswer struct {
+	Findings       []RoastScoutFinding `json:"findings"`
+	ReviewedFixIDs []FindingID         `json:"reviewedFixIds"`
+}
+
+func (a RoastScoutReviewAnswer) result() RoastScoutResult {
+	r := RoastScoutResult{Findings: a.Findings, Reviewed: []string{}}
+	for _, id := range a.ReviewedFixIDs {
+		r.Reviewed = append(r.Reviewed, id.String())
+	}
+	return r
+}
+
 // scoutPrompt is a scout state's prompt: the lane's own, with the state's
 // scratch dir.
 func scoutPrompt(d *wf.Def, state string) wf.Prompt {
 	return tieredPromptFor(stateOf(d, state), laneRef, roastScoutRefs(), wf.ChildInput(), runBriefInput(briefScout))
 }
 
-// scoutChecks are the output checks both scout states run.
-func scoutChecks() []wf.Check[RoastScoutResult] {
-	return []wf.Check[RoastScoutResult]{
-		wf.Checkf("findings-schema", func(r RoastScoutResult, _ wf.Ctx) error { return checkScoutFindings(r.Findings) }).
-			Accepts(RoastScoutResult{Findings: []RoastScoutFinding{{Claim: "missing guard", Location: "worker.go:12", Evidence: "nil reaches dereference"}}}).
-			Refuses(RoastScoutResult{Findings: []RoastScoutFinding{{}}}, "finding 0 has no claim"),
-		wf.Checkf("reviewed-fixes", func(r RoastScoutResult, c wf.Ctx) error {
-			return checkScoutReview(r, wf.InputOf[RoastLane](c).ReviewFixes)
-		}).Accepts(RoastScoutResult{Findings: []RoastScoutFinding{}}).
-			Refuses(RoastScoutResult{Findings: []RoastScoutFinding{}, Reviewed: []string{"not-requested"}}, `reviewed fix "not-requested" was not requested`),
+// scoutFindingsCheck is the findings check every scout state runs.
+func scoutFindingsCheck() wf.Check[RoastScoutAnswer] {
+	return wf.Checkf("findings-schema", func(r RoastScoutAnswer, _ wf.Ctx) error { return checkScoutFindings(r.Findings) }).
+		Accepts(RoastScoutAnswer{Findings: []RoastScoutFinding{{Claim: "missing guard", Location: "worker.go:12", Evidence: "nil reaches dereference"}}}).
+		Refuses(RoastScoutAnswer{Findings: []RoastScoutFinding{{}}}, "finding 0 has no claim")
+}
+
+// scoutReviewChecks are the fix-review scout's checks: its findings, and its
+// reviewed fix IDs against the request.
+func scoutReviewChecks() []wf.Check[RoastScoutReviewAnswer] {
+	_ = findingGrammars
+	f1 := form.MustParse[findingIDGrammar]("F1")
+	return []wf.Check[RoastScoutReviewAnswer]{
+		wf.Checkf("findings-schema", func(r RoastScoutReviewAnswer, _ wf.Ctx) error { return checkScoutFindings(r.Findings) }).
+			Accepts(RoastScoutReviewAnswer{Findings: []RoastScoutFinding{{Claim: "missing guard", Location: "worker.go:12", Evidence: "nil reaches dereference"}}, ReviewedFixIDs: []FindingID{}}).
+			Refuses(RoastScoutReviewAnswer{Findings: []RoastScoutFinding{{}}, ReviewedFixIDs: []FindingID{}}, "finding 0 has no claim"),
+		wf.Checkf("reviewed-fixes", func(r RoastScoutReviewAnswer, c wf.Ctx) error {
+			return checkScoutReview(r.result(), wf.InputOf[RoastLane](c).ReviewFixes)
+		}).Accepts(RoastScoutReviewAnswer{Findings: []RoastScoutFinding{}, ReviewedFixIDs: []FindingID{}}).
+			Refuses(RoastScoutReviewAnswer{Findings: []RoastScoutFinding{}, ReviewedFixIDs: []FindingID{f1}}, `reviewed fix "F1" was not requested`),
 	}
 }
 

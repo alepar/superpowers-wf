@@ -49,7 +49,7 @@ func TestModelSitesMapToTiers(t *testing.T) {
 			counts[m[1]]++
 		}
 	}
-	want := map[string]int{"TierLight": 3, "TierStandard": 11, "TierStrong": 40, "TierTop": 3}
+	want := map[string]int{"TierLight": 3, "TierStandard": 11, "TierStrong": 42, "TierTop": 3}
 	total := 0
 	for k, n := range counts {
 		total += n
@@ -57,8 +57,8 @@ func TestModelSitesMapToTiers(t *testing.T) {
 			t.Errorf("%s sites = %d, want %d", k, n, want[k])
 		}
 	}
-	if total != 57 {
-		t.Errorf("tiered sites = %d, want 57", total)
+	if total != 59 {
+		t.Errorf("tiered sites = %d, want 59", total)
 	}
 	for k := range want {
 		if counts[k] == 0 {

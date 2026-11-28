@@ -513,6 +513,8 @@ var sixEightModels = map[string]string{
 	"super-roast/RoastProvenanceJudge":     "sonnet",
 	"super-roast-core-scout/RoastScoutRun": "opus", "super-roast-extra-scout/RoastScoutRun": "opus",
 	"super-roast-core-scout/RoastScoutRunOther": "opus", "super-roast-extra-scout/RoastScoutRunOther": "opus",
+	"super-roast-core-scout/RoastScoutFixReview": "opus", "super-roast-extra-scout/RoastScoutFixReview": "opus",
+	"super-roast-core-scout/RoastScoutFixReviewOther": "opus", "super-roast-extra-scout/RoastScoutFixReviewOther": "opus",
 	"super-roast-judge-seat/RoastSeatJudge":      "sonnet",
 	"super-roast-identity/RoastIdentityJudge":    "sonnet",
 	"redesign-cycle/Started":                     "opus",

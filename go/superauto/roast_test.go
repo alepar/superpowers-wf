@@ -1843,8 +1843,8 @@ func TestRoastRenderShowsDispatchAndOneOf(t *testing.T) {
 		}
 	}
 	// Both the scouts and the seats pick their prompt by item.
-	if n := strings.Count(out, "(by item)"); n != 6 {
-		t.Errorf("%d by-item prompts, want 6 (core and extra scout on each family, initial seats, tiebreak)", n)
+	if n := strings.Count(out, "(by item)"); n != 10 {
+		t.Errorf("%d by-item prompts, want 10 (core and extra scout and fix-review scout on each family, initial seats, tiebreak)", n)
 	}
 	if !strings.Contains(out, "family=other") {
 		t.Error("render lacks the other-family scout's dispatch")

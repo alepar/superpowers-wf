@@ -145,7 +145,7 @@ func TestTopScopeDesignReplaysKettleThroughCorrectedRoster(t *testing.T) {
 	result := ScopeGradeResult{PacketID: packets[0].PacketID, Route: "redirect", Partition: partition}
 	sawStory := false
 	for _, work := range packets[0].Next {
-		row := ScopeGradeRow{MechanismID: work.ID, Action: "keep", Check: "Keep the visible behavior.", Attributions: map[string]string{work.ID: "direct"}}
+		row := ScopeGradeRow{MechanismID: work.ID, Action: "keep", Check: "Keep the visible behavior.", Attributions: map[string]ScopeAttribution{work.ID: "direct"}}
 		switch {
 		case work.Behavior == spans["m04-op"]:
 			row = recordedRows["m04"]
@@ -157,10 +157,10 @@ func TestTopScopeDesignReplaysKettleThroughCorrectedRoster(t *testing.T) {
 		}
 		row.MechanismID = work.ID
 		if row.Action == "remove" {
-			row.Attributions = map[string]string{work.ID: "unsupported"}
+			row.Attributions = map[string]ScopeAttribution{work.ID: "unsupported"}
 			partition.Replaced = append(partition.Replaced, work.ID)
 		} else {
-			row.Attributions = map[string]string{work.ID: "direct"}
+			row.Attributions = map[string]ScopeAttribution{work.ID: "direct"}
 			partition.Kept = append(partition.Kept, work.ID)
 		}
 		result.Rows = append(result.Rows, row)
@@ -229,7 +229,7 @@ func passScopeProjection(t *testing.T, in ScopeGradeInput) ScopeGradeReceipt {
 	for _, packet := range packets {
 		result := ScopeGradeResult{PacketID: packet.PacketID, Route: "proceed"}
 		for _, mechanism := range packet.Mechanisms {
-			row := ScopeGradeRow{MechanismID: mechanism.ID, Action: "keep", Check: "Verify that the selected behavior is present.", Attributions: map[string]string{}}
+			row := ScopeGradeRow{MechanismID: mechanism.ID, Action: "keep", Check: "Verify that the selected behavior is present.", Attributions: map[string]ScopeAttribution{}}
 			for _, id := range mechanism.TaskIDs {
 				row.Attributions[id] = "direct"
 			}

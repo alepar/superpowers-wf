@@ -1,10 +1,10 @@
 {
  "definition": "superdesign",
- "hash": "sha256:dbe6e669af858e81",
+ "hash": "sha256:fc70835e97c46730",
  "agents": {
-  "total": 79,
+  "total": 87,
   "noStub": 37,
-  "withStubs": 40,
+  "withStubs": 48,
   "unreachable": [
    "superdesign/super-design/KeyAbs",
    "superdesign/super-design/design-local-s1/LocalKeyAbs"
@@ -583,6 +583,30 @@
    ]
   },
   {
+   "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[2]",
+   "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutFixReview",
+   "label": "home family, fixes to review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[3]",
+   "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutFixReviewOther",
+   "label": "other family, fixes to review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther"
+   ]
+  },
+  {
    "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
    "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
    "to": "RoastScoutRunOther",
@@ -592,6 +616,30 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[2]",
+   "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutFixReview",
+   "label": "home family, fixes to review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[3]",
+   "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutFixReviewOther",
+   "label": "other family, fixes to review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther"
    ]
   },
   {
@@ -655,6 +703,30 @@
    ]
   },
   {
+   "edge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[2]",
+   "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutFixReview",
+   "label": "home family, fixes to review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[3]",
+   "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutFixReviewOther",
+   "label": "other family, fixes to review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther"
+   ]
+  },
+  {
    "edge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
    "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
    "to": "RoastScoutRunOther",
@@ -664,6 +736,30 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[2]",
+   "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutFixReview",
+   "label": "home family, fixes to review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview"
+   ]
+  },
+  {
+   "edge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[3]",
+   "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutFixReviewOther",
+   "label": "other family, fixes to review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther"
    ]
   }
  ]

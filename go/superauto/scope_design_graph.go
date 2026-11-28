@@ -80,7 +80,10 @@ type designGraphTask struct {
 type designGraphStubReplacements []StubReplacement
 
 // Stub declarations use the task wire format and the decoder below validates
-// its required members. Keep this nested field as one value in the output schema.
+// its required members. The value stays one opaque schema node: typed, its
+// nested lists (operations, replaces, tests) exceed the engine fuzz sampler's
+// expansion bound, which has no maxItems to bound them (sw-tydx; the one
+// allowlisted untyped output in TestNoAgentOutputIsUntyped).
 func (r designGraphStubReplacements) MarshalJSON() ([]byte, error) {
 	return json.Marshal([]StubReplacement(r))
 }
@@ -110,6 +113,8 @@ type designScopedSpecEdit struct {
 
 // The workflow treats each full spec proposal as one wire value. Its typed
 // decoder and proposal check validate the path, bytes and finding bindings.
+// It stays one opaque schema node for the reason designGraphStubReplacements
+// does (the engine fuzz sampler's expansion bound, sw-tydx).
 func (edit designScopedSpecEdit) MarshalJSON() ([]byte, error) {
 	type wireEdit designScopedSpecEdit
 	return json.Marshal(wireEdit(edit))

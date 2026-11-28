@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:dbe6e669af858e81",
+ "hash": "sha256:fc70835e97c46730",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -179,41 +179,41 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 640,
-  "edges": 2051,
-  "denominator": 2038,
+  "states": 648,
+  "edges": 2087,
+  "denominator": 2074,
   "triggers": {
-   "derived": 1575,
+   "derived": 1603,
    "n/a": 3,
    "recorded": 14,
-   "unknown": 449,
+   "unknown": 457,
    "unreachable": 10
   },
   "drivers": {
    "budget": 64,
    "child-exit": 146,
    "command-exit": 66,
-   "failure-class": 543,
-   "observation": 703,
+   "failure-class": 555,
+   "observation": 711,
    "person-gate": 27,
-   "retry-exhausted": 368,
-   "unit-result": 121
+   "retry-exhausted": 376,
+   "unit-result": 129
   },
   "covered": {
-   "any": 115,
-   "checker": 95,
+   "any": 116,
+   "checker": 96,
    "recorded": 71,
    "replay": 27
   },
   "tiers": {
    "engine": {
-    "edges": 1716,
-    "known": 1333,
-    "covered": 92
+    "edges": 1728,
+    "known": 1337,
+    "covered": 93
    },
    "model": {
-    "edges": 322,
-    "known": 256,
+    "edges": 346,
+    "known": 280,
     "covered": 23
    }
   }
@@ -493,7 +493,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -11527,7 +11527,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -11546,7 +11546,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -11565,7 +11565,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -12001,7 +12001,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -12020,7 +12020,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -12582,7 +12582,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -12601,7 +12601,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -12620,7 +12620,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -13056,7 +13056,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -13075,7 +13075,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -13659,7 +13659,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -13678,7 +13678,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -13697,7 +13697,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -14133,7 +14133,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -14152,7 +14152,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -15446,7 +15446,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -15465,7 +15465,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -15484,7 +15484,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -15921,7 +15921,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -15940,7 +15940,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -16255,7 +16255,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -16274,7 +16274,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -16293,7 +16293,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -16732,7 +16732,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -16751,7 +16751,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -17357,7 +17357,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -17376,7 +17376,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -17395,7 +17395,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -17831,7 +17831,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -17850,7 +17850,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -18370,7 +18370,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -18389,7 +18389,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -18408,7 +18408,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -18844,7 +18844,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -18863,7 +18863,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -19717,7 +19717,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -19736,7 +19736,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -19755,7 +19755,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -20191,7 +20191,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -20210,7 +20210,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -21092,7 +21092,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -21111,7 +21111,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -21130,7 +21130,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -21566,7 +21566,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -21585,7 +21585,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -22470,7 +22470,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -22489,7 +22489,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -22508,7 +22508,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -22944,7 +22944,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -22963,7 +22963,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -24695,7 +24695,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -24714,7 +24714,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -24733,7 +24733,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -25169,7 +25169,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -25188,7 +25188,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -25332,7 +25332,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -25351,7 +25351,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -25370,7 +25370,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -25828,7 +25828,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -25847,7 +25847,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -26681,7 +26681,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -26700,7 +26700,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -26719,7 +26719,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -27155,7 +27155,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -27174,7 +27174,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -27694,7 +27694,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -27713,7 +27713,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -27732,7 +27732,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -28168,7 +28168,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -28187,7 +28187,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -28707,7 +28707,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -28726,7 +28726,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -28745,7 +28745,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -29181,7 +29181,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -29200,7 +29200,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -30360,7 +30360,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -30379,7 +30379,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -30398,7 +30398,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -30831,7 +30831,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -30850,7 +30850,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -32036,7 +32036,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -32055,7 +32055,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -32074,7 +32074,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -32510,7 +32510,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -32529,7 +32529,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -32673,7 +32673,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -32692,7 +32692,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -32711,7 +32711,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -33144,7 +33144,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -33163,7 +33163,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -33683,7 +33683,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -33702,7 +33702,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -33721,7 +33721,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -34157,7 +34157,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -34176,7 +34176,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -36085,7 +36085,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -36104,7 +36104,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -36123,7 +36123,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -36560,7 +36560,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -36579,7 +36579,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -36887,7 +36887,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -36906,7 +36906,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -36925,7 +36925,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -37364,7 +37364,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -37383,7 +37383,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -37969,7 +37969,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -37988,7 +37988,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -38007,7 +38007,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -38443,7 +38443,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -38462,7 +38462,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -38982,7 +38982,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -39001,7 +39001,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -39020,7 +39020,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -39456,7 +39456,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -39475,7 +39475,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -39869,7 +39869,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:531"
+      "source": "go/superauto/scope_grade_gate.go:534"
      },
      "coverage": {
       "checker": false
@@ -39888,7 +39888,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:532"
+      "source": "go/superauto/scope_grade_gate.go:535"
      },
      "coverage": {
       "checker": false
@@ -39939,7 +39939,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:544"
+      "source": "go/superauto/scope_grade_gate.go:547"
      },
      "coverage": {
       "checker": false
@@ -39958,7 +39958,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:545"
+      "source": "go/superauto/scope_grade_gate.go:548"
      },
      "coverage": {
       "checker": false
@@ -39977,7 +39977,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:546"
+      "source": "go/superauto/scope_grade_gate.go:549"
      },
      "coverage": {
       "checker": false
@@ -40066,7 +40066,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:561"
+      "source": "go/superauto/scope_grade_gate.go:564"
      },
      "coverage": {
       "checker": false
@@ -40088,7 +40088,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:562"
+      "source": "go/superauto/scope_grade_gate.go:565"
      },
      "coverage": {
       "checker": false
@@ -40111,7 +40111,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:563"
+      "source": "go/superauto/scope_grade_gate.go:566"
      },
      "coverage": {
       "checker": false
@@ -40335,7 +40335,7 @@
   {
    "path": "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview",
    "kind": "agent",
-   "output": "RawMessage",
+   "output": "ScopeGradeResult",
    "retry": "2",
    "default": {
     "op": "submit",
@@ -40352,8 +40352,8 @@
       "state": "superdesign/super-design/design-local-s1/scope-grade/scope-grade-unit/ScopeGradeReview",
       "output": {
        "packetId": "stale",
-       "route": "stop",
        "rows": [],
+       "route": "stop",
        "gaps": [
         "No direct check recorded."
        ]
@@ -44147,7 +44147,7 @@
   {
    "path": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
    "kind": "compute",
-   "output": "bool",
+   "output": "roastScoutPick",
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
@@ -44170,7 +44170,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1103"
+      "source": "go/superauto/roast.go:1115"
      },
      "coverage": {
       "checker": true
@@ -44189,7 +44189,45 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1103"
+      "source": "go/superauto/roast.go:1115"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[2]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutFixReview",
+     "label": "home family, fixes to review",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1116"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily/edge[3]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutFixReviewOther",
+     "label": "other family, fixes to review",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1116"
      },
      "coverage": {
       "checker": false
@@ -44200,7 +44238,7 @@
   {
    "path": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRun",
    "kind": "agent",
-   "output": "RoastScoutResult",
+   "output": "RoastScoutAnswer",
    "retry": "1",
    "default": {
     "op": "submit",
@@ -44366,7 +44404,7 @@
   {
    "path": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutRunOther",
    "kind": "agent",
-   "output": "RoastScoutResult",
+   "output": "RoastScoutAnswer",
    "retry": "1",
    "default": {
     "op": "submit",
@@ -44519,6 +44557,295 @@
    ]
   },
   {
+   "path": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview",
+   "kind": "agent",
+   "output": "RoastScoutReviewAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ],
+       "reviewedFixIds": []
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[0]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "fix-review scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[1]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "fix-review scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[2]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview",
+     "to": "RoastScoutDone",
+     "label": "findings and reviewed fixes returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReview",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+   "kind": "agent",
+   "output": "RoastScoutReviewAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ],
+       "reviewedFixIds": []
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[0]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "other-family fix-review scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[1]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "other-family fix-review scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[2]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[3]",
+     "from": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings and reviewed fixes returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/super-roast/super-roast-core-scout/RoastScoutDone",
    "kind": "terminal"
   },
@@ -44533,7 +44860,7 @@
   {
    "path": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
    "kind": "compute",
-   "output": "bool",
+   "output": "roastScoutPick",
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
@@ -44556,7 +44883,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1103"
+      "source": "go/superauto/roast.go:1115"
      },
      "coverage": {
       "checker": false
@@ -44575,7 +44902,45 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1103"
+      "source": "go/superauto/roast.go:1115"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[2]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutFixReview",
+     "label": "home family, fixes to review",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1116"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[3]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutFixReviewOther",
+     "label": "other family, fixes to review",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1116"
      },
      "coverage": {
       "checker": false
@@ -44586,7 +44951,7 @@
   {
    "path": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRun",
    "kind": "agent",
-   "output": "RoastScoutResult",
+   "output": "RoastScoutAnswer",
    "retry": "1",
    "default": {
     "op": "submit",
@@ -44752,7 +45117,7 @@
   {
    "path": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
    "kind": "agent",
-   "output": "RoastScoutResult",
+   "output": "RoastScoutAnswer",
    "retry": "1",
    "default": {
     "op": "submit",
@@ -44895,6 +45260,295 @@
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+   "kind": "agent",
+   "output": "RoastScoutReviewAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ],
+       "reviewedFixIds": []
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[0]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "fix-review scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[1]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "fix-review scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[2]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+     "to": "RoastScoutDone",
+     "label": "findings and reviewed fixes returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+   "kind": "agent",
+   "output": "RoastScoutReviewAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ],
+       "reviewedFixIds": []
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[0]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "other-family fix-review scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[1]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "other-family fix-review scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[2]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[3]",
+     "from": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings and reviewed fixes returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
        "partial": true
       }
      },
@@ -48812,7 +49466,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -48831,7 +49485,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -48850,7 +49504,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -49217,7 +49871,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -49236,7 +49890,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -49752,7 +50406,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -49771,7 +50425,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -49790,7 +50444,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -50157,7 +50811,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -50176,7 +50830,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -50714,7 +51368,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -50733,7 +51387,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -50752,7 +51406,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -51119,7 +51773,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -51138,7 +51792,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -52545,7 +53199,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -52564,7 +53218,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -52583,7 +53237,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -52950,7 +53604,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -52969,7 +53623,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -53646,7 +54300,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -53665,7 +54319,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -53684,7 +54338,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -54051,7 +54705,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -54070,7 +54724,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -54792,7 +55446,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1156"
+      "source": "go/superauto/scope_design_graph.go:1161"
      },
      "coverage": {
       "checker": false
@@ -54811,7 +55465,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1157"
+      "source": "go/superauto/scope_design_graph.go:1162"
      },
      "coverage": {
       "checker": false
@@ -54830,7 +55484,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1158"
+      "source": "go/superauto/scope_design_graph.go:1163"
      },
      "coverage": {
       "checker": false
@@ -55197,7 +55851,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:150"
+      "source": "go/superauto/scope_design_graph.go:155"
      },
      "coverage": {
       "checker": false
@@ -55216,7 +55870,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1186"
+      "source": "go/superauto/scope_design_graph.go:1191"
      },
      "coverage": {
       "checker": false
@@ -59006,7 +59660,7 @@
   {
    "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
    "kind": "compute",
-   "output": "bool",
+   "output": "roastScoutPick",
    "default": {
     "op": "compute",
     "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
@@ -59029,7 +59683,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1103"
+      "source": "go/superauto/roast.go:1115"
      },
      "coverage": {
       "checker": false
@@ -59048,7 +59702,45 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1103"
+      "source": "go/superauto/roast.go:1115"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutFixReview",
+     "label": "home family, fixes to review",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1116"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutFixReviewOther",
+     "label": "other family, fixes to review",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1116"
      },
      "coverage": {
       "checker": false
@@ -59059,7 +59751,7 @@
   {
    "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
    "kind": "agent",
-   "output": "RoastScoutResult",
+   "output": "RoastScoutAnswer",
    "retry": "1",
    "default": {
     "op": "submit",
@@ -59191,7 +59883,7 @@
   {
    "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
    "kind": "agent",
-   "output": "RoastScoutResult",
+   "output": "RoastScoutAnswer",
    "retry": "1",
    "default": {
     "op": "submit",
@@ -59344,6 +60036,295 @@
    ]
   },
   {
+   "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
+   "kind": "agent",
+   "output": "RoastScoutReviewAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ],
+       "reviewedFixIds": []
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "fix-review scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "fix-review scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
+     "to": "RoastScoutDone",
+     "label": "findings and reviewed fixes returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+   "kind": "agent",
+   "output": "RoastScoutReviewAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ],
+       "reviewedFixIds": []
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "other-family fix-review scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "other-family fix-review scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings and reviewed fixes returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutDone",
    "kind": "terminal"
   },
@@ -59358,7 +60339,7 @@
   {
    "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
    "kind": "compute",
-   "output": "bool",
+   "output": "roastScoutPick",
    "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
    "edges": [
     {
@@ -59374,7 +60355,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1103"
+      "source": "go/superauto/roast.go:1115"
      },
      "coverage": {
       "checker": false
@@ -59393,7 +60374,45 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1103"
+      "source": "go/superauto/roast.go:1115"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutFixReview",
+     "label": "home family, fixes to review",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1116"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutFixReviewOther",
+     "label": "other family, fixes to review",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1116"
      },
      "coverage": {
       "checker": false
@@ -59404,7 +60423,7 @@
   {
    "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
    "kind": "agent",
-   "output": "RoastScoutResult",
+   "output": "RoastScoutAnswer",
    "retry": "1",
    "default": {
     "op": "submit",
@@ -59536,7 +60555,7 @@
   {
    "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
    "kind": "agent",
-   "output": "RoastScoutResult",
+   "output": "RoastScoutAnswer",
    "retry": "1",
    "default": {
     "op": "submit",
@@ -59679,6 +60698,295 @@
       "step": {
        "op": "submit",
        "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+   "kind": "agent",
+   "output": "RoastScoutReviewAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ],
+       "reviewedFixIds": []
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "fix-review scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "fix-review scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+     "to": "RoastScoutDone",
+     "label": "findings and reviewed fixes returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+   "kind": "agent",
+   "output": "RoastScoutReviewAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ],
+       "reviewedFixIds": []
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[0]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "other-family fix-review scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[1]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "other-family fix-review scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[2]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[3]",
+     "from": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings and reviewed fixes returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
        "partial": true
       }
      },
@@ -60369,7 +61677,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:531"
+      "source": "go/superauto/scope_grade_gate.go:534"
      },
      "coverage": {
       "checker": false
@@ -60388,7 +61696,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:532"
+      "source": "go/superauto/scope_grade_gate.go:535"
      },
      "coverage": {
       "checker": false
@@ -60448,7 +61756,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:544"
+      "source": "go/superauto/scope_grade_gate.go:547"
      },
      "coverage": {
       "checker": false
@@ -60467,7 +61775,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:545"
+      "source": "go/superauto/scope_grade_gate.go:548"
      },
      "coverage": {
       "checker": false
@@ -60486,7 +61794,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:546"
+      "source": "go/superauto/scope_grade_gate.go:549"
      },
      "coverage": {
       "checker": false
@@ -60582,7 +61890,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:561"
+      "source": "go/superauto/scope_grade_gate.go:564"
      },
      "coverage": {
       "checker": false
@@ -60604,7 +61912,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:562"
+      "source": "go/superauto/scope_grade_gate.go:565"
      },
      "coverage": {
       "checker": false
@@ -60627,7 +61935,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:563"
+      "source": "go/superauto/scope_grade_gate.go:566"
      },
      "coverage": {
       "checker": false
@@ -60851,7 +62159,7 @@
   {
    "path": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
    "kind": "agent",
-   "output": "RawMessage",
+   "output": "ScopeGradeResult",
    "retry": "2",
    "default": {
     "op": "submit",
@@ -60868,8 +62176,8 @@
       "state": "superdesign/super-design/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
       "output": {
        "packetId": "stale",
-       "route": "stop",
        "rows": [],
+       "route": "stop",
        "gaps": [
         "No direct check recorded."
        ]
@@ -61143,7 +62451,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:531"
+      "source": "go/superauto/scope_grade_gate.go:534"
      },
      "coverage": {
       "checker": false
@@ -61162,7 +62470,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:532"
+      "source": "go/superauto/scope_grade_gate.go:535"
      },
      "coverage": {
       "checker": false
@@ -61222,7 +62530,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:544"
+      "source": "go/superauto/scope_grade_gate.go:547"
      },
      "coverage": {
       "checker": false
@@ -61241,7 +62549,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:545"
+      "source": "go/superauto/scope_grade_gate.go:548"
      },
      "coverage": {
       "checker": false
@@ -61260,7 +62568,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:546"
+      "source": "go/superauto/scope_grade_gate.go:549"
      },
      "coverage": {
       "checker": false
@@ -61356,7 +62664,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:561"
+      "source": "go/superauto/scope_grade_gate.go:564"
      },
      "coverage": {
       "checker": false
@@ -61378,7 +62686,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:562"
+      "source": "go/superauto/scope_grade_gate.go:565"
      },
      "coverage": {
       "checker": false
@@ -61401,7 +62709,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:563"
+      "source": "go/superauto/scope_grade_gate.go:566"
      },
      "coverage": {
       "checker": false
@@ -61625,7 +62933,7 @@
   {
    "path": "superdesign/super-design/scope-grade/scope-grade-unit/ScopeGradeReview",
    "kind": "agent",
-   "output": "RawMessage",
+   "output": "ScopeGradeResult",
    "retry": "2",
    "default": {
     "op": "submit",
@@ -61642,8 +62950,8 @@
       "state": "superdesign/super-design/scope-grade/scope-grade-unit/ScopeGradeReview",
       "output": {
        "packetId": "stale",
-       "route": "stop",
        "rows": [],
+       "route": "stop",
        "gaps": [
         "No direct check recorded."
        ]

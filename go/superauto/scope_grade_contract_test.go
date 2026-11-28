@@ -33,8 +33,8 @@ func scopeContractResult(packet ScopeGradePacket) ScopeGradeResult {
 	return ScopeGradeResult{
 		PacketID: packet.PacketID, Route: "redirect",
 		Rows: []ScopeGradeRow{
-			{MechanismID: "a", Action: "keep", RequestQuote: "The Kettle  can serve as fuel.", Check: "Read the scene.", Attributions: map[string]string{"story": "direct", "h": "direct"}},
-			{MechanismID: "b", Action: "narrow", Check: "Use a finite delay.", Attributions: map[string]string{"stall": "unsupported", "test": "mixed"},
+			{MechanismID: "a", Action: "keep", RequestQuote: "The Kettle  can serve as fuel.", Check: "Read the scene.", Attributions: map[string]ScopeAttribution{"story": "direct", "h": "direct"}},
+			{MechanismID: "b", Action: "narrow", Check: "Use a finite delay.", Attributions: map[string]ScopeAttribution{"stall": "unsupported", "test": "mixed"},
 				Replacement: &ScopeGradeReplacement{Operation: "Remove the adapter.", RetainedBehavior: "Preserve timing.", DirectCheck: "Run playback."}},
 		},
 		Partition: &ScopeGradePartition{Kept: []string{"story", "f"}, Replaced: []string{"stall"}, Replacement: "Remove the adapter.", DirectCheck: "Run playback."},
@@ -223,7 +223,7 @@ func TestScopeGradeMergesDeferredConsumerWithCrossUnitReplacement(t *testing.T) 
 	for _, packet := range packets {
 		result := ScopeGradeResult{PacketID: packet.PacketID, Route: "redirect", Partition: &ScopeGradePartition{}}
 		for _, op := range packet.Next {
-			result.Rows = append(result.Rows, ScopeGradeRow{MechanismID: op.ID, Action: "keep", Check: "Direct check.", Attributions: map[string]string{op.ID: "direct"}})
+			result.Rows = append(result.Rows, ScopeGradeRow{MechanismID: op.ID, Action: "keep", Check: "Direct check.", Attributions: map[string]ScopeAttribution{op.ID: "direct"}})
 			switch op.ID {
 			case "op-00":
 				result.Partition.Replaced = []string{op.ID}
@@ -300,7 +300,7 @@ func TestScopeGradeMergesDistinctReplacementsPerUnit(t *testing.T) {
 	for i, packet := range packets {
 		result := ScopeGradeResult{PacketID: packet.PacketID, Route: "redirect", Partition: &ScopeGradePartition{}}
 		for _, op := range packet.Next {
-			row := ScopeGradeRow{MechanismID: op.ID, Action: "keep", Check: "Direct check.", Attributions: map[string]string{op.ID: "direct"}}
+			row := ScopeGradeRow{MechanismID: op.ID, Action: "keep", Check: "Direct check.", Attributions: map[string]ScopeAttribution{op.ID: "direct"}}
 			r, narrows := replacement[op.ID]
 			switch {
 			case narrows && op.ID == grading:

@@ -1,6 +1,6 @@
 {
  "definition": "superroast",
- "hash": "sha256:8ddc828519919e6d",
+ "hash": "sha256:bfe48c2e422a7f5d",
  "sources": {
   "journals": [
    "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
@@ -34,20 +34,20 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=32 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 72,
-  "edges": 134,
-  "denominator": 134,
+  "states": 76,
+  "edges": 152,
+  "denominator": 152,
   "triggers": {
-   "derived": 130,
-   "unknown": 4
+   "derived": 144,
+   "unknown": 8
   },
   "drivers": {
    "child-exit": 16,
    "command-exit": 14,
-   "failure-class": 28,
-   "observation": 35,
-   "retry-exhausted": 26,
-   "unit-result": 15
+   "failure-class": 34,
+   "observation": 39,
+   "retry-exhausted": 30,
+   "unit-result": 19
   },
   "covered": {
    "any": 50,
@@ -56,13 +56,13 @@
   },
   "tiers": {
    "engine": {
-    "edges": 95,
-    "known": 91,
+    "edges": 101,
+    "known": 93,
     "covered": 41
    },
    "model": {
-    "edges": 39,
-    "known": 39,
+    "edges": 51,
+    "known": 51,
     "covered": 9
    }
   }
@@ -4392,7 +4392,7 @@
   {
    "path": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily",
    "kind": "compute",
-   "output": "bool",
+   "output": "roastScoutPick",
    "default": {
     "op": "compute",
     "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily",
@@ -4415,7 +4415,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1103"
+      "source": "go/superauto/roast.go:1115"
      },
      "coverage": {
       "checker": true
@@ -4434,10 +4434,48 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1103"
+      "source": "go/superauto/roast.go:1115"
      },
      "coverage": {
       "checker": true
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily/edge[2]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutFixReview",
+     "label": "home family, fixes to review",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1116"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily/edge[3]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily",
+     "to": "RoastScoutFixReviewOther",
+     "label": "other family, fixes to review",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1116"
+     },
+     "coverage": {
+      "checker": false
      }
     }
    ]
@@ -4445,7 +4483,7 @@
   {
    "path": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
    "kind": "agent",
-   "output": "RoastScoutResult",
+   "output": "RoastScoutAnswer",
    "retry": "1",
    "default": {
     "op": "submit",
@@ -4654,7 +4692,7 @@
   {
    "path": "superroast/super-roast/super-roast-core-scout/RoastScoutRunOther",
    "kind": "agent",
-   "output": "RoastScoutResult",
+   "output": "RoastScoutAnswer",
    "retry": "1",
    "default": {
     "op": "submit",
@@ -4807,6 +4845,295 @@
    ]
   },
   {
+   "path": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
+   "kind": "agent",
+   "output": "RoastScoutReviewAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ],
+       "reviewedFixIds": []
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[0]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "fix-review scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[1]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "fix-review scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[2]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
+     "to": "RoastScoutDone",
+     "label": "findings and reviewed fixes returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+   "kind": "agent",
+   "output": "RoastScoutReviewAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ],
+       "reviewedFixIds": []
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[0]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "other-family fix-review scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[1]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "other-family fix-review scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[2]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[3]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings and reviewed fixes returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "superroast/super-roast/super-roast-core-scout/RoastScoutDone",
    "kind": "terminal"
   },
@@ -4821,7 +5148,7 @@
   {
    "path": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
    "kind": "compute",
-   "output": "bool",
+   "output": "roastScoutPick",
    "default": {
     "op": "compute",
     "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
@@ -4844,7 +5171,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1103"
+      "source": "go/superauto/roast.go:1115"
      },
      "coverage": {
       "checker": false
@@ -4863,7 +5190,45 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1103"
+      "source": "go/superauto/roast.go:1115"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[2]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutFixReview",
+     "label": "home family, fixes to review",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1116"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[3]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
+     "to": "RoastScoutFixReviewOther",
+     "label": "other family, fixes to review",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/roast.go:1116"
      },
      "coverage": {
       "checker": false
@@ -4874,7 +5239,7 @@
   {
    "path": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
    "kind": "agent",
-   "output": "RoastScoutResult",
+   "output": "RoastScoutAnswer",
    "retry": "1",
    "default": {
     "op": "submit",
@@ -5040,7 +5405,7 @@
   {
    "path": "superroast/super-roast/super-roast-extra-scout/RoastScoutRunOther",
    "kind": "agent",
-   "output": "RoastScoutResult",
+   "output": "RoastScoutAnswer",
    "retry": "1",
    "default": {
     "op": "submit",
@@ -5183,6 +5548,295 @@
       "step": {
        "op": "submit",
        "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+   "kind": "agent",
+   "output": "RoastScoutReviewAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ],
+       "reviewedFixIds": []
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[0]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "fix-review scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[1]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "fix-review scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[2]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+     "to": "RoastScoutDone",
+     "label": "findings and reviewed fixes returned",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+   "kind": "agent",
+   "output": "RoastScoutReviewAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+      "output": {
+       "findings": [
+        {
+         "claim": "",
+         "location": "",
+         "category": "",
+         "external": false,
+         "evidence": ""
+        }
+       ],
+       "reviewedFixIds": []
+      },
+      "refusal": "finding 0 has no claim"
+     },
+     "note": "check findings-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[0]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "other-family fix-review scout dead: counted, lane lost",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[1]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "other-family fix-review scout blocked: counted, lane lost",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[2]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutUnavailable",
+     "label": "other family unavailable: counted, lane lost",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[3]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDone",
+     "label": "other-family findings and reviewed fixes returned",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
        "partial": true
       }
      },

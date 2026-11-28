@@ -1,10 +1,10 @@
 {
  "definition": "superroast",
- "hash": "sha256:8ddc828519919e6d",
+ "hash": "sha256:bfe48c2e422a7f5d",
  "agents": {
-  "total": 12,
+  "total": 16,
   "noStub": 9,
-  "withStubs": 3
+  "withStubs": 7
  },
  "ranking": [
   {
@@ -32,6 +32,30 @@
    ]
   },
   {
+   "edge": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily/edge[2]",
+   "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutFixReview",
+   "label": "home family, fixes to review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview"
+   ]
+  },
+  {
+   "edge": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily/edge[3]",
+   "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutFixReviewOther",
+   "label": "other family, fixes to review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther"
+   ]
+  },
+  {
    "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
    "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
    "to": "RoastScoutRunOther",
@@ -41,6 +65,30 @@
    "unblocks": 1,
    "agents": [
     "superroast/super-roast/super-roast-extra-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[2]",
+   "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutFixReview",
+   "label": "home family, fixes to review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview"
+   ]
+  },
+  {
+   "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[3]",
+   "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutFixReviewOther",
+   "label": "other family, fixes to review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther"
    ]
   }
  ]

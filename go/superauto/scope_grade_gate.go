@@ -339,7 +339,7 @@ func scopeGradeReviewUnit() wf.Child[scopeGradeUnitInput, scopeGradeUnitOut] {
 			Packet:  string(raw),
 		}, err
 	})
-	reviewer := wf.NewAgent[ScopeGradeReview, json.RawMessage](d).Dispatch(wf.ModelTier(wf.TierTop))
+	reviewer := wf.NewAgent[ScopeGradeReview, ScopeGradeResult](d).Dispatch(wf.ModelTier(wf.TierTop))
 	done := wf.NewTerminal[scopeGradeUnitDone](d, wf.Success)
 	failed := wf.NewTerminal[scopeGradeUnitFailed](d, wf.Stopped)
 	pre.ThenTo(allocate, "isolate scope grader workspace")
@@ -351,10 +351,13 @@ func scopeGradeReviewUnit() wf.Child[scopeGradeUnitInput, scopeGradeUnitOut] {
 		wf.Attempts(2, reviewer.To(failed, "scope grader response unavailable")).NoRecovery().
 			OnClass(wf.Blocked, reviewer.To(failed, "scope grader dispatch blocked")).
 			OnClass(wf.Unavailable, reviewer.To(failed, "scope grader dispatch unavailable")),
-		wf.Checkf("scope-grade-answer", func(raw json.RawMessage, c wf.Ctx) error {
-			output, err := decodeScopeGradeResult(raw)
-			if err != nil {
-				return err
+		wf.Checkf("scope-grade-answer", func(output ScopeGradeResult, c wf.Ctx) error {
+			var err error
+			if why, unreadable := output.unreadable(); unreadable {
+				// The strict decoder refused the answer: refused on every
+				// attempt, as a raw answer that did not decode was, so a
+				// second refusal ends the unit at failed (ungraded).
+				return errors.New(why)
 			}
 			var packet ScopeGradePacket
 			if err := json.Unmarshal([]byte(wf.ComputedOf(c, bind).Packet), &packet); err != nil {
@@ -373,16 +376,16 @@ func scopeGradeReviewUnit() wf.Child[scopeGradeUnitInput, scopeGradeUnitOut] {
 				return nil
 			}
 			return err
-		}).Accepts(json.RawMessage(`{"packetId":"example","route":"proceed","rows":[],"gaps":[]}`),
+		}).Accepts(ScopeGradeResult{PacketID: "example", Route: "proceed", Rows: []ScopeGradeRow{}, Gaps: []string{}},
 			wf.ExampleComputedOf(bind, scopeGradeBoundPacket{Workdir: "scope-grader-units/example", Packet: `{"packetId":"example"}`})).
-			Refuses(json.RawMessage(`{"packetId":"stale","route":"stop","rows":[],"gaps":["No direct check recorded."]}`),
+			Refuses(ScopeGradeResult{PacketID: "stale", Route: "stop", Rows: []ScopeGradeRow{}, Gaps: []string{"No direct check recorded."}},
 				"scope grader result has stale packet ID", wf.ExampleComputedOf(bind, scopeGradeBoundPacket{Workdir: "scope-grader-units/example", Packet: `{"packetId":"example"}`})))
 	reviewer.ThenTo(done, "scope grade recorded")
 	wf.Yield(done, func(c wf.Ctx) scopeGradeUnitOut {
 		packet := wf.InputOf[scopeGradeUnitInput](c).Packet
-		result, err := decodeScopeGradeResult(wf.OutputOf(c, reviewer))
-		if err != nil {
-			fallback, ungraded := unitScopeGradeFallback(packet, "the grader's answer could not be read: "+err.Error())
+		result := wf.OutputOf(c, reviewer)
+		if why, unreadable := result.unreadable(); unreadable {
+			fallback, ungraded := unitScopeGradeFallback(packet, "the grader's answer could not be read: "+why)
 			return scopeGradeUnitOut{Result: &fallback, Ungraded: ungraded}
 		}
 		settled, ungraded, open := settleScopeGrade(packet, result)

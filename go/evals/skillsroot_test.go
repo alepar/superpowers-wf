@@ -385,10 +385,12 @@ func modesFor(ptr string) []string {
 // computed outputs of the roast definition the triage, scout and reporter prompts read
 // by field name (their JSON names are the {{NAME}} tokens).
 var scopeDocs = map[string][]any{
-	"RoastTriage":        {superauto.RoastFacts{}},
-	"RoastScoutRun":      {superauto.RoastFacts{}, superauto.RoastLane{}}, // RoastLane: the instance input, for {{DOMAIN}}
-	"RoastScoutRunOther": {superauto.RoastFacts{}, superauto.RoastLane{}},
-	"RoastReporter":      {superauto.RoastFacts{}, superauto.RoastReporterIn{}, superauto.RoastPlan{}},
+	"RoastTriage":              {superauto.RoastFacts{}},
+	"RoastScoutRun":            {superauto.RoastFacts{}, superauto.RoastLane{}}, // RoastLane: the instance input, for {{DOMAIN}}
+	"RoastScoutRunOther":       {superauto.RoastFacts{}, superauto.RoastLane{}},
+	"RoastScoutFixReview":      {superauto.RoastFacts{}, superauto.RoastLane{}},
+	"RoastScoutFixReviewOther": {superauto.RoastFacts{}, superauto.RoastLane{}},
+	"RoastReporter":            {superauto.RoastFacts{}, superauto.RoastReporterIn{}, superauto.RoastPlan{}},
 }
 
 // jsonFields lists the JSON field names of the structs in docs.
@@ -581,7 +583,9 @@ func fieldsOf(t reflect.Type, onlyRequired bool) []string {
 // omits a field for a state whose type is not here is itself a problem, so a
 // new omission is never skipped silently.
 var agentOutputs = map[string]reflect.Type{
-	"RoastScoutResult": reflect.TypeFor[superauto.RoastScoutResult](),
+	"RoastScoutResult":       reflect.TypeFor[superauto.RoastScoutResult](),
+	"RoastScoutAnswer":       reflect.TypeFor[superauto.RoastScoutAnswer](),
+	"RoastScoutReviewAnswer": reflect.TypeFor[superauto.RoastScoutReviewAnswer](),
 }
 
 // contractOutputs are the roast agent states whose 6.8 prompt file carries an

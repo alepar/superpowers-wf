@@ -28,7 +28,7 @@ func ungradedIDs(list []ScopeGradeUngraded) []string {
 // unattributed and cites a requirement the packet does not offer.
 func unmappedAnswer(packet ScopeGradePacket) ScopeGradeResult {
 	first := packet.Mechanisms[0]
-	attributions := map[string]string{}
+	attributions := map[string]ScopeAttribution{}
 	if len(first.TaskIDs) != 0 {
 		attributions[first.TaskIDs[0]] = "direct"
 	}
@@ -48,7 +48,7 @@ func TestScopeGradeRefusalNamesUnmappedIDsAndValidTargets(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "no row for [b]") || !strings.Contains(err.Error(), "valid mechanism IDs [a b]") {
 		t.Fatalf("refusal does not name the unmapped mechanism and the valid targets: %v", err)
 	}
-	answer.Rows = append(answer.Rows, ScopeGradeRow{MechanismID: "b", Action: "keep", Check: "Read it.", Attributions: map[string]string{"stall": "direct", "test": "direct"}})
+	answer.Rows = append(answer.Rows, ScopeGradeRow{MechanismID: "b", Action: "keep", Check: "Read it.", Attributions: map[string]ScopeAttribution{"stall": "direct", "test": "direct"}})
 	answer.Rows[0].RequirementIDs = nil
 	err = checkScopeGrade(packets[0], answer)
 	if err == nil || !strings.Contains(err.Error(), "items [story h]: missing [h]") {

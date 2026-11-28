@@ -79,11 +79,10 @@ changed in its evidence if you can tell. Look for what the report missed.
 
 ## Required structured output
 
-Return only structured data for the engine to parse. The scoped regression lens also returns
-`reviewed`, a list of the exact IDs
-from its `reviewFixes.items` request for which it checked the named claims against the amendment.
-Omit an ID if you could not check the fix. Include reviewed IDs whether the fix held or
-regressed. For a failed fix, also return its current lead with the same exact ID in
+Return only structured data for the engine to parse. A lane given a `reviewFixes.items` request
+(the scoped regression lens) also returns `reviewedFixIds`: the exact IDs from that request whose
+named claims it checked against the amendment. Omit an ID if you could not check the fix. Include
+reviewed IDs whether the fix held or regressed. A lane given no request has no such field. For a failed fix, also return its current lead with the same exact ID in
 `failedFix.id` so it can reach verification.
 
 In particular, a load-bearing assumption the design silently takes for

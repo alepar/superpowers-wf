@@ -349,10 +349,12 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"super-roast-core-scout/:seam",
 		"super-roast-core-scout/RoastScoutDead",
 		"super-roast-core-scout/RoastScoutDone",
+		"super-roast-core-scout/RoastScoutRun", // sw-tydx: its answer is RoastScoutAnswer
 		"super-roast-extra-scout/",
 		"super-roast-extra-scout/:seam",
 		"super-roast-extra-scout/RoastScoutDead",
 		"super-roast-extra-scout/RoastScoutDone",
+		"super-roast-extra-scout/RoastScoutRun", // sw-tydx: its answer is RoastScoutAnswer
 		"super-roast-judge-seat/:seam",
 		"super-roast-judge-seat/RoastSeatConfirmed",
 		"super-roast-judge-seat/RoastSeatDead",
@@ -470,6 +472,11 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"super-roast-extra-scout/RoastScoutFamily",
 		"super-roast-extra-scout/RoastScoutRunOther",
 		"super-roast-extra-scout/RoastScoutUnavailable",
+		// sw-tydx: the fix-review scout states.
+		"super-roast-core-scout/RoastScoutFixReview",
+		"super-roast-core-scout/RoastScoutFixReviewOther",
+		"super-roast-extra-scout/RoastScoutFixReview",
+		"super-roast-extra-scout/RoastScoutFixReviewOther",
 	)
 	for def, repairs := range map[string][]string{
 		"design-local-s1": {"LocalPromoteGateRepair", "LocalPromoteTrackerRepair", "LocalRepair", "LocalStepBack"},

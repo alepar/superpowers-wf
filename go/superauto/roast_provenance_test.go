@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -38,9 +39,9 @@ func TestScopedAmendUsesOnlyRegressionAndFailureMode(t *testing.T) {
 			}
 			tr := r.run(append(steps,
 				wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{"queueing"}}),
-				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{
-					Findings: []RoastScoutFinding{sFind("docs/nested.md:13", "a sentence could be shorter")},
-					Reviewed: []string{checked.ID},
+				wftest.SubmitAt("RoastScoutFixReview", RoastScoutReviewAnswer{
+					Findings:       []RoastScoutFinding{sFind("docs/nested.md:13", "a sentence could be shorter")},
+					ReviewedFixIDs: []FindingID{form.MustParse[findingIDGrammar](checked.ID)},
 				}),
 				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{}}),
 				wftest.SubmitAt("RoastDedupe", RoastDedupeGroups{
@@ -49,7 +50,9 @@ func TestScopedAmendUsesOnlyRegressionAndFailureMode(t *testing.T) {
 				}),
 				wftest.SubmitAt("RoastReporter", okReport),
 			)...)
-			scouts := issued(t, tr, "RoastScoutRun")
+			// The regression lens has fixes to review, so it runs on the
+			// fix-review state (sw-tydx); failure-mode runs as an ordinary scout.
+			scouts := append(issued(t, tr, "RoastScoutFixReview"), issued(t, tr, "RoastScoutRun")...)
 			if len(scouts) != 2 {
 				t.Fatalf("scout instructions %d, want regression and failure-mode only", len(scouts))
 			}
@@ -108,11 +111,11 @@ func TestScopedAmendCannotSettleADroppedOrUnjudgedFix(t *testing.T) {
 			if tc.failed {
 				marker = fmt.Sprintf(`,"failedFix":{"id":%q}`, issue.ID)
 			}
-			scout := fmt.Sprintf(`{"findings":[{"claim":%q,"location":"docs/design.md:12","category":"regression","external":false,"evidence":"the amendment leaves the timer unbounded"%s}],"reviewed":[%q]}`,
+			scout := fmt.Sprintf(`{"findings":[{"claim":%q,"location":"docs/design.md:12","category":"regression","external":false,"evidence":"the amendment leaves the timer unbounded"%s}],"reviewedFixIds":[%q]}`,
 				claim, marker, issue.ID)
 			steps := []wftest.Step{
 				wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}),
-				wftest.SubmitAt("RoastScoutRun", json.RawMessage(scout)),
+				wftest.SubmitAt("RoastScoutFixReview", json.RawMessage(scout)),
 				wftest.SubmitAt("RoastScoutRun", RoastScoutResult{Findings: []RoastScoutFinding{}}),
 				wftest.SubmitAt("RoastDedupe", json.RawMessage(strings.ReplaceAll(tc.dedupe, "PRIOR-ID", issue.ID))),
 			}

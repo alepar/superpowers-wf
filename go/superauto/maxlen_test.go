@@ -14,15 +14,7 @@ import (
 // neither shows nor validates the inside of a type with its own JSON encoding
 // (shown as {}). These outputs are uncapped: follow-up sw-dma9.
 //   - graphProposal's baseline is the tree fingerprint a compute fills in.
-//   - designGraphStubReplacements and designScopedSpecEdit decode themselves;
-//     their decoders check that members are present, not how long they are.
-//   - ScopeGradeReview returns a json.RawMessage its decoder reads.
 var uncappedExempt = map[string]bool{
-	"graphProposal $.baseline.descriptions.*":                true,
-	"graphProposal $.baseline.facts.*":                       true,
-	"graphProposal $.baseline.prints.*":                      true,
-	"graphProposal $.baseline.protected.*":                   true,
-	"graphProposal $.baseline.tasks.*[]":                     true,
 	"coverageApplied $.operations[].item.replaces (untyped)": true,
 	"designGraphPlan $.operations[].item.replaces (untyped)": true,
 	"designPlan $.operations[].item.replaces (untyped)":      true,
@@ -30,7 +22,11 @@ var uncappedExempt = map[string]bool{
 	"gateRepairOut $.operations[].item.replaces (untyped)":   true,
 	"designGraphPlan $.specEdits[] (untyped)":                true,
 	"fixOut $.specEdits[] (untyped)":                         true,
-	"ScopeGradeReview $ (untyped)":                           true,
+	"graphProposal $.baseline.descriptions.*":                true,
+	"graphProposal $.baseline.facts.*":                       true,
+	"graphProposal $.baseline.prints.*":                      true,
+	"graphProposal $.baseline.protected.*":                   true,
+	"graphProposal $.baseline.tasks.*[]":                     true,
 }
 
 // TestAgentStringsAreCapped: model output is untrusted input, and prose

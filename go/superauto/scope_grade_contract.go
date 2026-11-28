@@ -116,10 +116,10 @@ type ScopeGradePacket struct {
 }
 
 type ScopeGradeResult struct {
-	PacketID  string               `json:"packetId"`
+	PacketID  string               `json:"packetId" maxlen:"8192"`
 	Rows      []ScopeGradeRow      `json:"rows"`
-	Route     string               `json:"route"`
-	Gaps      []string             `json:"gaps"`
+	Route     string               `json:"route" maxlen:"8192"`
+	Gaps      []string             `json:"gaps" maxlen:"8192"`
 	Partition *ScopeGradePartition `json:"partition,omitempty"`
 	// OutOfScope marks a stop whose verdict is that nothing in the unit's
 	// work is within the person's request. A stop without it reports
@@ -129,28 +129,28 @@ type ScopeGradeResult struct {
 }
 
 type ScopeGradeRow struct {
-	MechanismID          string                 `json:"mechanismId"`
-	Action               string                 `json:"action"`
-	RequirementIDs       []string               `json:"requirementIds"`
-	RequestQuote         string                 `json:"requestQuote,omitempty"`
-	Check                string                 `json:"check"`
-	UnresolvedFailureIDs []string               `json:"unresolvedFailureIds"`
-	Attributions         map[string]string      `json:"attributions"`
-	Replacement          *ScopeGradeReplacement `json:"replacement,omitempty"`
+	MechanismID          string                      `json:"mechanismId" maxlen:"8192"`
+	Action               string                      `json:"action" maxlen:"8192"`
+	RequirementIDs       []string                    `json:"requirementIds" maxlen:"8192"`
+	RequestQuote         string                      `json:"requestQuote,omitempty" maxlen:"8192"`
+	Check                string                      `json:"check" maxlen:"8192"`
+	UnresolvedFailureIDs []string                    `json:"unresolvedFailureIds" maxlen:"8192"`
+	Attributions         map[string]ScopeAttribution `json:"attributions"`
+	Replacement          *ScopeGradeReplacement      `json:"replacement,omitempty"`
 }
 
 type ScopeGradeReplacement struct {
-	Operation        string `json:"operation"`
-	RetainedBehavior string `json:"retainedBehavior"`
-	DirectCheck      string `json:"directCheck"`
+	Operation        string `json:"operation" maxlen:"8192"`
+	RetainedBehavior string `json:"retainedBehavior" maxlen:"8192"`
+	DirectCheck      string `json:"directCheck" maxlen:"8192"`
 }
 
 type ScopeGradePartition struct {
-	Kept         []string               `json:"kept"`
-	Replaced     []string               `json:"replaced"`
-	Deferred     []string               `json:"deferred"`
-	Replacement  string                 `json:"replacement"`
-	DirectCheck  string                 `json:"directCheck"`
+	Kept         []string               `json:"kept" maxlen:"8192"`
+	Replaced     []string               `json:"replaced" maxlen:"8192"`
+	Deferred     []string               `json:"deferred" maxlen:"8192"`
+	Replacement  string                 `json:"replacement" maxlen:"8192"`
+	DirectCheck  string                 `json:"directCheck" maxlen:"8192"`
 	Dependencies []ScopeGradeDependency `json:"dependencies"`
 	Deferrals    []ScopeGradeDeferral   `json:"deferrals,omitempty"`
 	// Groups is set only on a merged partition whose units replaced disjoint
@@ -161,9 +161,9 @@ type ScopeGradePartition struct {
 
 // ScopeGradeReplacementGroup is one unit's bounded replacement for the work it replaced.
 type ScopeGradeReplacementGroup struct {
-	Replaced    []string `json:"replaced"`
-	Replacement string   `json:"replacement"`
-	DirectCheck string   `json:"directCheck"`
+	Replaced    []string `json:"replaced" maxlen:"8192"`
+	Replacement string   `json:"replacement" maxlen:"8192"`
+	DirectCheck string   `json:"directCheck" maxlen:"8192"`
 }
 
 // scopeGradeReplacements is the number of bounded operations a redirect allows.
@@ -175,15 +175,15 @@ func scopeGradeReplacements(partition *ScopeGradePartition) int {
 }
 
 type ScopeGradeDependency struct {
-	From string `json:"from"`
-	To   string `json:"to"`
+	From string `json:"from" maxlen:"8192"`
+	To   string `json:"to" maxlen:"8192"`
 }
 
 type ScopeGradeDeferral struct {
-	ID           string `json:"id"`
-	Prerequisite string `json:"prerequisite"`
-	Reason       string `json:"reason"`
-	Reentry      string `json:"reentry"`
+	ID           string `json:"id" maxlen:"8192"`
+	Prerequisite string `json:"prerequisite" maxlen:"8192"`
+	Reason       string `json:"reason" maxlen:"8192"`
+	Reentry      string `json:"reentry" maxlen:"8192"`
 }
 
 type ScopeGradeReceipt struct {
@@ -590,23 +590,26 @@ func projectScopeGradeUnit(input ScopeGradeInput, roster []ScopeGradeMechanism) 
 
 // decodeScopeGradeResult validates the actual response bytes before typed use.
 func decodeScopeGradeResult(raw []byte) (ScopeGradeResult, error) {
-	var result ScopeGradeResult
+	// The wire form has ScopeGradeResult's fields without its UnmarshalJSON,
+	// which calls this decoder.
+	type wire ScopeGradeResult
+	var result wire
 	if len(raw) > scopeGradeResultBytes || !utf8.Valid(raw) {
-		return result, errors.New("scope grader result exceeds byte limit or is not UTF-8")
+		return ScopeGradeResult{}, errors.New("scope grader result exceeds byte limit or is not UTF-8")
 	}
 	keys := json.NewDecoder(bytes.NewReader(raw))
 	if err := checkScopeGradeJSONKeys(keys); err != nil {
-		return result, err
+		return ScopeGradeResult{}, err
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&result); err != nil {
-		return result, err
+		return ScopeGradeResult{}, err
 	}
 	if err := decoder.Decode(new(json.RawMessage)); err != io.EOF {
-		return result, errors.New("expected one scope grader result")
+		return ScopeGradeResult{}, errors.New("expected one scope grader result")
 	}
-	return result, nil
+	return ScopeGradeResult(result), nil
 }
 
 func checkScopeGradeJSONKeys(decoder *json.Decoder) error {
@@ -1094,7 +1097,7 @@ func measureScopeGrade(input ScopeGradeInput, receipt *ScopeGradeReceipt) {
 	for _, result := range receipt.Results {
 		for _, row := range result.Rows {
 			for id, class := range row.Attributions {
-				classes[id] = class
+				classes[id] = string(class)
 			}
 		}
 	}
@@ -1219,7 +1222,7 @@ func salvageScopeGrade(packet ScopeGradePacket, result ScopeGradeResult) (ScopeG
 		}
 		row.RequirementIDs = keep(row.RequirementIDs, func(id string) bool { return indexed[id] }, "requirement")
 		row.UnresolvedFailureIDs = keep(row.UnresolvedFailureIDs, func(id string) bool { return slices.Contains(mechanism.FailureIDs, id) }, "failure")
-		attributions := make(map[string]string, len(items))
+		attributions := make(map[string]ScopeAttribution, len(items))
 		for _, id := range items {
 			class, ok := row.Attributions[id]
 			switch class {
@@ -1317,7 +1320,7 @@ func unitScopeGradeFallback(packet ScopeGradePacket, reason string) (ScopeGradeR
 	out := ScopeGradeResult{PacketID: packet.PacketID, Route: "proceed", Gaps: []string{}, Rows: []ScopeGradeRow{}}
 	var ungraded []ScopeGradeUngraded
 	for _, m := range packet.Mechanisms {
-		attributions := map[string]string{}
+		attributions := map[string]ScopeAttribution{}
 		for _, id := range slices.Concat(m.TaskIDs, m.HunkIDs) {
 			attributions[id] = "unknown"
 		}

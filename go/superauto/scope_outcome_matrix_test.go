@@ -439,7 +439,7 @@ func TestScopeOutcomeMatrixReceiptAcrossUnits(t *testing.T) {
 		}
 		for _, m := range p.Mechanisms {
 			r.Rows = append(r.Rows, ScopeGradeRow{MechanismID: m.ID, Action: "keep", Check: "Read it.", RequirementIDs: []string{},
-				UnresolvedFailureIDs: []string{}, Attributions: map[string]string{m.TaskIDs[0]: "direct"}})
+				UnresolvedFailureIDs: []string{}, Attributions: map[string]ScopeAttribution{m.TaskIDs[0]: "direct"}})
 		}
 		return r
 	}
@@ -525,7 +525,7 @@ func TestScopeOutcomeMatrixGateLargeReview(t *testing.T) {
 		r := ScopeGradeResult{PacketID: p.PacketID, Route: "proceed", Gaps: []string{}}
 		for _, m := range p.Mechanisms {
 			r.Rows = append(r.Rows, ScopeGradeRow{MechanismID: m.ID, Action: "keep", Check: "Read the hunk.", RequirementIDs: []string{},
-				UnresolvedFailureIDs: []string{}, Attributions: map[string]string{m.HunkIDs[0]: "direct"}})
+				UnresolvedFailureIDs: []string{}, Attributions: map[string]ScopeAttribution{m.HunkIDs[0]: "direct"}})
 		}
 		steps = append(steps, wftest.SubmitAt("ScopeGradeReview", r))
 	}
