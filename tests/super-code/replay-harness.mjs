@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import os from 'node:os'
 import { execFileSync, spawnSync, spawn } from 'node:child_process'
+import * as progressLedger from '../../skills/super-code/scripts/progress-ledger.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const skillDir = path.join(here, '..', '..', 'skills', 'super-code')
@@ -280,8 +281,14 @@ const LEDGER_LINE_RE = /^Task\s+(\S+)\s+\(([^)]+)\):\s*(.*)$/
 // Pulls the actual ledger payload out of a real ledgerAppendPrompt dispatch's prompt text — the
 // text inside each `<ledger-line>` tag that prompt wraps every line in (see `ledgerAppendPrompt`
 // in coordinator-workflow.md) — so assertions check the LINES, not the instruction prose.
+// The append prompt carries progress-ledger.mjs append commands (sw-y7pu 6b2a): each command's
+// records are decoded (their digest checked, as the writer checks it) and rendered by the writer.
 function extractLedgerLines(promptText) {
-  return [...String(promptText ?? '').matchAll(/<ledger-line>([^\n]*?)<\/ledger-line>/g)].map(m => m[1])
+  return [...String(promptText ?? '').matchAll(/<command>([^\n]*?)<\/command>/g)].flatMap(m => {
+    const b64 = / --records ([A-Za-z0-9+/=]+) /.exec(m[1])?.[1], digest = / --sha256 ([0-9a-f]{64})/.exec(m[1])?.[1]
+    if (!b64 || !digest) return []
+    return progressLedger.decodeRecords(b64, digest).map(progressLedger.renderLine)
+  })
 }
 function extractLedgerLine(promptText) {
   return extractLedgerLines(promptText)[0] ?? null
@@ -346,7 +353,7 @@ function oneTaskCanned(overrides = {}) {
     'impl:bd-101': { id: 'bd-101', status: 'IMPLEMENTED', base: SHA('a'), head: SHA('c'), files: ['src/a.js'] },
     'review:bd-101': { id: 'bd-101', status: 'CLEAN' },
     'fix:bd-101': { id: 'bd-101', status: 'FIXED', head: SHA('f') },
-    'merge:bd-101': { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: 0 },
+    'merge:bd-101': { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: [] },
     'read-ledger:finish': { reviewBase: SHA('a'), reviewHead: SHA('b'), text: '# ledger-digest: 0 of 1 lines' },
     'ledger-append:metrics': { appended: true },
     'assemble:final': { dir: FR_DIR, exit: 0, fits: 'fits: yes (12000 of 80000)', clusterFits: [], clusters: 0 },
@@ -445,7 +452,7 @@ async function verificationParentSettlement() {
         parentReturned = true
         return success
           ? { merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a') }
-          : { merged: false, blockerBead: 'bd-108', rebaseConflictFiles: 1 }
+          : { merged: false, blockerBead: 'bd-108', rebaseConflictFiles: ['src/f0.go'] }
       },
       'reopen:bd-101': { reopened: ['bd-101'] },
       'discard:bd-102': { discarded: true, reopened: [] },
@@ -894,8 +901,8 @@ async function main() {
   {
     const scan = scanTemplateSpans(scriptBody)
     check(scan.clean, 'scanner ends in code state (no unterminated literal, string, or ${})')
-    check(scan.spans.length === 470,
-      `top-level template-literal count matches recorded baseline (got ${scan.spans.length}, baseline 470 (+3 for the stampClusterState dispatch and prompt; −1 for deterministic stub content joined without a template literal; −8 when validated transport and identity metrics replace template-based causes with structured facts; −1 for seeding the full compact recurrence record instead of rebuilding its tag; +2 for captured review source and Finish capture instruction; +4 for the oversized race guard and exit-4 hold (the already-dispatched skip log, the exit-4 log, its ledger line and key); +23 for oversized handling (noteSurface's line and key, handleOversized's skip and split logs, the split dispatch key/label, the three outcome logs and ledger lines/keys/elision, the close-split key/label, splitOversizedPrompt and closeSplitPrompt); +16 for the final-review size switch (reviewPath and cluster path, the assemble dispatch key/label, its fits and cluster parse, the Final review: ledger lines, the UNAVAILABLE string, notReadyWith's two literals, the cluster and seam keys/labels, the stub key/label and its log, finalReviewPrompt's capped note, finalClusterReviewPrompt, finalSeamReviewPrompt, finalReviewStubPrompt); +3 for the assembler builder (workspaceAbs, the default-base text, assemblePrompt's prompt); +2 for the deferred-to-this-task minors note and its per-minor literal; +5 for the outage and quarantine fixes: the dispatch-unavailable stop log, the quarantine release log, its ledger line and key, the fix pass's evidence-only note; +9 for the outage-resume fixes: the Resume read's git landings step and its seeding log, the merge's already-landed log, the seeded-edge keys and the edge re-write key, the reconcile's blocker note, the reconciled completion line and its key; +1 closure verification contract, +1 current requirements contract; recovery marker uses concatenation) — 215 after the D4 loop rewrite, +10 for the merge-evidence contract (clean-check and merge steps, mergeEvidence's diagnoses and logs, the Merge-cleanup line) and writeFence(), +17 for the failing-mergeCheck seam route (the check-fix and fix-review dispatch keys/labels, their logs and blocker findings, the re-merge, fixPrompt's check branch, checkFixReviewPrompt), +2 for mergeCheck's two check-step branches, +2 for deferSweep's log line and final-review wording, −1 when the tree walk/ready/close-epics builders became script echoes (5 literals out, 4 in), +1 for dispatch()'s SCRIPT FAILURE log, −7 for batched ledger writes (per-line ledger keys and labels out, the per-task flush key, the merge agent's LEDGER step and its line templates, the runtime-slot logs, the per-site null-merge logs and the background edge audit in), +46 for early unblock and graph readiness (the split/reopen/discard dispatch keys, labels, prompts and logs, the cancel and graph-dispatch logs, the stacked/re-entry brief and implementer wording, the stacked rebase and review-bead close, the held-back and re-entry logs, the reconcile split note, the detector and Metrics fields, the resume note), +33 for proactive slowness handling (noteSlowness and its items, the hot-file raise, the graph-bound arming and its audit reason, the detector's lane fields, the act-capable edge audit: change formatting, the edge-cuts dispatch key/label/prompt, the Edge cut: lines and their elided variants, effDeps' cut key), +8 for the round-1 planning split (planPrompt's walk and three scopes, the plan-rest key/label, its logs), +1 when the brief folded into the implementer (workspaceSetup's re-entry branch and the setup/no-base findings in, the brief dispatch key/label out), +1 for the planner-null degrade log, +5 for task-worktree cleanup (the task-worktree root, the merge's cleanup command and step, the worktree-sweep log and prompt), +4 for process cleanup (the run temp root, processHygiene's command and rule, the process-sweep log), +1 for the ledger-read retry label, +1 for the detached-HEAD merge diagnosis, +3 for the short task temp root (its root, taskTmp, processHygiene's roots), +1 for the auth-refused Merge: line, +1 for the review-base substitution log, +6 for the integration-blocked hold (the held/skip/stop logs, the hold reasons, its Merge: line and slowness item), +14 for added edges (addEdge's logs, ledger line, key and label, the waiting log, the waitFor ledger lines, edgeAddPrompt), +3 for edge-audit memory (the carried-verdict list), +30 for the open-issues sweep (already-merged re-check, ledger-check causes and the in-memory Metrics fallback, digest header check, class and cause tags, the graph-bound re-check, peak-based streak, aborted merge check, sweep-line validation and baseline, run-to-completion rule, HOME/XDG, human actions, deferred minors, composed review, base check, planner cwd), +1 for the final-review Metrics block, +1 for the merge-lane priority log, +9 for the reused-branch drift reconciliation (stackMerges, the drift-check lines, fail, its text and the branch-only/worktree-only text), +2 for the reviewExcludeShell quoting (spw-4dv.31, its outer literal and the nested one in the quote escape), +1 for the review package step this driver now states itself (the reviewer template no longer runs a script); update it only alongside an edit that deliberately adds or removes a template literal) — a changed count without a deliberate literal add/remove is the backtick-in-prose trap`)
+    check(scan.spans.length === 428,
+      `top-level template-literal count matches recorded baseline (got ${scan.spans.length}, baseline 428 (−42 when the progress ledger became typed records, sw-y7pu 6b2a: the entry, Merge:, split, edge-add and recovery line templates became record fields, and the merge agent's LEDGER step and the worktree sweep's ledger step left the prompts; +3 for the stampClusterState dispatch and prompt; −1 for deterministic stub content joined without a template literal; −8 when validated transport and identity metrics replace template-based causes with structured facts; −1 for seeding the full compact recurrence record instead of rebuilding its tag; +2 for captured review source and Finish capture instruction; +4 for the oversized race guard and exit-4 hold (the already-dispatched skip log, the exit-4 log, its ledger line and key); +23 for oversized handling (noteSurface's line and key, handleOversized's skip and split logs, the split dispatch key/label, the three outcome logs and ledger lines/keys/elision, the close-split key/label, splitOversizedPrompt and closeSplitPrompt); +16 for the final-review size switch (reviewPath and cluster path, the assemble dispatch key/label, its fits and cluster parse, the Final review: ledger lines, the UNAVAILABLE string, notReadyWith's two literals, the cluster and seam keys/labels, the stub key/label and its log, finalReviewPrompt's capped note, finalClusterReviewPrompt, finalSeamReviewPrompt, finalReviewStubPrompt); +3 for the assembler builder (workspaceAbs, the default-base text, assemblePrompt's prompt); +2 for the deferred-to-this-task minors note and its per-minor literal; +5 for the outage and quarantine fixes: the dispatch-unavailable stop log, the quarantine release log, its ledger line and key, the fix pass's evidence-only note; +9 for the outage-resume fixes: the Resume read's git landings step and its seeding log, the merge's already-landed log, the seeded-edge keys and the edge re-write key, the reconcile's blocker note, the reconciled completion line and its key; +1 closure verification contract, +1 current requirements contract; recovery marker uses concatenation) — 215 after the D4 loop rewrite, +10 for the merge-evidence contract (clean-check and merge steps, mergeEvidence's diagnoses and logs, the Merge-cleanup line) and writeFence(), +17 for the failing-mergeCheck seam route (the check-fix and fix-review dispatch keys/labels, their logs and blocker findings, the re-merge, fixPrompt's check branch, checkFixReviewPrompt), +2 for mergeCheck's two check-step branches, +2 for deferSweep's log line and final-review wording, −1 when the tree walk/ready/close-epics builders became script echoes (5 literals out, 4 in), +1 for dispatch()'s SCRIPT FAILURE log, −7 for batched ledger writes (per-line ledger keys and labels out, the per-task flush key, the merge agent's LEDGER step and its line templates, the runtime-slot logs, the per-site null-merge logs and the background edge audit in), +46 for early unblock and graph readiness (the split/reopen/discard dispatch keys, labels, prompts and logs, the cancel and graph-dispatch logs, the stacked/re-entry brief and implementer wording, the stacked rebase and review-bead close, the held-back and re-entry logs, the reconcile split note, the detector and Metrics fields, the resume note), +33 for proactive slowness handling (noteSlowness and its items, the hot-file raise, the graph-bound arming and its audit reason, the detector's lane fields, the act-capable edge audit: change formatting, the edge-cuts dispatch key/label/prompt, the Edge cut: lines and their elided variants, effDeps' cut key), +8 for the round-1 planning split (planPrompt's walk and three scopes, the plan-rest key/label, its logs), +1 when the brief folded into the implementer (workspaceSetup's re-entry branch and the setup/no-base findings in, the brief dispatch key/label out), +1 for the planner-null degrade log, +5 for task-worktree cleanup (the task-worktree root, the merge's cleanup command and step, the worktree-sweep log and prompt), +4 for process cleanup (the run temp root, processHygiene's command and rule, the process-sweep log), +1 for the ledger-read retry label, +1 for the detached-HEAD merge diagnosis, +3 for the short task temp root (its root, taskTmp, processHygiene's roots), +1 for the auth-refused Merge: line, +1 for the review-base substitution log, +6 for the integration-blocked hold (the held/skip/stop logs, the hold reasons, its Merge: line and slowness item), +14 for added edges (addEdge's logs, ledger line, key and label, the waiting log, the waitFor ledger lines, edgeAddPrompt), +3 for edge-audit memory (the carried-verdict list), +30 for the open-issues sweep (already-merged re-check, ledger-check causes and the in-memory Metrics fallback, digest header check, class and cause tags, the graph-bound re-check, peak-based streak, aborted merge check, sweep-line validation and baseline, run-to-completion rule, HOME/XDG, human actions, deferred minors, composed review, base check, planner cwd), +1 for the final-review Metrics block, +1 for the merge-lane priority log, +9 for the reused-branch drift reconciliation (stackMerges, the drift-check lines, fail, its text and the branch-only/worktree-only text), +2 for the reviewExcludeShell quoting (spw-4dv.31, its outer literal and the nested one in the quote escape), +1 for the review package step this driver now states itself (the reviewer template no longer runs a script); update it only alongside an edit that deliberately adds or removes a template literal) — a changed count without a deliberate literal add/remove is the backtick-in-prose trap`)
     // self-test: inject a raw backtick mid-way through the first literal's content and assert
     // the detector actually fires — a detector that cannot catch the known failure is decoration
     const [s, e] = scan.spans[0]
@@ -915,7 +922,7 @@ async function main() {
   {
     const out = await run({ args: canonicalArgs })
     assertNoThrow(out)
-    check(out.trace.length === 48, `48 agent dispatches (got ${out.trace.length}) — the doc's "Expected dispatch count" arithmetic`)
+    check(out.trace.length === 50, `50 agent dispatches (got ${out.trace.length}) — the doc's "Expected dispatch count" arithmetic`)
     const r = out.result
     check(r && JSON.stringify([...r.completed].sort()) === '["bd-101","bd-102","bd-105"]', 'completed = [bd-101, bd-102, bd-105]', JSON.stringify(r?.completed))
     check(r && JSON.stringify([...r.escalated].sort()) === '["bd-103","bd-104"]', 'escalated = [bd-103, bd-104] — bd-104 spent its one retry same-round and bounced', JSON.stringify(r?.escalated))
@@ -925,7 +932,7 @@ async function main() {
     check(out.counts['fix:bd-101'] === 1 && !out.trace.some(t => /^fix:bd-10[234]$/.test(t.label)), 'exactly one fix pass, for bd-101 only')
     check(!out.trace.some(t => /re-review|adjudicate|breaker/.test(t.label)), 'no re-review, adjudicator, or breaker dispatch exists')
     check(out.counts['ledger:bd-101'] === 1, "bd-101's fix-pass line and minors go out in ONE flush (its merge agent wrote the Merge: and completion lines)")
-    check(!out.counts['ledger:bd-102'], 'bd-102 needs no ledger dispatch: its merge agent wrote both success lines')
+    check(out.counts['ledger:bd-102'] === 1, 'bd-102 has one flush: the coordinator writes its Merge: and completion records')
     check(out.counts['ledger:bd-103'] === 1, "bd-103's failed Merge: line and BLOCKED line go out in one flush")
     check(out.counts['ledger:bd-104'] === 2, 'bd-104 flushes once per chain: pending retry, then BLOCKED')
     check(!out.trace.some(t => /^ledger-append:(merge|fix-pass|bd-)|^ledger-minor:/.test(t.label)), 'no per-line ledger dispatch remains')
@@ -949,7 +956,7 @@ async function main() {
   {
     const out = await run({ args: fixBlockedArgs })
     assertNoThrow(out)
-    check(out.trace.length === 19, `19 agent dispatches (got ${out.trace.length})`)
+    check(out.trace.length === 20, `20 agent dispatches (got ${out.trace.length})`)
     const r = out.result
     check(r && r.completed.length === 0 && JSON.stringify(r.escalated) === '["bd-201"]' && r.pendingRetry.length === 0 && r.parked.length === 0, 'completed empty, escalated = [bd-201]', JSON.stringify(r))
     check(r && r.review === 'no work landed' && r.sweep === null, "review = 'no work landed', no sweep", JSON.stringify({ review: r?.review, sweep: r?.sweep }))
@@ -963,7 +970,7 @@ async function main() {
   {
     const out = await run({ args: parkedArgs })
     assertNoThrow(out)
-    check(out.trace.length === 23, `23 agent dispatches (got ${out.trace.length})`)
+    check(out.trace.length === 24, `24 agent dispatches (got ${out.trace.length})`)
     const r = out.result
     check(r && JSON.stringify(r.completed) === '["bd-301"]' && JSON.stringify(r.parked) === '["bd-301"]', 'bd-301 completed AND parked', JSON.stringify(r))
     check(!out.trace.some(t => /^(triage|notify|missing-blocker|unplanned-blocker):/.test(t.label)), 'a declined finding never reaches the blocker path')
@@ -1363,9 +1370,10 @@ async function main() {
     })
     let out = await run({ args: liveArgs(), canned })
     assertNoThrow(out)
-    check(promptOf(out.trace, 'ledger:bd-101')?.includes(DETAIL), 'the first attempt carries the triage detail')
+    check(extractLedgerLines(promptOf(out.trace, 'ledger:bd-101')).join('\n').includes(DETAIL), 'the first attempt carries the triage detail')
     const retry = promptOf(out.trace, 'ledger:bd-101:retry')
-    check(!!retry && !retry.includes(DETAIL) && !retry.includes('weakened'), 'the retry elides the triage detail', retry)
+    const retryText = extractLedgerLines(retry).join('\n')
+    check(!!retry && retryText !== '' && !retryText.includes(DETAIL) && !retryText.includes('weakened'), 'the retry elides the triage detail', retryText)
     const rl = extractLedgerLine(retry)
     const m = LEDGER_LINE_RE.exec(rl ?? '')
     check(!!m && m[2] === 'bd-101' && m[3].startsWith('pending retry — RESOLVE') && rl.includes('bd-109'), 'the elided line keeps the resume shape, the id, the outcome token and the blocker bead id', rl)
@@ -1402,12 +1410,12 @@ async function main() {
         : { decision: 'RESOLVE', detail: `task ${id}: the report is task-${i + 1}-report.md`, cause: CAUSE }
       canned[`clarify:${id}`] = { recorded: true }
       canned[`review:${id}`] = { id, status: 'CLEAN' }
-      canned[`merge:${id}`] = { id, merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: 0 }
+      canned[`merge:${id}`] = { id, merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: [] }
     })
     const out = await run({ args: liveArgs(), canned })
     assertNoThrow(out)
     check(out.counts['ledger-recurring:1'] === 1 && !out.counts['ledger-recurring:2'], 'exactly one cluster line, reported once', JSON.stringify(out.counts))
-    const line = promptOf(out.trace, 'ledger-recurring:1')
+    const line = extractLedgerLine(promptOf(out.trace, 'ledger-recurring:1'))
     check(!!line && line.includes('Recurring blocker: ×3 across 3 task(s)') && line.includes(CAUSE), 'the cluster line names the kind, count, spread and root cause', line)
     check(out.logs.some(l => l.startsWith('RECURRING BLOCKER ×3')), 'the cluster is logged')
     check(promptOf(out.trace, 'final-review')?.includes('Recurring blocker:'), 'the final reviewer is told about blocker clusters')
@@ -1517,7 +1525,7 @@ async function main() {
     const task = id => ({
       [`impl:${id}`]: { id, status: 'IMPLEMENTED', base: SHA('a'), files: [] },
       [`review:${id}`]: { id, status: 'CLEAN' },
-      [`merge:${id}`]: { id, merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: 0 },
+      [`merge:${id}`]: { id, merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: [] },
     })
     const out = await run({ args: liveArgs(), canned: oneTaskCanned({
       ...task('bd-102'), ...task('bd-103'),
@@ -1623,7 +1631,7 @@ async function main() {
       const out = await run({ args: liveArgs(), canned: oneTaskCanned() })
       assertNoThrow(out)
       check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'final-review']), 'assemble precedes the Metrics append, then one final review', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 22, `22 agent dispatches (got ${out.trace.length})`)
+      check(out.trace.length === 23, `23 agent dispatches (got ${out.trace.length})`)
       check(frLedger(out) === 'Final review: single (inputs 12K <= 40% of 200K) · clusters 0', 'ledger line in the Metrics append', frLedger(out))
       check(promptOf(out.trace, 'assemble:final')?.includes('[THRESHOLD] = 80000'), 'threshold is 40% of the 200K fallback window')
       check(promptOf(out.trace, 'final-review')?.includes(`${FR_DIR}/digest.md`), 'the reviewer is pointed at the assembled digest')
@@ -1651,7 +1659,7 @@ async function main() {
       }) })
       assertNoThrow(out)
       check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'stamp:cluster-state', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam']), 'clusters then seam; no single review', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 25, `25 agent dispatches (got ${out.trace.length})`)
+      check(out.trace.length === 26, `26 agent dispatches (got ${out.trace.length})`)
       check(frLedger(out) === 'Final review: split (inputs 300K > 40% of 200K) · clusters 2', 'split ledger line', frLedger(out))
       check(promptOf(out.trace, 'final-review:cluster:2')?.includes(`final-review-${EPIC}.cluster-2.md`) && promptOf(out.trace, 'final-review:cluster:2')?.includes('beta'), 'cluster 2 writes its own file and names beta')
       const seam = promptOf(out.trace, 'final-review:seam') ?? ''
@@ -1691,7 +1699,7 @@ async function main() {
       const out = await run({ args: liveArgs(), canned: oneTaskCanned({ 'assemble:final': null }) })
       assertNoThrow(out)
       check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'final-review']), 'single review after the null assemble', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 22, `22 agent dispatches (got ${out.trace.length})`)
+      check(out.trace.length === 23, `23 agent dispatches (got ${out.trace.length})`)
       check(promptOf(out.trace, 'final-review')?.includes('review-package') && !promptOf(out.trace, 'final-review')?.includes('digest.md'), 'direct inputs: the review package, no digest')
       check(frLedger(out) === 'Final review: single (assembler unavailable)', 'ledger line', frLedger(out))
       check(out.result?.review === 'ready' && out.result?.reviewPath === REVIEW_PATH, 'verdict not capped', JSON.stringify([out.result?.review, out.result?.reviewPath]))
@@ -1702,7 +1710,7 @@ async function main() {
       const out = await run({ args: liveArgs(), canned: oneTaskCanned({ 'assemble:final': asmOf({ exit: 3, fits: 'fits: no (300000 of 80000)' }) }) })
       assertNoThrow(out)
       check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'final-review']), 'one single review', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 22, `22 agent dispatches (got ${out.trace.length})`)
+      check(out.trace.length === 23, `23 agent dispatches (got ${out.trace.length})`)
       check(promptOf(out.trace, 'final-review')?.includes('no usable clusters') && promptOf(out.trace, 'final-review')?.includes('review-package'), 'the reviewer is told, on direct inputs')
       check(frLedger(out) === 'Final review: single (no usable clusters — capped)', 'ledger line', frLedger(out))
       check(out.result?.review === 'not ready (unreviewed: inputs exceed the window and no usable clusters)' && out.result?.reviewPath === REVIEW_PATH, 'a reviewer "ready" is capped to not ready', JSON.stringify([out.result?.review, out.result?.reviewPath]))
@@ -1717,7 +1725,7 @@ async function main() {
       const out = await run({ args: liveArgs(), canned: oneTaskCanned({ 'assemble:final': asmOf({ exit: 3, fits: 'fits: yes (12000 of 80000)' }) }) })
       assertNoThrow(out)
       check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'final-review']), 'one single review', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 22, `22 agent dispatches (got ${out.trace.length})`)
+      check(out.trace.length === 23, `23 agent dispatches (got ${out.trace.length})`)
       const p = promptOf(out.trace, 'final-review') ?? ''
       check(p.includes('review-package') && !p.includes('no usable clusters') && !p.includes('digest.md'), 'direct inputs, not told it is capped')
       check(frLedger(out) === 'Final review: single (inputs fit; clusters.json rejected — direct inputs)', 'ledger line names the cause', frLedger(out))
@@ -1733,7 +1741,7 @@ async function main() {
       }) })
       assertNoThrow(out)
       check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'stamp:cluster-state', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam']), 'seam runs after a null cluster', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 25, `25 agent dispatches (got ${out.trace.length})`)
+      check(out.trace.length === 26, `26 agent dispatches (got ${out.trace.length})`)
       check(out.result?.review === 'not ready (unreviewed: cluster 2 (beta): review unavailable)', 'never ready', out.result?.review)
       const seam = promptOf(out.trace, 'final-review:seam') ?? ''
       check(seam.includes(`cluster-1.md`) && !seam.includes(`cluster-2.md`) && seam.includes('cluster 2 (beta)'), 'the seam gets only the reviewed file and is told of the gap')
@@ -1748,7 +1756,7 @@ async function main() {
       }) })
       assertNoThrow(out)
       check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'stamp:cluster-state', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam', 'final-review:stub']), 'stub after the null seam', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 26, `26 agent dispatches (got ${out.trace.length})`)
+      check(out.trace.length === 27, `27 agent dispatches (got ${out.trace.length})`)
       const stub = promptOf(out.trace, 'final-review:stub') ?? ''
       check(stub.includes(REVIEW_PATH) && stub.includes('cluster-1.md') && stub.includes('cluster-2.md') && stub.includes('unreviewed: seam'), 'the stub names the handoff file, the cluster files and the unreviewed seam')
       check(out.result?.review === 'not ready (unreviewed: seam)' && out.result?.reviewPath === REVIEW_PATH, 'review is not ready; reviewPath still returned', JSON.stringify([out.result?.review, out.result?.reviewPath]))
@@ -1763,7 +1771,7 @@ async function main() {
       }) })
       assertNoThrow(out)
       check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'stamp:cluster-state', 'final-review:cluster:1', 'final-review:cluster:2', 'final-review:seam', 'final-review:stub']), 'stub dispatched after the null seam', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 26, `26 agent dispatches (got ${out.trace.length})`)
+      check(out.trace.length === 27, `27 agent dispatches (got ${out.trace.length})`)
       check(out.result?.review === 'not ready (unreviewed: seam)' && out.result?.reviewPath === null, 'review is not ready; no file was written, so reviewPath is null', JSON.stringify([out.result?.review, out.result?.reviewPath]))
     }
 
@@ -1786,7 +1794,7 @@ async function main() {
       }) })
       assertNoThrow(out)
       check(same(frLabels(out), ['assemble:final', 'ledger-append:metrics', 'stamp:cluster-state', 'final-review:cluster:1', 'final-review:seam']), 'only cluster 1 is dispatched', JSON.stringify(frLabels(out)))
-      check(out.trace.length === 24, `24 agent dispatches (got ${out.trace.length})`)
+      check(out.trace.length === 25, `25 agent dispatches (got ${out.trace.length})`)
       check(out.result?.review === 'not ready (unreviewed: cluster 2 (b): over the window)', 'cluster 2 listed unreviewed', out.result?.review)
     }
 
@@ -2151,7 +2159,7 @@ async function main() {
         'bd-ready': [{ ids: ['bd-101', 'bd-102'] }, { ids: [] }],
         'plan': { planPath: PLANPATH, mapping: [{ n: 1, id: 'bd-101', files: ['a'] }, { n: 2, id: 'bd-102', files: ['b'] }] },
         'impl:bd-102': { status: 'IMPLEMENTED', base: SHA('a'), head: SHA('c'), files: ['b'] }, 'review:bd-102': { status: 'CLEAN' },
-        'merge:bd-102': { merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: 0 },
+        'merge:bd-102': { merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: [] },
       }) })
       assertNoThrow(out)
       check(!out.counts['impl:bd-101'] && out.counts['impl:bd-102'] === 1 && out.result?.completed.includes('bd-102'), kind + ' holds only affected work while unrelated work proceeds')
@@ -2224,6 +2232,86 @@ async function main() {
     assertNoThrow(out)
     check(!out.result?.completed.includes('bd-101') && out.result?.closureUnconfirmed.includes('bd-101'), 'open review bead prevents completed despite close agent success')
     check(promptOf(out.trace, 'close-check:bd-101')?.includes('bd-112') && !out.counts['impl:bd-101'] && !out.counts['merge:bd-101'], 'review closure is checked without repeating landed work')
+  }
+
+  // sw-y7pu 6b2a: the append commands a run dispatched, run for real against a ledger on disk (the
+  // run's paths swapped for the test's), so a second run resumes from what the writer wrote.
+  const applyAppends = (trace, ledger) => {
+    for (const t of trace) {
+      if (!/^ledger(-append)?[:-]|^ledger-recurring:/.test(t.label)) continue
+      for (const m of String(t.prompt ?? '').matchAll(/<command>([^\n]*?)<\/command>/g)) {
+        const arg = name => new RegExp(` --${name} (\\S+)`).exec(m[1])?.[1]
+        const res = spawnSync('node', [path.join(skillDir, 'scripts/progress-ledger.mjs'), 'append', '--ledger', ledger,
+          '--plan', `${EPIC}-plan.md`, '--records', arg('records'), '--sha256', arg('sha256')], { encoding: 'utf8' })
+        if (res.status !== 0) throw new Error(`append ${t.label} exited ${res.status}: ${res.stderr}`)
+      }
+    }
+  }
+  scenario('records ledger: a fresh run writes records, and a relaunch resumes from them')
+  {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'records-resume-'))
+    const plan = path.join(dir, 'sdd', `${EPIC}-plan`), ledger = path.join(plan, 'progress.md'), format = path.join(plan, 'format.json')
+    try {
+      mkdirSync(plan, { recursive: true })
+      const first = await run({ args: liveArgs(), canned: oneTaskCanned({ 'review:bd-101': { id: 'bd-101', status: 'CLEAN', minors: ['[naming] rename x'] } }) })
+      assertNoThrow(first)
+      applyAppends(first.trace, ledger)
+      check(JSON.parse(readFileSync(format, 'utf8')).progress === 1 && existsSync(path.join(plan, 'progress.jsonl')), 'a fresh run is marked and keeps progress.jsonl')
+      const view = readFileSync(ledger, 'utf8')
+      check(view.startsWith(`# SDD ledger — plan: ${EPIC}-plan.md\n`) && view.includes(`Task 1 (bd-101): complete (commits ${SHA('a').slice(0, 7)}..${SHA('b').slice(0, 7)}, review clean)`), 'the view is rendered from the records, header first', view)
+      const text = execFileSync('bash', [path.join(skillDir, 'scripts/ledger-digest'), ledger], { encoding: 'utf8' })
+      check(/^# ledger-records: \d+ of \d+ records\n/.test(text) && !text.includes('rename x'), 'ledger-digest reads the records, free text cut', text.slice(0, 300))
+      const second = await run({ args: liveArgs(), canned: oneTaskCanned({ 'read-ledger': { text }, 'bd-ready': { ids: [] } }) })
+      assertNoThrow(second)
+      check(second.result?.completed.includes('bd-101') && !second.counts['impl:bd-101'] && !second.counts['merge:bd-101'], 'the relaunch reconstructs the completion from the records', JSON.stringify(second.result?.completed))
+      applyAppends(second.trace, ledger)
+      check(readFileSync(ledger, 'utf8').split('\n').filter(l => l.startsWith('# SDD ledger')).length === 1, 'a relaunch appends to the records without a second header')
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  }
+
+  scenario('records ledger: a held text-path run stays on the text path and resumes')
+  {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'held-resume-'))
+    const plan = path.join(dir, 'sdd', `${EPIC}-plan`), ledger = path.join(plan, 'progress.md'), format = path.join(plan, 'format.json')
+    try {
+      mkdirSync(plan, { recursive: true })
+      const held = `# SDD ledger — plan: ${EPIC}-plan.md\nMerge: bd-101 — rebase clean · seam-review none · check none\nTask 1 (bd-101): complete (commits aaaaaaa..bbbbbbb, review clean)\n`
+      writeFileSync(ledger, held)
+      const text = execFileSync('bash', [path.join(skillDir, 'scripts/ledger-digest'), ledger], { encoding: 'utf8' })
+      check(text.startsWith('# ledger-digest: '), 'an unmarked view is digested as text', text)
+      const out = await run({ args: liveArgs(), canned: oneTaskCanned({ 'read-ledger': { text }, 'bd-ready': { ids: [] } }) })
+      assertNoThrow(out)
+      check(out.result?.completed.includes('bd-101') && !out.counts['impl:bd-101'], 'the held run resumes its completion from the text', JSON.stringify(out.result?.completed))
+      applyAppends(out.trace, ledger)
+      const after = readFileSync(ledger, 'utf8')
+      check(after.startsWith(held) && after.includes('Launch: args ') && !existsSync(format) && !existsSync(path.join(plan, 'progress.jsonl')), 'its appends go to the view as text: no records, no marker', after.slice(held.length, held.length + 200))
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  }
+
+  scenario('records ledger: a held text-path epic and a new records-path epic share one integration worktree')
+  {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'shared-iw-'))
+    const sdd = path.join(dir, '.superpowers', 'sdd')
+    const fresh = path.join(sdd, `${EPIC}-plan`, 'progress.md'), held = path.join(sdd, 'bd-900-plan', 'progress.md')
+    try {
+      mkdirSync(path.dirname(fresh), { recursive: true }); mkdirSync(path.dirname(held), { recursive: true })
+      const heldText = `# SDD ledger — plan: bd-900-plan.md\nMerge: bd-101 — rebase clean · seam-review none · check none\nTask 1 (bd-101): complete (commits aaaaaaa..bbbbbbb, review clean)\n`
+      writeFileSync(held, heldText)
+      const first = await run({ args: liveArgs(), canned: oneTaskCanned({}) })
+      assertNoThrow(first)
+      applyAppends(first.trace, fresh)
+      check(existsSync(path.join(path.dirname(fresh), 'format.json')) && !existsSync(path.join(path.dirname(held), 'format.json')) && !existsSync(path.join(dir, '.superpowers', 'format.json')),
+        'the new epic is marked beside its own ledger; the held epic and the shared root carry no marker')
+      const digest = f => execFileSync('bash', [path.join(skillDir, 'scripts/ledger-digest'), f], { encoding: 'utf8' })
+      const freshText = digest(fresh), heldDigest = digest(held)
+      check(freshText.startsWith('# ledger-records: ') && heldDigest.startsWith('# ledger-digest: '), 'each epic is read in its own form', freshText.slice(0, 60) + ' / ' + heldDigest.slice(0, 60))
+      const a = await run({ args: liveArgs(), canned: oneTaskCanned({ 'read-ledger': { text: freshText }, 'bd-ready': { ids: [] } }) })
+      const b = await run({ args: liveArgs(), canned: oneTaskCanned({ 'read-ledger': { text: heldDigest }, 'bd-ready': { ids: [] } }) })
+      assertNoThrow(a); assertNoThrow(b)
+      check(a.result?.completed.includes('bd-101') && b.result?.completed.includes('bd-101') && !a.counts['impl:bd-101'] && !b.counts['impl:bd-101'], 'both epics resume their completion', JSON.stringify([a.result?.completed, b.result?.completed]))
+      applyAppends(b.trace, held)
+      check(readFileSync(held, 'utf8').startsWith(heldText) && !existsSync(path.join(path.dirname(held), 'progress.jsonl')), 'the held epic stays on the text path after its relaunch')
+    } finally { rmSync(dir, { recursive: true, force: true }) }
   }
 
   scenario('closure recovery: auth refusal keeps durable landing and review/blocker pointers')
@@ -2493,7 +2581,7 @@ async function main() {
   {
     const ids = ['bd-101', 'bd-102', 'bd-103']
     // all three implement at once; the first merge returns only once the third is queued
-    const canned = manyTaskCanned(ids, { 'merge:bd-101': async ctx => { await ctx.waitFor('review:bd-103'); for (let n = -1, idle = 0; idle < 10; idle = ctx.trace.length === n ? idle + 1 : 0, n = ctx.trace.length) await new Promise(r => setImmediate(r)); return { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: 0 } } })
+    const canned = manyTaskCanned(ids, { 'merge:bd-101': async ctx => { await ctx.waitFor('review:bd-103'); for (let n = -1, idle = 0; idle < 10; idle = ctx.trace.length === n ? idle + 1 : 0, n = ctx.trace.length) await new Promise(r => setImmediate(r)); return { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: [] } } })
     const out = await run({ args: liveArgs({ config: cfg({ concurrency: 8 }) }), canned })
     assertNoThrow(out)
     const det = extractLedgerLine(promptOf(out.trace, 'ledger-append:detector'))
@@ -2538,7 +2626,7 @@ async function main() {
     // holding the queue would deadlock
     out = await run({ args: liveArgs(), canned: oneTaskCanned({ ...twoTasks,
       'impl:bd-102': async ctx => { await ctx.waitFor('triage:bd-101'); return { id: 'bd-102', status: 'IMPLEMENTED', base: SHA('a'), files: ['src/b.js'] } },
-      'merge:bd-101': { id: 'bd-101', merged: false, blockerBead: 'bd-108', rebaseConflictFiles: 2 },
+      'merge:bd-101': { id: 'bd-101', merged: false, blockerBead: 'bd-108', rebaseConflictFiles: ['src/f0.go', 'src/f1.go'] },
       'triage:bd-101': async ctx => { await ctx.waitFor('merge:bd-102'); return { decision: 'ESCALATE', detail: 'conflict' } },
       'notify:bd-101': { sent: true },
       'merge:bd-102': { id: 'bd-102', merged: true, mergeExit: 0, mergeHead: true, head: SHA('e'), mergeBase: SHA('d') },
@@ -2569,40 +2657,48 @@ async function main() {
     check(out.result?.escalated.length === 4, 'all four escalated')
   }
 
-  scenario('merge agent writes its own success ledger lines; the coordinator writes only what it must')
+  scenario('merge agent returns typed facts and writes no ledger line; the coordinator records the merge')
   {
     let out = await run({ args: liveArgs(), canned: oneTaskCanned({
       'review:bd-101': { id: 'bd-101', status: 'CLEAN', minors: ['tiny nit'] },
-      'merge:bd-101': { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: 0, ledgerAppended: true },
+      'merge:bd-101': { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: ['src/x.go', 'src/y.go'],
+        removedIdentical: ['gen/out.txt'], cleanup: { exit: 0, lines: ['stopped: none', 'removed: worktree'] } },
     }) })
     assertNoThrow(out)
     const merge = promptOf(out.trace, 'merge:bd-101') ?? ''
-    const tmpl = extractLedgerLines(merge)
-    check(JSON.stringify(tmpl) === JSON.stringify(['Merge: bd-101 — rebase <REBASE> · seam-review none · check none', 'Task 1 (bd-101): complete (commits <RANGE>, review clean)']), 'merge prompt hands the agent the Merge: and completion line templates', JSON.stringify(tmpl))
-    check(/LEDGER, last, only after the merge is committed/.test(merge) && merge.includes(`${PLANDIR.replace(IW + '/', '')}/progress.md`) && /report ledgerAppended true/.test(merge) && /Merge-cleanup: bd-101/.test(merge), 'the LEDGER step names the ledger path, the cleanup line and the report field', merge)
+    check(!/LEDGER, last/.test(merge) && !/<RANGE>|<REBASE>|ledgerAppended/.test(merge) && /Write nothing to the ledger/.test(merge), 'the merge prompt carries no ledger step and no placeholders', merge.slice(-600))
+    check(merge.includes('RESULT SHAPE (JSON Schema, checked at submission): {') && merge.includes('"rebaseConflictFiles":{"type":"array"') && merge.includes('"pattern":"^[0-9a-f]{40}$"'), 'the merge prompt shows the generated result shape')
+    const mergeCall = out.trace.find(t => t.opts?.label === 'merge:bd-101')
+    check(mergeCall?.opts.schema?.properties?.cleanup?.required?.join() === 'exit,lines' && mergeCall.opts.schema.properties.head.pattern === '^[0-9a-f]{40}$', 'the shape is the schema the dispatch checks', JSON.stringify(mergeCall?.opts.schema?.properties?.cleanup))
     const lines = taskLedgerLines(out.trace, 'bd-101')
-    check(JSON.stringify(lines) === JSON.stringify(['Task 1 (bd-101): minor (deferred): tiny nit']), 'the coordinator flushes only the minor; no duplicate Merge: or completion line', JSON.stringify(lines))
+    const want = [
+      'Merge: bd-101 — rebase conflict: 2 files · seam-review none · check none',
+      'Merge-cleanup: bd-101 — removed byte-identical untracked copies from the integration worktree before merging: gen/out.txt',
+      'Cleanup: bd-101 — stopped: none; removed: worktree',
+      `Task 1 (bd-101): complete (commits ${SHA('a').slice(0, 7)}..${SHA('b').slice(0, 7)}, review clean)`,
+      'Task 1 (bd-101): minor (deferred): tiny nit',
+    ]
+    check(JSON.stringify(lines) === JSON.stringify(want), 'the coordinator writes Merge, Merge-cleanup, Cleanup and the completion from the typed return, range from the two recorded commits', JSON.stringify(lines))
     check(JSON.stringify(out.result?.completed) === '["bd-101"]', 'merged')
 
     out = await run({ args: liveArgs({ config: cfg({ mergeCheck: 'cargo check' }) }), canned: oneTaskCanned({
       'review:bd-101': { id: 'bd-101', status: 'NEEDS_FIX', finding: 'dup constant (plan-mandated)' },
       'fix:bd-101': { id: 'bd-101', status: 'FIXED', head: SHA('f'), declined: 'the brief requires it' },
-      'merge:bd-101': { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, check: 'pass', head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: 0, ledgerAppended: true },
+      'merge:bd-101': { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, check: 'pass', head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: [] },
     }) })
     assertNoThrow(out)
-    const ptmpl = extractLedgerLines(promptOf(out.trace, 'merge:bd-101'))
-    check(JSON.stringify(ptmpl) === JSON.stringify(['Merge: bd-101 — rebase <REBASE> · seam-review none · check pass']), 'parked task: the agent gets only the Merge: template (check pass with a declared check); the completion line carries fixer free text', JSON.stringify(ptmpl))
+    check(taskLedgerLines(out.trace, 'bd-101').includes('Merge: bd-101 — rebase clean · seam-review none · check pass'), 'a declared check that passed is recorded')
     check(/1 parked — reason: the brief requires it — finding: dup constant/.test(taskLedgerLine(out.trace, 'bd-101', /: complete/) ?? ''), 'the coordinator writes the parked completion line')
 
     out = await run({ args: liveArgs(), canned: oneTaskCanned({
-      'merge:bd-101': { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: false, head: SHA('b'), mergeBase: SHA('a'), ledgerAppended: true },
+      'merge:bd-101': { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: false, head: SHA('b'), mergeBase: SHA('a') },
       'missing-blocker:bd-101': { id: 'bd-101', status: 'BLOCKED', blockerBead: 'bd-190' },
       'triage:bd-101': { decision: 'ESCALATE', detail: 'no merge' },
       'notify:bd-101': { sent: true },
     }) })
     assertNoThrow(out)
-    check(out.logs.some(l => l.startsWith('ledger: the merge agent for bd-101 appended success lines for a merge the coordinator rejected')), 'a rejected merge whose agent claimed the ledger write is logged')
-    check(/\(bd-101\): BLOCKED — /.test(taskLedgerLines(out.trace, 'bd-101').at(-1) ?? ''), 'the BLOCKED line follows and supersedes on resume')
+    check(!taskLedgerLines(out.trace, 'bd-101').some(l => /: complete/.test(l)), 'a rejected merge records no completion')
+    check(/\(bd-101\): BLOCKED — /.test(taskLedgerLines(out.trace, 'bd-101').at(-1) ?? ''), 'the BLOCKED line is the last')
   }
 
   scenario('effort: mechanical dispatches run low, planner/triage/final review high, implementer/reviewer/merge inherit; config.efforts overrides')
@@ -2883,7 +2979,7 @@ async function main() {
     assertNoThrow(out)
     check(out.counts['ledger-recurring:1'] === 1 && !out.counts['ledger-recurring:2'], 'exactly one cluster line, reported once')
     check(ids.every(id => out.counts[`ledger:${id}`] === 1) && taskLedgerLines(out.trace, 'bd-102').filter(l => /minor \(deferred\)/.test(l)).length === 2, 'one ledger flush per task, one ledger line per minor')
-    check(promptOf(out.trace, 'ledger-recurring:1')?.includes('Recurring minor: ×3 across 3 task(s)'), 'cluster line carries count and task spread')
+    check(extractLedgerLine(promptOf(out.trace, 'ledger-recurring:1'))?.includes('Recurring minor: ×3 across 3 task(s)'), 'cluster line carries count and task spread')
     check(out.logs.some(l => l.startsWith('RECURRING MINOR ×3')), 'cluster is logged loudly')
     check(/triage those first/.test(promptOf(out.trace, 'final-review') ?? ''), 'final reviewer is told to triage clusters first')
     assertBucketsDisjoint(out.result)
@@ -2920,7 +3016,7 @@ async function main() {
           'ledger-recurring:1': { appended: true },
         }) })
         assertNoThrow(resumed)
-        const grouped = promptOf(resumed.trace, 'ledger-recurring:1') ?? ''
+        const grouped = extractLedgerLine(promptOf(resumed.trace, 'ledger-recurring:1')) ?? ''
         check(grouped.includes('×3 across 3 task(s)') && grouped.includes(`[process-class: ${canonical}]`) && grouped.includes('bd-107') && grouped.includes('bd-108'), `${canonical}: digest/resume reconstructs canonical count and task provenance`, grouped)
         check(readFileSync(file, 'utf8') === raw, `${canonical}: compact reconstruction never rewrites original evidence`)
       } finally { rmSync(dir, { recursive: true, force: true }) }
@@ -2978,7 +3074,7 @@ async function main() {
         'ledger-recurring:1': { appended: true },
       }) })
       assertNoThrow(resumed)
-      const grouped = promptOf(resumed.trace, 'ledger-recurring:1') ?? ''
+      const grouped = extractLedgerLine(promptOf(resumed.trace, 'ledger-recurring:1')) ?? ''
       check(grouped.includes('Recurring blocker: ×3 across 3 task(s)') && grouped.includes('[process-class: cleanup-inspection]'), 'raw causes and live triage reconstruct one process class', grouped)
       check(digest.includes('[cause: cleanup-inspection-denied] [source-line: 2]') && digest.includes('[cause: process-inspection-refused] [source-line: 3]'), 'raw blocker tags, tasks and original line pointers survive', digest)
       check(JSON.stringify(resumed.result.escalated) === '["bd-101"]' && !resumed.trace.some(t => /^(fix|merge):/.test(t.label)) && !resumed.result.slowness.some(s => /fix the shared cause once/.test(s)), 'grouping neither overrides triage nor creates shared fix scope')
@@ -3047,7 +3143,7 @@ async function main() {
     const merge = promptOf(out.trace, 'merge:bd-101')
     check(!!merge && merge.includes('authRefused') && merge.includes('merge-base SHA of the failed attempt'), 'merge prompt maps refusals to authRefused and stamps blockers with the merge-base', merge?.slice(-400))
     assertBucketsDisjoint(out.result)
-    const conflicted = await run({ args: liveArgs(), canned: oneTaskCanned({ 'merge:bd-101': { id: 'bd-101', merged: false, rebaseConflictFiles: 2, authRefused: 'python3 heredoc rewriting conflicted hunks' } }) })
+    const conflicted = await run({ args: liveArgs(), canned: oneTaskCanned({ 'merge:bd-101': { id: 'bd-101', merged: false, rebaseConflictFiles: ['src/f0.go', 'src/f1.go'], authRefused: 'python3 heredoc rewriting conflicted hunks' } }) })
     check(taskLedgerLine(conflicted.trace, 'bd-101', /^Merge: /) === 'Merge: bd-101 — rebase conflict: 2 files · seam-review none · check none → auth-refused', 'a refused merge still writes its Merge: line, conflict count included', JSON.stringify(taskLedgerLine(conflicted.trace, 'bd-101', /^Merge: /)))
   }
 
@@ -3499,7 +3595,7 @@ async function main() {
   scenario('mergeCheck: a build-only check on the merged tree at every merge — pass, fail → blocker, none')
   {
     const CHECK = 'nice -n 10 cargo check --all-targets'
-    const ok = await run({ args: liveArgs({ config: cfg({ mergeCheck: CHECK }) }), canned: oneTaskCanned({ 'merge:bd-101': { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: 0, check: 'pass' } }) })
+    const ok = await run({ args: liveArgs({ config: cfg({ mergeCheck: CHECK }) }), canned: oneTaskCanned({ 'merge:bd-101': { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: [], check: 'pass' } }) })
     assertNoThrow(ok)
     const merge = promptOf(ok.trace, 'merge:bd-101')
     check(!!merge && merge.includes(`EXACTLY this command on the merged tree in .worktrees/${BRANCH}, unchanged: \`${CHECK}\``) && /build only, never tests/.test(merge) && /Run no tests in this dispatch/.test(merge), 'merge dispatch runs the declared build-only check on the merged tree, and no tests', merge)
@@ -3520,7 +3616,7 @@ async function main() {
 
     // A failing check routes to one merge-check fix + one scoped review, then the check re-runs.
     const ERR = "error[E0061]: this function takes 2 arguments but 1 argument was supplied\n  --> crates/other/tests/provider.rs:41:9"
-    const failMerge = { id: 'bd-101', merged: false, mergeExit: 0, mergeHead: true, rebaseConflictFiles: 0, check: 'fail', head: SHA('c'), mergeBase: SHA('b'), checkOutput: `${CHECK}\n${ERR}` }
+    const failMerge = { id: 'bd-101', merged: false, mergeExit: 0, mergeHead: true, rebaseConflictFiles: [], check: 'fail', head: SHA('c'), mergeBase: SHA('b'), checkOutput: `${CHECK}\n${ERR}` }
     const blockerTail = {
       'missing-blocker:bd-101': { id: 'bd-101', status: 'BLOCKED', blockerBead: 'bd-190' },
       'triage:bd-101': { decision: 'ESCALATE', detail: 'cross-lane compile seam' },
@@ -3681,12 +3777,12 @@ async function main() {
 
   scenario('Merge: ledger line renders the gate-less shape on both the success and blocker paths')
   {
-    const ok = await run({ args: liveArgs(), canned: oneTaskCanned({ 'merge:bd-101': { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: 2 } }) })
+    const ok = await run({ args: liveArgs(), canned: oneTaskCanned({ 'merge:bd-101': { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, head: SHA('b'), mergeBase: SHA('a'), rebaseConflictFiles: ['src/f0.go', 'src/f1.go'] } }) })
     assertNoThrow(ok)
     const okLine = taskLedgerLine(ok.trace, 'bd-101', /^Merge: /)
     check(okLine === 'Merge: bd-101 — rebase conflict: 2 files · seam-review none · check none', 'success line: id, conflict count, no seam review, no gate field', okLine)
     const fail = await run({ args: liveArgs(), canned: oneTaskCanned({
-      'merge:bd-101': { id: 'bd-101', merged: false, blockerBead: 'bd-108', rebaseConflictFiles: 3 },
+      'merge:bd-101': { id: 'bd-101', merged: false, blockerBead: 'bd-108', rebaseConflictFiles: ['src/f0.go', 'src/f1.go', 'src/f2.go'] },
       'triage:bd-101': { decision: 'ESCALATE', detail: 'conflict resolution failed' },
       'notify:bd-101': { sent: true },
     }) })
@@ -3959,7 +4055,7 @@ async function main() {
     check((promptOf(out.trace, 'merge:bd-101') ?? '').includes('`bd close bd-101` (a no-op if it is already closed), then `bd close bd-150`'), 'the parent\'s merge closes its task bead, then its review bead')
     const parentMerge = promptOf(out.trace, 'merge:bd-101') ?? '', childMerge = promptOf(out.trace, 'merge:bd-102') ?? ''
     check(parentMerge.includes(`bash ${SKILLS}/super-code/scripts/remove-task-worktree --keep-branch `) && parentMerge.includes(' task-bd-101 ' + BRANCH) && /CLEANUP, only after the merge is committed/.test(parentMerge), 'the stack parent\'s merge removes its worktree but keeps its branch (a dependent may still merge it by name)', parentMerge)
-    check(childMerge.includes(`bash ${SKILLS}/super-code/scripts/remove-task-worktree `) && !childMerge.includes('--keep-branch') && childMerge.includes('`Cleanup: bd-102 — '), 'the leaf dependent\'s merge removes its worktree and branch, and records a Cleanup: ledger line', childMerge)
+    check(childMerge.includes(`bash ${SKILLS}/super-code/scripts/remove-task-worktree `) && !childMerge.includes('--keep-branch') && childMerge.includes('report cleanup.exit as its exit code and cleanup.lines'), 'the leaf dependent\'s merge removes its worktree and branch, and reports its cleanup as typed fields', childMerge)
     check((promptOf(out.trace, 'worktree-sweep') ?? '').includes('remove-task-worktree --sweep ') && (promptOf(out.trace, 'worktree-sweep') ?? '').endsWith && /--sweep --tmp \/tmp\/sp-[0-9a-f]{8} \S+ \S+ task-bd-101/.test(promptOf(out.trace, 'worktree-sweep') ?? ''), 'the Finish sweep is handed the split parent\'s kept branch to delete with -d', promptOf(out.trace, 'worktree-sweep'))
     check(taskLedgerLines(out.trace, 'bd-102').includes('Task 2 (bd-102): stacked on bd-101 (dispatched at implementation-done)'), 'the dependent\'s ledger flush carries its stacked-on line', JSON.stringify(taskLedgerLines(out.trace, 'bd-102')))
     check(out.logs.some(l => /parallelism: 1 ready · topped-up 1 · .* · stacked 1/.test(l)), 'the detector counts the graph dispatch and names the stacked one')
@@ -3980,7 +4076,8 @@ async function main() {
     check(/remove-task-worktree --tmp \/tmp\/sp-[0-9a-f]{8}\/bd-101 /.test(m), 'the merge cleanup removes the task\'s temp root with its worktree', m)
     check(stopAt !== -1 && closeAt !== -1 && stopAt < closeAt && closeAt < cleanAt, 'the merge agent stops the task\'s processes before closing its bead, and removes the worktree after', m)
     const sw = promptOf(out.trace, 'worktree-sweep') ?? ''
-    check(new RegExp(`${STOP} ${WTR} \\.worktrees/${BRANCH}/\\.superpowers/sdd/${EPIC}-plan/tmp /tmp/sp-[0-9a-f]{8} ${RUN}`).test(sw) && !sw.includes('relative/ignored') && /Process sweep: <N> stopped · <M> survived/.test(sw), 'the Finish sweep stops processes under the task worktrees, the run temp roots and the caller\'s absolute processRoots, and writes the Process sweep ledger line', sw)
+    check(new RegExp(`${STOP} ${WTR} \\.worktrees/${BRANCH}/\\.superpowers/sdd/${EPIC}-plan/tmp /tmp/sp-[0-9a-f]{8} ${RUN}`).test(sw) && !sw.includes('relative/ignored') && !/Process sweep:|progress\.md/.test(sw), 'the Finish sweep stops processes under the task worktrees, the run temp roots and the caller\'s absolute processRoots, and writes no ledger line itself', sw)
+    check(extractLedgerLine(promptOf(out.trace, 'ledger-append:process-sweep')) === 'Process sweep: 1 stopped · 1 survived · 0 unknown · 0 kept — 4343 stuck-daemon — args/env', 'the coordinator records the Process sweep from the scripts\' lines', extractLedgerLine(promptOf(out.trace, 'ledger-append:process-sweep')))
     check(JSON.stringify(out.result?.processSweep) === JSON.stringify({ stopped: [`4242 herdr server — env HOME=${WTR}/x--task-bd-101/.tmp/home`], survived: ['4343 stuck-daemon — args/env'], unknown: [], kept: [] }), 'processSweep returns what was stopped and what survived', JSON.stringify(out.result?.processSweep))
     const out2 = await run({ args: liveArgs(), canned: oneTaskCanned({ 'worktree-sweep': null }) })
     check(/^PROCESS SWEEP UNAVAILABLE/.test(out2.result?.processSweep?.unknown?.[0] ?? ''), 'a null sweep reports the process sweep as unavailable, never as nothing left', JSON.stringify(out2.result?.processSweep))
@@ -4312,7 +4409,7 @@ async function main() {
     check((out.result?.slowness ?? []).some(x => x.includes('graph-bound — 4 open beads, depth 3, achievable width 2 vs cap 8')), 'the graph-bound arming is a slowness item', JSON.stringify(out.result?.slowness))
     const cuts = promptOf(out.trace, 'edge-cuts:1') ?? ''
     check(cuts.includes('bd-103 <- bd-102 · drop') && !cuts.includes('bd-104 <- bd-103') && cuts.includes('bd dep remove <dependent> <blocker>') && /re-check/.test(cuts), 'the apply dispatch gets only the safe change, re-checks it, and applies it with bd dep remove', cuts)
-    const lines = (promptOf(out.trace, 'ledger-append:edge-cuts:1') ?? '').split('\n')
+    const lines = extractLedgerLines(promptOf(out.trace, 'ledger-append:edge-cuts:1'))
     check(lines.some(l => l.includes('Edge cut: bd-103 <- bd-102 · drop (bd-103 reads nothing bd-102 writes) · applied')) && !lines.some(l => l.includes('Edge cut: bd-104')), 'the applied cut goes to the ledger; a change the audit did not propose as safe is ignored', lines.join(' | '))
     // impl:bd-102 returns only once bd-103 is briefed, so reaching here at all means the cut freed bd-103
     check(at(out, 'impl:bd-103') > at(out, 'edge-cuts:1') && at(out, 'impl:bd-103') < at(out, 'review:bd-102') && !(promptOf(out.trace, 'impl:bd-103') ?? '').includes('stack: bd-102'), 'bd-103 dispatches from the graph as soon as the cut lands — before bd-102 is even implemented, and not stacked on it')
@@ -4351,7 +4448,7 @@ async function main() {
     const canned = graphCanned([{ id: 'bd-101' }, { id: 'bd-102', deps: ['bd-101'] }], {
       'bd-ready': [{ ids: ['bd-101'] }, { ids: [] }],
       // the dependent is already waiting at its merge gate when the parent's merge fails
-      'merge:bd-101': async ctx => { await ctx.waitFor('review:bd-102'); await new Promise(r => setImmediate(r)); return { id: 'bd-101', merged: false, blockerBead: 'bd-108', rebaseConflictFiles: 1 } },
+      'merge:bd-101': async ctx => { await ctx.waitFor('review:bd-102'); await new Promise(r => setImmediate(r)); return { id: 'bd-101', merged: false, blockerBead: 'bd-108', rebaseConflictFiles: ['src/f0.go'] } },
       'reopen:bd-101': null,
       'discard:bd-102': { discarded: true, reopened: [] },
       'triage:bd-101': { decision: 'ESCALATE', detail: 'conflict' },

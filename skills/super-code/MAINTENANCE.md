@@ -732,11 +732,11 @@ Each entry is the comment that used to sit above the named line of `coordinator.
 > landed on the integration branch since the task branched) — the merge agent stops before
 > merging and reports them, so the coordinator can run one scoped seam review first (see
 > `integrateOne`'s seam branch). `head`/`mergeBase` accompany it, post-rebase.
-> Task 3 (`Merge:` ledger line): `rebaseConflictFiles` — the number of files the rebase reported
-> as conflicting (0 for a clean rebase) — reported on EVERY merge attempt, success or failure,
-> so the per-merge ledger line's `rebase <clean | conflict: N files>` field always has a source.
-> `ledgerAppended`: the merge agent wrote the success-path ledger lines itself (see mergePrompt);
-> absent or false, the coordinator writes the same lines from the reported fields.
+> Task 3 (`Merge:` ledger record): `rebaseConflictFiles` — the repo paths the rebase reported
+> as conflicting (an empty list for a clean rebase) — reported on EVERY merge attempt, success or
+> failure, so the per-merge record's `rebase <clean | conflict: N files>` field always has a source.
+> `head`/`mergeBase` are full commit ids and `cleanup` is `{exit, lines}`. The merge agent writes
+> no ledger line (sw-y7pu 6b2a): the coordinator records the merge from these typed fields.
 
 ### `const EDGE_CHANGE = { type:'object', properties:{ dependent:{type:'string'}, blocker:{type:'string'}, kind:{type:'string`
 

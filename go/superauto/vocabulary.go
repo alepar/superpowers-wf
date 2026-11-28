@@ -34,6 +34,12 @@ type Vocabulary struct {
 	// EngineTaskStates are the states the code snapshot records for a task
 	// (snapshotCode), longest first where one begins another.
 	EngineTaskStates []string `json:"engineTaskStates"`
+	// OrdinaryTaskStates are the states an ordinary-path ledger entry
+	// records (progress-kinds.mjs), longest first where one begins another.
+	OrdinaryTaskStates []string `json:"ordinaryTaskStates"`
+	// OrdinaryRecordKinds are the record kinds the ordinary path writes
+	// (progress-kinds.mjs). The engine reads them as known and acts on none.
+	OrdinaryRecordKinds []string `json:"ordinaryRecordKinds"`
 }
 
 // VocabularyRoots are the skill trees the vocabulary is rendered into,
@@ -69,12 +75,14 @@ func ScriptVocabulary() Vocabulary {
 	run = append(run, string(DesignCappedBlockingOutcome))
 	live = append(live, string(DesignCappedBlockingOutcome))
 	return Vocabulary{
-		Version:            1,
-		RunPhases:          run,
-		LivePhases:         live,
-		TaskReportStatuses: []string{"DONE_WITH_CONCERNS", "DONE", "NEEDS_CONTEXT", "BLOCKED_AUTH", "BLOCKED", "IMPLEMENTED", "FIXED", "CLEAN", "NEEDS_FIX", "INVALID"},
-		PassStatuses:       []string{"DONE", "IMPLEMENTED", "FIXED", "CLEAN"},
-		EngineTaskStates:   []string{EngineTaskParked, EngineTaskComplete, EngineTaskBlocked, EngineTaskPendingRetry},
+		Version:             1,
+		RunPhases:           run,
+		LivePhases:          live,
+		TaskReportStatuses:  []string{"DONE_WITH_CONCERNS", "DONE", "NEEDS_CONTEXT", "BLOCKED_AUTH", "BLOCKED", "IMPLEMENTED", "FIXED", "CLEAN", "NEEDS_FIX", "INVALID"},
+		PassStatuses:        []string{"DONE", "IMPLEMENTED", "FIXED", "CLEAN"},
+		EngineTaskStates:    []string{EngineTaskParked, EngineTaskComplete, EngineTaskBlocked, EngineTaskPendingRetry},
+		OrdinaryRecordKinds: []string{"header", "entry", "merge-line", "merge-cleanup", "cleanup", "recovery", "edge-add", "human-action", "launch-args", "sweep-baseline", "split-unconfirmed", "split-refused", "split-partial", "split", "process-sweep", "text"},
+		OrdinaryTaskStates:  []string{"complete", "parked finding", "landed", "released", "minor (deferred)", "cancelled", "stacked on", "fix pass", "BLOCKED-AUTH", "BLOCKED", "waiting on", "pending retry"},
 	}
 }
 
@@ -92,6 +100,8 @@ func (v Vocabulary) vocabularySets() []struct {
 		{"VOCAB_TASK_REPORT_STATUSES", v.TaskReportStatuses},
 		{"VOCAB_PASS_STATUSES", v.PassStatuses},
 		{"VOCAB_ENGINE_TASK_STATES", v.EngineTaskStates},
+		{"VOCAB_ORDINARY_TASK_STATES", v.OrdinaryTaskStates},
+		{"VOCAB_ORDINARY_RECORD_KINDS", v.OrdinaryRecordKinds},
 	}
 }
 

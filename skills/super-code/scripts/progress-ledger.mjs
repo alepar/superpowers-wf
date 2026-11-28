@@ -26,11 +26,27 @@
 //   progress-ledger.mjs snapshot --ledger <progress.md> --format <format.json> [--plan <plan.md>]
 //       stdin: {"tasks":[{"task":id,"state":s}...],"sweep":"..."}; replaces the engine's own task,
 //       merge and sweep records and keeps every other record.
+//   (--format defaults to the marker beside the ledger, markerOf.)
+//   progress-ledger.mjs append   --ledger <progress.md> [--format <format.json>] --plan <plan file> --records <base64> --sha256 <hex>
+//       appends the records, a JSON array, after every existing one. The digest is of the decoded
+//       bytes: a blob copied wrong (cut short, a character changed) is refused, exit 5, and so is
+//       one longer than MAX_RECORDS_ARG characters, exit 6; the caller splits its batch below it.
+//       A run on the text path (a non-empty view and no marker: a held run, or one from before
+//       the records) stays on it: the records' lines are appended to the view alone, and no
+//       records or marker are written. A fresh ledger starts with its header record (--plan).
+//   progress-ledger.mjs digest   --ledger <progress.md> [--format <format.json>]
+//       for a run that keeps records: the records the coordinator acts on, free text cut, one JSON
+//       record per line after the header `# ledger-records: <kept> of <total> records` (a reader
+//       tells an empty ledger from a lost or truncated echo). A recovery record over 4096
+//       characters becomes {"kind":"recovery-gap","index":N}. Exit 7 when the run keeps no records
+//       (read its view), 3 when it is marked and its records are missing.
 //   progress-ledger.mjs launch   --ledger <progress.md> --format <format.json> --set <field> <value>...
 //       appends one launch record (every launch field, each given once).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
+import { KINDS, KindError } from './progress-kinds.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const vocab = JSON.parse(fs.readFileSync(path.join(here, 'vocabulary.json'), 'utf8'));
@@ -57,6 +73,12 @@ export function check(r) {
       return r;
     case 'merge': oneLine('task', r.task); return r;
     case 'sweep': oneLine('sweep', r.value); return r;
+    default:
+      if (KINDS[r.kind]) {
+        try { KINDS[r.kind].render(r); } catch (e) { throw new LedgerError(2, `${r.kind}: ${e.message}`); }
+        return r;
+      }
+      break;
     case 'carried':
       oneLine('carried', r.text);
       if (r.task !== undefined) { oneLine('task', r.task); if (!Number.isInteger(r.ordinal) || r.ordinal < 1) throw new LedgerError(2, 'carried task line needs its ordinal'); }
@@ -75,6 +97,7 @@ export function renderLine(r) {
     case 'sweep': return `Sweep: ${r.value} [code-sweep]`;
     case 'carried': return r.text;
   }
+  return KINDS[r.kind].render(r);
 }
 
 export const render = records => records.map(r => renderLine(r) + '\n').join('');
@@ -140,6 +163,11 @@ export function read(ledger, formatFile) {
 }
 
 export const sidecarOf = ledger => path.join(path.dirname(ledger), 'progress.jsonl');
+// markerOf is a ledger's records marker: format.json beside it, one per ledger. It is the one
+// derivation the ordinary path's writer and readers use (the coordinator and ledger-digest pass
+// no --format). The engine path passes its run's one marker, {records}/format.json, as --format:
+// an engine run has one ledger.
+export const markerOf = ledger => path.join(path.dirname(ledger), 'format.json');
 
 function writeAtomic(file, data) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -209,11 +237,55 @@ export function snapshot(records, input, ordinals) {
   return [...kept, ...fresh, { v: 1, kind: 'sweep', value: input.sweep }];
 }
 
+// MAX_RECORDS_ARG bounds one --records argument well under Linux's 128 KiB per-argument limit.
+export const MAX_RECORDS_ARG = 64 * 1024;
+
+// decodeRecords is the --records argument as records, checked against its digest.
+export function decodeRecords(b64, digest) {
+  if (typeof b64 !== 'string' || b64.length > MAX_RECORDS_ARG) throw new LedgerError(6, `--records is longer than ${MAX_RECORDS_ARG} characters: split the batch`);
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(b64) || b64.length % 4) throw new LedgerError(5, '--records is not base64: copy it again exactly');
+  const bytes = Buffer.from(b64, 'base64');
+  const got = crypto.createHash('sha256').update(bytes).digest('hex');
+  if (got !== digest) throw new LedgerError(5, `--records does not match --sha256 (got ${got}): copy the command again exactly`);
+  let records;
+  try { records = JSON.parse(bytes.toString('utf8')); } catch (e) { throw new LedgerError(2, `--records: ${e.message}`); }
+  if (!Array.isArray(records) || !records.length) throw new LedgerError(2, '--records must be a non-empty JSON array');
+  return records.map(check);
+}
+
+// The fields of an entry the coordinator acts on; free text (a reason, a finding, a detail, a
+// command) stays on disk, as the legacy digest cut it.
+const DIGEST_ENTRY = ['task', 'ordinal', 'form', 'range', 'review', 'blocker', 'parked', 'closed', 'basis', 'at', 'cause', 'cls', 'recurrenceId', 'outcome', 'parent', 'parents', 'waitFor', 'bead', 'blockerBead', 'fixPass'];
+
+// digest is the records a resume reads, with their index in the ledger.
+export function digest(records) {
+  const out = [];
+  records.forEach((r, index) => {
+    switch (r.kind) {
+      case 'entry': {
+        const d = { kind: 'entry', index };
+        for (const f of DIGEST_ENTRY) if (r[f] !== undefined) d[f] = r[f];
+        out.push(d);
+        return;
+      }
+      case 'recovery': {
+        const raw = JSON.stringify(r.record);
+        out.push(raw.length > 4096 ? { kind: 'recovery-gap', index } : { kind: 'recovery', index, record: r.record });
+        return;
+      }
+      case 'merge-line': out.push({ ...r, index }); return;
+      case 'human-action': out.push({ kind: 'human-action', index, task: r.task, text: r.text }); return;
+      case 'edge-add': out.push({ kind: 'edge-add', index, dependent: r.dependent, blocker: r.blocker, source: r.source }); return;
+    }
+  });
+  return out;
+}
+
 function args(argv) {
   const o = { fields: {} };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--ledger' || a === '--format' || a === '--plan') { o[a.slice(2)] = argv[++i]; continue; }
+    if (a === '--ledger' || a === '--format' || a === '--plan' || a === '--records' || a === '--sha256') { o[a.slice(2)] = argv[++i]; continue; }
     if (a === '--set' && i + 2 < argv.length) {
       const f = argv[++i];
       if (!LAUNCH_FIELDS.includes(f) || f in o.fields) throw new LedgerError(2, `--set ${f}: not a launch field, or given twice`);
@@ -222,7 +294,8 @@ function args(argv) {
     }
     throw new LedgerError(2, `unexpected argument ${a}`);
   }
-  if (!o.ledger || !o.format) throw new LedgerError(2, '--ledger and --format are required');
+  if (!o.ledger) throw new LedgerError(2, '--ledger is required');
+  o.format ??= markerOf(o.ledger);
   return o;
 }
 
@@ -235,6 +308,25 @@ function main(argv) {
       const input = JSON.parse(fs.readFileSync(0, 'utf8'));
       if (!Array.isArray(input.tasks) || typeof input.sweep !== 'string') throw new LedgerError(2, 'snapshot input needs tasks and sweep');
       commit(o.ledger, o.format, snapshot(current(o.ledger, o.format), input, planOrdinals(o.plan)));
+      return;
+    }
+    case 'digest': {
+      const r = read(o.ledger, o.format);
+      if (!r.marker) throw new LedgerError(7, 'the run keeps no progress records: read the view (ledger-digest)');
+      const d = digest(r.records);
+      process.stdout.write(`# ledger-records: ${d.length} of ${r.records.length} records\n` + d.map(x => JSON.stringify(x) + '\n').join(''));
+      return;
+    }
+    case 'append': {
+      const add = decodeRecords(o.records, o.sha256);
+      const r = read(o.ledger, o.format);
+      if (!r.marker && r.legacy.trim() !== '') {
+        writeAtomic(o.ledger, r.legacy + (r.legacy.endsWith('\n') ? '' : '\n') + render(add));
+        return;
+      }
+      const have = r.marker ? r.records : [];
+      const head = have.length || add[0]?.kind === 'header' ? [] : [check({ v: 1, kind: 'header', plan: o.plan })];
+      commit(o.ledger, o.format, [...have, ...head, ...add]);
       return;
     }
     case 'launch': {

@@ -107,15 +107,18 @@ func TestProgressLedgerReadDecides(t *testing.T) {
 // The evals' stub skill tree runs the real writer (the binary tests apply
 // the snapshot and launch effects): its copy is the real file.
 func TestStubProgressLedgerIsTheReal(t *testing.T) {
-	real, err := os.ReadFile(progressLedgerTool(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	stub, err := os.ReadFile(filepath.Join("..", "evals", "testdata", "skills", "super-code", "scripts", "progress-ledger.mjs"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(real) != string(stub) {
-		t.Fatal("go/evals/testdata/skills/super-code/scripts/progress-ledger.mjs differs from the real writer: copy it")
+	dir := filepath.Dir(progressLedgerTool(t))
+	for _, name := range []string{"progress-ledger.mjs", "progress-kinds.mjs"} {
+		real, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		stub, err := os.ReadFile(filepath.Join("..", "evals", "testdata", "skills", "super-code", "scripts", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(real) != string(stub) {
+			t.Fatalf("go/evals/testdata/skills/super-code/scripts/%s differs from the real writer: copy it", name)
+		}
 	}
 }

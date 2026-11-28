@@ -133,7 +133,13 @@ func TestCodeSnapshotLargeEvidence(t *testing.T) {
 func TestCodeRealProgressLedger(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	ledger := filepath.Join(dir, "progress.md")
+	// The production layout: the run's marker is {records}/format.json, the
+	// ledger {records}/sdd/{epic}-plan/progress.md (ledger-digest reads a
+	// ledger with no marker beside it from its view).
+	ledger := filepath.Join(dir, "sdd", "E1-plan", "progress.md")
+	if err := os.MkdirAll(filepath.Dir(ledger), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	before := "Task 16 (actual-complete): minor (deferred): retained reviewer text\nRecovery: exact existing evidence\n"
 	os.WriteFile(ledger, []byte(before), 0600)
 	r := CodeResult{Outcome: CodeBudgetOutcome, Counts: CodeLedger{Completed: []string{"actual-complete"}, PendingRetry: []string{"actual-retry"}}, ReviewVerdict: "not-run", Sweep: "not-run: engine sweep follows"}

@@ -253,9 +253,14 @@ function checkDigest(out, label) {
   if (out === null) return null
   const lines = String(out.text ?? '').split('\n').map(l => l.trim()).filter(Boolean)
   let status, reason
-  const marker = /^# ledger-status: (missing|unreadable)$/.exec(lines[0] || '')
-  const h = /^# ledger-digest: (\d+) of (\d+) lines$/.exec(lines[0] || '')
-  if (marker && lines.length === 1) {
+  const marker = /^# ledger-status: (missing|unreadable|records-missing)$/.exec(lines[0] || '')
+  // A run that keeps records prints `# ledger-records: K of T records` and one JSON record per line;
+  // a held text-path run prints the view digest under `# ledger-digest: K of T lines`.
+  const recordsHead = /^# ledger-records: (\d+) of (\d+) records$/.exec(lines[0] || '')
+  const h = recordsHead || /^# ledger-digest: (\d+) of (\d+) lines$/.exec(lines[0] || '')
+  if (marker && lines.length === 1 && marker[1] === 'records-missing') {
+    status = 'unreadable'; reason = 'the run is marked as keeping records and its progress.jsonl is missing'
+  } else if (marker && lines.length === 1) {
     status = marker[1]
     if (status === 'missing' && ledgerKnownAppends) { status = 'empty-unexplained'; reason = 'missing ledger after confirmed appends' }
   } else if (!lines.length) {
@@ -267,7 +272,7 @@ function checkDigest(out, label) {
   } else if (Number(h[2]) === 0 && ledgerKnownAppends) {
     status = 'empty-unexplained'; reason = 'empty source after confirmed appends'
   } else status = Number(h[2]) === 0 ? 'valid-empty' : 'valid'
-  const ledgerTransport = { status, ...(h ? { kept:Number(h[1]), total:Number(h[2]) } : {}), ...(reason ? { reason } : {}) }
+  const ledgerTransport = { status, form: recordsHead ? 'records' : h ? 'text' : 'none', ...(h ? { kept:Number(h[1]), total:Number(h[2]) } : {}), ...(reason ? { reason } : {}) }
   if (!['valid', 'valid-empty', 'missing'].includes(status)) log(label + ': the ledger echo is ' + (reason || status) + ' — treated as an unavailable read, not as ledger content')
   return { ...out, text:['valid', 'valid-empty'].includes(status) ? out.text : '', ledgerTransport }
 }
@@ -275,15 +280,105 @@ function checkDigest(out, label) {
 // the call site has one (free text dropped, so a wording-based refusal can't repeat); a second null is
 // recorded in `ledgerAppendFailed` and counted on the Metrics ledger-check line. `line` may be an
 // array; each line is flattened to one physical line here.
+// ---- Progress records (sw-y7pu 6b2a) ----
+// The ledger is records (progress.jsonl beside progress.md); scripts/progress-ledger.mjs is its one
+// writer and renders the view from them. This VM writes no file, so an append agent runs one exact
+// command carrying the records as base64 with their SHA-256: a blob copied wrong is refused (exit 5)
+// and the append is retried, never half-written. A run whose existing ledger has no records marker
+// (a held run, one from before the records) stays on the text path: the writer sees that and appends
+// the rendered lines to its view alone. Resume reads the mode from the ledger read (ledgerMode).
+let ledgerMode = 'records'
+const flat = s => String(s ?? '').replace(/\s+/g, ' ').trim()
+// The ledger as the append agent resolves it, in the integration worktree: super-auto's absolute
+// ledgerFile, else the workspace-relative ledger. Its records marker is the writer's to derive
+// (format.json beside the ledger, progress-ledger.mjs markerOf), so no --format is passed.
+const ledgerArg = typeof A.ledgerFile === 'string' && A.ledgerFile.startsWith('/') ? ledgerAbs : ledgerPath
+function entry(n, id, form, fields = {}) {
+  return { v:1, kind:'entry', task:id, ordinal: n === '?' || n === null || n === undefined ? null : Number(n), form, ...fields }
+}
+const record = (kind, fields) => ({ v:1, kind, ...fields })
+// prose is a line a person reads and no reader parses (6b2b gives the Metrics lines fields).
+const prose = text => record('text', { text:flat(text) })
+const recoveryRecord = rec => record('recovery', { record:rec })
+// A recovery record's landed range: the two commits it recorded (rangeBase/rangeHead). A record
+// written before them carries only the abbreviated `range` text, which is never read back: such a
+// record yields null, and the typed completion record has no range field at all (absent, never ''
+// and never a guessed range). Nothing decides landing from a range: landing is the recorded head
+// and the already-merged check against git, as before.
+const recoveryRange = data => (/^[0-9a-f]{7,40}$/.test(data?.rangeBase ?? '') && /^[0-9a-f]{7,40}$/.test(data?.rangeHead ?? '') ? { base:data.rangeBase, head:data.rangeHead } : null)
+// A merge report's conflicted paths; anything but a list of paths records none.
+const conflictFiles = mm => (Array.isArray(mm?.rebaseConflictFiles) ? mm.rebaseConflictFiles.map(flat).filter(Boolean) : [])
+function utf8(str) {
+  const out = []
+  for (const ch of String(str)) {
+    let c = ch.codePointAt(0)
+    if (c < 0x80) out.push(c)
+    else if (c < 0x800) out.push(0xc0 | c >> 6, 0x80 | c & 63)
+    else if (c < 0x10000) out.push(0xe0 | c >> 12, 0x80 | c >> 6 & 63, 0x80 | c & 63)
+    else out.push(0xf0 | c >> 18, 0x80 | c >> 12 & 63, 0x80 | c >> 6 & 63, 0x80 | c & 63)
+  }
+  return out
+}
+function sha256Hex(bytes) {
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]
+  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]
+  const msg = bytes.slice(); const bits = bytes.length * 8
+  msg.push(0x80); while (msg.length % 64 !== 56) msg.push(0)
+  for (let i = 7; i >= 0; i--) msg.push(i >= 4 ? 0 : (bits >>> (i * 8)) & 255)
+  const W = new Array(64), rotr = (x, n) => (x >>> n) | (x << (32 - n))
+  for (let o = 0; o < msg.length; o += 64) {
+    for (let i = 0; i < 16; i++) W[i] = (msg[o+4*i] << 24 | msg[o+4*i+1] << 16 | msg[o+4*i+2] << 8 | msg[o+4*i+3]) >>> 0
+    for (let i = 16; i < 64; i++) { const s0 = rotr(W[i-15],7) ^ rotr(W[i-15],18) ^ (W[i-15] >>> 3), s1 = rotr(W[i-2],17) ^ rotr(W[i-2],19) ^ (W[i-2] >>> 10); W[i] = (W[i-16] + s0 + W[i-7] + s1) >>> 0 }
+    let [a,b,c,d,e,f,g,h] = H
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (rotr(e,6) ^ rotr(e,11) ^ rotr(e,25)) + ((e & f) ^ (~e & g)) + K[i] + W[i]) >>> 0
+      const t2 = ((rotr(a,2) ^ rotr(a,13) ^ rotr(a,22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0
+    }
+    H[0] = (H[0]+a)>>>0; H[1] = (H[1]+b)>>>0; H[2] = (H[2]+c)>>>0; H[3] = (H[3]+d)>>>0; H[4] = (H[4]+e)>>>0; H[5] = (H[5]+f)>>>0; H[6] = (H[6]+g)>>>0; H[7] = (H[7]+h)>>>0
+  }
+  return H.map(x => x.toString(16).padStart(8, '0')).join('')
+}
+function base64(bytes) {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+  let out = ''
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = bytes[i] << 16 | (bytes[i+1] ?? 0) << 8 | (bytes[i+2] ?? 0)
+    out += A[n >> 18 & 63] + A[n >> 12 & 63] + (i + 1 < bytes.length ? A[n >> 6 & 63] : '=') + (i + 2 < bytes.length ? A[n & 63] : '=')
+  }
+  return out
+}
+// The append commands for records: batches whose --records stays under the script's 64 KiB cap
+// (MAX_RECORDS_ARG), each with the digest of its own bytes.
+const RECORDS_ARG_CAP = 60000
+const shq = v => "'" + String(v).replace(/'/g, "'\"'\"'") + "'"
+function appendCommands(records) {
+  const batches = [[]]
+  for (const r of records) {
+    const cur = batches[batches.length - 1]
+    if (cur.length && Math.ceil(utf8(JSON.stringify([...cur, r])).length / 3) * 4 > RECORDS_ARG_CAP) batches.push([r])
+    else cur.push(r)
+  }
+  return batches.filter(b => b.length).map(b => {
+    const bytes = utf8(JSON.stringify(b))
+    return 'node ' + shq(codeSkill + '/scripts/progress-ledger.mjs') + ' append --ledger ' + shq(ledgerArg) +
+      ' --plan ' + shq(planFileName) + ' --records ' + base64(bytes) + ' --sha256 ' + sha256Hex(bytes)
+  })
+}
 const ledgerAppendFailed = []
 let ledgerAppendRetried = 0
 let ledgerKnownAppends = 0
-const flatLines = l => (Array.isArray(l) ? l : [l]).map(x => String(x).replace(/\s+/g, ' ').trim()).filter(Boolean)
+// recordsOf is a write's records: one record or a list. A string is a programming error here:
+// every ledger line is a record the writer renders.
+const recordsOf = l => (Array.isArray(l) ? l : [l]).filter(Boolean).map(r => {
+  if (typeof r !== 'object' || typeof r.kind !== 'string') throw new Error('ledger write of a non-record: ' + JSON.stringify(r))
+  return r
+})
 async function appendLedger(line, stubKey, opts, elidedLine) {
-  const out = await dispatch(() => ledgerAppendPrompt(integrationWorktree, ledgerPath, planFileName, flatLines(line), !!opts.schema), stubKey, opts)
+  const out = await dispatch(() => ledgerAppendPrompt(integrationWorktree, appendCommands(recordsOf(line)), !!opts.schema), stubKey, opts)
   if (out !== null) { if (out.appended === true) ledgerKnownAppends++; return out }
   const retryLine = elidedLine ?? line
-  const retry = await dispatch(() => ledgerAppendPrompt(integrationWorktree, ledgerPath, planFileName, flatLines(retryLine), !!opts.schema), stubKey, { ...opts, label: `${opts.label}:retry` })
+  const retry = await dispatch(() => ledgerAppendPrompt(integrationWorktree, appendCommands(recordsOf(retryLine)), !!opts.schema), stubKey, { ...opts, label: `${opts.label}:retry` })
   if (retry !== null) {
     if (retry.appended === true) ledgerKnownAppends++
     ledgerAppendRetried++
@@ -322,8 +417,8 @@ function flushLedger(id, phase, confirm = false, suffix = '') {
   const entries = ledgerBuf.get(id)
   ledgerBuf.delete(id)
   if (!entries || !entries.length) return
-  const lines = entries.flatMap(e => flatLines(e.line))
-  const elided = entries.some(e => e.elided !== undefined) ? entries.flatMap(e => flatLines(e.elided ?? e.line)) : undefined
+  const lines = entries.flatMap(e => recordsOf(e.line))
+  const elided = entries.some(e => e.elided !== undefined) ? entries.flatMap(e => recordsOf(e.elided ?? e.line)) : undefined
   return queueLedger(lines, `ledger:${id}` + suffix, phase, elided, confirm)
 }
 function flushAllLedger(phase) { for (const id of [...ledgerBuf.keys()]) flushLedger(id, phase) }
@@ -394,10 +489,12 @@ const TRIAGE  = { type: 'object', properties: { decision: {type:'string', enum: 
 // limitations.
 // `authRefused`: the command the permission layer refused twice; not a failed merge (handleAuthRefusal).
 // `seamOverlap`: files changed on both sides of the rebase; the agent stops before merging so a scoped
-// seam review runs first. `rebaseConflictFiles`: conflicted file count, on every attempt, for the
-// `Merge:` line. `ledgerAppended`: the agent wrote its success-path ledger lines itself.
+// seam review runs first. `rebaseConflictFiles`: the conflicted repo paths, on every attempt, for the
+// `Merge:` record. `head`/`mergeBase`: full commit ids; the completion record's range is built from
+// them. `cleanup`: remove-task-worktree's exit and every line the stop and remove scripts printed.
+// The merge agent writes no ledger line: the coordinator records the merge from this return.
 // `alreadyMerged`: the task had landed before this merge began; nothing was merged.
-const MERGE   = { type: 'object', properties: { id:{type:'string'}, merged:{type:'boolean'}, blockerBead:{type:'string'}, head:{type:'string'}, mergeBase:{type:'string'}, authRefused:{type:'string'}, seamOverlap:{ type:'array', items:{type:'string'} }, rebaseConflictFiles:{type:'number'}, check:{type:'string', enum:['pass','fail','aborted','none']}, checkOutput:{type:'string'}, mergeExit:{type:'number'}, mergeHead:{type:'boolean'}, dirty:{ type:'array', items:{type:'string'} }, detachedHead:{type:'string'}, removedIdentical:{ type:'array', items:{type:'string'} }, ledgerAppended:{type:'boolean'}, cleanup:{ type:'array', items:{type:'string'} }, alreadyMerged:{type:'boolean'} }, required: ['id','merged'] }
+const MERGE   = { type: 'object', properties: { id:{type:'string'}, merged:{type:'boolean'}, blockerBead:{type:'string'}, head:{type:'string', pattern:'^[0-9a-f]{40}$'}, mergeBase:{type:'string', pattern:'^[0-9a-f]{40}$'}, authRefused:{type:'string'}, seamOverlap:{ type:'array', items:{type:'string'} }, rebaseConflictFiles:{ type:'array', items:{type:'string'} }, check:{type:'string', enum:['pass','fail','aborted','none']}, checkOutput:{type:'string'}, mergeExit:{type:'number'}, mergeHead:{type:'boolean'}, dirty:{ type:'array', items:{type:'string'} }, detachedHead:{type:'string'}, removedIdentical:{ type:'array', items:{type:'string'} }, cleanup:{ type:'object', properties:{ exit:{type:'integer'}, lines:{ type:'array', items:{type:'string'} } }, required:['exit','lines'] }, alreadyMerged:{type:'boolean'} }, required: ['id','merged'] }
 // Edge-audit return shape (edgeAuditPrompt): openLeaves and depth from scripts/tree-shape;
 // `changes` use super-design's graph-pass vocabulary, each judged safe or not. Only
 // `config.edgeCuts: 'apply-safe'` applies the safe ones.
@@ -422,7 +519,7 @@ const DISCARD = { type: 'object', properties: { discarded: {type:'boolean'}, reo
 // The Finish backstop sweep's report: every output line of scripts/remove-task-worktree --sweep, then
 // of the final scripts/stop-run-processes sweep (processLines).
 const SWEEP_WORKTREES = { type: 'object', properties: { lines: { type: 'array', items: {type:'string'} }, processLines: { type: 'array', items: {type:'string'} }, scriptError: {type:'string'} }, required: ['lines'] }
-// The one ledger line shape writers (`ledgerLine()`) and the Resume reader share:
+// The entry line shape progress-kinds.mjs renders and the text-path Resume reader reads:
 // `Task <ordinal-or-?> (<bead id>): <rest>`.
 const LEDGER_LINE_RE = /^Task\s+(\S+)\s+\(([^)]+)\):\s*(.*)$/
 
@@ -452,6 +549,11 @@ function recoveryProblem(r) {
 }
 function readRecovery(line, digestLine = null) {
   let r
+  try { r = JSON.parse(line.slice('Recovery:'.length).trim()) } catch { r = undefined }
+  return readRecoveryRecord(r, digestLine, line)
+}
+// readRecoveryRecord takes one recovery record: an obligation, a clear or fix history, or a gap.
+function readRecoveryRecord(r, digestLine = null, line = 'Recovery: ' + JSON.stringify(r)) {
   const gap = reason => {
     // Preserve every recognizable governing scope without treating malformed evidence
     // as an obligation or a supported clear. Unknown scope holds all new admission.
@@ -467,7 +569,7 @@ function readRecovery(line, digestLine = null) {
     for (const id of scoped) invalidRecoveryScopes.add(id)
     return recoveryGap(line, reason, digestLine)
   }
-  try { r = JSON.parse(line.slice('Recovery:'.length).trim()) } catch { return gap('invalid JSON') }
+  if (r === undefined) return gap('invalid JSON')
   const problem = recoveryProblem(r)
   if (problem) return gap(problem)
   if (r.kind === 'pending-closure' && r.data.verification) {
@@ -489,8 +591,9 @@ function recoveryGap(raw, reason, digestLine = null) {
   return null
 }
 function noteRecovery(id, kind, operation, reason, evidence, data = {}, taskId = id, phase = 'Integrate', additive = {}) {
-  const line = 'Recovery: ' + JSON.stringify({ ...additive, version: 1, id, kind, operation, reason, evidence, data })
-  if (!readRecovery(line)) throw new Error('invalid recovery record produced: ' + line)
+  const rec = { ...additive, version: 1, id, kind, operation, reason, evidence, data }
+  if (!readRecovery('Recovery: ' + JSON.stringify(rec))) throw new Error('invalid recovery record produced: ' + JSON.stringify(rec))
+  const line = record('recovery', { record: rec })
   // Identical elided fallback: source pointers and commit facts must never be removed on retry.
   if (taskId) noteLedger(taskId, line, line)
   else return queueLedger(line, 'ledger-append:recovery:' + kind + ':' + id, phase, line)
@@ -675,6 +778,15 @@ function seedRecurrence(kind, id, text, sourceLine = null) {
   const cl = minorClusters.get(sig) ?? { count: 0, tasks: new Set(), sample: text + (sourceLine ? " [source-line: " + sourceLine + "]" : ""), reported: false }
   cl.count++; cl.tasks.add(id); minorClusters.set(sig, cl)
 }
+// seedRecurrenceOf seeds a recorded minor's recurrence from its fields: its class tag, else its
+// recurrence id (what the text path reads back from the digest's tokens).
+function seedRecurrenceOf(kind, id, cls, rid, recordLine) {
+  const pc = processAliases.get(typeof cls === 'string' ? cls.trim().toLowerCase() : null) ?? null
+  if (!pc && typeof rid !== 'string') return
+  const sig = `${kind}:${pc ?? rid}`
+  const cl = minorClusters.get(sig) ?? { count: 0, tasks: new Set(), sample: (cls ? '[' + cls + '] ' : '') + 'minor recorded at ' + ledgerPath + (recordLine ? ' line ' + recordLine : ''), reported: false }
+  cl.count++; cl.tasks.add(id); minorClusters.set(sig, cl)
+}
 function noteRecurrence(kind, id, text, phase) {
   const sig = recurrenceSig(kind, text)
   const cl = minorClusters.get(sig) ?? { count: 0, tasks: new Set(), sample: text, reported: false }
@@ -686,9 +798,9 @@ function noteRecurrence(kind, id, text, phase) {
   log(`RECURRING ${kind.toUpperCase()} ${spread} — grouped observation for reassessment: ${sample}`)
   if (kind === 'blocker') noteSlowness(`recurring blocker ${spread} (${[...cl.tasks].join(', ')}): ${sample} — each instance costs a triage cycle; reassess the grouped evidence`)
   const grouping = processClass(kind, text) ? ' [process-class: ' + processClass(kind, text) + ']' : ''
-  queueLedger(`Recurring ${kind}: ${spread} (${[...cl.tasks].join(', ')})${grouping} — ${sample}`,
+  queueLedger(record('text', { text:`Recurring ${kind}: ${spread} (${[...cl.tasks].join(', ')})${grouping} — ${sample}` }),
     `ledger-recurring:${recurringReported}`, phase,
-    `Recurring ${kind}: ${spread} (${[...cl.tasks].join(', ')})${grouping} — sample elided`)
+    record('text', { text:`Recurring ${kind}: ${spread} (${[...cl.tasks].join(', ')})${grouping} — sample elided` }))
 }
 // Slowness signals and the cheap action taken (or left for the session); logged as they happen and
 // returned as `slowness`.
@@ -705,10 +817,10 @@ const humanActionLines = new Set()
 function noteHumanAction(id, text) {
   const t = String(text).replace(/\s+/g, ' ').trim()
   humanActions.push(`${id}: ${t}`); log(`HUMAN ACTION ${id}: ${t}`)
-  const line = `Human action: ${id} — ${t}`
-  if (humanActionLines.has(line)) return
-  humanActionLines.add(line)
-  queueLedger(line, `ledger-append:human-action:${humanActions.length}`, 'Implement', `Human action: ${id} — detail elided`)
+  const key = `Human action: ${id} — ${t}` // the dedupe key: Resume adds the same for every one recorded
+  if (humanActionLines.has(key)) return
+  humanActionLines.add(key)
+  queueLedger(record('human-action', { task:id, text:t }), `ledger-append:human-action:${humanActions.length}`, 'Implement', record('human-action', { task:id }))
 }
 const minorSignature = s => String(s).toLowerCase()
   .replace(/[\x60"'()[\]{}]/g, '')
@@ -766,7 +878,7 @@ function addEdge(dependent, blocker, reason, source) {
   if (!addedDeps.has(dependent)) addedDeps.set(dependent, new Set())
   addedDeps.get(dependent).add(blocker); cutRows.add(dependent); edgesAdded++
   log(`edge added (${source}): ${dependent} <- ${blocker} — ${why}; ${dependent} waits for ${blocker} to land`)
-  queueLedger(`Edge add: ${dependent} <- ${blocker} (${source}) — ${why}`, `ledger-append:edge-add:${edgesAdded}`, 'Plan', `Edge add: ${dependent} <- ${blocker} (${source}) — reason elided`)
+  queueLedger(record('edge-add', { dependent, blocker, source, why:flat(why) || undefined }), `ledger-append:edge-add:${edgesAdded}`, 'Plan', record('edge-add', { dependent, blocker, source }))
   writeEdge(dependent, blocker, why, `edge-add:${edgesAdded}`)
   return true
 }
@@ -789,7 +901,7 @@ if (invocationId === undefined) {
 }
 // The resolved launch args go to the ledger as a `Launch:` line so a relaunch can copy them back
 // (dryRun stub tables omitted).
-const launchIdentity = await queueLedger(`Launch: args ${JSON.stringify({ epicId, integrationBranch, integrationWorktree, skillsRoot, runTag, invocationId, reviewRunFile: A.reviewRunFile, deferSweep, rootAcceptance, mergeCheck: mergeCheckCommand ?? 'none (no build/typecheck step declared)', config, dryRun: !!dryRun })}`,
+const launchIdentity = await queueLedger(record('launch-args', { args:{ epicId, integrationBranch, integrationWorktree, skillsRoot, runTag, invocationId, reviewRunFile: A.reviewRunFile, deferSweep, rootAcceptance, mergeCheck: mergeCheckCommand ?? 'none (no build/typecheck step declared)', config, dryRun: !!dryRun } }),
   'ledger-append:launch', 'Resume')
 const invocationPersisted = launchIdentity?.appended === true
 if (!invocationPersisted) log('invocation identity persistence unavailable — review artifacts will not be created')
@@ -799,11 +911,15 @@ let baselineSummary = null
 if (config.sweepBaseline === true && !deferSweep) {
   baselineSummary = sweepLine(await dispatch(() => sweepPrompt(sweepCommand, integrationWorktree, integrationBranch), 'sweep:baseline',
     { label: 'sweep:baseline', phase: 'Resume', ...tier('mechanical'), schema: SWEEP_SUMMARY }), 'the baseline sweep')
-  queueLedger(`Sweep baseline: ${baselineSummary}`, 'ledger-append:sweep-baseline', 'Resume', 'Sweep baseline: summary elided')
+  queueLedger(record('sweep-baseline', { summary:flat(baselineSummary) }), 'ledger-append:sweep-baseline', 'Resume', record('sweep-baseline', {}))
 }
 // Pure parse. A bead id can have several lines over a run's history; the last one wins.
 const resumed = new Map()  // id -> kind: 'complete' | 'parked' | 'pendingRetry' | 'blockedHistorically'
-for (const [digestIndex, raw] of (ledger?.text || '').split('\n').entries()) {
+// A held run (a view and no records) keeps the text path for its whole life: the writer appends to
+// its view, and the loop below reads it. A run that keeps records is read from them (resumeRecords).
+if (ledger?.ledgerTransport?.form === 'text' && ledger.ledgerTransport.total > 0) ledgerMode = 'text'
+if (ledger?.ledgerTransport?.form === 'records') resumeRecords(ledger.text)
+else for (const [digestIndex, raw] of (ledger?.text || '').split('\n').entries()) {
   const line = raw.trim()
   const recoveryPointer = /^Recovery gap: ([0-9]+) (.+)$/.exec(line)
   if (recoveryPointer) {
@@ -848,8 +964,8 @@ for (const [digestIndex, raw] of (ledger?.text || '').split('\n').entries()) {
   const m = LEDGER_LINE_RE.exec(line)
   if (!m) continue  // the identity header line, a blank line, or noise
   const [, , id, rest] = m
-  const historicalRange = /commits [a-f0-9]+\.\.[a-f0-9]+/.exec(rest)?.[0]
-  if (historicalRange) landedRanges.set(id, historicalRange)
+  const historicalRange = /commits ([a-f0-9]{7,40})\.\.([a-f0-9]{7,40})\b/.exec(rest)
+  if (historicalRange) landedRanges.set(id, { base:historicalRange[1], head:historicalRange[2] })
   // Recurrence counts from earlier launches: a minor's class tag, a blocker's triage cause.
   const minorText = /^minor (\[.+)$/.exec(rest)
   if (minorText) { seedRecurrence('minor', id, minorText[1]); continue }
@@ -881,6 +997,66 @@ for (const [digestIndex, raw] of (ledger?.text || '').split('\n').entries()) {
   else if (rest.startsWith('cancelled')) { resumed.set(id, 'cancelled'); landed.delete(id); landedRanges.delete(id); landedParked.delete(id) }
   // else: a `fix pass`, `stacked on` or `minor (deferred)` line — not a terminal state; the
   // id isn't marked here, so the next `bd ready` surfaces it again and it re-enters from workspace setup.
+}
+// resumeRecords reads a records digest: one JSON record per line after its header, each with its
+// index in the ledger (its view line is index + 1). It makes the same reconstruction as the text
+// loop above, from typed fields.
+function resumeRecords(text) {
+  const rows = String(text).split('\n').slice(1).filter(l => l.trim())
+  for (const row of rows) {
+    let d
+    try { d = JSON.parse(row) } catch { recoveryGap(row, 'unreadable ledger record in the records digest'); recoveryTransportHeld = true; continue }
+    const at = Number.isInteger(d?.index) ? d.index + 1 : null
+    if (d?.kind === 'recovery-gap') {
+      recoveryTransportHeld = true
+      recoveryGaps.push({ source: ledgerPath, line: at, reason: 'Recovery record exceeds compact transport limit; authoritative recovery unavailable or invalid' })
+      log('recovery record gap: oversized record retained at ' + ledgerPath + ' record ' + d.index + '; admission held until its scope is recovered')
+      continue
+    }
+    if (d?.kind === 'recovery') { readRecoveryRecord(d.record, at); continue }
+    if (d?.kind === 'edge-add') {
+      if (!addedDeps.has(d.dependent)) addedDeps.set(d.dependent, new Set())
+      addedDeps.get(d.dependent).add(d.blocker); seededEdges.add(`${d.dependent}<-${d.blocker}`)
+      continue
+    }
+    if (d?.kind === 'human-action') { humanActionLines.add(`Human action: ${d.task} — ${d.text ?? ''}`); continue }
+    if (d?.kind !== 'entry') continue
+    const id = d.task
+    const state = entryState(d)
+    if (d.range) landedRanges.set(id, d.range)
+    if (d.form === 'minor') { seedRecurrenceOf('minor', id, d.cls ?? null, d.recurrenceId, at); continue }
+    if (d.cause && (state === 'BLOCKED' || state === 'pending retry')) seedRecurrence('blocker', id, d.cause, at)
+    if (state === 'complete') {
+      if (d.form === 'verification' && !verificationCompletions.has(id)) {
+        verificationCandidates.add(id)
+        recoveryGap(row, 'verification completion basis unavailable', at)
+        continue
+      }
+      const isParked = d.form === 'parked' || d.parked === true
+      resumed.set(id, isParked ? 'parked' : 'complete')
+      if (!verificationCompletions.has(id)) landed.set(id, d.range?.head ?? landed.get(id) ?? null)
+      if (isParked) landedParked.add(id)
+    } else if (state === 'parked finding') {
+      // An unclosed parked merge: the text path reads it as neither complete nor terminal.
+    } else if (state === 'landed') {
+      resumed.set(id, 'landed')
+      landed.set(id, d.range?.head ?? null)
+      if (d.parked) landedParked.add(id)
+      if (d.review) reviewBeadOf.set(id, d.review)
+      if (d.blocker) blockerBeadOf.set(id, d.blocker)
+    } else if (state === 'pending retry' || state === 'BLOCKED' || state === 'cancelled') {
+      resumed.set(id, state === 'pending retry' ? 'pendingRetry' : state === 'BLOCKED' ? 'blockedHistorically' : 'cancelled')
+      landed.delete(id); landedRanges.delete(id); landedParked.delete(id)
+    }
+    // else: fix pass, stacked on, released, waiting on, BLOCKED-AUTH — not terminal, as on the text path.
+  }
+}
+// The states an entry records (progress-kinds.mjs FORM_STATE); a reader classifies by the form.
+function entryState(d) {
+  if (d.form === 'parked') return d.closed ? 'complete' : 'parked finding'
+  return ({ verification:'complete', 'already-merged':'complete', reentry:'complete', merged:'complete', landed:'landed', released:'released',
+    minor:'minor (deferred)', cancelled:'cancelled', stacked:'stacked on', 'fix-pass':'fix pass', 'blocked-auth':'BLOCKED-AUTH',
+    waiting:'waiting on', 'pending-retry':'pending retry', blocked:'BLOCKED' })[d.form] ?? null
 }
 let blockedHistoricallyCount = 0
 let cancelledHistoricallyCount = 0
@@ -930,16 +1106,17 @@ for (const record of [...recoveryObligations.values()].filter(r => r.kind === 'p
   // Only this reconciler's own hold can clear on a successful observation. Caller holds and
   // deferred evidence obligations require their owner's explicit matching clear record.
   if (!verification) landed.set(id, data.head)
-  if (data.range) landedRanges.set(id, 'commits ' + data.range)
+  if (recoveryRange(data)) landedRanges.set(id, recoveryRange(data))
   if (data.reviewBead) reviewBeadOf.set(id, data.reviewBead)
   if (data.blockerBead) blockerBeadOf.set(id, data.blockerBead)
   completed.delete(id); parked.delete(id)
   const allClosed = required.every(bead => observed.closed.includes(bead))
   const ownHold = recoveryObligations.get('hold:resume:' + id)
   const clears = [...(ownHold ? [ownHold] : []), ...(allClosed ? [record] : [])].map(r =>
-    'Recovery: ' + JSON.stringify({ ...r, operation: 'clear', reason: allClosed ? 'tracker closure confirmed' : 'exact landing and tracker observations available',
+    recoveryRecord({ ...r, operation: 'clear', reason: allClosed ? 'tracker closure confirmed' : 'exact landing and tracker observations available',
       evidence: ['git:' + source.head, ...required.map(bead => 'bead:' + bead)], data: {} }))
-  const lines = [...clears, ...(allClosed ? [ledgerLine('?', id, verification ? 'complete (verification-only, reviewed acceptance evidence; tracker closure reconciled on resume)' : 'complete (' + (data.range ? 'commits ' + data.range + ', ' : '') + 'already merged into ' + integrationBranch + ' — tracker closure reconciled on resume)')] : [])]
+  const lines = [...clears, ...(allClosed ? [verification ? entry('?', id, 'verification', { basis:'resume' })
+    : entry('?', id, 'already-merged', { at:'resume', branch:integrationBranch, ...(recoveryRange(data) ? { range:recoveryRange(data) } : {}) })] : [])]
   if (lines.length) {
     // Append completion and its clears together; only confirmed writes update in-memory
     // obligations. An unavailable append retains recovery for the next restart.
@@ -950,7 +1127,7 @@ for (const record of [...recoveryObligations.values()].filter(r => r.kind === 'p
       log(id + ': recovery held — reconciliation append unavailable; original obligation retained')
       continue
     }
-    for (const clear of clears) readRecovery(clear)
+    for (const clear of clears) readRecoveryRecord(clear.record)
   }
   if (allClosed) { settle(id, completed); if (landedParked.has(id)) parked.add(id) }
 }
@@ -1036,7 +1213,7 @@ while (true) {
       if (!chk?.closed?.includes(bead)) continue
       escalated.delete(id); escalatedBlocker.delete(id)
       log(`RELEASED ${id}: its blocker bead ${bead} is closed and bd reports it ready — out of quarantine, re-dispatched this round`)
-      queueLedger(ledgerLine(lastPlanned?.mapping.find(m => m.id === id)?.n, id, `released — blocker bead ${bead} closed`), `ledger-append:release:${id}`, 'Ready')
+      queueLedger(entry(lastPlanned?.mapping.find(m => m.id === id)?.n, id, 'released', { bead }), `ledger-append:release:${id}`, 'Ready')
     }
   }
   // Only `escalated` (this run's quarantine) gates dispatch. `bd ready` is the authority on closed
@@ -1090,7 +1267,7 @@ while (true) {
     for (const m of rows ?? []) {
       if (!m || !Number.isFinite(m.surfaceTokens) || surfaceLogged.has(m.id)) continue
       surfaceLogged.add(m.id)
-      lines.push(`Surface: ${m.id} ${m.surfaceTokens} tokens`)
+      lines.push(record('text', { text:`Surface: ${m.id} ${m.surfaceTokens} tokens` }))
     }
     if (lines.length) queueLedger(lines, `ledger-append:surface:${++surfaceFlushes}`, 'Plan')
   }
@@ -1117,19 +1294,19 @@ while (true) {
         lastPlanned = planned
         if (unconfirmed) {
           log(`split ${p.id}: split-oversized exited 4 (by-hand path) — outcome unknown; its row is dropped and bd readiness decides`)
-          queueLedger(`Split unconfirmed: ${p.id} — exit 4 (by-hand path); bd readiness decides`, `ledger-append:split-unconfirmed:${p.id}`, 'Plan')
+          queueLedger(record('split-unconfirmed', { task:p.id }), `ledger-append:split-unconfirmed:${p.id}`, 'Plan')
         } else {
           log(`split ${p.id}: filed ${kids.join(', ')} and superseded it — its row is dropped; rows that waited on it fall back to bd readiness`)
-          queueLedger(`Split: ${p.id} → ${kids.join(', ')}`, `ledger-append:split:${p.id}`, 'Plan')
+          queueLedger(record('split', { task:p.id, kids }), `ledger-append:split:${p.id}`, 'Plan')
         }
       } else if (r.exit === 3) {
         const why = after(/^refused:\s*/) ?? 'no reason given'
         log(`split ${p.id}: refused — ${why}; ${p.id} proceeds unsplit`)
-        queueLedger(`Split refused: ${p.id} — ${why}`, `ledger-append:split-refused:${p.id}`, 'Plan', `Split refused: ${p.id} — reason elided`)
+        queueLedger(record('split-refused', { task:p.id, why:flat(why) || undefined }), `ledger-append:split-refused:${p.id}`, 'Plan', record('split-refused', { task:p.id }))
       } else if (r.exit === 5) {
         const kids = ids5()
         log(`split ${p.id}: filing failed after ${kids.length} child(ren) (${kids.join(', ') || 'none'}) — closing them; ${p.id} proceeds unsplit`)
-        queueLedger(`Split partial: ${p.id} — filed ${kids.join(', ') || 'none'}`, `ledger-append:split-partial:${p.id}`, 'Plan')
+        queueLedger(record('split-partial', { task:p.id, kids }), `ledger-append:split-partial:${p.id}`, 'Plan')
         if (kids.length) await dispatch(() => closeSplitPrompt(kids, p.id), `close-split:${p.id}`,
           { label: `close-split:${p.id}`, phase: 'Plan', ...tier('mechanical'), schema: RESULT })
       } else {
@@ -1247,19 +1424,10 @@ while (true) {
       ? withSlot(r.id, async () => { await failAttempt(r.att, { failure: 'blocked', reopen: true }); return after() })
       : undefined)
   }
-  // Success-path ledger lines the merge agent writes itself (it fills `<REBASE>` and `<RANGE>`). A
-  // parked completion line carries fixer free text, so the coordinator writes that one.
-  const mergeLedger = (r, seam, checkFixed) => ({
-    mergeLine: `Merge: ${r.id} — rebase <REBASE> · seam-review ${seam} · check ${mergeCheckCommand ? (checkFixed ? 'fail→fixed' : 'pass') : 'none'}`,
-    completeLine: r.parkReason ? null : ledgerLine(r.n, r.id, `complete (commits <RANGE>, ${r.fixPass ? 'fix pass' : 'review clean'})`),
-  })
   const integrateOne = async r => {
     // Phase announcement, once per round, on the first integration (merges interleave with the
     // Implement phase; every dispatch carries its own opts.phase).
     if (!integrateAnnounced) { integrateAnnounced = true; phase('Integrate') }
-    // A merge the coordinator rejects after the agent already wrote success lines: the blocker
-    // path's own line follows and supersedes them on resume; Metrics' ledger-check shows the gap.
-    const warnRejectedAppend = mm => { if (mm && mm.ledgerAppended === true) log(`ledger: the merge agent for ${r.id} appended success lines for a merge the coordinator rejected — the blocker-path line that follows supersedes them on resume; Metrics' ledger-check will show the gap`) }
     // `seamOutcome` feeds the `Merge:` ledger line's `seam-review` field — `none` unless the seam
     // branch below runs, `cleared` if the scoped review came back CLEAN, `fixed` if its one fix ran.
     let seamOutcome = 'none'
@@ -1269,7 +1437,7 @@ while (true) {
     // composition defects per-task review misses sit in consumers of an interface, not in its file.
     const composedWith = (rowOf(r.id) ? effDeps(rowOf(r.id)) : []).filter(d => !(r.att?.parents ?? []).includes(d) && (landedAt.get(d) ?? -1) > (r.att?.startedAt ?? Infinity))
     if (composedWith.length) r = { ...r, composedWith }
-    let m = await dispatch(() => mergePrompt(r, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand, mergeLedger(r, 'none', false)), `merge:${r.id}`,
+    let m = await dispatch(() => mergePrompt(r, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand), `merge:${r.id}`,
       { label: `merge:${r.id}`, phase: 'Integrate', ...tier('reviewer'), schema: MERGE })
     // Post-rebase seam check: a rebase onto sibling changes in the same files gets one scoped seam
     // review (and at most one fix) before merging, then the merge re-dispatches with `seamCleared`.
@@ -1292,7 +1460,7 @@ while (true) {
       } else {
         seamOutcome = 'cleared'
       }
-      m = await dispatch(() => mergePrompt({ ...r, seamCleared: true }, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand, mergeLedger(r, seamOutcome, false)), `merge:${r.id}:seam-cleared`,
+      m = await dispatch(() => mergePrompt({ ...r, seamCleared: true }, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand), `merge:${r.id}:seam-cleared`,
         { label: `merge:${r.id}:seam-cleared`, phase: 'Integrate', ...tier('reviewer'), schema: MERGE })
       if (!m) { log(`merge for ${r.id} after its seam review unavailable (null dispatch) — no merge happened; leaving ${r.id} unsettled this round`); return }
     }
@@ -1306,7 +1474,7 @@ while (true) {
     // neither a failed merge nor blocker-worthy. Log, quarantine, continue; see handleAuthRefusal.
     // A refused merge still gets its `Merge:` line (an unresolved rebase conflict counts), ending
     // `→ auth-refused`, so Metrics see every attempt.
-    const authMerge = mm => { noteLedger(r.id, `Merge: ${r.id} — rebase ${mm.rebaseConflictFiles ? 'conflict: ' + mm.rebaseConflictFiles + ' files' : 'clean'} · seam-review ${seamOutcome} · check none → auth-refused`); return () => handleAuthRefusal(r, mm.authRefused) }
+    const authMerge = mm => { noteLedger(r.id, record('merge-line', { task:r.id, rebaseConflictFiles:conflictFiles(mm), seam:seamOutcome, check:'none', outcome:'auth-refused' })); return () => handleAuthRefusal(r, mm.authRefused) }
     if (!m.merged && m.authRefused) return authMerge(m)
     const holdLane = mm => {
       const held = typeof mm.detachedHead === 'string' && mm.detachedHead.trim() ? `integration worktree ${integrationWorktree} not on ${integrationBranch} (${mm.detachedHead.trim()})`
@@ -1318,7 +1486,7 @@ while (true) {
           ...(mm.dirty?.length ? { dirty: mm.dirty.slice(0, 5), dirtyCount: mm.dirty.length } : {}), ...(mm.detachedHead ? { detachedHead: mm.detachedHead } : {}) }, r.id)
       log(`INTEGRATION BLOCKED at merge:${r.id} — ${held}. No merge was attempted and no bead closed; the merge lane is held for the rest of this run (no per-task blocker beads), no new task starts, and the run stops at the round boundary with stopReason 'integration-blocked'`)
       noteSlowness(`integration blocked: ${held} → merge lane held; clear it and relaunch`)
-      noteLedger(r.id, `Merge: ${r.id} — rebase ${mm.rebaseConflictFiles ? 'conflict: ' + mm.rebaseConflictFiles + ' files' : 'clean'} · seam-review ${seamOutcome} · check none → held: ${held}`)
+      noteLedger(r.id, record('merge-line', { task:r.id, rebaseConflictFiles:conflictFiles(mm), seam:seamOutcome, check:'none', outcome:{ held:flat(held) } }))
       return true
     }
     if (holdLane(m)) return
@@ -1326,7 +1494,7 @@ while (true) {
     // triage or blocker; a second abort leaves the task unsettled for the next round.
     if (!m.merged && m.check === 'aborted') {
       log(`merge check for ${r.id} was killed before its verdict (${String(m.checkOutput || 'no detail').replace(/\s+/g, ' ').slice(0, 200)}) — no result, not a failure; re-dispatching the merge once`)
-      m = await dispatch(() => mergePrompt({ ...r, seamCleared: true }, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand, mergeLedger(r, seamOutcome, false)), `merge:${r.id}:check-retry`,
+      m = await dispatch(() => mergePrompt({ ...r, seamCleared: true }, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand), `merge:${r.id}:check-retry`,
         { label: `merge:${r.id}:check-retry`, phase: 'Integrate', ...tier('reviewer'), schema: MERGE })
       if (!m) { log(`merge for ${r.id} after an aborted check unavailable (null dispatch) — leaving ${r.id} unsettled this round`); return }
       if (!m.merged && m.authRefused) return authMerge(m)
@@ -1350,7 +1518,6 @@ while (true) {
     const evidenceProblem = mergeEvidence(m)
     if (evidenceProblem) {
       log(`merge:${r.id} — ${evidenceProblem}; merge failure`)
-      warnRejectedAppend(m)
       blockerFinding = evidenceProblem
       mergeEvidenceBad = true
       m = { ...m, merged: false }
@@ -1379,13 +1546,13 @@ while (true) {
           if (rv.status !== 'CLEAN') {
             blockerFinding = `${failFinding} — the merge-check fix was rejected by its review: ${rv.finding || 'no finding text'}`
           } else {
-            m = await dispatch(() => mergePrompt({ ...r, seamCleared: true }, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand, mergeLedger(r, seamOutcome, true)), `merge:${r.id}:check-fixed`,
+            m = await dispatch(() => mergePrompt({ ...r, seamCleared: true }, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand), `merge:${r.id}:check-fixed`,
               { label: `merge:${r.id}:check-fixed`, phase: 'Integrate', ...tier('reviewer'), schema: MERGE })
             if (!m) { log(`merge for ${r.id} after its merge-check fix unavailable (null dispatch) — no merge happened; leaving ${r.id} unsettled this round`); return }
             if (!m.merged && m.authRefused) return authMerge(m)
             if (holdLane(m)) return
             const again = mergeEvidence(m)
-            if (again) { log(`merge:${r.id}:check-fixed — ${again}; merge failure`); warnRejectedAppend(m); blockerFinding = again; mergeEvidenceBad = true; m = { ...m, merged: false } }
+            if (again) { log(`merge:${r.id}:check-fixed — ${again}; merge failure`); blockerFinding = again; mergeEvidenceBad = true; m = { ...m, merged: false } }
             else if (m.merged) checkFixed = true
             else if (m.check === 'fail') blockerFinding = `merge check \`${mergeCheckCommand}\` still fails after the merge-check fix: ${String(m.checkOutput || '').replace(/\s+/g, ' ').slice(0, 600)}`
           }
@@ -1396,38 +1563,34 @@ while (true) {
     // it as BLOCKED.
     if (m.merged && (!m.head || !m.mergeBase)) {
       log(`merge:${r.id} reported merged without a full commit range (head=${m.head ?? 'missing'}, mergeBase=${m.mergeBase ?? 'missing'}) — treating as BLOCKED`)
-      warnRejectedAppend(m)
       return () => handleBlocker({ id: r.id, n: r.n, blockerBead: m.blockerBead }, planned.planPath, onResolve)
     }
-    const rebaseText = m.rebaseConflictFiles ? ('conflict: ' + m.rebaseConflictFiles + ' files') : 'clean'
     // `check`: the build-only mergeCheck result on the merged tree — `none` when no command is
     // declared or the attempt failed before reaching it.
     const checkText = !mergeCheckCommand || mergeEvidenceBad ? 'none' : checkFixed ? 'fail→fixed' : blockerFinding && blockerFinding.startsWith('merge check') ? 'fail' : (['pass', 'fail'].includes(m.check) ? m.check : 'none')
     if (m.merged) {
       landed.set(r.id, m.head)
       confirmedLandings.add(r.id)
-      landedRanges.set(r.id, 'commits ' + m.mergeBase + '..' + m.head)
+      landedRanges.set(r.id, { base:m.mergeBase, head:m.head })
       if (r.parkReason) landedParked.add(r.id)
       const closureOkay = await confirmClosure(r)
       if (closureOkay) settle(r.id, completed)  // also clears a stale escalated/pendingRetry mark from a prior run
       if (closureOkay) blockerBeadOf.delete(r.id)  // only confirmed closure clears the recovery pointer
-      // The completion line names the post-rebase range mergeBase..head; `r.base` would include other
-      // tasks' commits.
-      const range = `commits ${short(m.mergeBase)}..${short(m.head)}`
-      // The merge agent wrote the `Merge:` line (and the completion line unless parked) itself;
-      // when it did not report doing so, the same lines go through the ledger chain from here.
-      if (m.ledgerAppended === true) ledgerKnownAppends++
-      if (m.ledgerAppended !== true) {
-        const removed = Array.isArray(m.removedIdentical) ? m.removedIdentical : []
-        noteLedger(r.id, [`Merge: ${r.id} — rebase ${rebaseText} · seam-review ${seamOutcome} · check ${checkText}`, ...(removed.length ? [`Merge-cleanup: ${r.id} — removed byte-identical untracked copies from the integration worktree before merging: ${removed.join(', ')}`] : [])])
-        if (closureOkay && !r.parkReason) noteLedger(r.id, ledgerLine(r.n, r.id, `complete (${range}, ${r.fixPass ? 'fix pass' : 'review clean'})`))
-      }
+      // The completion record names the post-rebase range mergeBase..head, the two recorded
+      // commits; `r.base` would include other tasks' commits.
+      const range = { base:m.mergeBase, head:m.head }
+      const removed = Array.isArray(m.removedIdentical) ? m.removedIdentical.map(flat).filter(Boolean) : []
+      const cleanupLines = (m.cleanup?.lines ?? []).map(flat).filter(Boolean)
+      noteLedger(r.id, [record('merge-line', { task:r.id, rebaseConflictFiles:conflictFiles(m), seam:seamOutcome, check:checkText }),
+        ...(removed.length ? [record('merge-cleanup', { task:r.id, removed })] : []),
+        ...(cleanupLines.length && Number.isInteger(m.cleanup?.exit) ? [record('cleanup', { task:r.id, exit:m.cleanup.exit, lines:cleanupLines })] : []),
+        ...(closureOkay && !r.parkReason ? [entry(r.n, r.id, 'merged', { range, fixPass:!!r.fixPass })] : [])])
       // Minors are written at the merge gate — a minor deferred on a task that never merges is part
       // of a blocked task's open state, which the blocker path already carries. One line per minor.
       const taskMinors = r.minors ?? []
       if (taskMinors.length) {
-        noteLedger(r.id, taskMinors.map(mn => ledgerLine(r.n, r.id, `minor (deferred): ${mn}`)),
-          taskMinors.map(mn => ledgerLine(r.n, r.id, `minor (deferred): ${rawClassTag(mn) ? `[${rawClassTag(mn)}] ` : ''}text elided — see ${artifacts(r.id).review} [recurrence-id: ${recurrenceId(mn)}]`)))
+        noteLedger(r.id, taskMinors.map(mn => entry(r.n, r.id, 'minor', { text:flat(mn), ...(rawClassTag(mn) ? { cls:rawClassTag(mn) } : {}), recurrenceId:recurrenceId(mn) })),
+          taskMinors.map(mn => entry(r.n, r.id, 'minor', { ...(rawClassTag(mn) ? { cls:rawClassTag(mn) } : {}), review:artifacts(r.id).review, recurrenceId:recurrenceId(mn) })))
         for (const mn of taskMinors) { noteRecurrence('minor', r.id, mn, 'Integrate'); deferredMinors.push({ id: r.id, text: String(mn).replace(/\s+/g, ' ').trim() }) }
       }
       // `parked` is recorded HERE, alongside the completed settle: the declined findings are
@@ -1435,8 +1598,8 @@ while (true) {
       if (r.parkReason) {
         if (closureOkay) parked.add(r.id)
         log(`PARKED ${r.id}: the fix pass declined findings (${r.parkReason}); merged with them open: ${r.finding}`)
-        noteLedger(r.id, ledgerLine(r.n, r.id, `${closureOkay ? 'complete' : 'parked finding'} (${range}, fix pass, 1 parked — reason: ${r.parkReason} — finding: ${r.finding})`),
-          ledgerLine(r.n, r.id, `${closureOkay ? 'complete' : 'parked finding'} (${range}, fix pass, 1 parked — reason and finding elided: see ${artifacts(r.id).report})`))
+        noteLedger(r.id, entry(r.n, r.id, 'parked', { closed:!!closureOkay, range, reason:flat(r.parkReason), finding:flat(r.finding) }),
+          entry(r.n, r.id, 'parked', { closed:!!closureOkay, range, report:artifacts(r.id).report }))
       }
       if (!closureOkay) { recordPendingClosure(r); return }
       // Its stacked dependents may now merge; a landing can unblock more work.
@@ -1446,8 +1609,7 @@ while (true) {
     }
     // `Merge:` ledger line, failure path, noted before the blocker path's own lines. `n: r.n` is
     // carried so the blocker's ledger line can cite the plan ordinal.
-    warnRejectedAppend(mergeEvidenceBad ? null : m)
-    noteLedger(r.id, `Merge: ${r.id} — rebase ${rebaseText} · seam-review ${seamOutcome} · check ${checkText} → blocker`)
+    noteLedger(r.id, record('merge-line', { task:r.id, rebaseConflictFiles:conflictFiles(m), seam:seamOutcome, check:checkText, outcome:'blocker' }))
     return () => handleBlocker({ id: r.id, n: r.n, blockerBead: m.blockerBead, finding: blockerFinding }, planned.planPath, onResolve)
   }
   // Already-merged re-entry: close the task bead (and its RESOLVEd blocker bead), settle completed,
@@ -1483,24 +1645,26 @@ while (true) {
     return false
   }
   const recordPendingClosure = r => {
-    const parts = [landedRanges.get(r.id), reviewBeadOf.has(r.id) ? 'review ' + reviewBeadOf.get(r.id) : null, blockerBeadOf.has(r.id) ? 'blocker ' + blockerBeadOf.get(r.id) : null, landedParked.has(r.id) ? 'parked' : null, 'tracker closure unconfirmed'].filter(Boolean)
-    noteLedger(r.id, ledgerLine(r.n, r.id, 'landed (' + parts.join(', ') + ')'))
-    const head = landed.get(r.id), range = landedRanges.get(r.id)?.replace(/^commits /, '')
+    const landedRange = landedRanges.get(r.id)
+    noteLedger(r.id, entry(r.n, r.id, 'landed', { ...(landedRange ? { range:landedRange } : {}), ...(reviewBeadOf.has(r.id) ? { review:reviewBeadOf.get(r.id) } : {}),
+      ...(blockerBeadOf.has(r.id) ? { blocker:blockerBeadOf.get(r.id) } : {}), ...(landedParked.has(r.id) ? { parked:true } : {}) }))
+    const head = landed.get(r.id), range = landedRange ? landedRange.base + '..' + landedRange.head : undefined
     const reviewBead = reviewBeadOf.get(r.id), blockerBead = blockerBeadOf.get(r.id)
     const existing = recoveryObligations.get('pending-closure:' + r.id)
     noteRecovery(r.id, 'pending-closure', 'record', 'tracker closure unconfirmed',
       [...new Set([...(existing?.evidence ?? []), artifacts(r.id).report, 'bead:' + r.id, ...(head ? ['git:' + head] : []),
         ...[reviewBead, blockerBead].filter(Boolean).map(id => 'bead:' + id)])],
-      { ...existing?.data, ...(head ? { head } : {}), ...(range ? { range } : {}), ...(reviewBead ? { reviewBead } : {}), ...(blockerBead ? { blockerBead } : {}) }, r.id, 'Integrate', existing)
+      { ...existing?.data, ...(head ? { head } : {}), ...(range ? { range, rangeBase:landedRange.base, rangeHead:landedRange.head } : {}), ...(reviewBead ? { reviewBead } : {}), ...(blockerBead ? { blockerBead } : {}) }, r.id, 'Integrate', existing)
   }
   const completeVerification = async r => {
     completed.delete(r.id)
     if (!await confirmClosure(r, true, true)) return // durable basis already recorded; resume retries closure only
     const pending = recoveryObligations.get('pending-closure:' + r.id)
-    const clear = 'Recovery: ' + JSON.stringify({ ...pending, operation: 'clear', reason: 'tracker closure confirmed',
-      evidence: [artifacts(r.id).report, ...[r.id, reviewBeadOf.get(r.id), blockerBeadOf.get(r.id)].filter(Boolean).map(id => 'bead:' + id)], data: {} })
-    noteLedger(r.id, clear, clear)
-    noteLedger(r.id, ledgerLine(r.n, r.id, 'complete (verification-only, reviewed acceptance evidence; no Git landing)'))
+    const clearRec = { ...pending, operation: 'clear', reason: 'tracker closure confirmed',
+      evidence: [artifacts(r.id).report, ...[r.id, reviewBeadOf.get(r.id), blockerBeadOf.get(r.id)].filter(Boolean).map(id => 'bead:' + id)], data: {} }
+    const clear = 'Recovery: ' + JSON.stringify(clearRec)
+    noteLedger(r.id, recoveryRecord(clearRec), recoveryRecord(clearRec))
+    noteLedger(r.id, entry(r.n, r.id, 'verification', { basis:'no-landing' }))
     const written = await flushLedger(r.id, 'Integrate', true, ':verification-settlement').catch(() => null)
     if (written?.appended !== true) {
       resumeHolds.set(r.id, 'verification closure append unavailable')
@@ -1523,10 +1687,11 @@ while (true) {
     const key = 'pending-closure:' + r.id
     const pending = resumedObligationKeys.has(key) && recoveryObligations.get(key)
     if (!await confirmClosure(r, true, !!pending)) { recordPendingClosure(r); return }
-    const clear = pending && 'Recovery: ' + JSON.stringify({ ...pending, operation: 'clear', reason: 'tracker closure confirmed',
-      evidence: ['git:' + landed.get(r.id), ...[r.id, reviewBeadOf.get(r.id), blockerBeadOf.get(r.id)].filter(Boolean).map(id => 'bead:' + id)], data: {} })
-    if (clear) noteLedger(r.id, clear, clear)
-    noteLedger(r.id, ledgerLine(r.n, r.id, `complete (already merged into ${integrationBranch} before this re-entry — bead closed, no new review${landedParked.has(r.id) ? ', 1 parked' : ''})`))
+    const clearRec = pending && { ...pending, operation: 'clear', reason: 'tracker closure confirmed',
+      evidence: ['git:' + landed.get(r.id), ...[r.id, reviewBeadOf.get(r.id), blockerBeadOf.get(r.id)].filter(Boolean).map(id => 'bead:' + id)], data: {} }
+    const clear = clearRec && 'Recovery: ' + JSON.stringify(clearRec)
+    if (clearRec) noteLedger(r.id, recoveryRecord(clearRec), recoveryRecord(clearRec))
+    noteLedger(r.id, entry(r.n, r.id, 'reentry', { branch:integrationBranch, ...(landedParked.has(r.id) ? { parked:true } : {}) }))
     if (pending) {
       // Resumed partial closure uses the same confirmation ordering as the all-closed
       // Resume path: write clear + completion together before reducing the obligation.
@@ -1744,7 +1909,7 @@ while (true) {
   // reopened if it was split), then the graph may re-dispatch it on a fresh attempt of its parent.
   const abandon = async (att, inSlot) => {
     const reason = att.cancelReason ?? 'blocked'
-    noteLedger(att.id, ledgerLine(ordinalFor(att.id), att.id, `cancelled (parent ${att.cancelledBy} ${reason})`))
+    noteLedger(att.id, entry(ordinalFor(att.id), att.id, 'cancelled', { parent:att.cancelledBy, reason:flat(reason) }))
     cancelledThisRound++
     const run = () => failAttempt(att, { failure: 'cancelled', discard: true })
     await (inSlot ? run() : withSlot(att.id, run))
@@ -1816,7 +1981,7 @@ while (true) {
           return null
         }
         const stacked = att.parents.length > 0 || im.stacked === true
-        if (att.parents.length) { stackedDispatched++; noteLedger(id, ledgerLine(ordinalFor(id), id, `stacked on ${att.parents.join(', ')} (dispatched at implementation-done)`)) }
+        if (att.parents.length) { stackedDispatched++; noteLedger(id, entry(ordinalFor(id), id, 'stacked', { parents:att.parents })) }
         // A failed setup routes like any blocker, with the setup's cause as the finding.
         if (im.status === 'SETUP_FAILED') im = { ...im, status: 'BLOCKED', finding: `workspace setup failed before implementation: ${im.finding ?? 'no cause reported'}` }
         // review-package diffs from `base`; an IMPLEMENTED report without one cannot be reviewed.
@@ -1886,7 +2051,7 @@ while (true) {
           }
           const basis = { completionKind: 'verification-only', status: 'CLEAN', files: [], base: r.base, head: r.head, sourceTree: r.sourceTree, evidence: r.evidence, requiredLiveChecks: r.requiredLiveChecks, reportPath: artifacts(id).report, reviewPath: artifacts(id).review, reviewStatus: 'CLEAN', ...(reviewBeadOf.has(id) ? { reviewBead: reviewBeadOf.get(id) } : {}), ...(blockerBeadOf.has(id) ? { blockerBead: blockerBeadOf.get(id) } : {}) }
           for (const mn of r.minors || []) {
-            noteLedger(id, ledgerLine(r.n, id, 'minor (deferred): ' + mn), ledgerLine(r.n, id, 'minor (deferred): ' + (rawClassTag(mn) ? '[' + rawClassTag(mn) + '] ' : '') + 'text elided — see ' + basis.reviewPath + ' [recurrence-id: ' + recurrenceId(mn) + ']'))
+            noteLedger(id, entry(r.n, id, 'minor', { text:flat(mn), ...(rawClassTag(mn) ? { cls:rawClassTag(mn) } : {}), recurrenceId:recurrenceId(mn) }), entry(r.n, id, 'minor', { ...(rawClassTag(mn) ? { cls:rawClassTag(mn) } : {}), review:basis.reviewPath, recurrenceId:recurrenceId(mn) }))
             noteRecurrence('minor', id, mn, 'Integrate')
             deferredMinors.push({ id, text: String(mn).replace(/\s+/g, ' ').trim() })
           }
@@ -2121,7 +2286,7 @@ while (true) {
   // The same line goes to the ledger (`Detector:`, a non-Task line the Resume reader ignores), so a
   // run's parallelism is recoverable afterwards. Queued, not awaited: the next round starts now.
   const detectorLine = `Detector: round ${roundNo} — ${plannedIds.length} ready · topped-up ${toppedUp} · cap ${cap} · peak in-flight ${sched.stats.peak} · top-up queries ${Math.min(topUpQueriesUsed, topUpQueryCap)}/${topUpQueryCap}${earlyNote}${laneNote}${hotDeferrals.length ? ` · hot-file deferrals: ${hotDeferrals.map(([f, n]) => `${f} (${n})`).join(', ')}` : ''}${slotsNote}`
-  queueLedger(detectorLine, 'ledger-append:detector', 'Integrate')
+  queueLedger(prose(detectorLine), 'ledger-append:detector', 'Integrate')
   // Two consecutive rounds under the cap arm one edge audit (bounded by `edgeAuditCap`), run in the
   // background; Finish awaits it.
   // Below-cap streak: peak in-flight, not cumulative dispatches (top-ups would mask a thin frontier).
@@ -2195,8 +2360,8 @@ else if (completed.size || confirmedLandings.size) {
   // those ids on the same summary so "100 passed" is read as "of what landed", never as the epic.
   const unswept = [...new Set([...escalated, ...pendingRetry])].filter(id => !completed.has(id) && !confirmedLandings.has(id))
   if (unswept.length) sweepSummary += ` — not in this measurement (escalated or pending retry, never merged): ${unswept.join(', ')}`
-  queueLedger(`Sweep: ${sweepSummary}`, 'ledger-append:sweep', 'Finish',
-    'Sweep: summary elided — see the sweep dispatch\'s own report')
+  queueLedger(record('text', { text:flat(`Sweep: ${sweepSummary}`) }), 'ledger-append:sweep', 'Finish',
+    record('text', { text:'Sweep: summary elided — see the sweep dispatch\'s own report' }))
   await drainLedger()   // the Metrics re-read below must see the Sweep: line
 }
 // Reconcile with the tracker before returning: a closed bead is completed whatever the ledger says —
@@ -2220,9 +2385,10 @@ if (unsettledIds.length) {
       // The typed receipt is emitted only after tracker confirmation; its acknowledged
       // append is the settlement evidence for resumed and freshly reviewed verification.
       const pending = recoveryObligations.get('pending-closure:' + id)
-      const clear = 'Recovery: ' + JSON.stringify({ ...pending, operation: 'clear', reason: 'tracker closure confirmed at Finish reconciliation',
-        evidence: ['bead:' + id, ...[reviewBeadOf.get(id), blockerBeadOf.get(id)].filter(Boolean).map(bead => 'bead:' + bead)], data: {} })
-      const lines = [clear, ledgerLine(lastPlanned?.mapping.find(m => m.id === id)?.n, id, 'complete (verification-only, reviewed acceptance evidence; tracker reports closed)')]
+      const clearRec = { ...pending, operation: 'clear', reason: 'tracker closure confirmed at Finish reconciliation',
+        evidence: ['bead:' + id, ...[reviewBeadOf.get(id), blockerBeadOf.get(id)].filter(Boolean).map(bead => 'bead:' + bead)], data: {} }
+      const clear = 'Recovery: ' + JSON.stringify(clearRec)
+      const lines = [recoveryRecord(clearRec), entry(lastPlanned?.mapping.find(m => m.id === id)?.n, id, 'verification', { basis:'tracker-closed' })]
       const written = await queueLedger(lines, 'ledger:' + id + ':verification-settlement', 'Finish', lines, true).catch(() => null)
       if (written?.appended !== true) {
         resumeHolds.set(id, 'verification closure append unavailable')
@@ -2241,7 +2407,8 @@ if (unsettledIds.length) {
     if (landedParked.has(id)) parked.add(id)
     blockerBeadOf.delete(id)
     // The completion line a resume reads, so the next launch does not re-check this closure.
-    queueLedger(ledgerLine(lastPlanned?.mapping.find(m => m.id === id)?.n, id, verificationCompletions.has(id) ? 'complete (verification-only, reviewed acceptance evidence; tracker reports closed)' : `complete (already merged into ${integrationBranch} — tracker reports closed at Finish reconciliation${landedParked.has(id) ? ', 1 parked' : ''})`),
+    queueLedger(verificationCompletions.has(id) ? entry(lastPlanned?.mapping.find(m => m.id === id)?.n, id, 'verification', { basis:'tracker-closed' })
+      : entry(lastPlanned?.mapping.find(m => m.id === id)?.n, id, 'already-merged', { at:'finish', branch:integrationBranch, ...(landedParked.has(id) ? { parked:true } : {}) }),
       `ledger-append:reconciled:${id}`, 'Finish')
   }
   await drainLedger()
@@ -2291,7 +2458,46 @@ if (!metricsLedger || !['valid', 'valid-empty'].includes(metricsEvidence.ledger.
   const stackedIds = new Set()
   const successfulMergeIds = new Set()
   const landedIds = new Set()   // ids the ledger shows landed: a success-path Merge: line or a re-entry close
-  for (const line of metricsLines) {
+  const historical = new Map(fixHistory.map(r => [JSON.stringify(r), r]))
+  if (metricsLedger.ledgerTransport?.form === 'records') {
+    // The same counts from typed records: a merge record's fields, an entry's form and flags.
+    for (const row of metricsLines.slice(1)) {
+      let d
+      try { d = JSON.parse(row) } catch { metricsEvidence.gaps.push('unreadable record in Finish records digest'); continue }
+      if (d.kind === 'recovery-gap') { metricsEvidence.gaps.push('Recovery gap: ledger record ' + d.index); continue }
+      if (d.kind === 'recovery') {
+        const problem = recoveryProblem(d.record)
+        if (problem) metricsEvidence.gaps.push('Finish recovery: ' + problem)
+        else if (d.record.kind === 'fix') historical.set(JSON.stringify(d.record), d.record)
+        continue
+      }
+      if (d.kind === 'merge-line') {
+        if (d.outcome === undefined || d.outcome === null) { successfulMergeIds.add(d.task); landedIds.add(d.task) }
+        else if (d.outcome?.held === undefined) mMergeFailed++
+        if (Array.isArray(d.rebaseConflictFiles) && d.rebaseConflictFiles.length) mConflicts++
+        if (d.seam !== 'none') { mSeamReviews++; if (d.seam === 'fixed') mSeamFixed++ }
+        if (d.check === 'fail' || d.check === 'fail→fixed') { mCheckFails++; if (d.check === 'fail→fixed') mCheckFixed++ }
+        continue
+      }
+      if (d.kind !== 'entry') continue
+      const state = entryState(d)
+      if (['complete', 'landed', 'pending retry', 'BLOCKED', 'cancelled'].includes(state)) latestStates.set(d.task, d)
+      if (d.form === 'stacked') stackedIds.add(d.task)
+      if (d.form === 'fix-pass') { fEntered++; if (d.outcome === 'FIXED') fFixed++; else if (d.outcome === 'BLOCKED') fBlocked++ }
+    }
+    for (const [id, d] of latestStates) {
+      const state = entryState(d)
+      if (state === 'complete') {
+        if (verificationCompletions.has(id) || d.form === 'verification') cVerification++
+        else if (d.form === 'already-merged' || d.form === 'reentry') { cReentry++; landedIds.add(id) }
+        else if (d.form === 'merged' && !d.fixPass) cClean++
+        else if (d.form === 'merged' || d.form === 'parked') cFixPass++
+        if (d.form === 'parked' || d.parked === true) cParked++
+      } else if (state === 'cancelled') cCancelled++
+    }
+    latestStates.clear()
+  }
+  else for (const line of metricsLines) {
     const mm = MERGE_METRICS_RE.exec(line)
     if (mm) {
       const [, rebase, seam, chk, blocker] = mm
@@ -2315,7 +2521,7 @@ if (!metricsLedger || !['valid', 'valid-empty'].includes(metricsEvidence.ledger.
   }
   mMerges = successfulMergeIds.size
   cStacked = stackedIds.size
-  for (const [id, rest] of latestStates) {
+  if (metricsLedger.ledgerTransport?.form !== 'records') for (const [id, rest] of latestStates) {
     if (rest.startsWith('complete')) {
       if (verificationCompletions.has(id) || rest.includes('verification-only')) cVerification++
       else if (rest.includes('already merged')) { cReentry++; landedIds.add(id) }
@@ -2326,8 +2532,7 @@ if (!metricsLedger || !['valid', 'valid-empty'].includes(metricsEvidence.ledger.
   }
   // Exact durable records dedupe transport copies; they remain separate from the
   // latest Task status. Legacy fix-pass lines are observed events, not finding repairs.
-  const historical = new Map(fixHistory.map(r => [JSON.stringify(r), r]))
-  for (const line of metricsLines) {
+  if (metricsLedger.ledgerTransport?.form !== 'records') for (const line of metricsLines) {
     if (line.startsWith('Recovery gap:')) { metricsEvidence.gaps.push(line); continue }
     if (!line.startsWith('Recovery:')) continue
     try {
@@ -2375,10 +2580,15 @@ const landedWork = !!(completed.size || confirmedLandings.size)
 // The actual producer guard rereads the authoritative ledger immediately before any artifact write.
 let finalSource = metricsLedger && /^[0-9a-f]{40,64}$/.test(metricsLedger.reviewBase || '') && /^[0-9a-f]{40,64}$/.test(metricsLedger.reviewHead || '') ? { base: metricsLedger.reviewBase, head: metricsLedger.reviewHead } : null
 let persistedReviewSource = null, reviewSourceGap = false
-for (const line of ((ledger?.text || '') + '\n' + (metricsLedger?.text || '')).split('\n')) {
-  if (!line.startsWith('Recovery:')) continue
-  let r
-  try { r = JSON.parse(line.slice(9)) } catch { continue }
+// The recovery records of a ledger read, from either form: a records digest's recovery rows, or a
+// text digest's `Recovery:` lines.
+const recoveriesOf = out => String(out?.text || '').split('\n').flatMap(line => {
+  try {
+    if (out.ledgerTransport?.form === 'records') { const d = JSON.parse(line); return d?.kind === 'recovery' ? [d.record] : [] }
+    return line.startsWith('Recovery:') ? [JSON.parse(line.slice(9))] : []
+  } catch { return [] }
+})
+for (const r of [...recoveriesOf(ledger), ...recoveriesOf(metricsLedger)]) {
   const source = r.data?.reviewSource
   if (source?.invocationId !== invocationId && r.id !== 'review-source:' + invocationId) continue
   if (recoveryProblem(r) || r.kind !== 'deferred' || r.operation !== 'record' || source?.invocationId !== invocationId || !/^[0-9a-f]{40,64}$/.test(source.base || '') || !/^[0-9a-f]{40,64}$/.test(source.head || '')) { reviewSourceGap = true; continue }
@@ -2418,7 +2628,7 @@ if (landedWork && invocationPersisted && finalSource) {
     : frMode === 'capped' ? 'Final review: single (no usable clusters — capped)'
     : `Final review: ${frMode} (inputs ${totalK}K ${frMode === 'single' ? '<=' : '>'} 40% of ${windowK}K) · clusters ${k}`
 }
-await appendLedger(frLine ? [...metrics, frLine] : metrics,
+await appendLedger((frLine ? [...metrics, frLine] : metrics).map(prose),
   'ledger-append:metrics', { label: 'ledger-append:metrics', phase: 'Finish', ...tier('mechanical') })
 // Null final-review ("Null dispatch policy"): an explicit UNAVAILABLE string — never silence, and
 // never anything a reader could mistake for "reviewed, no findings".
@@ -2504,6 +2714,11 @@ const processSweep = { stopped: facts('stopped'), survived: facts('survived'), u
 if (!wsweep || !Array.isArray(wsweep.processLines)) {
   processSweep.unknown.push('PROCESS SWEEP UNAVAILABLE — ' + (!wsweep ? 'the sweep dispatch returned null or scriptError' : 'processLines was missing') + '; run processes under ' + taskWorktreeRoot + ', ' + runTmpRoot + ', ' + shortTmpRoot + (processRoots.length ? ', ' + processRoots.join(', ') : '') + ' were not checked')
 }
+// The Process sweep record, counted here from the two scripts' lines (the agent writes no ledger line).
+const sweepFacts = [...processSweep.survived, ...processSweep.unknown, ...processSweep.kept].map(flat).filter(Boolean)
+queueLedger(record('process-sweep', { stopped:processSweep.stopped.length, survived:processSweep.survived.length, unknown:processSweep.unknown.length, kept:processSweep.kept.length, facts:sweepFacts }),
+  'ledger-append:process-sweep', 'Finish', record('process-sweep', { stopped:processSweep.stopped.length, survived:processSweep.survived.length, unknown:processSweep.unknown.length, kept:processSweep.kept.length, facts:[] }))
+await drainLedger()
 log(`process sweep: ${processSweep.stopped.length} stopped, ${processSweep.survived.length} survived, ${processSweep.unknown.length} unknown, ${processSweep.kept.length} kept${[...processSweep.survived, ...processSweep.unknown, ...processSweep.kept].length ? ' — ' + [...processSweep.survived, ...processSweep.unknown, ...processSweep.kept].join('; ') : ''}`)
 return { verificationCompletions: [...verificationCompletions].map(([id, basis]) => ({ ...basis, id })), checkEvidence: classifyCheckEvidence(), runFailures: runFailures(), recovery: { obligations: [...recoveryObligations.values()], fixHistory, gaps: recoveryGaps }, closureUnconfirmed, completed: [...completed], escalated: [...escalated], pendingRetry: [...pendingRetry],
          parked: [...parked], stalled, stopReason, review, authRefused: [...authRefused], sweep: sweepSummary, reviewPath: landedWork && reviewWritten ? reviewPath : null,
@@ -2547,6 +2762,11 @@ function authRefusalRule() {
 
 // The closing line of every dispatch (spec §A5). Each builder states only whether its dispatch
 // carries a structured result; never appended inside dispatch(), which dispatch-text bypasses.
+// shapeRule shows an agent the shape its structured result is checked against, rendered from the
+// schema object itself, never restated in prose.
+function shapeRule(schema) {
+  return 'RESULT SHAPE (JSON Schema, checked at submission): ' + JSON.stringify(schema) + '.'
+}
 function finalAnswerRule(schema) {
   return schema
     ? 'FINAL ANSWER: your structured result is the whole answer. Return every field your schema or output template defines, in full, and add no prose summary beside it.'
@@ -2810,9 +3030,9 @@ async function runEdgeAudit(k, round, why) {
   const safe = changes.filter(c => c.safe === true), unsafe = changes.filter(c => c.safe !== true)
   for (const c of unsafe) judgedUnsafe.set(`${c.dependent} <- ${c.blocker}`, String(c.reason || '').replace(/\s+/g, ' ').trim())
   log(`EDGE AUDIT ${k}/${edgeAuditCap} (round ${round}): open leaves ${audit.openLeaves}, remaining depth ${audit.depth}, achievable width ${audit.achievableWidth} vs cap ${cap} — ${changes.length ? `${safe.length} safe change(s), ${unsafe.length} for an operator${edgeCutsApply ? '' : ' (report-only run: nothing applied)'}` : 'no changes proposed'}. ${audit.summary}`)
-  queueLedger(`Edge audit: round ${round} — open leaves ${audit.openLeaves}, depth ${audit.depth}, achievable width ${audit.achievableWidth} vs cap ${cap}; changes: ${changes.map(c => `${fmt(c)} · safe ${c.safe ? 'yes' : 'no'}`).join('; ') || 'none'}; ${String(audit.summary).replace(/\s+/g, ' ').trim()}`,
+  queueLedger(record('text', { text:flat(`Edge audit: round ${round} — open leaves ${audit.openLeaves}, depth ${audit.depth}, achievable width ${audit.achievableWidth} vs cap ${cap}; changes: ${changes.map(c => `${fmt(c)} · safe ${c.safe ? 'yes' : 'no'}`).join('; ') || 'none'}; ${String(audit.summary).replace(/\s+/g, ' ').trim()}`) }),
     `ledger-append:edge-audit:${k}`, 'Integrate',
-    `Edge audit: round ${round} — open leaves ${audit.openLeaves}, depth ${audit.depth}, achievable width ${audit.achievableWidth} vs cap ${cap}; changes and summary elided`)
+    record('text', { text:`Edge audit: round ${round} — open leaves ${audit.openLeaves}, depth ${audit.depth}, achievable width ${audit.achievableWidth} vs cap ${cap}; changes and summary elided` }))
   const left = edgeCutsApply ? unsafe : changes
   if (left.length) noteSlowness(`edge audit ${k}: ${left.length} edge change(s) left for an operator${edgeCutsApply ? ' (outside the safe class)' : ' (report-only run)'}: ${left.map(fmt).join('; ')}`)
   if (!edgeCutsApply || !safe.length) return
@@ -2832,11 +3052,11 @@ async function runEdgeAudit(k, round, why) {
   const lines = [
     ...applied.map(c => `Edge cut: ${fmt(c)} · applied`),
     ...(res.skipped ?? []).map(c => `Edge cut: ${c.dependent} <- ${c.blocker} · skipped (${c.reason})`),
-  ]
+  ].map(prose)
   if (lines.length) queueLedger(lines, `ledger-append:edge-cuts:${k}`, 'Integrate', [
     ...applied.map(c => `Edge cut: ${c.dependent} <- ${c.blocker} · ${c.kind} · applied (reason elided)`),
     ...(res.skipped ?? []).map(c => `Edge cut: ${c.dependent} <- ${c.blocker} · skipped (reason elided)`),
-  ])
+  ].map(prose))
   if (applied.length) {
     noteSlowness(`edge audit ${k}: applied ${applied.length} safe edge cut(s): ${applied.map(fmt).join('; ')}`)
     edgeCutHook()
@@ -2889,7 +3109,7 @@ function sweepPrompt(sweepCommand, integrationWorktree, integrationBranch) {
   return `Full-suite sweep for ${integrationBranch}. In ${integrationWorktree}, at the current tip (record \`git rev-parse HEAD\` first), ${what}. MEASUREMENT-VALIDITY FLOOR: before reporting counts, check that the run actually collected and finished a plausible suite — collection errors, a passed count near zero for a suite known to be large, or a runner that terminated before finalizing its report are NOT results; in any of those cases report the literal prefix "MEASUREMENT INVALID: <cause>" instead of counts. ${runToCompletionRule()} Report only once the command has exited — never an interim status. Report ONE line as \`summary\`: "<tip sha7> — <passed> passed, <failed> failed, <errors> errors, <skipped> skipped; failing: <up to 20 failing node ids, or none>; command: <the exact command>"; when the command is not a test runner (a lint, a build), "<tip sha7> — PASS|FAIL — <one-line detail>; command: <the exact command>". Do not fix anything, do not re-run selectively, do not interpret — the final reviewer reads this line as the branch's full-suite measurement. ${finalAnswerRule(true)}`
 }
 
-function mergePrompt(r, integrationBranch, integrationWorktree, resolvedBead, mergeCheck, ledger) {
+function mergePrompt(r, integrationBranch, integrationWorktree, resolvedBead, mergeCheck) {
   // Serial merge-back: rebase, bounded conflict resolution, seam check, merge --no-ff, bd close. No
   // tests. head/mergeBase captured post-rebase; rebaseConflictFiles on every attempt. `resolvedBead`: the
   // RESOLVE's blocker bead, closed by the merge that lands the retry.
@@ -2915,22 +3135,16 @@ function mergePrompt(r, integrationBranch, integrationWorktree, resolvedBead, me
   const checkStep = mergeCheck
     ? `MERGE CHECK (build only, never tests), only after MERGE succeeded with mergeHead true: run EXACTLY this command on the merged tree in ${integrationWorktree}, unchanged: \`${mergeCheck}\`. If it succeeds, \`git commit --no-edit\` the merge and report check pass. ${runToCompletionRule()} If it was killed before it finished (your tool's timeout, a signal, an out-of-memory kill: no compiler verdict), it did not fail: \`git merge --abort\` and report merged false with check aborted, mergeExit, mergeHead and checkOutput saying how it ended. If it fails, do not edit any code or test to make it pass and do not file a blocker bead: \`git merge --abort\` and report merged false with check fail, mergeExit, mergeHead, head and mergeBase as captured, and checkOutput set to the command and the first 40 lines of its error output (a merge-check fix is dispatched from that text).`
     : `No merge check is declared for this project: after MERGE succeeded with mergeHead true, \`git commit --no-edit\` the merge and report check none.`
-  // The merge agent writes the success-path ledger lines itself (`ledger`, from mergeLedger), so
-  // the merge queue never waits on a separate ledger dispatch. It fills only what it measured.
-  const ledgerLines = ledger ? [ledger.mergeLine, ...(ledger.completeLine ? [ledger.completeLine] : [])].map(l => `<ledger-line>${l}</ledger-line>`).join('\n') : ''
-  const ledgerStep = ledger
-    ? ` LEDGER, last, only after the merge is committed and the \`bd close\` above succeeded (never on any other path): in ${integrationWorktree}, append to ${ledgerPath} — if it does not exist, create its parent directory and the file with the exact first line "# SDD ledger — plan: ${planFileName}" — each line below as its own physical line, in order, with exactly the text between its tags (the tags are delimiters), replacing <REBASE> with \`clean\` when rebaseConflictFiles is 0 and \`conflict: N files\` otherwise (N = rebaseConflictFiles), and <RANGE> with the first 7 characters of mergeBase, two dots, and the first 7 characters of head:\n${ledgerLines}\nAppend one more line, \`Cleanup: ${r.id} — <the CLEANUP output lines joined with "; ">\`. If you deleted byte-identical files, append one more line: \`Merge-cleanup: ${r.id} — removed byte-identical untracked copies from the integration worktree before merging: <the deleted paths, comma-separated>\`. Then report ledgerAppended true.`
-    : ''
   // A finished task's worktree goes as soon as it merged: the script stops processes started there,
   // then removes the worktree and branch, refusing anything uncommitted or unmerged. A split task
   // (early unblock) keeps its branch: a dependent being cut right now may still merge it by name, and
   // the Finish sweep deletes it.
   const cleanupCmd = `bash ${codeSkill}/scripts/remove-task-worktree ${reviewBead ? '--keep-branch ' : ''}--tmp ${taskTmp(r.id)} ${r.branch} ${br} ${integrationBranch}`
-  const cleanupStep = ` CLEANUP, only after the merge is committed and the \`bd close\` above succeeded: from ${integrationWorktree}, run \`${cleanupCmd}\` and report every line it prints as cleanup. Exits 3 and 4 retain worktree/temp resources.`
+  const cleanupStep = ` CLEANUP, only after the merge is committed and the \`bd close\` above succeeded: from ${integrationWorktree}, run \`${cleanupCmd}\` and report cleanup.exit as its exit code and cleanup.lines as every line the stop and remove scripts printed, in order, verbatim. Exits 3 and 4 retain worktree/temp resources.`
   const seamStep = r.seamCleared
     ? `This branch is ALREADY rebased and its post-rebase seam has been reviewed (and fixed if needed) — do not repeat the seam check; if new integration commits landed meanwhile, rebase once more and continue straight to the merge.`
     : `POST-REBASE SEAM CHECK, after a successful rebase and BEFORE merging: if ${integrationBranch} moved since this task branched (its current tip is not ${r.base}), list the files the sibling commits changed (\`git diff --name-only ${r.base} ${integrationBranch}\`${r.stacked ? ` — ${r.base} holds the stacked parents' pre-review code, so this list includes every file their fix passes changed` : ''}) and the files this task changed (\`git diff --name-only $(git merge-base ${integrationBranch} ${br}) ${br}\`). If the two lists INTERSECT, do NOT merge: capture head and mergeBase as described below and report merged false with seamOverlap as the intersecting file list — a seam review runs and this merge is re-dispatched.${r.composedWith?.length ? ` This task also consumes ${r.composedWith.join(', ')}, which merged after it branched: whether or not the lists intersect, do NOT merge — add \`consumes <id>\` for each of them to seamOverlap and report as above.` : ''} If they do not intersect, or the branch did not move, continue.`
-  return `Task ${r.id}'s branch \`${br}\` is checked out in its worktree ${r.branch}; the integration branch ${integrationBranch} is checked out in ${integrationWorktree}. LANDED CHECK, first: in ${integrationWorktree}, run \`bash ${codeSkill}/scripts/already-merged ${integrationBranch} ${br}\`; if it prints true, this task landed before this dispatch — do nothing else (no rebase, merge, bead close or cleanup) and report merged false with alreadyMerged true and check none. ${rebaseStep} Count the files the rebase reported as conflicting (0 if it applied cleanly): that is rebaseConflictFiles, reported however the attempt ends. CONFLICTS: make ONE bounded attempt that resolves the conflicted hunks only, keeping both sides' intent; edit nothing outside the conflicted hunks, and do not run, add, delete, skip, or loosen any test. ${seamStep} Then run \`git merge-base ${integrationBranch} ${br}\` (the POST-REBASE merge-base, captured before merging) and \`git rev-parse ${br}\` (the rebased tip). ${cleanStep} ${mergeStep} ${checkStep} Once the merge is committed, stop the task's processes first (\`bash ${codeSkill}/scripts/stop-run-processes ${r.branch} ${taskTmp(r.id)}\`; its output lines go first in cleanup; ${cleanupOutcomeRule()}), then run ${taskClose}${beadClose}, and report merged true with head, mergeBase, rebaseConflictFiles, check, mergeExit, mergeHead, and removedIdentical (empty when you deleted nothing).${cleanupStep}${ledgerStep} Run no tests in this dispatch. If the conflict resolution fails, abort the rebase, report check none, and file a blocker bead: ${blockerBeadRule()}, with a body stating the task id, the merge-base SHA of the failed attempt, and the conflicted files, so a later reader can tell a blocker filed against a superseded merge-base from a current one; report merged false with its id as blockerBead, rebaseConflictFiles, and check. ${authRefusalRule()} For THIS dispatch, report a refusal as merged false with authRefused set to the exact refused command(s) instead of a status token. ${finalAnswerRule(true)}`
+  return `Task ${r.id}'s branch \`${br}\` is checked out in its worktree ${r.branch}; the integration branch ${integrationBranch} is checked out in ${integrationWorktree}. LANDED CHECK, first: in ${integrationWorktree}, run \`bash ${codeSkill}/scripts/already-merged ${integrationBranch} ${br}\`; if it prints true, this task landed before this dispatch — do nothing else (no rebase, merge, bead close or cleanup) and report merged false with alreadyMerged true and check none. ${rebaseStep} List the repo paths the rebase reported as conflicting, one entry per file (an empty list if it applied cleanly): that is rebaseConflictFiles, reported however the attempt ends. CONFLICTS: make ONE bounded attempt that resolves the conflicted hunks only, keeping both sides' intent; edit nothing outside the conflicted hunks, and do not run, add, delete, skip, or loosen any test. ${seamStep} Then run \`git merge-base ${integrationBranch} ${br}\` (the POST-REBASE merge-base, captured before merging: mergeBase) and \`git rev-parse ${br}\` (the rebased tip: head); report each as the full 40-character commit id it printed. ${cleanStep} ${mergeStep} ${checkStep} Once the merge is committed, stop the task's processes first (\`bash ${codeSkill}/scripts/stop-run-processes ${r.branch} ${taskTmp(r.id)}\`; its output lines go first in cleanup.lines; ${cleanupOutcomeRule()}), then run ${taskClose}${beadClose}, and report merged true with head, mergeBase, rebaseConflictFiles, check, mergeExit, mergeHead, and removedIdentical (empty when you deleted nothing).${cleanupStep} Write nothing to the ledger: the coordinator records the merge from your report. Run no tests in this dispatch. If the conflict resolution fails, abort the rebase, report check none, and file a blocker bead: ${blockerBeadRule()}, with a body stating the task id, the merge-base SHA of the failed attempt, and the conflicted files, so a later reader can tell a blocker filed against a superseded merge-base from a current one; report merged false with its id as blockerBead, rebaseConflictFiles, and check. ${authRefusalRule()} For THIS dispatch, report a refusal as merged false with authRefused set to the exact refused command(s) instead of a status token. ${shapeRule(MERGE)} ${finalAnswerRule(true)}`
 }
 
 function missingBlockerBeadPrompt(r) {
@@ -3002,7 +3216,7 @@ function worktreeSweepPrompt(branches) {
   // MECHANICAL script echoes: the Finish backstop for task worktrees the per-task cleanup missed, then
   // the final process sweep over every root the run owns.
   const roots = [taskWorktreeRoot, runTmpRoot, shortTmpRoot, ...processRoots].join(' ')
-  return `Working directory: ${integrationWorktree}. 1. Run \`bash ${codeSkill}/scripts/remove-task-worktree --sweep --tmp ${shortTmpRoot} ${taskWorktreeRoot} ${integrationBranch}${branches.length ? ' ' + branches.join(' ') : ''}\` and report every line it prints, verbatim, as lines. Exit 0 and exit 3 are both normal outcomes; exit 4 is a normal unverified outcome. ${cleanupOutcomeRule()} Report the lines on all three exits, and never remove anything yourself or force. Any other exit: keep its output lines, append \`unknown: ${taskWorktreeRoot} — remove-task-worktree exit <code>: <stderr>\` and \`kept: ${shortTmpRoot} — resource cleanup unverified\` to lines. 2. Whatever step 1 did, run \`bash ${codeSkill}/scripts/stop-run-processes ${roots}\` and report every line it prints, verbatim, as processLines. Exits 0, 3 and 4 carry the same outcome meanings. An empty output with exit 0 is verified absence; any other exit with no unknown line gets \`unknown: ${roots} — stop-run-processes exit <code>: <stderr>\`. Stop nothing yourself beyond what it stops. 3. Append one line to ${ledgerPath} in ${integrationWorktree}: \`Process sweep: <N> stopped · <M> survived · <U> unknown · <K> kept\`, counting the distinct stopped:, survived:, unknown: and process kept: lines from both steps, followed by \` — \` and the survived/unknown/kept facts joined with \`; \` when any remain. ${finalAnswerRule(true)}`
+  return `Working directory: ${integrationWorktree}. 1. Run \`bash ${codeSkill}/scripts/remove-task-worktree --sweep --tmp ${shortTmpRoot} ${taskWorktreeRoot} ${integrationBranch}${branches.length ? ' ' + branches.join(' ') : ''}\` and report every line it prints, verbatim, as lines. Exit 0 and exit 3 are both normal outcomes; exit 4 is a normal unverified outcome. ${cleanupOutcomeRule()} Report the lines on all three exits, and never remove anything yourself or force. Any other exit: keep its output lines, append \`unknown: ${taskWorktreeRoot} — remove-task-worktree exit <code>: <stderr>\` and \`kept: ${shortTmpRoot} — resource cleanup unverified\` to lines. 2. Whatever step 1 did, run \`bash ${codeSkill}/scripts/stop-run-processes ${roots}\` and report every line it prints, verbatim, as processLines. Exits 0, 3 and 4 carry the same outcome meanings. An empty output with exit 0 is verified absence; any other exit with no unknown line gets \`unknown: ${roots} — stop-run-processes exit <code>: <stderr>\`. Stop nothing yourself beyond what it stops. ${finalAnswerRule(true)}`
 }
 
 function reconcileBucketsPrompt(ids, reviewPairs, blockerPairs = []) {
@@ -3036,11 +3250,11 @@ function readLedgerPrompt(integrationWorktree, ledgerPath, withLanded = false, c
   return `Working directory: ${integrationWorktree} (the integration worktree, which owns the ledger). Run \`bash ${codeSkill}/scripts/ledger-digest ${ledgerPath}\` and report everything it prints, verbatim and in order, as \`text\` (including its counting header or explicit missing/unreadable status; empty stdout is unavailable transport). Do not read the ledger file yourself, do not create it, do not summarize. ${scriptOutcomeRule()}${identityStep}${recoveryStep}${landedStep}${sourceStep} ${finalAnswerRule(true)}`
 }
 
-function ledgerAppendPrompt(integrationWorktree, ledgerPath, planFileName, lines, structured = false) {
-  // Mechanical append, in order; lines arrive already flattened. Creates the ledger's identity header
-  // on a fresh ledger's first append.
-  const body = lines.map(l => `<ledger-line>${l}</ledger-line>`).join('\n')
-  return `Working directory: ${integrationWorktree} (the integration worktree, which owns the ledger; never write it from a task worktree). If ${ledgerPath} does not exist yet, create its parent directory and the file with this exact first line: "# SDD ledger — plan: ${planFileName}". Then append each line below as its own new physical line, in order, with exactly the text between its tags (the tags are delimiters, not ledger content):\n${body}\nReport appended true when done. ${finalAnswerRule(structured)}`
+function ledgerAppendPrompt(integrationWorktree, commands, structured = false) {
+  // Mechanical append: the writer script renders and writes the ledger; the agent only runs the
+  // commands, copied exactly (their --records blob is checked against its --sha256).
+  const body = commands.map(c => `<command>${c}</command>`).join('\n')
+  return `Working directory: ${integrationWorktree} (the integration worktree, which owns the ledger; never write it from a task worktree). Run each command below exactly as given, in order, copying every character: each is one line, and its long --records value is data, never shortened, wrapped or retyped. The command writes the ledger itself; never edit the ledger any other way. If a command exits 5, it was copied wrongly: copy it again exactly and run it once more. Report appended true when every command exited 0; otherwise report appended false with the exit code and stderr of the command that failed. The commands (the tags are delimiters, not part of a command):\n${body}\n${finalAnswerRule(structured)}`
 }
 
 // Runs inside the existing producer dispatch: persists source before output, and refuses retries
@@ -3122,12 +3336,6 @@ function finalReviewStubPrompt(clusterPaths, unreviewed, reviewPath, source) {
   return reviewWriteGuard(source.base, source.head, reviewPath) + 'Write ' + reviewPath + ' with exactly the content between the review-stub tags, excluding the tags, and change nothing else:\n<review-stub>\n' + content + '\n</review-stub>\nReport written true and path ' + reviewPath + '. ' + finalAnswerRule(true)
 }
 
-function ledgerLine(n, id, rest) {
-  // The single ledger-line writer, paired with LEDGER_LINE_RE. Collapses whitespace so agent free
-  // text can't break the one-line-per-outcome shape the Resume reader depends on.
-  const flat = String(rest).replace(/\s+/g, ' ').trim()
-  return `Task ${n ?? '?'} (${id}): ${flat}`
-}
 
 function short(sha) {
   // Fails loud on a missing SHA: an empty half would still parse as a valid completion line. The
@@ -3268,10 +3476,10 @@ async function reviewAndFix(im, planPath, art, isCancelled = () => false) {
     cause = `the fix pass returned status ${fixRes.status}, which is not FIXED; the review findings were not addressed: ${finding}`
   }
   noteFixHistory(im, fixRes, 'review', art, outcome)
-  const range = fixRes.head && im.head && fixRes.head !== im.head ? `; commits ${short(im.head)}..${short(fixRes.head)}` : ''
-  const evidence = outcome === 'FIXED' && evidenceOnly ? `; report evidence only: ${evidenceOnly}` : ''
-  noteLedger(im.id, ledgerLine(im.n, im.id, `fix pass ${outcome} (${finding}${evidence}${range})`),
-    ledgerLine(im.n, im.id, `fix pass ${outcome} (finding elided — see ${art.review}${evidence ? '; report evidence only' : ''}${range})`))
+  const range = fixRes.head && im.head && fixRes.head !== im.head ? { range:{ base:im.head, head:fixRes.head } } : {}
+  const evidence = outcome === 'FIXED' && evidenceOnly ? flat(evidenceOnly) : ''
+  noteLedger(im.id, entry(im.n, im.id, 'fix-pass', { outcome, finding:flat(finding), ...(evidence ? { evidence } : {}), ...range }),
+    entry(im.n, im.id, 'fix-pass', { outcome, review:art.review, ...(evidence ? { evidence } : {}), ...range }))
   if (outcome === 'BLOCKED') return { ...stamp(fixRes), status: 'BLOCKED', blockerBead: fixRes.blockerBead, finding: cause || finding, minors }
   return { ...rv, status: 'CLEAN', fixPass: true, finding, parkReason: declined }
 }
@@ -3284,12 +3492,13 @@ async function handleAuthRefusal(r, refused) {
   settle(r.id, escalated)
   authRefused.push({ id: r.id, refused: cmd })
   log(`AUTH-REFUSED ${r.id}: the harness permission layer refused \`${cmd}\` (porcelain form and one equivalent; the command never executed). No blocker bead, no triage — nothing an agent can lift here. Coverage for ${r.id} is LOST this run and its dependents stay unready; grant the operation class (Pre-flight step 5) and relaunch to recover it.`)
-  noteLedger(r.id, ledgerLine(r.n, r.id, `BLOCKED-AUTH — permission refused, coverage lost this run: ${cmd}`))
+  noteLedger(r.id, entry(r.n, r.id, 'blocked-auth', { cmd:flat(cmd) }))
 }
 
 // Triage's root-cause phrase on the pending-retry and BLOCKED lines, so a relaunch can re-seed the
 // blocker clusters (scripts/ledger-digest keeps it).
-function causeTag(t) { const c = String(t?.cause || '').replace(/[\[\]\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80); return c ? ` [cause: ${c}]` : '' }
+// causeOf is a triage cause as an entry's field: brackets and line breaks cut, at most 80 characters.
+function causeOf(t) { const c = String(t?.cause || '').replace(/[\[\]\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80).trim(); return c ? { cause:c } : {} }
 async function handleBlocker(r, planPath, onResolve) {
   phase('Triage')
   // Every blocker-path entry converges here (implementer/fixer BLOCKED, review invalid twice, a
@@ -3327,8 +3536,8 @@ async function handleBlocker(r, planPath, onResolve) {
   if (waitFor && addEdge(r.id, waitFor, t.detail, 'triage')) {
     blockerBeadOf.set(r.id, r.blockerBead)  // closed by the dispatch that lands the task
     await dispatch(() => recordClarificationPrompt(r.id, t.detail), `clarify:${r.id}`, { label: `clarify:${r.id}`, phase: 'Triage', ...tier('mechanical') })
-    noteLedger(r.id, ledgerLine(r.n, r.id, `waiting on ${waitFor} — RESOLVE: ${t.detail}`),
-      ledgerLine(r.n, r.id, `waiting on ${waitFor} — RESOLVE (detail elided — recorded on bead ${r.id})`))
+    noteLedger(r.id, entry(r.n, r.id, 'waiting', { waitFor, detail:flat(t.detail) }),
+      entry(r.n, r.id, 'waiting', { waitFor, bead:r.id }))
     return
   }
   if (t.decision === 'RESOLVE' && !pendingRetry.has(r.id)) {
@@ -3338,8 +3547,8 @@ async function handleBlocker(r, planPath, onResolve) {
     // Recording a clarification is a mechanical write, not a judgment call.
     await dispatch(() => recordClarificationPrompt(r.id, t.detail), `clarify:${r.id}`, { label: `clarify:${r.id}`, phase: 'Triage', ...tier('mechanical') })
     // The pending-retry line lets a resumed run reconstruct pendingRetry and keep the one-retry bound.
-    noteLedger(r.id, ledgerLine(r.n, r.id, `pending retry${causeTag(t)} — RESOLVE: ${t.detail}`),
-      ledgerLine(r.n, r.id, `pending retry${causeTag(t)} — RESOLVE (clarification elided — recorded on bead ${r.id} via bd comments; blocker bead ${r.blockerBead})`))
+    noteLedger(r.id, entry(r.n, r.id, 'pending-retry', { ...causeOf(t), detail:flat(t.detail) }),
+      entry(r.n, r.id, 'pending-retry', { ...causeOf(t), bead:r.id, blockerBead:r.blockerBead }))
     // Same-round retry: the bead is still ready, so re-attempt now.
     onResolve?.(r.id)
   } else {
@@ -3356,7 +3565,7 @@ async function handleBlocker(r, planPath, onResolve) {
     log(`ESCALATED ${r.id}: ${detail}`)      // always surfaces in /workflows + completion
     // The terminal quarantine line, written once here for every trigger that ends in ESCALATE; Resume
     // reads it as blockedHistorically.
-    noteLedger(r.id, ledgerLine(r.n, r.id, `BLOCKED${causeTag(t)} — ${detail}`),
-      ledgerLine(r.n, r.id, `BLOCKED${causeTag(t)} — detail elided (blocker bead ${r.blockerBead}; triage ${bounced ? 'second RESOLVE bounced to ESCALATE' : 'ESCALATE'})`))
+    noteLedger(r.id, entry(r.n, r.id, 'blocked', { ...causeOf(t), detail:flat(detail) }),
+      entry(r.n, r.id, 'blocked', { ...causeOf(t), blockerBead:r.blockerBead, bounced:!!bounced }))
   }
 }

@@ -49,7 +49,7 @@ async function replay(name, records, { retrieval = 'real', transport = null } = 
     ] },
     'impl:bd-102': { id: 'bd-102', status: 'IMPLEMENTED', base: sha('a'), head: sha('c'), files: ['src/b.js'] },
     'review:bd-102': { id: 'bd-102', status: 'CLEAN' },
-    'merge:bd-102': { id: 'bd-102', merged: true, mergeExit: 0, mergeHead: true, head: sha('b'), mergeBase: sha('a'), rebaseConflictFiles: 0 },
+    'merge:bd-102': { id: 'bd-102', merged: true, mergeExit: 0, mergeHead: true, head: sha('b'), mergeBase: sha('a'), rebaseConflictFiles: [] },
   })
   const out = await run({ args: liveArgs({ integrationWorktree: worktree, skillsRoot: join(root, 'skills'), deferSweep: true, rootAcceptance: 'caller', config: { concurrency: 2, earlyUnblock: false } }), canned })
   assert.ifError(out.error)

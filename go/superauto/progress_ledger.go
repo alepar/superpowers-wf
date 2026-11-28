@@ -1,12 +1,14 @@
 package superauto
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -171,20 +173,39 @@ func progressMarked(r shell.Result) (bool, error) {
 }
 
 // parseProgressRecords decodes progress.jsonl: one version-1 record after
-// another. A record that does not decode is an error, never skipped.
+// another. A record that does not decode is an error, never skipped. An
+// ordinary-path record (a kind in Vocabulary's OrdinaryRecordKinds) is kept
+// by its kind alone: its fields are progress-kinds.mjs's, and the engine acts
+// on none of them.
 func parseProgressRecords(text string) ([]ProgressRecord, error) {
 	var out []ProgressRecord
 	dec := json.NewDecoder(strings.NewReader(text))
-	dec.DisallowUnknownFields()
 	for n := 1; ; n++ {
-		var r progressRecordWire
-		if err := dec.Decode(&r); err == io.EOF {
+		var raw json.RawMessage
+		if err := dec.Decode(&raw); err == io.EOF {
 			return out, nil
 		} else if err != nil {
 			return nil, fmt.Errorf("%s record %d: %w", progressSidecarName, n, err)
 		}
-		if r.V != 1 {
-			return nil, fmt.Errorf("%s record %d: version %d", progressSidecarName, n, r.V)
+		var head struct {
+			V    int    `json:"v"`
+			Kind string `json:"kind"`
+		}
+		if err := json.Unmarshal(raw, &head); err != nil {
+			return nil, fmt.Errorf("%s record %d: %w", progressSidecarName, n, err)
+		}
+		if head.V != 1 {
+			return nil, fmt.Errorf("%s record %d: version %d", progressSidecarName, n, head.V)
+		}
+		if slices.Contains(ScriptVocabulary().OrdinaryRecordKinds, head.Kind) {
+			out = append(out, ProgressRecord{V: 1, Kind: head.Kind})
+			continue
+		}
+		strict := json.NewDecoder(bytes.NewReader(raw))
+		strict.DisallowUnknownFields()
+		var r progressRecordWire
+		if err := strict.Decode(&r); err != nil {
+			return nil, fmt.Errorf("%s record %d: %w", progressSidecarName, n, err)
 		}
 		out = append(out, r.ProgressRecord)
 	}

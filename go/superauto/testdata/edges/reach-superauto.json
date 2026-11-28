@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:d53b3a8ea781cccb",
+ "hash": "sha256:5496107c3ff15079",
  "agents": {
   "total": 185,
   "noStub": 69,
@@ -350,10 +350,10 @@
    ]
   },
   {
-   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[3]",
+   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[2]",
    "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReviewOther",
-   "label": "other family, fixes to review",
+   "to": "RoastScoutFixReview",
+   "label": "home family, fixes to review",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 10,
@@ -361,7 +361,7 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
     "superauto/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
@@ -1460,15 +1460,15 @@
    ]
   },
   {
-   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[2]",
+   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[3]",
    "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReview",
-   "label": "home family, fixes to review",
+   "to": "RoastScoutFixReviewOther",
+   "label": "other family, fixes to review",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview"
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther"
    ]
   },
   {
