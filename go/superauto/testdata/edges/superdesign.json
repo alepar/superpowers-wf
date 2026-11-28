@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:bec400cd069a2626",
+ "hash": "sha256:d70684b486f2f9d4",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -48715,7 +48715,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:872"
+      "source": "go/superauto/code.go:874"
      },
      "coverage": {
       "checker": false

@@ -645,7 +645,7 @@ func TestNoThroughputCaps(t *testing.T) {
 // spend Const(2)'s two attempts and keep malformed output within the same bound.
 func TestConflictCaps(t *testing.T) {
 	t.Parallel()
-	for _, output := range []any{topConflictOut{Resolved: false}, "malformed"} {
+	for _, output := range []any{map[string]any{"reason": "merge disagreed"}, topConflictOut{Resolved: new(false)}, "malformed"} {
 		t.Run(fmt.Sprint(output), func(t *testing.T) {
 			r := newTopRun(t)
 			r.verdictClean(topReport1)

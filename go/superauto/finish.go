@@ -346,7 +346,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 		}
 		return ""
 	}
-	clear := Invoke[ClearMarker](d, RunMarkerClear)
+	clear := Invoke[ClearMarker](d, RunMarkerClear, "--worktree", wf.PathTemplate("{workspace}"))
 	conclude := wf.NewCompute[Conclude](d, func(c wf.Ctx) (FinishOutcome, error) { return chosen(c), nil })
 
 	tMerged := wf.NewTerminal[FinishMerged](d, wf.Success)

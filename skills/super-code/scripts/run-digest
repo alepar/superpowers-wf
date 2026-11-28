@@ -7,8 +7,9 @@
 #   state  the Run state section, trimmed to --budget (in-flight lines, then bead ids, then the
 #          oldest ledger-tail lines go first)
 #   all    the card, one blank line, then the state trimmed to what the budget leaves
-# Marker fields (key, skill, harness, run_md, ledger, epic, session, worktree, runTag) come from
-# stdin only; no marker file is resolved or read. The ledger, open-bead and in-flight sources run
+# Marker fields come from stdin only; no marker file is resolved or read. For an engine marker,
+# run.md is under the public <state-dir>/runs/<run-id>/records layout. For legacy markers, the
+# ledger, open-bead and in-flight sources run
 # concurrently under one shared 4 s deadline (3 s each); a failed or late source prints `unknown`
 # for its section and the rest still print.
 # Exit 0 always, except 2 for a bad or missing --part/--budget (usage on stderr).
@@ -30,21 +31,29 @@ case "$part" in card|state|all) ;; *) usage ;; esac
 case "$budget" in ''|*[!0-9]*) usage ;; esac
 
 D=$(cd "$(dirname "$0")" && pwd)
-card_file="$D/../coordinator-card.md"
-
-print_card() {
-  if [ -f "$card_file" ]; then cat "$card_file"; else echo "Coordinator card: unavailable ($card_file)"; fi
-}
-
-if [ "$part" = card ]; then print_card; exit 0; fi
-
-marker=$(cat)
+marker=
+if [ ! -t 0 ]; then marker=$(cat); fi
 # A marker value percent-encodes %, CR and LF (run-marker enc); field decodes it.
 field() {
   local v
   v=$(printf '%s\n' "$marker" | awk -v k="$1" '{ i = index($0, ": "); if (i > 0 && substr($0, 1, i - 1) == k) { print substr($0, i + 2); exit } }')
   v=${v//'%0A'/$'\n'}; v=${v//'%0D'/$'\r'}; printf '%s' "${v//'%25'/%}"
 }
+
+workspace=$(field workspace)
+run_md=$(field run_md)
+ledger=$(field ledger)
+legacy=false
+card_file="$D/../coordinator-card.md"
+if [[ -z "$workspace" && "$run_md" != */runs/*/records/run.md && "$ledger" != */runs/*/records/* &&
+  ( -n "$run_md" || -n "$ledger" ) ]]; then
+  legacy=true
+  card_file="$D/../coordinator-legacy-card.md"
+fi
+print_card() {
+  if [ -f "$card_file" ]; then cat "$card_file"; else echo "Coordinator card: unavailable ($card_file)"; fi
+}
+if [ "$part" = card ]; then print_card; exit 0; fi
 
 T=$(mktemp -d)
 pids=
@@ -57,8 +66,8 @@ build_state() {
     echo "Run state: no marker on stdin"
     return
   fi
-  local skill harness run_md ledger epic session worktree runtag phase
-  skill=$(field skill); harness=$(field harness); run_md=$(field run_md); ledger=$(field ledger)
+  local skill harness epic session worktree runtag phase
+  skill=$(field skill); harness=$(field harness)
   epic=$(field epic); session=$(field session); worktree=$(field worktree); runtag=$(field runTag)
   phase=
   if [ -n "$run_md" ] && [ -r "$run_md" ]; then
@@ -66,6 +75,27 @@ build_state() {
   fi
   if [ -z "$phase" ]; then
     if [ "$skill" = super-code ]; then phase=super-code; else phase=unknown; fi
+  fi
+
+  local summary="skill ${skill:-unknown} · epic ${epic:-none} · phase $phase · runTag ${runtag:-none}"
+  if [ "$legacy" = false ]; then
+    printf '%s\n' "## Run state" "$summary"
+    if [[ "$workspace" = /* && -d "$workspace" && "$workspace" != *[[:cntrl:]]* ]]; then
+      printf '%s\n' "workspace: $workspace"
+    fi
+    if [[ "$run_md" = /* && "$run_md" = */runs/*/records/run.md &&
+      -r "$run_md" && "$run_md" != *[[:cntrl:]]* ]]; then
+      local records run_dir runs_dir state_dir run_id
+      records=${run_md%/run.md}
+      run_dir=${records%/records}
+      run_id=${run_dir##*/}
+      runs_dir=${run_dir%/*}
+      if [[ "${runs_dir##*/}" = runs && -n "$run_id" && "$run_id" != . && "$run_id" != .. ]]; then
+        state_dir=${runs_dir%/runs}
+        printf '%s\n' "state dir: ${state_dir:-/}" "run: $run_id" "records: $records"
+      fi
+    fi
+    return
   fi
 
   # Sources, started together; each writes its own file under $T and exit status to $T/<n>.rc.
@@ -181,8 +211,10 @@ build_state() {
 
   render() {
     printf '%s\n' "## Run state"
-    printf '%s\n' "skill ${skill:-unknown} · epic ${epic:-none} · phase $phase · runTag ${runtag:-none}"
+    printf '%s\n' "$summary"
     printf '%s\n' "scripts: $D"
+    if [[ -n "$run_md" && "$run_md" != *[[:cntrl:]]* ]]; then printf '%s\n' "run.md: $run_md"; fi
+    if [[ -n "$ledger" && "$ledger" != *[[:cntrl:]]* ]]; then printf '%s\n' "ledger file: $ledger"; fi
     printf '%s\n' "$ledger_counts"
     if [ "$ledger_counts" != "ledger: none yet" ] && [ "$ledger_counts" != "ledger: unknown" ] && [ "$ntail" -gt 0 ]; then
       printf '%s\n' "ledger tail (last $ntail of ${tail_source}):"

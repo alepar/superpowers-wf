@@ -290,6 +290,6 @@ Then clear the run marker by the same rule as `coordinator-workflow.md` §Finish
 when its `skill:` line is `super-code`, `run-marker clear --worktree <integration worktree>`. Under
 super-auto clear nothing.
 
-Every read you make to route the loop follows the read rule in `coordinator-card.md` (re-injected
-after compaction): the ledger through `ledger-digest`, child reports through `report-verdict <file>`,
-never a report body, plan, spec or diff.
+Route the loop using `ledger-digest` for the ledger and `report-verdict <file>` for a child's
+verdict, blocking findings, and report path. Leave full reports, plans, specs, and diffs to the
+children who inspect them.

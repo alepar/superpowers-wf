@@ -2828,7 +2828,7 @@ function assembleOutDir(consumer, instance) {
   return workspaceAbs + '/assembled/' + consumer + '-' + (consumer === 'final-review' ? invocationId : runTag) + '-' + instance
 }
 
-function assemblePrompt(consumer, instance, { threshold = 80000, base = null, head = integrationBranch, specPaths = [] } = {}) {
+function assemblePrompt(consumer, instance, { threshold = 80000, base = null, head = integrationBranch, specPaths = [], engineResult = false } = {}) {
   const ASSEMBLER_SECTIONS = {
     diffstat: 'diffstat: the contents of diffstat.txt',
     provenance: 'generated-input provenance: the complete contents of generated-input-provenance.md, verbatim; selected product/input diffstat excludes only the listed immutable historical payloads, whose captured report/archive references and saved hashes remain available',
@@ -2858,7 +2858,10 @@ function assemblePrompt(consumer, instance, { threshold = 80000, base = null, he
   const outDir = assembleOutDir(consumer, instance)
   const quote = v => "'" + String(v).replace(/'/g, "'\"'\"'") + "'"
   const selection = ['final-review', 'roast-code'].includes(consumer) ? ['node', quote(codeSkill + '/scripts/dispatch-text.mjs'), 'review-inputs', '--ledger', quote(ledgerAbs), '--base', quote(base), '--head', quote(head), '--out-dir', quote(outDir), '--exclude-trees', quote(excludedTrees.join(',')), '--import-trees', quote(importTreesScript), ...(consumer === 'final-review' && A.reviewRunFile ? ['--review-run-file', quote(A.reviewRunFile)] : [])].join(' ') : 'none'
-  return (consumer === 'final-review' ? reviewWriteGuard(base, head, outDir) : '') + `Read ${codeSkill}/assembler-prompt.md and follow it, with these parameter values: [CONSUMER] = ${consumer}; [INSTANCE] = ${instance}; [OUT_DIR] = ${outDir}; [WORKTREE] = ${integrationWorktree}; [BASE] = ${baseText}; [HEAD] = ${head}; [SECTIONS] =\n${sections}\n; [CLUSTERS] = ${profile.clusters ? 'yes' : 'no'}; [THRESHOLD] = ${threshold}; [ASSEMBLED_SIZE] = bash ${codeSkill}/scripts/assembled-size; [REVIEW_INPUTS] = ${selection}; [LEDGER] = ${ledgerAbs}; [WORKSPACE] = ${workspaceAbs}; [SPEC_PATHS] = ${specPaths.length ? specPaths.join(', ') : 'none'}. Return the result contract in assembler-prompt.md: use the engine output schema when supplied, otherwise the legacy coordinator fields. ${authRefusalRule()} ${finalAnswerRule(true)}`
+  const prompt = (consumer === 'final-review' ? reviewWriteGuard(base, head, outDir) : '') + `Read ${codeSkill}/assembler-prompt.md and follow it, with these parameter values: [CONSUMER] = ${consumer}; [INSTANCE] = ${instance}; [OUT_DIR] = ${outDir}; [WORKTREE] = ${integrationWorktree}; [BASE] = ${baseText}; [HEAD] = ${head}; [SECTIONS] =\n${sections}\n; [CLUSTERS] = ${profile.clusters ? 'yes' : 'no'}; [THRESHOLD] = ${threshold}; [ASSEMBLED_SIZE] = bash ${codeSkill}/scripts/assembled-size; [REVIEW_INPUTS] = ${selection}; [LEDGER] = ${ledgerAbs}; [WORKSPACE] = ${workspaceAbs}; [SPEC_PATHS] = ${specPaths.length ? specPaths.join(', ') : 'none'}.`
+  // An engine handout already supplies the typed result and permission protocol.
+  if (engineResult) return prompt
+  return prompt + ` Return the result contract in assembler-prompt.md: use the engine output schema when supplied, otherwise the legacy coordinator fields. ${authRefusalRule()} ${finalAnswerRule(true)}`
 }
 
 function planPrompt(epicId, ids, planFileName, reentryIds = [], mode = 'refill') {
@@ -3079,11 +3082,11 @@ async function runEdgeAudit(k, round, why) {
 
 function edgeAuditPrompt(epicId, integrationWorktree, cap, why, roundNo, judged = new Map()) {
   // The graph numbers and candidate edges come from scripts/tree-shape; the agent judges each
-  // candidate with super-design's graph-pass rules and safe class. Read-only either way.
-  const pass = `${skillsRoot}/super-design/graph-pass-prompt.md`
+  // candidate with the edge audit checklist and safe class. Read-only either way.
+  const rules = `${codeSkill}/edge-audit-rules.md`
   return `READ-ONLY dependency-edge audit for epic ${epicId} — round ${roundNo}, mid-execution: ${why}. Working directory: ${integrationWorktree}. Do not edit any bead, dependency, or file — your output is a list of proposed changes the coordinator records (and, in some runs, hands to a separate apply step).
 1. Run \`bash ${codeSkill}/scripts/tree-shape ${epicId}\`. It prints super-design's graph-shape lines for the open part of this tree (review beads excluded): \`shape: leaves N · depth D · width W · critical path: …\`, one \`edge: <dependent> <- <blocker> · leaf|epic · critical yes|no · depth D→D'\` line per candidate, and a \`summary:\` line. Report leaves as openLeaves and depth exactly as printed. ${scriptOutcomeRule()}
-2. Judge every \`edge:\` line exactly as ${pass} describes — its "What to look at" list, its definition of **safe**, and the edge rules it points to in super-design's SKILL.md §Decomposition ("Blocking deps encode genuine blocking" and the five edge rules). Read edges from the bulk dump \`bd list --all --json --limit 0\` (\`bd show --json\` underreports blocking edges) and each bead's text with \`bd show <id>\`. Execution is under way: an edge whose blocker is already implemented or closed costs nothing more, so skip it. Earlier verdicts stand: an edge already judged \`safe no\` — on an \`Edge audit:\` line of ${ledgerPath} (\`grep '^Edge audit:' ${ledgerPath}\`)${judged.size ? ` or in this list: ${[...judged].map(([e, why]) => `${e} (${why})`).join('; ')}` : ''} — is not judged again or returned, unless one of its two beads' text changed in a way that bears on the reason; then judge it afresh and say what changed in its reason.
+2. Judge each \`edge:\` line using the checklist and **safe** criteria in ${rules} and the dependency rules in ${skillsRoot}/super-design/edge-rules.md. Read edges from the bulk dump \`bd list --all --json --limit 0\` (\`bd show --json\` underreports blocking edges) and each bead's text with \`bd show <id>\`. Execution is under way: an edge whose blocker is already implemented or closed costs nothing more, so skip it. Earlier verdicts stand: an edge already judged \`safe no\` — on an \`Edge audit:\` line of ${ledgerPath} (\`grep '^Edge audit:' ${ledgerPath}\`)${judged.size ? ` or in this list: ${[...judged].map(([e, why]) => `${e} (${why})`).join('; ')}` : ''} — is not judged again or returned, unless one of its two beads' text changed in a way that bears on the reason; then judge it afresh and say what changed in its reason.
 3. Return one entry in \`changes\` per edge you would change — kind \`drop\`, \`narrow\` (with \`add\`: the leaf→leaf edges that replace it) or \`repoint\` (with \`add\`: the one replacement edge) — with \`safe\` true only when that file's safe class holds for every wait the change removes, and a one-line \`reason\` grounded in both beads' text. Edges you would keep are not returned. An empty list is a valid answer.
 4. summary: one or two sentences — whether the cap or the graph is the binding constraint right now, and which single change would reduce depth most.
 Report openLeaves, depth, changes, summary. ${finalAnswerRule(true)}`

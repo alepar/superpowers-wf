@@ -372,6 +372,7 @@ var wantFailureRoutes = []string{
 	"superauto/CodeKeptBrief: kept briefs and limitations written: check the tracker => CodeKeptChecked | blocked -> CodeKeptFailed",
 	"superauto/CodeKeptChecked: brief gate changes written: re-admit => CodeKeptAdmission | blocked -> StopRestart",
 	"superauto/CodeKeptFailed: unbriefed kept findings recorded and parked: check the tracker => CodeKeptChecked | blocked -> StopRestart",
+	"superauto/ConflictAgent: base merge aborted: report not ready => ReportStatusSnapshot | blocked -> ReportStalled",
 	"superauto/FinalSHAGate: base unmoved => SweepPrepare | blocked -> ReportStalled",
 	"superauto/FixWire: fix beads wired to the sweep => FixGated | blocked -> ScopeFixHold",
 	"superauto/LedgerCheck: autonomous fixer disputes: propose and cross-check => CodeRouteBack | blocked -> StopRestart",
@@ -390,6 +391,7 @@ var wantFailureRoutes = []string{
 	"superauto/ReportInputs: report inputs computed => ReportHead | blocked -> ReportStalled",
 	"superauto/ReportRender: report rendered: write report.md => ReportMeasurementGate | blocked -> ReportStalled",
 	"superauto/ReportRender: scope grading handed the work back: report with acceptance open => ReportStalled | blocked -> ReportStalled",
+	"superauto/ReportRender: unresolved base merge: write a partial handback => BaseConflictHandback | blocked -> ReportStalled",
 	"superauto/ReportRender: unresolved requirement or scope decision: hand back with acceptance open => ReportStalled | blocked -> ReportStalled",
 	"superauto/ReportStatusSnapshot: status snapshot written => ScopeReadReplacement | blocked -> ScopeReadReplacement",
 	"superauto/ReportSweep: suite failed to run twice: not measured, report it not ready => ReportStatusSnapshot | blocked -> ReportStalled",
@@ -670,7 +672,7 @@ func TestBaseMovedFailedAbsorbGoesToConflictAgent(t *testing.T) {
 	movedBase(r)
 	wftest.FailApply(r.world, "git", "merge", "git merge: CONFLICT (content) in a.go")
 	steps := append([]wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
-		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: true})}, reportSteps()...)
+		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: new(true)})}, reportSteps()...)
 	tr := r.run(t, Options{Autonomous: true}, steps...)
 	if tr.Terminal() != "Done" {
 		t.Fatalf("terminal %q, want Done (route %v)", tr.Terminal(), tr.Route())
@@ -691,115 +693,6 @@ func appliedWrites(w *wftest.World, field string) bool {
 		}
 	}
 	return false
-}
-
-// A conflict agent that aborted the merge (resolved:false) absorbed nothing:
-// the run stalls and baseAbsorbed is never recorded.
-func TestConflictFalseExhaustsRetryBudget(t *testing.T) {
-	t.Parallel()
-	r := newTopRun(t)
-	r.verdictClean(topReport1)
-	movedBase(r)
-	wftest.FailApply(r.world, "git", "merge", "git merge: CONFLICT (content) in a.go")
-	tr := r.run(t, Options{Autonomous: true}, script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
-		exhaust(2, wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false})))...)
-	// Two attempts (C3: no delegated one), each refused refusedSubmissions times.
-	assertConflictAttempts(t, tr, 2, 2*refusedSubmissions, 2)
-	if tr.Terminal() != "StopStalled" {
-		t.Fatalf("terminal %q, want StopStalled (route %v)", tr.Terminal(), tr.Route())
-	}
-	noFailurePassed(t, tr)
-	if routeHas(tr, "ReportSweep") {
-		t.Errorf("route %v: an unresolved conflict reached the sweep", tr.Route())
-	}
-	if appliedWrites(r.world, "baseAbsorbed") {
-		t.Errorf("applied %v: baseAbsorbed recorded for an absorb that did not land", wftest.Applied(r.world))
-	}
-}
-
-// Const(2) is two unsuccessful attempts, rather than two retries after the
-// initial dispatch. A refused false is retained in the journal for redispatch.
-func TestConflictFalseThenTrueRetries(t *testing.T) {
-	t.Parallel()
-	r := newTopRun(t)
-	r.verdictClean(topReport1)
-	movedBase(r)
-	wftest.FailApply(r.world, "git", "merge", "git merge: CONFLICT (content) in a.go")
-	steps := script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
-		exhaust(1, wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false})),
-		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: true}), reportSteps())
-	tr := r.run(t, Options{Autonomous: true}, steps...)
-	assertConflictAttempts(t, tr, 2, refusedSubmissions, 1)
-	if tr.Terminal() != "Done" || !routeHas(tr, "ReportSweep") {
-		t.Fatalf("terminal %q route %v: want sweep after retry succeeds", tr.Terminal(), tr.Route())
-	}
-	noFailurePassed(t, tr)
-	if !appliedWrites(r.world, "baseAbsorbed") {
-		t.Error("successful retry did not record baseAbsorbed")
-	}
-}
-
-func assertConflictAttempts(t *testing.T, tr *wftest.Trace, wantAttempts, wantFalse, wantSpent int) {
-	t.Helper()
-	tokens := map[string]bool{}
-	falseCount := 0
-	accepted := false
-	for _, rec := range tr.Journal() {
-		if rec.Kind == wf.JournalEffectIntent && !accepted {
-			var intent wf.EffectIntentData
-			if err := json.Unmarshal(rec.Data, &intent); err != nil {
-				t.Fatal(err)
-			}
-			if strings.Contains(intent.Effect.Key, "/baseAbsorbed/") || intent.Effect.Key == "run-phase/demo/report" {
-				t.Errorf("successful effect %s before evidenced true", intent.Effect.Key)
-			}
-		}
-		if rec.State != "ConflictAgent" {
-			continue
-		}
-		switch rec.Kind {
-		case wf.JournalInstructionIssued:
-			var issued wf.InstructionIssuedData
-			if err := json.Unmarshal(rec.Data, &issued); err != nil {
-				t.Fatal(err)
-			}
-			if tokens[issued.Token] {
-				t.Errorf("reused conflict token %q", issued.Token)
-			}
-			tokens[issued.Token] = true
-		case wf.JournalSubmitted:
-			var submitted wf.SubmittedData
-			if err := json.Unmarshal(rec.Data, &submitted); err != nil {
-				t.Fatal(err)
-			}
-			var out topConflictOut
-			if err := json.Unmarshal(submitted.Output, &out); err != nil {
-				t.Fatal(err)
-			}
-			if !out.Resolved {
-				falseCount++
-			}
-		case wf.JournalAccepted:
-			var data wf.AcceptedData
-			if err := json.Unmarshal(rec.Data, &data); err != nil {
-				t.Fatal(err)
-			}
-			var out topConflictOut
-			if err := json.Unmarshal(data.Output, &out); err != nil {
-				t.Fatal(err)
-			}
-			if !out.Resolved {
-				t.Error("unresolved conflict accepted with successful effects")
-			}
-			accepted = out.Resolved
-		}
-	}
-	if len(tokens) != wantAttempts || falseCount != wantFalse || tr.RetriesSpent() != wantSpent {
-		t.Errorf("conflict attempts=%d false=%d spent=%d; want %d/%d/%d", len(tokens), falseCount, tr.RetriesSpent(), wantAttempts, wantFalse, wantSpent)
-	}
-	if wantSpent == wantAttempts && accepted {
-		t.Error("exhausted false attempts accepted")
-	}
 }
 
 // A gate close that fails on the moved path stalls, as on the unmoved one: the
@@ -983,24 +876,4 @@ func TestProgressLaunchFailureIsBestEffort(t *testing.T) {
 	if got := optionalFailures(t, tr); !slices.ContainsFunc(got, func(s string) bool { return strings.Contains(s, "shell.run") }) {
 		t.Errorf("failures past an Optional edge %v: want the failed Launch line journaled", got)
 	}
-}
-
-// A durable refusal survives coordinator loss without resetting its budget or
-// dropping the prior false submission needed by the next conflict agent.
-func TestConflictFalseRetrySurvivesResume(t *testing.T) {
-	t.Parallel()
-	r := newTopRun(t)
-	r.verdictClean(topReport1)
-	movedBase(r)
-	wftest.FailApply(r.world, "git", "merge", "CONFLICT")
-	refused := wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false})
-	tr := r.run(t, Options{Autonomous: true}, script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
-		exhaust(1, refused), // the first attempt's last refusal spends it
-		wftest.CrashAt(wf.JournalRefused), wftest.Resume(),
-		exhaust(1, refused))...) // the second attempt
-	assertConflictAttempts(t, tr, 2, 2*refusedSubmissions, 2)
-	if len(tr.Crashes()) != 1 || tr.Terminal() != "StopStalled" || routeHas(tr, "ReportSweep") || appliedWrites(r.world, "baseAbsorbed") {
-		t.Errorf("crashes=%v terminal=%s route=%v: want durable refusal then exhaustion", tr.Crashes(), tr.Terminal(), tr.Route())
-	}
-	noFailurePassed(t, tr)
 }

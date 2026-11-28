@@ -2025,8 +2025,10 @@ func TestRoastAssembleBriefBindsRecordsWorkspace(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(brief), "Return dir,") {
-		t.Fatalf("generated brief overrides engine result schema with legacy fields: %s", brief)
+	for _, legacy := range []string{"legacy coordinator fields", "PERMISSION REFUSALS:", "NARROW COMMANDS ONLY", "FINAL ANSWER:", "Return dir,"} {
+		if strings.Contains(string(brief), legacy) {
+			t.Errorf("engine assembly brief contains legacy text %q", legacy)
+		}
 	}
 	outDir := ws + "/assembled/roast-code-tag1-r2"
 	if outDir != r.assemblyDir {

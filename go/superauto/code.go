@@ -491,7 +491,9 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 	pre := Invoke[Preflight](d, ContextPreflight, "--json")
 	ledger := Invoke[LedgerRead](d, LedgerDigest, inRecords("{codeProgressPath}"))
 	paths.ThenTo(pre.Cmd, "paths resolved")
-	launch := Invoke[Launch](d, RunMarkerRegister, "--skill", "super-code", "--worktree", wf.PathTemplate("{worktree}"), "--epic", "{epic}", "--run-tag", "{runTag}")
+	launch := Invoke[Launch](d, RunMarkerRegister,
+		"--skill", "super-code", "--worktree", wf.PathTemplate("{worktree}"), "--workspace", wf.PathTemplate("{workspace}"),
+		"--run-md", inRecords(RunMDPath), "--epic", "{epic}", "--run-tag", "{runTag}")
 	closeReady := Invoke[CloseReady](d, CloseInTreeEpics, "{epic}", "--exclude-root")
 	root := wf.NewCompute[RootState](d, func(c wf.Ctx) (codeRootState, error) {
 		b, err := wf.Observed(c, bd.Show(wf.InputOf[CodeInput](c).EpicID))

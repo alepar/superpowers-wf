@@ -23,8 +23,9 @@ assert_le() { if [ "$1" -le "$2" ]; then pass "$3 ($1 <= $2)"; else fail "$3"; e
 S="$T/sc/scripts"
 mkdir -p "$S" "$T/bin" "$T/wt"
 cp "$SC/scripts/run-digest" "$SC/scripts/ledger-digest" "$SC/scripts/epic-tree" "$S/"
-cp "$SC/coordinator-card.md" "$T/sc/coordinator-card.md"
+cp "$SC/coordinator-card.md" "$SC/coordinator-legacy-card.md" "$T/sc/"
 CARD="$T/sc/coordinator-card.md"
+LEGACY_CARD="$T/sc/coordinator-legacy-card.md"
 set_profile() { printf '#!/usr/bin/env bash\n%s\n' "$1" >"$S/run-profile"; }
 set_profile 'echo "in-flight: impl:E.2 · 25m"; echo "in-flight: review:E.3 · unknown"'
 printf '#!/usr/bin/env bash\ncat "$BD_FIXTURE"\n' >"$T/bin/bd"
@@ -43,9 +44,9 @@ now_ms() { node -e 'console.log(Date.now())'; }
 echo "run-digest: card part"
 set +e; marker progress.md | bash "$S/run-digest" --part card --budget 9000 >"$T/card.out"; code=$?; set -e
 assert_eq "$code" 0 "exits 0"
-if cmp -s "$T/card.out" "$CARD"; then pass "card is byte-identical to the card file"; else fail "card differs from the card file"; fi
+if cmp -s "$T/card.out" "$LEGACY_CARD"; then pass "card is byte-identical to the legacy card file"; else fail "card differs from the legacy card file"; fi
 set +e; marker progress.md | bash "$S/run-digest" --part card --budget 10 >"$T/card.out"; set -e
-if cmp -s "$T/card.out" "$CARD"; then pass "card is never cut by a small budget"; else fail "card was cut"; fi
+if cmp -s "$T/card.out" "$LEGACY_CARD"; then pass "card is never cut by a small budget"; else fail "card was cut"; fi
 
 echo "run-digest: state part"
 run_digest state 9000 < <(marker progress.md)
@@ -61,12 +62,13 @@ assert_has "$out" "in-flight: 2" "in-flight count"
 assert_has "$out" "in-flight: impl:E.2 · 25m" "in-flight line verbatim"
 assert_has "$out" "in-flight: review:E.3 · age unknown" "trailing unknown becomes age unknown"
 assert_lacks "$out" "# ledger-digest:" "digest header is dropped"
+assert_lacks "$out" "state dir:" "legacy marker does not invent a workflow pointer"
 
 echo "run-digest: all part"
 run_digest all 18000 < <(marker progress.md)
 assert_eq "$(printf '%s\n' "$out" | head -n 1)" "$(head -n 1 "$CARD")" "starts with the card's first line"
 card_line=$(printf '%s\n' "$out" | grep -nxF "## Run state" | head -n 1 | cut -d: -f1)
-last_card_line=$(wc -l <"$CARD" | tr -d ' ')
+last_card_line=$(wc -l <"$LEGACY_CARD" | tr -d ' ')
 if [ "$card_line" -gt "$last_card_line" ]; then pass "state comes after the card"; else fail "state is not after the card"; fi
 assert_le "$(printf '%s\n' "$out" | wc -c | tr -d ' ')" 18000 "all fits its budget"
 
@@ -81,8 +83,8 @@ assert_has "$out" "in-flight: 300" "in-flight count survives trimming"
 run_digest all 18000 < <(marker progress-max.md)
 printf '%s\n' "$out" >"$T/all.out"
 assert_le "$(wc -c <"$T/all.out" | tr -d ' ')" 18000 "all within 18000"
-cardlen=$(wc -c <"$CARD" | tr -d ' ')
-if [ "$(head -c "$cardlen" "$T/all.out")" = "$(cat "$CARD")" ]; then pass "all starts with the whole card"; else fail "card was cut inside all"; fi
+cardlen=$(wc -c <"$LEGACY_CARD" | tr -d ' ')
+if [ "$(head -c "$cardlen" "$T/all.out")" = "$(cat "$LEGACY_CARD")" ]; then pass "all starts with the whole card"; else fail "card was cut inside all"; fi
 run_digest state 2000 < <(marker progress-max.md)
 assert_le "$(printf '%s\n' "$out" | wc -c | tr -d ' ')" 2000 "state within 2000"
 assert_has "$out" "## Run state" "heading survives a small budget"
@@ -96,9 +98,8 @@ export BD_FIXTURE="$FX/bd-list.json"
 
 echo "run-digest: missing fields"
 run_digest state 9000 < <(printf 'key: S1\nskill: super-code\nharness: claude\nworktree: %s\n' "$T/wt")
-assert_has "$out" "ledger: none yet" "no ledger field"
-assert_has "$out" "open beads: none yet" "no epic field"
-assert_has "$out" "in-flight: unknown — marker lacks epic/session/harness" "no epic/session"
+assert_lacks "$out" "ledger:" "incomplete marker is not presumed legacy"
+assert_lacks "$out" "state dir:" "incomplete marker does not supply a guessed state dir"
 assert_hasp "$out" "phase super-code" "standalone phase"
 run_digest state 9000 </dev/null
 assert_eq "$out" "Run state: no marker on stdin" "empty stdin"
@@ -231,19 +232,110 @@ assert_eq "$c4" 2 "non-numeric --budget exits 2"
 echo "coordinator-card: size and contents"
 REAL="$SC/coordinator-card.md"
 size=$(wc -c <"$REAL" | tr -d ' ')
-if [ "$size" -ge 6000 ] && [ "$size" -le 9000 ]; then pass "card is $size bytes (6000-9000)"; else fail "card is $size bytes, outside 6000-9000"; fi
+assert_le "$size" 1800 "the compact card fits within 1800 bytes"
 assert_eq "$(head -n 1 "$REAL")" "# Coordinator card (re-injected after compaction)" "card heading"
-for needle in run_in_background 'sleep 2700' 'Claude Code only' wait_agent list_agents report-verdict ledger-digest run-digest \
-  ready-in-tree epic-tree run-marker 'one merge' refill 'early unblock' 'fresh agent' 'one fresh agent, one job' run-state.md \
-  'never re-invoke super-auto' '§Phase 5' '§Final-review items' '§Finish'; do
-  if grep -qF -- "$needle" "$REAL"; then pass "card mentions: $needle"; else fail "card lacks: $needle"; fi
+card=$(cat "$REAL")
+for needle in '## Run state' 'wf next' '--state-dir' '--run-id' "the person's reply" 'finding handling'; do
+  assert_hasp "$card" "$needle" "card mentions $needle"
 done
-KEEPALIVE='**Workflow keepalive (Claude Code only).** While a coordinator or roast Workflow runs, keep one `run_in_background` `sleep 2700` armed. When it fires before the Workflow'"'"'s notification, take one cheap progress look (the newest ledger lines), refresh the run marker with the same `run-marker register` command the run registered with, and re-arm. Do not re-arm once the Workflow has returned. No idle trigger is known on Codex: there, block on `wait_agent` in 5–10 minute stretches and never poll `list_agents`.'
-READRULE='**Read rule.** Read only what you need to route work: the ledger through `ledger-digest`; run state through `run-digest` or `run.md`'"'"'s fields; child and roast reports through `report-verdict <file>` (verdict, blocking items, path). Plans, specs, source, diffs and full child reports are read by children, never by you to route.'
-if grep -qxF -- "$KEEPALIVE" "$REAL"; then pass "keepalive paragraph verbatim"; else fail "keepalive paragraph differs"; fi
-if grep -qxF -- "$READRULE" "$REAL"; then pass "read rule paragraph verbatim"; else fail "read rule paragraph differs"; fi
-GUARD='- While a coordinator Workflow runs, it owns this loop (dispatch, refill, merge): you wait, watch and keep the keepalive, and do not start, refill or merge tasks yourself.'
-if grep -qxF -- "$GUARD" "$REAL"; then pass "Workflow-mode guard line verbatim"; else fail "Workflow-mode guard line missing"; fi
+for obsolete in 'Legacy coordinator loop' ready-in-tree 'sleep 2700' 'run-state.md'; do
+  assert_lacks "$card" "$obsolete" "card omits $obsolete"
+done
+
+echo "compaction hooks: exact workflow identity"
+marker_script="$SC/scripts/run-marker"
+workspace="$T/repo with spaces"
+state_dir="$T/custom state"
+run_md="$state_dir/runs/active-run/records/run.md"
+other_run_md="$state_dir/runs/other-run/records/run.md"
+mkdir -p "$workspace" "$(dirname "$run_md")" "$(dirname "$other_run_md")"
+printf 'phase: code\n' >"$run_md"
+printf 'phase: code\n' >"$other_run_md"
+# Mirror top-level registration and the nested Code Launch refresh.
+marker_store="$T/markers"
+register() {
+  env -u CLAUDE_CODE_SESSION_ID -u CODEX_THREAD_ID XDG_STATE_HOME="$marker_store" \
+    bash "$marker_script" register --workspace "$workspace" --worktree "$T/wt" "$@" >/dev/null
+}
+register --skill super-auto --session S1 --run-md "$run_md" --run-tag same-slug
+register --skill super-code --session S1 --run-md "$run_md" --run-tag same-slug --epic E
+register --skill super-auto --session S2 --run-md "$other_run_md" --run-tag same-slug
+hook_state() {
+  local session="$1" cwd="$2" script="$3"
+  shift 3
+  printf '{"session_id":"%s","cwd":"%s","source":"compact"}\n' "$session" "$cwd" |
+    env XDG_STATE_HOME="$marker_store" bash "$REPO_ROOT/hooks/$script" "$@" |
+    node -e 'const input = require("fs").readFileSync(0, "utf8"); if (input) process.stdout.write(JSON.parse(input).hookSpecificOutput.additionalContext)'
+}
+for entry in 'session-start-runblock state' 'session-start-codex'; do
+  # Split the fixed entry (script name and optional mode), never the workspace paths.
+  read -r -a hook <<<"$entry"
+  out=$(hook_state S1 "$T/wt" "${hook[@]}")
+  assert_has "$out" "workspace: $workspace" "$entry restores the launch workspace"
+  assert_has "$out" "state dir: $state_dir" "$entry restores the custom state dir"
+  assert_has "$out" "run: active-run" "$entry recovers the registered run ID"
+  assert_hasp "$out" "skill super-auto" "$entry preserves parent ownership through nested code"
+  assert_lacks "$out" "other-run" "$entry ignores a newer marker in the same worktree"
+  assert_eq "$(hook_state S9 "$T/wt" "${hook[@]}")" "" "$entry does not attach another session by cwd"
+done
+echo "compaction hooks: distinguish old engine and legacy markers"
+old_run_md="$state_dir/runs/old-run/records/run.md"
+mkdir -p "$(dirname "$old_run_md")"
+printf 'phase: code\n' >"$old_run_md"
+old_register() {
+  env -u CLAUDE_CODE_SESSION_ID -u CODEX_THREAD_ID XDG_STATE_HOME="$marker_store" \
+    bash "$marker_script" register --worktree "$T/wt" "$@" >/dev/null
+}
+old_register --skill super-auto --session S4 --run-md "$old_run_md" --ledger "$FX/progress.md"
+assert_eq "$(hook_state S9 "$T/wt" session-start-runblock state)" "" "Claude does not pick an older engine marker by cwd"
+for entry in 'session-start-runblock state' 'session-start-codex'; do
+  read -r -a hook <<<"$entry"
+  out=$(hook_state S4 "$T/wt" "${hook[@]}")
+  assert_has "$out" "state dir: $state_dir" "$entry recovers the old engine state dir"
+  assert_has "$out" "run: old-run" "$entry recovers the old engine run ID"
+  assert_lacks "$out" "workspace:" "$entry does not guess the old engine workspace"
+  assert_lacks "$out" "ledger:" "$entry keeps engine recovery separate from legacy state"
+done
+old_register --skill super-auto --session S5 --run-md "$FX/run.md"
+old_register --skill super-code --session S6 --ledger "$FX/progress.md"
+for entry in 'session-start-runblock card' 'session-start-codex'; do
+  read -r -a hook <<<"$entry"
+  out=$(hook_state S4 "$T/wt" "${hook[@]}")
+  assert_hasp "$out" "wf next" "$entry gives the old engine marker its engine card"
+  assert_lacks "$out" "coordinator-subagents.md" "$entry omits legacy instructions for the old engine marker"
+  for sid in S5 S6; do
+    out=$(hook_state "$sid" "$T/wt" "${hook[@]}")
+    assert_hasp "$out" "coordinator-subagents.md" "$entry gives $sid the legacy recovery card"
+    assert_lacks "$out" "wf next" "$entry gives $sid instructions for its own driver"
+  done
+done
+marker_store="$T/unwritable-marker-store"
+: >"$marker_store"
+mkdir -p "$workspace/.superpowers"
+printf '# existing workspace ignore rules\n' >"$workspace/.superpowers/.gitignore"
+cp "$workspace/.superpowers/.gitignore" "$T/workspace.gitignore"
+register --skill super-auto --session S3 --run-md "$run_md" --run-tag same-slug
+register --skill super-code --session S3 --run-md "$run_md" --run-tag same-slug --epic E
+if [ -f "$workspace/.superpowers/state/run-markers/S3" ]; then
+  pass "engine fallback lives under the ignored state directory"
+else
+  fail "engine fallback is missing from the ignored state directory"
+fi
+if cmp -s "$T/workspace.gitignore" "$workspace/.superpowers/.gitignore"; then
+  pass "engine fallback leaves the workspace's ignore file untouched"
+else
+  fail "engine fallback changed the workspace's ignore file"
+fi
+out=$(hook_state S3 "$workspace" session-start-codex)
+assert_has "$out" "run: active-run" "storage fallback resumes from the original workspace"
+assert_hasp "$out" "skill super-auto" "storage fallback preserves the top-level skill"
+marker_store="$T/markers"
+old_register --skill super-code --session S7 --worktree "$workspace" --ledger "$FX/progress.md"
+out=$(hook_state S3 "$workspace" session-start-runblock state)
+assert_has "$out" "run: active-run" "Claude prefers its own fallback over another session's legacy cwd match"
+env -u CLAUDE_CODE_SESSION_ID -u CODEX_THREAD_ID XDG_STATE_HOME="$marker_store" \
+  bash "$marker_script" clear --session S3 --worktree "$workspace" >/dev/null
+assert_eq "$(hook_state S3 "$workspace" session-start-codex)" "" "clear removes the workspace fallback"
 
 echo
 if [ "$FAILURES" -gt 0 ]; then echo "run-digest: $FAILURES failure(s)"; exit 1; fi

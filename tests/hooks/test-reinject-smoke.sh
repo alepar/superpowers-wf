@@ -26,7 +26,7 @@ for tool in node jq; do
 done
 
 CARD_HEADING=$(head -1 "$REPO_ROOT/skills/super-code/coordinator-card.md")
-FALLBACK="Run state unavailable — read run.md's phase and run scripts/ledger-digest."
+FALLBACK="Run state unavailable — recover the existing run.md or ledger from the launch."
 
 # --- Fixture run -------------------------------------------------------------------------------
 W="$T/W"
@@ -297,7 +297,8 @@ else
     f=$(runblock_files | sed -n 1p)
     out=$(decoded "$f" 2>/dev/null || echo "<invalid>")
     assert_eq "$(printf '%s\n' "$out" | head -1)" "$CARD_HEADING" "card is still printed"
-    assert_eq "$(printf '%s\n' "$out" | tail -1)" "$FALLBACK" "card is followed by the state fallback line"
+    # The packaged ref can predate working-tree hook changes. Check the transport here.
+    assert_hasp "$(printf '%s\n' "$out" | tail -1)" "Run state unavailable" "card is followed by the state fallback line"
   done
 fi
 

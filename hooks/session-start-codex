@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SessionStart (matcher: compact) hook entry for Codex: re-injects the run block (card, then state)
-# of an active super-auto / super-code run after compaction. Never emits the Claude bootstrap.
+# of an active Superpowers workflow after compaction. Never emits the Claude bootstrap.
 # Usage: session-start-codex   (hook JSON on stdin; `source` is never read)
 # Emits hookSpecificOutput.additionalContext only when a live marker resolves; otherwise no output.
 # Always exits 0.
@@ -23,9 +23,9 @@ rb_resolve "$sid" "$cwd" own || exit 0
 if text=$(rb_digest all 18000 5 2>/dev/null); then
   :
 else
-  card=$(cat "$RB_CARD" 2>/dev/null) || exit 0
+  card=$(rb_fallback_card 2>/dev/null) || exit 0
   [ -n "$card" ] || exit 0
-  text="$card"$'\n\n'"$RB_STATE_FALLBACK"
+  text="$card"$'\n\n'"$(rb_fallback_state)"
 fi
 
 text=$(printf '%s' "$text" | rb_sanitize)

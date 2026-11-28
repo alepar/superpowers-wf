@@ -51,7 +51,8 @@ kinds and options:
                     (JSON array of {dispatch, result} replies; outputs the shared Workflow
                     classification, retaining source/check provenance and evidence gaps)
   assemble          --consumer final-review|roast-code|history|assess --instance I
-                    [--threshold N] [--base SHA] [--head SHA] [--spec P1,P2]
+                    [--threshold N] [--base SHA] [--head SHA] [--spec P1,P2] [--engine-result]
+                    (--engine-result: roast-code has an engine handout with result and permission instructions)
   review-inputs     --base SHA --head SHA --out-dir DIR [--review-run-file captured/run.md]
                     [--exclude-trees T1,T2 [--import-trees SCRIPT [--declared-dir DIR]]]
                     (captured-Git selection, slices and generated-input provenance; exit 3 unavailable;
@@ -77,7 +78,7 @@ common options:
   --invocation-id I     must match the persisted Launch invocationId for review output
   --epic, --branch, --worktree, --merge-check   override the Launch: line`
 
-const FLAGS = new Set(['stdout', 'quiet', 'reentry', 'recut', 'stacked', 'seam-cleared', 'capped', 'help', 'read'])
+const FLAGS = new Set(['stdout', 'quiet', 'reentry', 'recut', 'stacked', 'seam-cleared', 'capped', 'help', 'read', 'engine-result'])
 function fail(msg) { process.stderr.write(`dispatch-text: ${msg}\n`); process.exit(2) }
 function parse(argv) {
   const o = { _: [] }
@@ -736,6 +737,7 @@ switch (kind) {
     need('consumer', 'instance')
     if (!['final-review', 'roast-code', 'history', 'assess'].includes(o.consumer)) fail('--consumer is final-review, roast-code, history or assess')
     const opts = { specPaths: list(o.spec), base: o.base || (reviewOutput ? boundSource?.base : L.reviewBase), head: o.head || (reviewOutput ? boundSource?.head : L.reviewHead) }
+    opts.engineResult = o.consumer === 'roast-code' && o['engine-result']
     if (o.threshold !== undefined) { if (!/^\d+$/.test(o.threshold)) fail('--threshold is a non-negative integer'); opts.threshold = Number(o.threshold) }
     if (['final-review', 'roast-code'].includes(o.consumer) && (!opts.base || !opts.head)) fail('assemble needs captured --base and --head (or Launch reviewBase/reviewHead)')
     if (['final-review', 'roast-code'].includes(o.consumer)) { commitId(opts.base); commitId(opts.head) }

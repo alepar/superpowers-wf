@@ -1,91 +1,45 @@
-# Parallelism Pass Prompt Template
+# Graph pass for [ROOT_TOPIC]
 
-Use this template for the parallelism pass: once per run, on the settled tree, after the roast loop
-and before the design-ready point. It looks at the whole bead graph for cheap ways to shorten
-the longest chain: edges that encode narrative order, epic-level gates whose dependents need only
-specific leaves, and chains serialized on one shared file. Use a fresh context.
+## Goal
 
-The numbers come from `scripts/graph-shape`; the reviewer judges only the edges. The edge rules
-are in [EDGE_RULES_PATH]; read the file in full first.
+Find missing dependencies in the settled design tree so each task can start with the artifacts
+it needs. This pass is read-only. Review the current tree and return the edges to add. The
+workflow checks the proposal, routes it through scope grading when enabled, and applies the
+accepted edges.
 
-```
-Task tool (general-purpose):
-  description: "parallelism pass: [ROOT_TOPIC]"
-  prompt: |
-    You are a read-only reviewer of the settled design tree just before it goes to execution.
-    Execution runs every ready bead at once and spends one round per bead along a chain of
-    blocking edges, so the longest chain sets the run's length. Find practical ways to shorten it.
-    Change edges, not scope: no new work, no re-decomposition.
+## Evidence
 
-    Read the dump below and use `bd show` / `bd list` as needed. Edit
-    nothing, add or remove no edges, create no beads. Your output is a list of proposed changes
-    the caller verifies and applies. The missing blocker edges you report as `adds` are applied
-    by the caller with no human in the loop: an added blocker only makes the order stricter. A
-    graph gate refuses an add that would form a cycle or make a producer wait on its consumer;
-    drop the add it names and resubmit.
+- Graph shape from `scripts/graph-shape`: [GRAPH_SHAPE_OUTPUT]
+- Tracker dump: [DUMP_PATH]. Inspect current beads with `bd show` or `bd list` when the dump
+  leaves a dependency unclear.
+- Edge rules: [EDGE_RULES_PATH]
 
-    ## Graph numbers (from scripts/graph-shape)
-    [GRAPH_SHAPE_OUTPUT — verbatim: the `shape:` line, one `edge:` line per candidate with the
-    depth if only that edge were removed, and the `summary:` line. Seam-contract and
-    integration-sweep edges are already excluded; leave them alone.]
+Trace a named artifact from the task that produces it to the task that consumes it. Use
+`sp_owns` and `sp_consumes` metadata, `owns:` and `consumes:` declarations, acceptance
+checks, and dependency paths as evidence. Propose an edge when the consumer needs the artifact
+before it can start and has no direct or transitive wait on its producer. Use the earliest task
+that actually produces the artifact. A shared file or an earlier place in the build narrative
+does not establish a dependency by itself.
 
-    ## Task tree
-    [DUMP_PATH — `bd list --label sp:<root-epic-id> --all --json --limit 0`. Each bead's
-    description carries its files-touched hint, its `owns:` / `consumes:` boundaries, and a
-    `blocked-by <id>: consumes <artifact>` line per blocking edge.]
+The graph gate checks that the additions name distinct beads in this tree and avoid cycles or
+making a producer wait on its consumer. If it refuses an addition, use the named break to
+correct the proposal.
 
-    ## Edge rules
-    [EDGE_RULES_PATH — the "Blocking deps encode genuine blocking" paragraph and its five edge rules]
+## Scope and obligations
 
-    ## What to look at
-    - Every `edge:` line. Is the named artifact real, and does the dependent's work consume it?
-      The `blocked-by` line alone does not make an edge real.
-    - An epic-level edge: which leaves under the dependent actually consume which leaves of the
-      blocker? Narrow the edge to those leaf→leaf edges.
-    - An edge aimed at a sub-epic's headline bead when the consumed artifact lands earlier:
-      repoint it at the earliest producer.
-    - The critical-path beads: consecutive beads that are chained only because they declare the
-      same file. That is a proposal (split the file, or a seam contract), not an edge change.
-    - A missing edge: a bead that consumes a boundary another bead owns (its `sp_consumes`
-      metadata, or its `consumes:` line) and does not wait on that owner, directly or through a
-      chain. That is an `add`: the consumer is blocked by the owner, with the artifact named.
-    - A bead whose acceptance criteria or description name the host the run executes on (tests
-      may use the network, reuse the standard build cache, a cache path, a sandbox mode) instead
-      of behaviour. That is a
-      `remove-environment-line` proposal: the environment is a run fact, bound at run time.
+When the input has `requireObligation: true`, include an `obligation` on each addition.
+Supply the accepted `requirement`, the supported `failure` without that ordering, and the
+`directCheck` already tried. Identify what the consumer cannot check without the producer.
+An ordering suggestion without that evidence stays outside `adds`.
 
-    **Safe** means the caller may apply the change with no human in the loop. Mark a change
-    `safe yes` only when, for every wait the change removes, the two beads declare no file in
-    common and nothing else in either bead (`owns:` / `consumes:`, acceptance criteria,
-    `(needs: <id>)` citations, the description body) references the other's output or
-    interface. Otherwise `safe no`. Proposals are never safe.
+When the workflow supplies a scope redirect, keep the indicated independent edges exactly as
+proposed. Revise the replaced edges in line with the replacement and direct check, and omit
+the deferred edges.
 
-    `keep` is a normal answer for an edge that carries a real artifact. Say so in one line and
-    move on. Report only changes that shorten the chain or remove an epic-level gate.
+## Output
 
-    ## Output (exactly these lines)
-
-    change: <dependent> <- <blocker> · drop · safe yes|no · <reason>
-    change: <dependent> <- <blocker> · narrow · <new-dependent> <- <producer>: <artifact>; … · safe yes|no · <reason>
-    change: <dependent> <- <blocker> · repoint · <dependent> <- <producer>: <artifact> · safe yes|no · <reason>
-    change: <dependent> <- <blocker> · keep · <the artifact that makes it real>
-    proposal: <bead ids> · split-file <path> | seam-contract <boundary> | remove-environment-line "<the line>" · <one line>
-    expected: depth <D>→<D'> · width <W>→<W'>   (if every safe change is applied)
-    recommendation: <one or two sentences: which changes matter most, and why>
-
-    add: <dependent> <- <blocker> · <the artifact the dependent consumes>
-
-    One `change:` line per `edge:` line in the numbers above, in the same order; `proposal:`
-    and `add:` lines only when you found one.
-
-    Your result also carries every `add:` line as an entry of `adds`: `dependent` and
-    `blocker` (bead ids) and `artifact`.
-```
-
-## Admission of a proposed dependency
-
-When the input has `requireObligation: true`, only propose an added blocker for required work if an existing direct check already showed why that order is necessary for an accepted requirement. Attach `obligation: {requirement, failure, directCheck}` to each added edge. Name the consumer and what it cannot check without the producer. A proposed scheduling improvement with incomplete evidence is advisory.
-
-## Scope redirect
-
-When a scope redirect is supplied, keep the indicated independent edges exactly as proposed, revise only the replaced edges in line with its replacement and direct check, and leave the deferred ones out.
+Return one JSON object with `applied` set to zero, `proposed` set to the number of entries
+in `adds`, and `adds` containing the proposed edges. Each edge has `dependent` (consumer
+bead ID), `blocker` (producer bead ID), and `artifact` (the thing the consumer needs).
+Include the `obligation` object on each edge when required. When there are no additions,
+return `{"applied":0,"proposed":0,"adds":[]}`.

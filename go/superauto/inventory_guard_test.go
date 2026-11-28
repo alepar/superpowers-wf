@@ -515,19 +515,18 @@ func TestInventoryGuardNoReportVerdictForConvertedKinds(t *testing.T) {
 	if bad := guardReportVerdict(t, guardRepoRoot); len(bad) != 0 {
 		t.Errorf("report-verdict used for a converted kind (read the typed result instead):\n%s", strings.Join(bad, "\n"))
 	}
-	// Non-vacuity: the search reaches the script, its testdata mirror and the
-	// skill-driver text it guards.
+	// Non-vacuity: the search reads the scripts, their testdata mirror and both
+	// coordinator cards, even when their text uses only typed results.
 	seen := map[string]bool{}
 	guardFiles(t, guardRepoRoot, guardReportVerdictDirs, func(rel string, lines []string) {
-		if slices.ContainsFunc(lines, func(l string) bool { return strings.Contains(l, "report-verdict") }) {
-			seen[rel] = true
-		}
+		seen[rel] = len(lines) > 0
 	})
 	for _, want := range []string{
 		"skills/super-code/scripts/report-verdict",
 		"skills/super-auto/scripts/report-status",
 		"skills/super-design/scripts/findings-ledger",
 		"skills/super-code/coordinator-card.md",
+		"skills/super-code/coordinator-legacy-card.md",
 		"go/evals/testdata/skills/super-code/scripts/report-verdict",
 	} {
 		if !seen[want] {

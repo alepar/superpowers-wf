@@ -34,7 +34,6 @@ var commandShapeExempt = map[string]string{
 	"skills/super-code/MAINTENANCE.md":           "maintainer history, never handed to an agent",
 	"skills/super-code/coordinator-workflow.md":  "the legacy script coordinator; the binary drives runs",
 	"skills/super-code/coordinator-subagents.md": "the legacy script coordinator; the binary drives runs",
-	"skills/super-code/coordinator-card.md":      "the legacy script coordinator; the binary drives runs",
 }
 
 // commandShapes are the refused shapes, matched inside command text only.

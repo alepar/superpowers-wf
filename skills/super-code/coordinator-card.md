@@ -1,83 +1,20 @@
 # Coordinator card (re-injected after compaction)
 
-If you are a dispatched child agent (implementer, reviewer, triage, assembler or any other subagent), this block is not for you: ignore it and follow your dispatch.
+This card is for the coordinator. Children follow their own dispatch.
 
-Resume the super-code or super-auto run from this card and the `## Run state` block. For legacy runs, use `run.md` or the ledger. Do not restart, re-plan, or re-read whole documents.
+Resume the same run using the workspace, state dir, and run ID in the `## Run state`
+block. From that workspace, run `.superpowers/bin/super wf next --state-dir "<state dir>" --run-id "<run>"`.
+Reuse the last command for that run when available, including its child cap and
+assets path. Recover any missing part of the run identity from the launch or last
+`wf next` command before driving.
 
-## Installed workflow binary
+Follow the engine's printed instructions and start any children it offers. The
+engine owns dispatch, waiting, state transitions, and recovery.
 
-Follow `wf next` for dispatch and recovery.
+When `wf next` requires a person for a gate, manual verification, or a retry-or-stop
+choice, relay the request and choices and wait for the person's reply. Submit
+their answer with the printed command. Complete any verification assigned to
+you. Route review tradeoffs through the workflow's finding handling.
 
-- Pause for a person only when `wf next` explicitly requires one. This includes a person gate, manual verification, or a halt that asks whether to retry or stop. Relay the request and any choices, and wait for the person's reply even in an unattended run. Follow the printed instructions with their response. Settle any verification that `wf next` assigns to you.
-- A finding's tradeoff, a reviewer's “needs a decision,” or a report's open question goes through the workflow's finding handling. Keep driving and start any offered children.
-
-## Legacy coordinator loop
-
-- While a coordinator Workflow runs, it owns this loop (dispatch, refill, merge): you wait, watch and keep the keepalive, and do not start, refill or merge tasks yourself.
-- Keep `config.concurrency` chains full, within the hot-file cap. After every landing and every split, refill from `ready-in-tree`: start every ready task a free slot allows.
-- Unblock early: a split lets its dependents start at implementation-done, and a dependent can stack on a parent that is implemented but not yet merged (early unblock). Do not wait for a review to finish before starting work that does not need its result.
-- Do one merge at a time into the integration branch. A second landing waits for the first merge, its merge check and its ledger line.
-- Never re-plan, re-order, or stop a running task because of how long it has taken. A slow task is investigated (one cheap look at its worktree or dispatch log), not cancelled.
-- Parallel tasks that declare the same hot file do not run together beyond the hot-file cap; the ready list already accounts for it, so take what `ready-in-tree` prints and do not second-guess its order.
-- Record a failure's cause in the ledger tag (`[cause: …]`) so a later pass can count recurrences instead of retrying blind.
-- Every state change is a ledger line first (`Task <n> (<id>): <state>`), so a later compaction or restart resumes from the file, not from your memory.
-
-## Waits
-
-- Waits are bounded: `Monitor` or a bounded loop with a timeout, never `tail -f`, never an unbounded `until`/`wait`. A wait that outlasts its bound is a result to look at, not a failure.
-- A command that may outlast the shell timeout runs in the background with its output and exit status redirected to a file; poll that file in short calls.
-
-**Workflow keepalive (Claude Code only).** While a coordinator or roast Workflow runs, keep one `run_in_background` `sleep 2700` armed. When it fires before the Workflow's notification, take one cheap progress look (the newest ledger lines), refresh the run marker with the same `run-marker register` command the run registered with, and re-arm. Do not re-arm once the Workflow has returned. No idle trigger is known on Codex: there, block on `wait_agent` in 5–10 minute stretches and never poll `list_agents`.
-
-## Failures
-
-- Refused: the harness or an approvals reviewer declined the call, or the effect needs a permission the run lacks (network in a no-network sandbox). That is `--class blocked`; never reach the effect another way. Ran and failed: the command ran and returned an error (EROFS on a default cache path, a failing test). That is ordinary work: fix it inside the run's own space (a repo-local `GOCACHE`, say) and continue, or fail `--class transient`.
-- When the sandbox blocks a command the task needs, request escalation (Codex require_escalated and the like); escalating is not working around a refusal. Record each escalation in the run report (command, reason, outcome): a child passes --escalated '<command>: <reason>: <outcome>' (the outcome a short phrase without ": ", such as ran or refused by reviewer) to its done or failed (the child's prompt carries this rule), and status lists each as a degraded record. If escalation is refused, that is still a blocked failure (--class blocked).
-- A child checks its output with `validate` before `done`; a refused `done` spends that attempt. Never re-run a command that was accepted. A failed attempt is the engine's to retry, and the coordinator never reruns `done` for a child.
-- One child's failure belongs to that child; never hold or pause sibling children over it.
-
-## Read rule
-
-**Read rule.** Read only what you need to route work: the ledger through `ledger-digest`; run state through `run-digest` or `run.md`'s fields; child and roast reports through `report-verdict <file>` (verdict, blocking items, path). Plans, specs, source, diffs and full child reports are read by children, never by you to route.
-
-Every dispatch you write ends with the final-answer line: one verdict line plus the report path, or the structured result when the dispatch has a schema (`finalAnswerRule` in coordinator.js). Ask for nothing longer, and do not paste a child's report body into your own context.
-
-## Fresh agent per round
-
-- Every fix pass, seam fix, check fix, re-review and re-assessment is a new agent, handed paths: the brief, the previous report, the worktree and base..head, the findings, the acceptance checklist. Never ask a finished agent to continue.
-- A steering message that adds work to a running agent is a new round: dispatch a fresh agent for it.
-- An improvised dispatch (one the builders do not cover) is bounded: the input paths to read, one output file to write, scope and out-of-scope, a checklist of what done means, and the closing line "one fresh agent, one job". Keep it short; point at files rather than quoting them.
-
-## When you are unsure
-
-- In an unattended run, if `wf next` has no request for a person and ordinary ambiguity remains, choose the reading the ledger, bead and brief best support, record it as an assumption in the ledger or report, and continue.
-- Under super-auto, before building anything to satisfy a check, name its source (`user` with a quote, `skill`, or `agent`; super-auto SKILL.md §Who required each check). An `agent` check runs only through an existing command (a broken one only when the human's request names that specific validation, repaired and run once), never through a new harness, runner, oracle or eval, and never repeatedly until it passes: record it under `agentChecks:` and keep moving toward hand-back. A confirmed product defect is not a check.
-- First question: is the answer in the state block above? If not, which script in the next section answers it? Run that, read its few lines, and act.
-- Second question: does the answer need a child? Plans, specs, code and diffs are judged by a reviewer or roast child handed the paths, not by you. Your job is routing: who runs next, what merges next, what to wait for.
-- After a long wait or a compaction, re-derive nothing from memory: the ledger tail and the in-flight lines above are the truth, and `run.md`'s `phase` says where the run is. A claim you cannot trace to one of those is a guess; check it with a script before acting on it.
-
-## Which script answers what
-
-All live under the `scripts:` directory the state block names; invoke each with `bash <scripts>/<name>`.
-
-- `ledger-digest <ledger>`: what landed, failed, is pending retry or cancelled.
-- `ready-in-tree <epic>`: which tasks are ready to start now.
-- `epic-tree <epic>`: which beads belong to the epic's tree (never judge by id prefix).
-- `report-verdict <file>`: a child or roast report's verdict, blocking items and path.
-- `run-digest --part card|state|all --budget <chars>`: this block, fed by `run-marker get` output on stdin.
-- `run-marker get <session>`: which run this session coordinates; `register` refreshes its age and keeps any field a refresh omits.
-- `stop-run-processes <roots>`: the leak check and cleanup for processes a run left behind.
-
-## super-auto
-
-The phase order is design, roast-design, code, roast-code, fix-loop, report, finish. The current phase is `phase:` in `run.md`; its field names are defined in `run-state.md`. You were invoked once, at the start: never re-invoke super-auto mid-run, because that re-enters Pre-flight, whose version check can stop the run (SKILL.md §Invariants I7). After compaction, re-read `run.md`, continue from its `phase`, and re-read the named section below before the gate you are at.
-
-## Re-read at each gate
-
-Named sections, not whole documents:
-
-- super-auto §Phase 5 before starting a fix round.
-- super-auto §Final-review items when a final review returns.
-- super-auto §Phase 6 before the sweep.
-- super-code §Unattended runs before a relaunch after a Workflow ends.
-- coordinator-workflow.md §Finish before Finish.
+When `wf next` reports the run has ended, relay the hand-back and its report and
+records paths.

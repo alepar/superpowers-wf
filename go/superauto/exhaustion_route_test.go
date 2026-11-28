@@ -26,7 +26,7 @@ func TestExhaustionTakesTheDeclaredRouteUnattended(t *testing.T) {
 			r.verdictClean(topReport1)
 			movedBase(r)
 			wftest.FailApply(r.world, "git", "merge", "CONFLICT")
-			refused := wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: false})
+			refused := wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: new(false)})
 			tr := wftest.New(fakedDefinition(), wftest.WithOptions(Options{Autonomous: auto}), wftest.WithAssets(r.skills), wftest.WithParams(r.params), wftest.WithWorld(r.world),
 				wftest.WithTB(t), wftest.WithRecovery(c.choice)).
 				Run(script(designDone(), codeDrained(), roastRound(Converged, 0, topReport1), exhaust(c.attempts, refused))...)

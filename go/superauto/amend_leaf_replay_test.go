@@ -491,6 +491,8 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 		"super-roast-core-scout/RoastScoutFixReviewOther",
 		"super-roast-extra-scout/RoastScoutFixReview",
 		"super-roast-extra-scout/RoastScoutFixReviewOther",
+		// sw-5bbi: a declined base conflict resolution returns a partial handback.
+		"superauto/BaseConflictHandback",
 	)
 	for def, repairs := range map[string][]string{
 		"design-local-s1": {"LocalPromoteGateRepair", "LocalPromoteTrackerRepair", "LocalRepair", "LocalStepBack"},

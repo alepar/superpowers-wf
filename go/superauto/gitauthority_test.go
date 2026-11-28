@@ -166,7 +166,7 @@ func TestGitWritingInstructionsCarryGitAuthority(t *testing.T) {
 	movedBase(c)
 	wftest.FailApply(c.world, "git", "merge", "git merge: CONFLICT (content) in a.go")
 	check(c.run(t, Options{Autonomous: true}, append([]wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
-		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: true})}, reportSteps()...)...))
+		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: new(true)})}, reportSteps()...)...))
 
 	for name := range writing {
 		if !seen[name] {

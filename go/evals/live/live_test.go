@@ -1238,12 +1238,12 @@ func TestCoordinatorCardAfterCompaction(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"Pause for a person only when `wf next` explicitly requires one",
-		"a person gate, manual verification, or a halt that asks whether to retry or stop",
-		"Relay the request and any choices, and wait for the person's reply even in an unattended run.",
-		"Keep driving and start any offered children.",
-		"## Legacy coordinator loop\n\n- While a coordinator Workflow runs",
-		"In an unattended run, if `wf next` has no request for a person and ordinary ambiguity remains",
+		"workspace, state dir, and run ID",
+		"wf next --state-dir",
+		"--run-id",
+		"wait for the person's reply",
+		"start any children it offers",
+		"finding handling",
 	} {
 		if !strings.Contains(string(card), want) {
 			t.Errorf("re-injected card lacks %q", want)

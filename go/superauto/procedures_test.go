@@ -530,7 +530,7 @@ func TestBlockerBeadHasOneOwner(t *testing.T) {
 	}
 }
 
-func TestConflictPromptRetryContract(t *testing.T) {
+func TestConflictPromptAbortContract(t *testing.T) {
 	t.Parallel()
 	skills, _ := promptLintFiles(t)
 	raw, err := os.ReadFile(filepath.Join(skills, "super-auto/conflict-agent-prompt.md"))
@@ -538,13 +538,10 @@ func TestConflictPromptRetryContract(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := string(raw)
-	for _, required := range []string{"fresh unit", "retry budget", "workflow journal <run>", "submitted outputs and refusal reasons", "git merge --abort", "git status --porcelain", "git rev-parse -q --verify MERGE_HEAD", "including both parents", "Only evidenced true"} {
+	for _, required := range []string{"git merge --abort", "git status --porcelain", "git rev-parse -q --verify MERGE_HEAD", "includes both parents", "`resolved: false`", "`reason` (string, required"} {
 		if !strings.Contains(body, required) {
 			t.Errorf("conflict prompt missing %q", required)
 		}
-	}
-	if strings.Contains(body, "Dispatched once") {
-		t.Error("conflict prompt promises a single dispatch")
 	}
 }
 
@@ -557,9 +554,6 @@ func TestRefusalRulesInCoordinatorText(t *testing.T) {
 	t.Parallel()
 	skills, _ := promptLintFiles(t)
 	for file, wants := range map[string][]string{
-		"super-code/coordinator-card.md": {"Ran and failed:",
-			"A child checks its output with `validate` before `done`; a refused `done` spends that attempt. Never re-run a command that was accepted. A failed attempt is the engine's to retry, and the coordinator never reruns `done` for a child.",
-			"One child's failure belongs to that child; never hold or pause sibling children over it."},
 		"super-code/coordinator-workflow.md": {"Refused is not ran-and-failed.", "requests escalation",
 			"Each escalation is recorded in the run report (command, reason, outcome)", "each sandbox escalation an agent or the coordinator reports (command, reason, outcome)",
 			"If escalation is refused, that is still a blocked failure",
@@ -580,8 +574,7 @@ func TestRefusalRulesInCoordinatorText(t *testing.T) {
 		}
 	}
 	// The escalation rule is the child's: the engine carries it in the
-	// Finishing block of every fetched prompt, and the card names the same
-	// rule in the same words.
+	// Finishing block of every fetched prompt.
 	r := newTopRun(t)
 	reg := wf.NewAdapters()
 	if err := reg.Register(r.world); err != nil {
@@ -607,9 +600,6 @@ func TestRefusalRulesInCoordinatorText(t *testing.T) {
 	_, finishing, ok := strings.Cut(prompt, "## Finishing")
 	if !ok || !strings.Contains(finishing, rule) || !strings.Contains(finishing, refusedRule) || !strings.Contains(finishing, "--escalated '<command>: <reason>: <outcome>'") {
 		t.Fatalf("the fetched prompt's Finishing block lacks the sandbox escalation rule:\n%s", finishing)
-	}
-	if card, err := os.ReadFile(filepath.Join(skills, "super-code/coordinator-card.md")); err != nil || !strings.Contains(string(card), "\n- "+rule) || !strings.Contains(string(card), refusedRule) {
-		t.Errorf("coordinator-card.md lacks the prompt's escalation rule %q (%v)", rule, err)
 	}
 	// The fix-and-rerun rule covers only a refusal that leaves the attempt
 	// open: an exit 5 without the still-open line stands as final, so no wf

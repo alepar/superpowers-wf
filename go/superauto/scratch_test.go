@@ -47,7 +47,9 @@ func TestEveryAgentPromptBindsScratch(t *testing.T) {
 				dir += "-{mode}-{round}-{key}"
 			}
 			dir += "/`"
-			if !strings.Contains(got, "Use only "+dir+" and your task worktree; never delete a file you did not create; never touch the coordinator's files.") {
+			if !strings.Contains(got, "Use "+dir+" for temporary files.") ||
+				!strings.Contains(got, "When the dispatch grants writes in the assigned worktree, you may edit or delete files there as the task requires.") ||
+				!strings.Contains(got, "Protect engine state and coordinator files. Stay within your granted write scope.") {
 				t.Errorf("%s does not bind its SCRATCH dir %s; got %q", s.Path, dir, got)
 				continue
 			}

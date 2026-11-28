@@ -302,6 +302,14 @@ assert_lacks "$out" "concerns" "roast-code carries no concerns"
 assert_has "$out" "[CLUSTERS] = no" "roast-code asks for no clusters"
 last=$(printf '%s\n' "$out" | awk 'NF{l=$0} END{print l}')
 case "$last" in *"$SCHEMA_RULE") pass "assemble roast-code ends with the final-answer rule" ;; *) fail "assemble roast-code ends with the final-answer rule" ;; esac
+assert_has "$out" "PERMISSION REFUSALS:" "legacy roast-code retains its permission guidance"
+run bash "$D" --ledger "$T/ws/rt.md" --stdout assemble --consumer roast-code --engine-result --instance r3
+assert_eq "$code" 0 "engine roast assembly exits 0"
+assert_has "$out" "assembler-prompt.md" "engine roast assembly keeps the procedure pointer"
+assert_has "$out" "--out-dir '$AW/roast-code-rt-1-r3'" "engine roast assembly keeps the captured selection command"
+assert_lacks "$out" "PERMISSION REFUSALS:" "engine roast assembly leaves permission handling to the handout"
+assert_lacks "$out" "legacy coordinator fields" "engine roast assembly omits the legacy result contract"
+assert_lacks "$out" "FINAL ANSWER:" "engine roast assembly leaves result handling to the handout"
 run bash "$D" --ledger "$T/ws/rt.md" --stdout assemble --consumer roast-code --instance r3 --spec docs/a.md,docs/b.md
 assert_has "$out" "[SPEC_PATHS] = docs/a.md, docs/b.md" "--spec lists the spec paths"
 mkdir -p "$AW/history-rt-1-ep.4/slices" && : > "$AW/history-rt-1-ep.4/stale.txt" && : > "$AW/history-rt-1-ep.4/slices/old.diff"

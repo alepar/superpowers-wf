@@ -220,7 +220,9 @@ func taskState(d *wf.Def, state string) string { return stateOf(d, state) + "-{i
 
 // scratchInstruction is the SCRATCH text every agent prompt carries; %s is the
 // state's own dir.
-const scratchInstruction = "Use only `{records}/scratch/%s/` and your task worktree; never delete a file you did not create; never touch the coordinator's files."
+const scratchInstruction = "Use `{records}/scratch/%s/` for temporary files. " +
+	"When the dispatch grants writes in the assigned worktree, you may edit or delete files there as the task requires. " +
+	"Write required artifacts at their assigned paths. Protect engine state and coordinator files. Stay within your granted write scope."
 
 // withScratch appends the {harness} and {resolvedModels} bindings and the
 // SCRATCH binding of the qualified state (with its "-{id}" suffix inside the

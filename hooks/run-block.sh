@@ -8,7 +8,9 @@
 RB_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RB_SCRIPTS="$RB_ROOT/skills/super-code/scripts"
 RB_CARD="$RB_ROOT/skills/super-code/coordinator-card.md"
-RB_STATE_FALLBACK="Run state unavailable — read run.md's phase and run scripts/ledger-digest."
+RB_LEGACY_CARD="$RB_ROOT/skills/super-code/coordinator-legacy-card.md"
+RB_STATE_FALLBACK="Run state unavailable — recover this run's identity from the launch or last wf next command."
+RB_LEGACY_STATE_FALLBACK="Run state unavailable — recover the existing run.md or ledger from the launch."
 RB_INPUT=""
 RB_MARKER=""
 
@@ -110,6 +112,22 @@ rb_digest() {
   rm -f "$out" "$inp"
   [ "$rc" -eq 0 ] && [ -n "$text" ] || return 1
   printf '%s' "$text"
+}
+
+rb_is_legacy_marker() {
+  grep -qxF 'kind: legacy' <<<"$RB_MARKER"
+}
+
+rb_fallback_card() {
+  if rb_is_legacy_marker; then cat "$RB_LEGACY_CARD"; else cat "$RB_CARD"; fi
+}
+
+rb_fallback_state() {
+  if rb_is_legacy_marker; then
+    printf '%s' "$RB_LEGACY_STATE_FALLBACK"
+  else
+    printf '%s' "$RB_STATE_FALLBACK"
+  fi
 }
 
 # rb_sanitize: drop U+0000-U+001F except tab and newline (CR goes too).

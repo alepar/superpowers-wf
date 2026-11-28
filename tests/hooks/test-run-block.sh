@@ -18,6 +18,7 @@ mkdir -p "$P/hooks" "$P/skills/super-code/scripts" "$T/W/sub" "$T/W/.worktrees/t
 cp "$REPO_ROOT/hooks/run-block.sh" "$REPO_ROOT/hooks/session-start-runblock" "$REPO_ROOT/hooks/session-start-codex" "$REPO_ROOT/hooks/run-hook.cmd" "$P/hooks/"
 cp "$REPO_ROOT/skills/super-code/scripts/run-marker" "$P/skills/super-code/scripts/"
 printf 'CARD-FILE' >"$P/skills/super-code/coordinator-card.md"
+printf 'LEGACY-CARD-FILE' >"$P/skills/super-code/coordinator-legacy-card.md"
 cat >"$P/skills/super-code/scripts/run-digest" <<STUB
 #!/usr/bin/env bash
 cat >/dev/null
@@ -88,9 +89,9 @@ assert_eq "empty agent_id is not a subagent" "STATE-TEXT" "$(printf '%s' "$out" 
 
 echo "== run-digest modes"
 echo fail >"$T/mode"
-assert_eq "fail: state fallback" "Run state unavailable — read run.md's phase and run scripts/ledger-digest." \
+assert_eq "fail: state fallback" "Run state unavailable — recover the existing run.md or ledger from the launch." \
   "$(hook state '{"session_id":"S1"}' | decode)"
-assert_eq "fail: card file" "CARD-FILE" "$(hook card '{"session_id":"S1"}' | decode)"
+assert_eq "fail: card file" "LEGACY-CARD-FILE" "$(hook card '{"session_id":"S1"}' | decode)"
 echo hang >"$T/mode"
 start=$(node -e 'process.stdout.write(String(Date.now()))')
 out=$(hook state '{"session_id":"S1"}'; echo "rc=$?")
@@ -241,12 +242,12 @@ dec=$(chook '{"session_id":"S1"}' | decode)
 assert_eq "codex: ctrl: no control bytes" "0" "$(printf '%s' "$dec" | LC_ALL=C tr -d '\011\012\040-\377' | LC_ALL=C wc -c | tr -d ' ')"
 echo fail >"$T/mode"
 dec=$(chook '{"session_id":"S1"}' | decode)
-assert_eq "codex: fail: card file then fallback" "$(printf 'CARD-FILE\n\nRun state unavailable — read run.md'"'"'s phase and run scripts/ledger-digest.')" "$dec"
+assert_eq "codex: fail: card file then fallback" "$(printf "LEGACY-CARD-FILE\n\nRun state unavailable — recover the existing run.md or ledger from the launch.")" "$dec"
 echo hang >"$T/mode"
 start=$(node -e 'process.stdout.write(String(Date.now()))')
 out=$(chook '{"session_id":"S1"}'; echo "rc=$?")
 end=$(node -e 'process.stdout.write(String(Date.now()))')
-assert_has "codex: hang: card file" "CARD-FILE" "$out"
+assert_has "codex: hang: card file" "LEGACY-CARD-FILE" "$out"
 assert_has "codex: hang: fallback line" "Run state unavailable" "$out"
 assert_has "codex: hang: exit 0" "rc=0" "$out"
 [ $((end - start)) -lt 7000 ] && pass "codex: hang under 7 s ($((end - start)) ms)" || fail "codex: hang took $((end - start)) ms"

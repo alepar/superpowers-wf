@@ -1814,7 +1814,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	assembleText := Invoke[RoastAssembleText](d, DispatchTextAssemble,
 		"--ledger", inRecords(ProgressLedgerPath), "--run-tag", "{runTag}", "--out", inRecords(roastAssemblePath),
 		"assemble", "--consumer", "roast-code", "--instance", "r{round}", "--base", "{capturedBase}", "--head", "{capturedHead}",
-		"--spec", "{target.path}")
+		"--spec", "{target.path}", "--engine-result")
 	assembler := wf.NewAgent[RoastAssembler, RoastAssembled](d)
 	selection := fsx.ReadJSON[RoastSelection](inRecords(roastAssembleDir)+"/review-inputs.json", "")
 	treeHead, treeStatus := git.Head("{integrationWorktree}"), git.Status("{integrationWorktree}")

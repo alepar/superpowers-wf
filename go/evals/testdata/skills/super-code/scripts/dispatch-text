@@ -10,6 +10,7 @@ out=""; base=""; head=""; kind=""; ledger=""; runtag=""; consumer=""; instance="
 while [ $# -gt 0 ]; do
   case "$1" in
     --quiet) quiet=true ;;
+    --engine-result) ;; # The stub emits no permission or result instructions.
     --out) out="$2"; shift ;;
     --ledger) ledger="$2"; shift ;;
     --run-tag) runtag="$2"; shift ;;

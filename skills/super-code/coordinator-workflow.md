@@ -650,8 +650,8 @@ Round-based with refill (each `bd ready` batch is, by definition, mutually indep
    The **edge audit** runs in the background (`edgeAuditPrompt`, `triage` tier; Finish awaits any
    still running). `scripts/tree-shape` runs super-design's `graph-shape` over the open tree
    (review beads dropped) for the numbers and candidate edges; the coordinator derives the
-   achievable width in JS; the agent judges each candidate by super-design's
-   `graph-pass-prompt.md` (its checklist and its **safe** class) and returns `drop` / `narrow` /
+   achievable width in JS; the agent judges each candidate using the
+   [edge audit checklist and safety criteria](edge-audit-rules.md) and returns `drop` / `narrow` /
    `repoint` changes, each marked safe or not. Every change goes to the ledger (`Edge audit: …`).
    With `config.edgeCuts: 'apply-safe'`, the safe ones go to one mechanical `edge-cuts:<k>`
    dispatch that re-checks each against the live graph and applies it (`bd dep remove`/`add`, the

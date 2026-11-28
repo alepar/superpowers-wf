@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Per-session run marker: records which session coordinates an active super-auto / super-code run so
+# Per-session run marker: records which session coordinates an active Superpowers workflow so
 # a hook can re-inject run state after compaction. A marker is an optimisation, never a gate.
 #
 # Usage:
-#   bash run-marker register --skill super-auto|super-code --worktree <dir> [--harness claude|codex]
+#   bash run-marker register --skill <name> --worktree <dir> [--workspace <dir>] [--harness claude|codex]
 #                            [--run-md <path>] [--ledger <path>] [--epic <id>] [--run-tag <tag>] [--session <id>]
 #   bash run-marker clear    [--session <id>] [--worktree <dir>]
 #   bash run-marker get      <session_id> [--cwd <dir>] [--subagent] [--own-only]
@@ -11,22 +11,26 @@
 #
 # register: a refresh that omits --run-md/--ledger/--epic/--run-tag keeps those fields from this
 # session's marker for the same skill and worktree.
+# --workspace identifies the engine launch workspace. A nested step refreshing the same
+# workspace and run.md keeps the top-level skill. Engine markers match the session only.
 # Store: ${XDG_STATE_HOME:-$HOME/.local/state}/superpowers/active-runs/<session_id>, one `field: value`
-# line per field, the value percent-encoding %, CR and LF. Fallback (store unwritable; reported as an `info:` line, never a warning): <worktree>/.superpowers/run-marker-<session>, with a self-ignoring
-# <worktree>/.superpowers/.gitignore (`run-marker-*` and `.gitignore`).
+# line per field, the value percent-encoding %, CR and LF. If the store is unwritable, put the
+# engine fallback at <workspace>/.superpowers/state/run-markers/<session>, already ignored by
+# super install. Without --workspace, use the legacy worktree fallback and its .gitignore.
 # --cwd fallback: used by the Claude Code entry only, which refuses it (--subagent) when the hook input
 # carries `agent_id`. The Codex entry passes --cwd with --own-only (no child identifier is recorded for
-# Codex): --own-only skips the store scan (step 2) and keeps the caller's own session fallback marker.
+# Codex): --own-only skips the legacy store scan and keeps the caller's own session fallback marker.
 # Session id: $CLAUDE_CODE_SESSION_ID, else $CODEX_THREAD_ID, else --session.
 # Live = refreshed within 14 days AND (run_md set: file exists, first `phase:` line is not `done`;
 # else: ledger set and exists).
 # Registration status names the session and storage outcome, never an absolute path:
 # the workflow journals stdout as untyped text. Marker contents retain full paths.
 # Exit codes: register/clear/prune always 0 (one status line on stdout); get 0 = hit (prints
-# `key: <session id or fallback path>` then every marker line), 1 = nothing, 2 = bad usage.
+# `key: <session id or fallback path>`, `kind: legacy` when known, then the marker lines),
+# 1 = nothing, 2 = bad usage.
 set -euo pipefail
 
-USAGE="register --skill super-auto|super-code --worktree <dir> [--harness H] [--run-md P] [--ledger P] [--epic E] [--run-tag T] [--session S] | clear [--session S] [--worktree D] | get <session_id> [--cwd D] [--subagent] [--own-only] | prune"
+USAGE="register --skill <name> --worktree <dir> [--workspace <dir>] [--harness H] [--run-md P] [--ledger P] [--epic E] [--run-tag T] [--session S] | clear [--session S] [--worktree D] | get <session_id> [--cwd D] [--subagent] [--own-only] | prune"
 
 store_dir() { printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/superpowers/active-runs"; }
 
@@ -85,6 +89,7 @@ is_live() {
 marker_text() {
   printf 'skill: %s\n' "$(enc "$skill")"
   printf 'harness: %s\n' "$(enc "$harness")"
+  [ -z "$workspace" ] || printf 'workspace: %s\n' "$(enc "$workspace")"
   [ -z "$run_md" ] || printf 'run_md: %s\n' "$(enc "$run_md")"
   printf 'ledger: %s\n' "$(enc "$ledger")"
   printf 'epic: %s\n' "$(enc "$epic")"
@@ -118,11 +123,12 @@ prune_store() { # prune_store [keep-session]; echoes the count
 }
 
 cmd_register() {
-  local skill="" worktree="" harness_arg="" run_md="" ledger="" epic="" run_tag="" explicit=""
+  local skill="" worktree="" workspace="" harness_arg="" run_md="" ledger="" epic="" run_tag="" explicit=""
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --skill) skill="${2:-}"; shift 2 || shift ;;
       --worktree) worktree="${2:-}"; shift 2 || shift ;;
+      --workspace) workspace="${2:-}"; shift 2 || shift ;;
       --harness) harness_arg="${2:-}"; shift 2 || shift ;;
       --run-md) run_md="${2:-}"; shift 2 || shift ;;
       --ledger) ledger="${2:-}"; shift 2 || shift ;;
@@ -141,23 +147,40 @@ cmd_register() {
     echo "run-marker: register failed — usage: $USAGE"; return 0
   fi
   worktree=$(canon_dir "$worktree")
+  [ -z "$workspace" ] || workspace=$(canon_dir "$workspace")
   [ -z "$run_md" ] || run_md=$(canon_file "$run_md")
   [ -z "$ledger" ] || ledger=$(canon_file "$ledger")
-  local store fb started="" prev
+  local store fb old_fb started="" prev="" prev_skill prev_run_md
   store="$(store_dir)/$sid"
-  fb="$worktree/.superpowers/run-marker-$sid"
-  if [ -f "$store" ]; then started=$(field "$store" started); fi
-  if [ -z "$started" ] && [ -f "$fb" ]; then started=$(field "$fb" started); fi
+  old_fb="${workspace:-$worktree}/.superpowers/run-marker-$sid"
+  fb="$old_fb"
+  if [ -n "$workspace" ]; then fb="$workspace/.superpowers/state/run-markers/$sid"; fi
   # A refresh that omits optional fields keeps them from this session's marker for the same skill and worktree.
-  prev=""
-  if [ -f "$store" ]; then prev="$store"; elif [ -f "$fb" ]; then prev="$fb"; fi
-  if [ -n "$prev" ] && [ "$(field "$prev" skill)" = "$skill" ] && [ "$(field "$prev" worktree)" = "$worktree" ]; then
-    [ -n "$run_md" ] || run_md=$(field "$prev" run_md)
-    [ -n "$ledger" ] || ledger=$(field "$prev" ledger)
-    [ -n "$epic" ] || epic=$(field "$prev" epic)
-    [ -n "$run_tag" ] || run_tag=$(field "$prev" runTag)
+  if [ -f "$store" ]; then prev="$store"
+  elif [ -f "$fb" ]; then prev="$fb"
+  elif [ -f "$old_fb" ]; then prev="$old_fb"
+  fi
+  if [ -n "$prev" ]; then
+    started=$(field "$prev" started)
+    prev_skill=$(field "$prev" skill)
+    prev_run_md=$(field "$prev" run_md)
+    if [ -n "$workspace" ] && [ -n "$run_md" ] && [ "$run_md" = "$prev_run_md" ] &&
+      [ "$workspace" = "$(field "$prev" workspace)" ]; then
+      skill=$prev_skill
+    fi
+    if [ "$skill" = "$prev_skill" ] && [ "$(field "$prev" worktree)" = "$worktree" ] &&
+      { [ -z "$workspace" ] || [ "$run_md" = "$prev_run_md" ]; }; then
+      [ -n "$run_md" ] || run_md=$prev_run_md
+      [ -n "$ledger" ] || ledger=$(field "$prev" ledger)
+      [ -n "$epic" ] || epic=$(field "$prev" epic)
+      [ -n "$run_tag" ] || run_tag=$(field "$prev" runTag)
+      if [ -z "$workspace" ] && [ "$run_md" = "$prev_run_md" ]; then
+        workspace=$(field "$prev" workspace)
+      fi
+    fi
   fi
   [ -n "$started" ] || started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  if [ -n "$workspace" ]; then fb="$workspace/.superpowers/state/run-markers/$sid"; fi
 
   if write_marker "$store" >/dev/null 2>&1; then
     local f
@@ -173,11 +196,12 @@ cmd_register() {
     return 0
   fi
   if write_marker "$fb" >/dev/null 2>&1; then
-    local gi="$worktree/.superpowers/.gitignore"
-    local pat
-    for pat in 'run-marker-*' '.gitignore'; do
-      grep -qxF -- "$pat" "$gi" 2>/dev/null || printf '%s\n' "$pat" >> "$gi" 2>/dev/null || true
-    done
+    if [ -z "$workspace" ]; then
+      local gi="${fb%/*}/.gitignore" pat
+      for pat in 'run-marker-*' '.gitignore'; do
+        grep -qxF -- "$pat" "$gi" 2>/dev/null || printf '%s\n' "$pat" >> "$gi" 2>/dev/null || true
+      done
+    fi
     echo "run-marker: info: wrote fallback for $sid — primary store unavailable"
     return 0
   fi
@@ -198,9 +222,16 @@ cmd_clear() {
   if [ -z "$r" ]; then echo "run-marker: no session id — skipped"; return 0; fi
   sid=${r%% *}
   store="$(store_dir)/$sid"
-  if [ -z "$worktree" ] && [ -f "$store" ]; then worktree=$(field "$store" worktree); fi
+  if [ -z "$worktree" ] && [ -f "$store" ]; then
+    worktree=$(field "$store" workspace)
+    [ -n "$worktree" ] || worktree=$(field "$store" worktree)
+  fi
   rm -f "$store"
-  if [ -n "$worktree" ]; then rm -f "$(canon_dir "$worktree")/.superpowers/run-marker-$sid"; fi
+  if [ -n "$worktree" ]; then
+    local marker_root
+    marker_root="$(canon_dir "$worktree")/.superpowers"
+    rm -f "$marker_root/state/run-markers/$sid" "$marker_root/run-marker-$sid"
+  fi
   echo "run-marker: cleared $sid"
 }
 
@@ -217,8 +248,18 @@ in_task_worktree() {
   return 1
 }
 
+is_legacy_marker() {
+  local file="$1" run_md ledger
+  [ -z "$(field "$file" workspace)" ] || return 1
+  run_md=$(field "$file" run_md)
+  ledger=$(field "$file" ledger)
+  [[ "$run_md" != */runs/*/records/run.md && "$ledger" != */runs/*/records/* &&
+    ( -n "$run_md" || -n "$ledger" ) ]]
+}
+
 emit() { # emit <key> <file>
   printf 'key: %s\n' "$(enc "$1")"
+  if is_legacy_marker "$2"; then printf 'kind: legacy\n'; fi
   cat "$2"
 }
 
@@ -240,7 +281,22 @@ cmd_get() {
   if [ -z "$cwd" ] || [ "$subagent" = 1 ]; then return 1; fi
   cwd=$(canon_dir "$cwd")
   if in_task_worktree "$cwd"; then return 1; fi
-  # 2: newest live store marker whose worktree contains cwd (skipped with --own-only).
+  # 2: the caller's own session fallback marker, walking up from cwd.
+  if valid_sid "$sid"; then
+    local d="$cwd" w
+    while :; do
+      for f in "$d/.superpowers/state/run-markers/$sid" "$d/.superpowers/run-marker-$sid"; do
+        if is_live "$f"; then
+          w=$(field "$f" worktree)
+          if in_task_worktree "$cwd" "${w:-$d}"; then return 1; fi
+          emit "$f" "$f"; return 0
+        fi
+      done
+      [ "$d" != "/" ] || break
+      d=$(dirname "$d")
+    done
+  fi
+  # 3: newest live legacy store marker whose worktree contains cwd (skipped with --own-only).
   if [ "$own_only" = 0 ] && [ -d "$store" ]; then
     local w name
     while IFS= read -r name; do
@@ -248,24 +304,12 @@ cmd_get() {
       case "$name" in *.tmp.*) continue ;; esac
       [ -f "$f" ] || continue
       is_live "$f" || continue
+      is_legacy_marker "$f" || continue
       w=$(field "$f" worktree)
       [ -n "$w" ] || continue
       if under "$cwd" "$w"; then emit "$(field "$f" session)" "$f"; return 0; fi
     done < <(ls -t "$store" 2>/dev/null)
   fi
-  # 3: the caller's own session fallback marker, walking up from cwd.
-  valid_sid "$sid" || return 1
-  local d="$cwd" w
-  while :; do
-    f="$d/.superpowers/run-marker-$sid"
-    if [ -f "$f" ] && is_live "$f"; then
-      w=$(field "$f" worktree)
-      if in_task_worktree "$cwd" "${w:-$d}"; then return 1; fi
-      emit "$f" "$f"; return 0
-    fi
-    [ "$d" != "/" ] || break
-    d=$(dirname "$d")
-  done
   return 1
 }
 

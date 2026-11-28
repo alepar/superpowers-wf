@@ -1812,8 +1812,8 @@ func TestNoPlaceholderOutsideBindingScope(t *testing.T) {
 func TestConflictInvariant(t *testing.T) {
 	t.Parallel()
 	s := topState(t, "ConflictAgent")
-	if !slices.Contains(s.Checks, "merge-resolved") {
-		t.Errorf("checks=%v: unresolved output must fail validation", s.Checks)
+	if !slices.Contains(s.Checks, "base-merge-result") {
+		t.Errorf("checks=%v: want explicit merge result form check", s.Checks)
 	}
 	if s.Retry == nil || s.Retry.Max != "2" || s.Retry.MaxConst != 2 {
 		t.Fatalf("retry=%+v: want existing Retry(Const(2)) bound", s.Retry)
@@ -1827,16 +1827,16 @@ func TestConflictInvariant(t *testing.T) {
 		!hasEffectHead(success.Effects, "shell.run key=run-phase/{slug}/report") {
 		t.Errorf("accepted resolved:true effects=%v: want baseAbsorbed and report phase", success.Effects)
 	}
-	refused := invCaseEdge(t, s, "false")
-	if refused.To != "ReportStalled" || len(refused.Effects) != 0 {
-		t.Errorf("resolved:false edge=%+v: want effect-free stall", refused)
+	aborted := invCaseEdge(t, s, "false")
+	if aborted.To != "ReportStatusSnapshot" || !hasEffectHead(aborted.Effects, "shell.run key=run-phase/{slug}/report") || !hasEffectHead(aborted.Effects, "shell.run key=sweep-facts/UNAVAILABLE measurement") {
+		t.Errorf("resolved:false edge=%+v: want a report without stale sweep evidence", aborted)
 	}
 	exhausted := invEdge(t, s, s.Retry.Exhausted)
 	if exhausted.Fallback != "exhausted" || exhausted.To != "ReportStalled" || len(exhausted.Effects) != 0 {
 		t.Errorf("retry exhausted edge=%+v: want effect-free stall", exhausted)
 	}
 	for _, e := range s.Edges {
-		if e.Label != success.Label && (e.To != "ReportStalled" || len(e.Effects) != 0) {
+		if e.Label != success.Label && e.Label != aborted.Label && (e.To != "ReportStalled" || len(e.Effects) != 0) {
 			t.Errorf("unsuccessful edge=%+v: want effect-free stall", e)
 		}
 	}

@@ -106,6 +106,7 @@ var laneAStates = map[string]string{
 var stopSet = []string{
 	"Done", "StopHard", "StopRestart", "StopAsk",
 	"StopDesignReview", "StopCappedBlocking", "StopDesign", "StopStalled",
+	"BaseConflictHandback",
 }
 
 // Counter names declared on this Def. redesignCycles.design lives on the
@@ -410,7 +411,8 @@ type (
 		Trigger  bool   `json:"trigger"`  // a forced-redesign trigger
 	}
 	topConflictOut struct {
-		Resolved bool `json:"resolved"`
+		Resolved *bool  `json:"resolved"`
+		Reason   string `json:"reason,omitempty" maxlen:"2000"`
 	}
 	sweepFixSubmission struct {
 		Fixed        bool                   `json:"fixed,omitempty"`
@@ -902,33 +904,33 @@ var superautoMigrations = []wf.Migration{
 	// ScopeCorrectionGate after its read-back, which no longer refuses on
 	// graph-gate lines, and the corrector one input; no existing state's
 	// input or output changed.
-	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:9edd98991aa45f43"},
-	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:9edd98991aa45f43"},
-	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:9edd98991aa45f43"},
-	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:9b6a6ce4b300c27c", ToHash: "sha256:64e387a2e5159135"},
+	{FromHash: "sha256:a41c045d022de4bb", ToHash: "sha256:64e387a2e5159135"},
+	{FromHash: "sha256:96c6517f31d10623", ToHash: "sha256:64e387a2e5159135"},
+	{FromHash: "sha256:d1c9f0c5ef8b8e0b", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-cl86 (C), and declared from 5da45a96 (fork 04014607):
 	// writer holds gain ScopeGraphHeld and ScopeFixHold, the redesign result
 	// Filed and Reopened, a unit result nothing new; additive fields and new
 	// states only, and a cached stop receipt is no longer replayed.
-	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:5da45a96f75e0a63", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-65vl, and declared from 4148ad2e (sw-cl86 C): the
 	// scoped writers' agents gain submission checks; no state's input or
 	// output changed.
-	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:4148ad2e17dcf821", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for the route-back revision (sw-cl86), and declared from
 	// e14734c4 (fork 89564ba7): the amendment filing gains Revisions, an
 	// additive field, and a revision-note effect.
-	{FromHash: "sha256:e14734c4c2143c6e", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:e14734c4c2143c6e", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-65vl's remainder (engine v0.4.7), and declared from
 	// ef62d83b (fork 8069aa5a): out-of-scope verdicts gain send-back states
 	// (ScopeGraphVerdict, DesignFixScopeVerdict, AmendScopeVerdict) and edges;
 	// no existing state's input or output changed.
-	{FromHash: "sha256:ef62d83b295e75ae", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:ef62d83b295e75ae", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-a564, and declared from 1c877667 (fork 282d8d17): the
 	// options gain RunBrief (additive, off by default), CreateRunMD a second
 	// edge into Design that writes the brief, and the implementer, reviewer,
 	// fixer and roast prompts a RUN_BRIEF input; no state's output changed.
-	{FromHash: "sha256:1c877667d5c70898", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:1c877667d5c70898", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-lwhe, and declared from dde61e50 (fork d1cb901c to
 	// f57cf7c9): the amendment filing's redirect correction gains Return,
 	// ReturnOf, Unapplied and Why, and the scope grade input Returned, all
@@ -937,7 +939,7 @@ var superautoMigrations = []wf.Migration{
 	// gains a return edge to AmendScopeFiling and a proceed edge to BeadsFiled
 	// that records the grader's asks as open, its stop edge no longer counts
 	// as a scope hold, and the grader prompt gains the return paragraph.
-	{FromHash: "sha256:dde61e50712c5813", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:dde61e50712c5813", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-esqo, and declared from d6568522 (fork 6c25ec86 to
 	// eb03b186): ReviewExcludes gains vendor/** and third_party/**, the scope
 	// patch read leaves the excluded trees out by pathspec and frames the
@@ -946,14 +948,14 @@ var superautoMigrations = []wf.Migration{
 	// a scope-grade input built before this from a patch that held a vendored
 	// tree keeps its per-file hunks. The patch read's argv and framing change
 	// together, so a run resumed at a state that reads it reads it anew.
-	{FromHash: "sha256:d6568522a4c628a1", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:d6568522a4c628a1", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for the text-formats scout lane, and declared from f5045485
 	// (fork 0fbf3818): the roast gains a seventh PR core lane (text-formats)
 	// and its scout prompt, the completeness lens and the judge seats gain a
 	// paragraph each. Only prompt assets and the lane table change; no state's
 	// input or output type changed. A round already assembled keeps its six
 	// core lanes; the next assembled round runs seven.
-	{FromHash: "sha256:f504548596cc769e", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:f504548596cc769e", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-nnj7 (finding identity), and declared from 3f4545c8
 	// (fork e6d9786a) and 68b83877 (fork eea1b54e, which r21-terra rewind5
 	// runs on and which adopted by shape until now). The ledger mints F<n> for
@@ -971,8 +973,8 @@ var superautoMigrations = []wf.Migration{
 	// references are refused until the attempt bound's fallback. amend-check
 	// reads the open set only (the code loop now writes one too) and refuses a
 	// prose key; punch items gain Ref and Item (additive).
-	{FromHash: "sha256:3f4545c83719c735", ToHash: "sha256:9edd98991aa45f43"},
-	{FromHash: "sha256:68b838773f3376b2", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:3f4545c83719c735", ToHash: "sha256:64e387a2e5159135"},
+	{FromHash: "sha256:68b838773f3376b2", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-tydx (typed agent outputs), and declared from 6c0fea4e
 	// (fork c98ec4dd). The scope grader's answer is a typed ScopeGradeResult
 	// (it was raw JSON): the same JSON, read by the same strict decoder, so a
@@ -985,7 +987,7 @@ var superautoMigrations = []wf.Migration{
 	// is dropped, so a held amendment round re-checks its fixes. The scout
 	// family pick computes a struct; a recorded bool decodes as that family
 	// with no fixes to review.
-	{FromHash: "sha256:6c0fea4e969864e0", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:6c0fea4e969864e0", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-d3yv and sw-n892, and declared from e3b47e0c (fork
 	// d7d4ffe1, engine v0.4.16): a task size gains Imports (an optional list
 	// of import roots, each counted as one file) and the implementer's output
@@ -997,7 +999,7 @@ var superautoMigrations = []wf.Migration{
 	// decodes to no imports and no declared patches. The patch read's argv
 	// and framing change together, so a run resumed at a state that reads it
 	// reads it anew.
-	{FromHash: "sha256:e3b47e0c90db7d2d", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:e3b47e0c90db7d2d", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-tu03, and declared from 33d066fb (fork 22ed36e6). A
 	// scoped repair's revision is no longer held to one operation per
 	// replacement (it is graded again), and a repair refused or blocked after
@@ -1009,14 +1011,14 @@ var superautoMigrations = []wf.Migration{
 	// to the spent state. A held run at a spent state, or with a redirect
 	// awaiting its revision, resumes on the new routes; counters it never had
 	// start at zero, so a grade taken before this pin reads as settled.
-	{FromHash: "sha256:33d066fb6499c6fc", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:33d066fb6499c6fc", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-jamz, and declared from d2c9e0f4 (fork sw-tu03). The
 	// promotion reviewer's prompt declares size.imports (an import root
 	// counts as one file; never ask for the files under it), and its check
 	// refuses a corrected size that lists files under a task's persisted
 	// import root. A held review resumed on this pin is re-issued with the
 	// new prompt; a review already accepted is not re-checked.
-	{FromHash: "sha256:d2c9e0f4a6a370a9", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:d2c9e0f4a6a370a9", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-tagk (parsing slice 4b), and declared from 58c37dc9
 	// (fork 5d5cd467). The engine pin moves v0.4.17 -> v0.4.19: a bound key
 	// part's "/" is escaped (a held run finds its earlier effects by their
@@ -1034,8 +1036,8 @@ var superautoMigrations = []wf.Migration{
 	// and Status tokens from the generated vocabulary, so the script assets
 	// and the definition hash move. No state's input, output, edge or prompt
 	// changed, and the accepted token sets are the same.
-	{FromHash: "sha256:58c37dc993ae86df", ToHash: "sha256:9edd98991aa45f43"},
-	{FromHash: "sha256:7761b090fbd4bcc8", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:58c37dc993ae86df", ToHash: "sha256:64e387a2e5159135"},
+	{FromHash: "sha256:7761b090fbd4bcc8", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-xjwn slice 5a, and declared from 8c0a55fb (fork
 	// b3b5c583). The amend record is JSON (amend-<loop>-<K>.json): owners,
 	// amended, work items with W<n> ids, files, blockedBy as work ids and
@@ -1046,7 +1048,7 @@ var superautoMigrations = []wf.Migration{
 	// text). A redesign cycle held before its amend record was checked
 	// re-runs Amend Mode (no JSON record: restore and re-run); one held past
 	// that has a line record on disk and is rewound to its Started.
-	{FromHash: "sha256:8c0a55fb642557f8", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:8c0a55fb642557f8", ToHash: "sha256:64e387a2e5159135"},
 	// Retargeted for sw-y7pu (parsing slice 6b1), declared from 90fffcc9
 	// (fork ff8d79c8): the code snapshot and the launch write the progress
 	// ledger's records (progress.jsonl, then progress.md rendered from them,
@@ -1056,17 +1058,17 @@ var superautoMigrations = []wf.Migration{
 	// written before them decodes to none. A held run's journaled effects
 	// still write the view alone, so it has no marker and its reads take the
 	// view as before; its next new snapshot converts that view once.
-	{FromHash: "sha256:90fffcc973fee3ed", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:90fffcc973fee3ed", ToHash: "sha256:64e387a2e5159135"},
 	// sw-y7pu slice 6b2a: the ordinary path's coordinator writes its ledger as
 	// typed records through progress-ledger.mjs (progress-kinds.mjs renders each
 	// line), the merge agent returns typed facts and writes no line, and
 	// ledger-digest reads a marked run's records. Assets only: no state's types
 	// change. A held run's ledger has no marker and stays on the text path.
-	{FromHash: "sha256:d53b3a8ea781cccb", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:d53b3a8ea781cccb", ToHash: "sha256:64e387a2e5159135"},
 	// sw-vje9: coordinator-workflow.md step 2 writes the Context line through
 	// progress-ledger.mjs note, so a fresh ordinary run starts on the records
 	// path. Assets only.
-	{FromHash: "sha256:5496107c3ff15079", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:5496107c3ff15079", ToHash: "sha256:64e387a2e5159135"},
 	// sw-xjwn slice 5b: the run's data about a bead it files is the bead's
 	// record (metadata sp_data), written with the create: fix beads (covers,
 	// entry), kept beads (entry, built by keptCreateScript's jq) and blockers
@@ -1082,7 +1084,7 @@ var superautoMigrations = []wf.Migration{
 	// was journaled. parked.json entries gain data, additive. codeBriefOut
 	// gains entry, additive: a brief journaled before it reads the entry
 	// line.
-	{FromHash: "sha256:2d6933dc76c252e7", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:2d6933dc76c252e7", ToHash: "sha256:64e387a2e5159135"},
 	// sw-xjwn slice 5c1: the punch list and fix-unlanded-keys are JSON
 	// arrays (punch-list.json, fix-unlanded-keys.json), every key checked
 	// against the key grammar and the file refused on a bad one; a held run's
@@ -1091,7 +1093,7 @@ var superautoMigrations = []wf.Migration{
 	// it; a run.md line without the record is read once into it. A
 	// final-review finding's path is a typed RepoPath: every recorded
 	// path decodes (a journal scan found none it refuses).
-	{FromHash: "sha256:56cc719bb725e495", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:56cc719bb725e495", ToHash: "sha256:64e387a2e5159135"},
 	// sw-y7pu slice 6b2b moves no recorded state: the ordinary path's
 	// coordinator writes Finish's Sweep, Metrics and Final review lines as
 	// typed progress records (kinds sweep-result, metrics and final-review,
@@ -1099,14 +1101,14 @@ var superautoMigrations = []wf.Migration{
 	// binding as a recovery record through progress-ledger.mjs. The engine
 	// reads the new kinds by name and acts on none of them. A held text-path
 	// ledger stays on its text path.
-	{FromHash: "sha256:b85be9d712615b2b", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:b85be9d712615b2b", ToHash: "sha256:64e387a2e5159135"},
 	// sw-xbfx moves no recorded state: the implementer prompt and the
 	// ordinary path's workspace setup drop the check that the toolchain
 	// resolves inside the task worktree, keeping only the hazard (a project
 	// that installs its own code into an environment must have its tests
 	// import this worktree's copy). Prompt text only; no state's input or
 	// output changed.
-	{FromHash: "sha256:ec89ac48427ee808", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:ec89ac48427ee808", ToHash: "sha256:64e387a2e5159135"},
 	// sw-y7pu slice 6c1: run.md's writers go through the run record's one
 	// writer (super-auto/scripts/run-record.mjs): run.json beside run.md is
 	// the source, run.md its rendering, format.json's "run" the marker. A
@@ -1121,7 +1123,7 @@ var superautoMigrations = []wf.Migration{
 	// state through the record's reader; worktreesKept joins by equality on
 	// both paths. New shape: run.json (a new record, no journaled typed
 	// output changes).
-	{FromHash: "sha256:82f27d5e266e3225", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:82f27d5e266e3225", ToHash: "sha256:64e387a2e5159135"},
 	// sw-y7pu slice 6d moves no recorded state: the final review and each
 	// roast report gain a reader view (<report>.view.json) written before the
 	// markdown from the same sections, and the run's format.json gains
@@ -1129,7 +1131,12 @@ var superautoMigrations = []wf.Migration{
 	// ReportPayload carries the view as one more JSON line (its shape is
 	// unchanged). A held run that adopts this keeps its earlier reports'
 	// markdown and is never marked, so its readers keep reading the markdown.
-	{FromHash: "sha256:6d8542d2e0b7db3d", ToHash: "sha256:9edd98991aa45f43"},
+	{FromHash: "sha256:6d8542d2e0b7db3d", ToHash: "sha256:64e387a2e5159135"},
+	// sw-5bbi changes prompt and marker assets and adds a partial base-merge
+	// handback. An accepted resolved:true has the same wire form and route.
+	// An explicit false now carries a reason; older false submissions were
+	// refused and still have their recorded attempt disposition.
+	{FromHash: "sha256:9edd98991aa45f43", ToHash: "sha256:64e387a2e5159135"},
 }
 
 type regressionScopeRevision topRepairRevision[[]regressionItem]
@@ -1312,6 +1319,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		ReportInputs            struct{}
 		ReportHead              struct{}
 		ReportRender            struct{}
+		BaseConflictHandback    struct{}
 		Report                  struct{}
 		ReportStalled           struct{}
 		Finish                  struct{}
@@ -1522,7 +1530,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		"super-auto", string(PhaseDesign), "", "fresh", runRecordAsset).WithStdin("{goal}"))
 	wrote := wf.NewEnum(d, "run-md-written", true, false)
 	createRunMD := Invoke[CreateRunMD](d, RunMarkerRegister,
-		"--skill", "super-auto", "--worktree", wf.PathTemplate("{integrationWorktree}"), "--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
+		"--skill", "super-auto", "--worktree", wf.PathTemplate("{integrationWorktree}"), "--workspace", wf.PathTemplate("{workspace}"),
+		"--run-md", inRecords(RunMDPath), "--run-tag", "{runTag}")
 
 	// ------------------------------------------------ S1-S3: design, code
 	design = wf.NewSub[Design](d, designChild, func(c wf.Ctx) DesignInput {
@@ -2064,6 +2073,13 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		return topDrift{Drifted: mb != tip, BaseTip: tip, GateBead: beadIDByTitle(beads, topGateTitle)}, nil
 	})
 	conflict := wf.NewAgent[ConflictAgent, topConflictOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
+	baseConflictReason := func(c wf.Ctx) string {
+		out := wf.OutputOf(c, conflict)
+		if out.Resolved != nil && !*out.Resolved {
+			return strings.TrimSpace(out.Reason)
+		}
+		return ""
+	}
 
 	// ------------------------------------------------ S6: report
 	sweep := SuiteStep[ReportSweep](d, reportSuite)
@@ -2143,7 +2159,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 		suite := sweepReadOf(c)
 		green := SuiteGreenFrom(suite.Source)
-		green.Pass = green.Pass && suite.Usable
+		baseConflict := baseConflictReason(c)
+		green.Pass = green.Pass && suite.Usable && baseConflict == ""
 		parked, err := wf.Observed(c, parkedObs)
 		if err != nil {
 			return out, err
@@ -2165,6 +2182,10 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			Collection: collection.Stdout, Deferrals: deferrals.Stdout, ScopeRounds: rounds.Stdout, LatestRoast: latestRoast.Stdout,
 			RoastDegraded: roast.Verdict == Degraded, FinishFollows: true, Parked: parked.Stdout, FinishBuild: finishBuildFact.Stdout, Gaps: gaps.Stdout, GapsUnreadable: gapsUnreadable(gaps, gapsErr),
 			Coverage: coverage, CoverageUnreadable: coverageBad})
+		if baseConflict != "" {
+			out.Readiness.ReadyReasons = append(out.Readiness.ReadyReasons, "base merge aborted: "+baseConflict)
+			out.Readiness.Acceptance = ReviewAcceptance{State: AcceptancePending, Reason: "the base merge is unresolved"}
+		}
 		if scopeEnabled && c.Count(scopeStopped) > 0 {
 			out.Readiness.Ready = false
 			out.Readiness.ReadyReasons = append(out.Readiness.ReadyReasons, "scope grading held the candidate for hand-back")
@@ -2463,6 +2484,15 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			}
 			in.Escalations = append(in.Escalations, note)
 		}
+		if conflict := baseConflictReason(c); conflict != "" {
+			status, _ := strings.CutPrefix(in.StatusLine, "status: ")
+			detail, _ := strings.CutPrefix(status, "not ready: ")
+			in.StatusLine = "status: not ready: unresolved base merge"
+			if detail != "" && detail != "clean" {
+				in.StatusLine += ", " + detail
+			}
+			in.Resume = strings.TrimSpace("Resolve the base merge before continuing (" + conflict + ") " + in.Resume)
+		}
 		return topReportOut{Report: portableReportText(composeReport(in), records), Handback: portableReportText(composeHandback(in), records), Status: in.StatusLine}, nil
 	}
 	render := wf.NewCompute[ReportRender](d, renderValue)
@@ -2577,6 +2607,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		}
 	})
 	done := wf.NewTerminal[Done](d, wf.Success)
+	baseConflictHandback := wf.NewTerminal[BaseConflictHandback](d, wf.Partial)
 	stopHard := wf.NewTerminal[StopHard](d, wf.Stopped)
 	stopRestart := wf.NewTerminal[StopRestart](d, wf.Stopped)
 	stopAsk := wf.NewTerminal[StopAsk](d, wf.Stopped)
@@ -2586,6 +2617,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	stopStalled := wf.NewTerminal[StopStalled](d, wf.Stalled)
 	partialWhenNotReady(done, finish, render)
 	yieldEpic(done, epicOf)
+	yieldEpic(baseConflictHandback, epicOf)
 	yieldEpic(stopHard, epicOf)
 	yieldEpic(stopRestart, epicOf)
 	yieldEpic(stopAsk, epicOf)
@@ -4033,18 +4065,24 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		wf.Bound("INTEGRATION_BRANCH", branch), wf.Bound("WORKTREE", "{workspace}/{integrationWorktree}"), wf.Bound("SPEC_FILE_PATH", inWorktree(SpecPath))),
 		wf.Attempts(2, conflict.To(stalled.Cmd, "conflicts unresolved: nothing can move")).
 			OnClass(wf.Blocked, conflict.To(stalled.Cmd, "conflict agent blocked: nothing can move")),
-		wf.Checkf("merge-resolved", func(o topConflictOut, _ wf.Ctx) error {
-			if !o.Resolved {
-				return fmt.Errorf("resolved:false: merge aborted; retry from the clean worktree, preserving the prior submitted/abort evidence in the run journal")
+		wf.Checkf("base-merge-result", func(o topConflictOut, _ wf.Ctx) error {
+			if o.Resolved == nil {
+				return errors.New("resolved must be an explicit boolean")
+			}
+			if !*o.Resolved && strings.TrimSpace(o.Reason) == "" {
+				return errors.New("an aborted merge needs a reason describing what prevented resolution")
 			}
 			return nil
-		}).Accepts(topConflictOut{Resolved: true}).Refuses(topConflictOut{Resolved: false}, "resolved:false: merge aborted; retry from the clean worktree, preserving the prior submitted/abort evidence in the run journal"))
-	// False is a refused attempt: the engine journals its output and consumes
-	// the same retry budget as malformed output. Only true reaches this table.
-	// The false row is a defensive, effect-free fallback, never a success path.
-	conflict.RouteCases(wf.Cases(func(o topConflictOut) bool { return o.Resolved }, resolvedE,
+		}).Accepts(topConflictOut{Resolved: new(true)}).
+			Accepts(topConflictOut{Resolved: new(false), Reason: "the requirements for a.go disagree"}).
+			Refuses(topConflictOut{}, "resolved must be an explicit boolean").
+			Refuses(topConflictOut{Resolved: new(false)}, "an aborted merge needs a reason describing what prevented resolution"))
+	// An agent that verified its abort reports the unresolved conflict. Keep
+	// the branch available for recovery without another merge or a finish action.
+	conflict.RouteCases(wf.Cases(func(o topConflictOut) bool { return o.Resolved != nil && *o.Resolved }, resolvedE,
 		wf.On(true, conflict.To(sweepPrepare, "base absorbed").Optional().With(absorbed...)),
-		wf.On(false, conflict.To(stalled.Cmd, "conflict agent aborted the merge: nothing can move").Ends(endsStalled)),
+		wf.On(false, conflict.To(statusSnapshot, "base merge aborted: report not ready").
+			With(sweepFacts(SuiteMeasurement{Status: "unavailable"}), reportPhase)),
 	))
 
 	// ------------------------------------------------ edges: S6
@@ -4322,11 +4360,15 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 	render.Retry(wf.Attempts(1, render.To(stalled.Cmd, "report inputs unreadable")).OnClass(wf.Unavailable, render.To(stalled.Cmd, "report inputs unavailable")).
 		OnClass(wf.Blocked, render.To(stalled.Cmd, "report not written: stalled")))
 	rendered := render.To(reportPair, "report rendered: write report.md")
+	baseConflictReported := render.To(baseConflictHandback, "unresolved base merge: write a partial handback")
 	conflictReported := render.To(stalled.Cmd, "unresolved requirement or scope decision: hand back with acceptance open").Ends(endsBlocked)
 	scopeReported := render.To(stalled.Cmd, "scope grading handed the work back: report with acceptance open").Ends(endsScopeHold)
 	render.RouteCases(wf.CasesOpen(func(topReportOut) bool { return true },
 		wf.OnRoute(true, func(c wf.Ctx) wf.Edge[ReportRender] {
 			out, _ := renderValue(c)
+			if baseConflictReason(c) != "" {
+				return baseConflictReported.With(writeReport(out.Report), writeHandback(out.Handback), setPhase(string(PhaseDone)))
+			}
 			if unresolvedCodeConflict(c) != "" {
 				return conflictReported.With(writeReport(out.Report), writeHandback(out.Handback))
 			}
@@ -4335,7 +4377,8 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			}
 			return rendered.With(writeReport(out.Report), writeHandback(out.Handback))
 		}, rendered.With(writeReport(""), writeHandback("")), conflictReported.With(writeReport(""), writeHandback("")),
-			scopeReported.With(writeReport(""), writeHandback("")))).Otherwise(rendered))
+			scopeReported.With(writeReport(""), writeHandback("")),
+			baseConflictReported.With(writeReport(""), writeHandback(""), setPhase(string(PhaseDone))))).Otherwise(rendered))
 
 	// The status line is computed, never composed (invariant 18). The edge into
 	// Finish writes no phase: the Finish child's first state is gate I2, which

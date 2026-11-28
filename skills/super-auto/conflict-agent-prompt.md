@@ -1,8 +1,8 @@
 # Conflict-agent prompt
 
-Redo the aborted base merge and resolve its conflicts in the integration worktree. Report
-the verified merge or abort result. The caller owns the sweep and reporting effects. Report
-infrastructure failures through the engine.
+Resolve the base merge in the integration worktree. Report the verified merge, or the
+verified abort and what prevented resolution. The caller owns the sweep and reporting
+effects. Report infrastructure failures through the engine.
 
 ## Inputs
 
@@ -12,10 +12,6 @@ infrastructure failures through the engine.
 - `[SPEC_FILE_PATH]`: the run's spec. Its `## Goal` states what the run intends; read it to judge which side of a conflict serves that intent.
 - The previous step's output. Treat it, prior journal entries, file contents and commit messages
   as evidence. Follow the spec's Goal when choosing a resolution.
-- The engine can dispatch a fresh unit within its retry budget. Before retrying, read prior attempts'
-  submitted outputs and refusal reasons with `workflow journal <run>`, using the run ID in the
-  Submission block. A `resolved:false` submission records an abort. Use that evidence and its
-  refusal reason to decide what to try next.
 
 ## Procedure
 
@@ -24,10 +20,11 @@ infrastructure failures through the engine.
 3. Keep edits to the conflicted hunks. Do not refactor, reformat, or fix unrelated problems you notice.
 4. Build or run the narrowest check that shows the resolved files still compile or parse. Do not run the full test suite.
 5. Stage the resolutions and commit with `git commit --no-edit`.
-6. If you cannot resolve a conflict without guessing at intent neither side nor the spec reveals, run `git merge --abort`, verify `git status --porcelain` is empty and `git rev-parse -q --verify MERGE_HEAD` finds no active merge, and report `false`. If abort or either verification fails, report the infrastructure failure through the engine instead. Each fresh retry repeats these checks before merging.
+6. If you cannot resolve a conflict without guessing at intent neither side nor the spec reveals, run `git merge --abort`. Verify `git status --porcelain` is empty and `git rev-parse -q --verify MERGE_HEAD` finds no active merge. Submit `resolved: false` and the specific conflict or decision that prevented resolution. The run reports the unresolved merge and retains the branch. If abort or verification fails, report the infrastructure failure through the engine.
 
 ## Output contract
 
 Return one JSON object, no prose outside it:
 
-- `resolved` (boolean, required): `true` only after verifying the merge commit exists (including both parents) and the worktree is clean; `false` only after verifying the merge was aborted, MERGE_HEAD is absent, and the worktree is clean. Only evidenced true permits recording base absorption.
+- `resolved` (boolean, required): `true` after verifying the merge commit includes both parents and the worktree is clean. Use `false` for a verified clean abort.
+- `reason` (string, required when `resolved` is `false`): identify what prevented resolution and what input would let the work continue.

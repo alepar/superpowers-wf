@@ -490,7 +490,7 @@ func (e DispatchExit) String() string {
 var DispatchTextAssemble = Script[DispatchExit]{
 	Name: "dispatch-text", Mode: "assemble", Source: code + "dispatch-text", Exit: "DispatchExit",
 	Argv:  argv("super-code", "dispatch-text", "--quiet"),
-	Usage: "--ledger LEDGER [--stdout | --out FILE] assemble --consumer final-review|roast-code|history|assess --instance I [--threshold N] [--base SHA] [--head SHA] [--spec P1,P2]",
+	Usage: "--ledger LEDGER [--stdout | --out FILE] assemble --consumer final-review|roast-code|history|assess --instance I [--threshold N] [--base SHA] [--head SHA] [--spec P1,P2] [--engine-result]",
 	Codes: []DispatchExit{DispatchOK, DispatchBadInput, DispatchNoCoordinator, DispatchNodeUnavailable},
 }
 
@@ -524,7 +524,7 @@ func (e MarkerExit) String() string { return exitName(int(e), map[int]string{0: 
 var RunMarkerRegister = Script[MarkerExit]{
 	Name: "run-marker", Mode: "register", Source: code + "run-marker", Exit: "MarkerExit",
 	Argv:  argv("super-code", "run-marker", "register"),
-	Usage: "--skill super-auto|super-code --worktree DIR [--harness claude|codex] [--run-md PATH] [--ledger PATH] [--epic ID] [--run-tag TAG] [--session ID]",
+	Usage: "--skill NAME --worktree DIR [--workspace DIR] [--harness claude|codex] [--run-md PATH] [--ledger PATH] [--epic ID] [--run-tag TAG] [--session ID]",
 	Codes: []MarkerExit{MarkerOK}, Always: true,
 }
 
