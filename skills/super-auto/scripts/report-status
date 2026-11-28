@@ -107,6 +107,11 @@ set -euo pipefail
 # run with only bash and awk on PATH).
 dirof() { case $1 in */*) _d=${1%/*}; printf '%s\n' "${_d:-/}" ;; *) printf '.\n' ;; esac; }
 
+# Closed token sets (run phases) come from the generated vocabulary in super-code's scripts
+# (go/superauto/vocabulary.go); sourcing it needs only bash.
+# shellcheck source=../../super-code/scripts/vocabulary.sh
+. "$(CDPATH= cd -- "$(dirof "$0")" && pwd)/../../super-code/scripts/vocabulary.sh"
+
 # This is a read-only root-close gate. Requirements and producer facts live in the
 # existing approvals block; neither completed leaves nor the latest verdict supplies them.
 if [ "${1:-}" = --acceptance ]; then
@@ -645,10 +650,11 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$run" ] || usage
 [ -f "$run" ] || { echo "run.md not found: $run" >&2; exit 2; }
-case "$stalled" in
-  ''|design|roast-design|capped-blocking|code|roast-code|fix-loop|report|finish) ;;
-  *) echo "not a stallable phase: $stalled" >&2; exit 2 ;;
-esac
+if [ -n "$stalled" ]; then
+  stallable=0
+  for p in "${VOCAB_LIVE_PHASES[@]}"; do [ "$stalled" = "$p" ] && stallable=1; done
+  [ "$stallable" = 1 ] || { echo "not a stallable phase: $stalled" >&2; exit 2; }
+fi
 [ -z "$tip" ] || [[ "$tip" =~ ^[0-9a-f]{7,40}$ ]] || { echo "not a commit SHA: $tip" >&2; exit 2; }
 rundir=$(CDPATH= cd -- "$(dirof "$run")" && pwd)
 # Parked work tasks (task-blocked, task-stranded, task-redesign) still parked, counted from
@@ -743,7 +749,7 @@ if [ "${RS_SKIP_ACCEPTANCE:-}" != 1 ] && awk '/^- root-acceptance/ { found=1; ex
   fi
 fi
 
-RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKED=$parkedn RS_GAPS=$gapn RS_GAPS_UNREADABLE=$gapbad awk -v stalled="$stalled" -v tip="$tip" '
+RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKED=$parkedn RS_GAPS=$gapn RS_GAPS_UNREADABLE=$gapbad awk -v stalled="$stalled" -v tip="$tip" '
   function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
   function truthy(v) { v = tolower(trim(v)); return v == "true" || v == "t" || v == "yes" || v == "1" }
   function isempty(v) { v = tolower(trim(v)); return v == "" || v == "none" || v == "-" }
@@ -949,7 +955,9 @@ RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKE
     gapbad = ENVIRON["RS_GAPS_UNREADABLE"] + 0
     if (!haveflags || phase == "") { print "run.md has no flags: or phase: line" > "/dev/stderr"; exit 2 }
     if (!("skipPlanRoast" in flag) || !("skipCodeRoast" in flag)) { print "flags: line lacks skipPlanRoast= or skipCodeRoast=" > "/dev/stderr"; exit 2 }
-    if (phase !~ /^(design|roast-design|capped-blocking|code|roast-code|fix-loop|report|finish|done)$/) { print "not a phase token: " phase > "/dev/stderr"; exit 2 }
+    n = split(ENVIRON["RS_PHASES"], phases, "\n")  # one token per line (vocabulary.sh)
+    for (i = 1; i <= n; i++) isphase[phases[i]] = 1
+    if (!(phase in isphase)) { print "not a phase token: " phase > "/dev/stderr"; exit 2 }
     if (dcapped) addq("design roast capped-blocking")
     addkeys(capc); addkeys(capd)
     if (ledc == "" && system("test -f \"$RS_RUNDIR/findings-ledger-code.md\"") == 0) ledc = "findings-ledger-code.md"

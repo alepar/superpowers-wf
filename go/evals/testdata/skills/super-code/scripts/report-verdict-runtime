@@ -42,6 +42,10 @@
 # Exits 0 on any readable file; 2 on a missing or unreadable file or a wrong argument count;
 # 3 for --keys on a kind that has no keys.
 set -euo pipefail
+# Closed token sets come from the generated vocabulary beside this script (go/superauto/vocabulary.go).
+vocab_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=vocabulary.sh
+. "$vocab_dir/vocabulary.sh"
 
 # Complete extraction is deliberately separate from the compact legacy summary/keys parsers.
 # Usage: report-verdict --complete --source IMMUTABLE_SOURCE_ID FILE
@@ -76,8 +80,10 @@ set -euo pipefail
 #         may gain `- `, and a `sub-heading` line may gain `- ` or, when its label is the whole line,
 #         become `- <label>`; every kept line keeps its --classify section and fence state.
 complete_node() {
-  node --input-type=module - "$@" <<'NODE'
+  VOCAB_JSON="$vocab_dir/vocabulary.json" node --input-type=module - "$@" <<'NODE'
 import fs from 'node:fs';
+const vocab = JSON.parse(fs.readFileSync(process.env.VOCAB_JSON, 'utf8'));
+const statusRe = new RegExp(String.raw`^[ \t]*(?:\*\*)?[Ss]tatus(?::\*\*|\*\*:|:)[ \t]*\**(` + vocab.taskReportStatuses.join('|') + String.raw`)\b`);
 
 const [mode, artifact, source] = process.argv.slice(2);
 const classify = mode === 'classify';
@@ -93,7 +99,7 @@ try {
     raw = new TextDecoder('utf-8', {fatal:true}).decode(fs.readFileSync(artifact));
   } catch (error) { ioError(error.message); }
   const lines = raw.replace(/\r\n?/g, '\n').split('\n');
-  const status = lines.map(l => l.match(/^[ \t]*(?:\*\*)?[Ss]tatus(?::\*\*|\*\*:|:)[ \t]*\**(DONE_WITH_CONCERNS|DONE|NEEDS_CONTEXT|BLOCKED_AUTH|BLOCKED|IMPLEMENTED|FIXED|CLEAN|NEEDS_FIX|INVALID)\b/)).find(Boolean);
+  const status = lines.map(l => l.match(statusRe)).find(Boolean);
   const roast = lines.find(l => /^super-roast verdict: /.test(l));
   const exactVerdict = lines.some(l => /^##[ \t]+Verdict[ \t]*$/.test(l));
   const verdictMarker = /^(?:#+[ \t]*)?\**Verdict\**[ \t]*:?/;
@@ -480,7 +486,10 @@ out_final_review() {
   if [ "$keys" = 1 ]; then keys_final_review; else items_final_review | emit "$(final_review_verdict)" final-review "$(untested_lines)"; fi
 }
 
-status_re='^[[:space:]]*(\*\*)?[Ss]tatus(:\*\*|\*\*:|:)[[:space:]]*\**(DONE_WITH_CONCERNS|DONE|NEEDS_CONTEXT|BLOCKED_AUTH|BLOCKED|IMPLEMENTED|FIXED|CLEAN|NEEDS_FIX|INVALID)\b'
+# The Status tokens come from the generated vocabulary (vocabulary.sh), longest first where one
+# begins another; each is upper-case letters and underscores, so they join into an alternation.
+statuses=$(IFS='|'; printf '%s' "${VOCAB_TASK_REPORT_STATUSES[*]}")
+status_re='^[[:space:]]*(\*\*)?[Ss]tatus(:\*\*|\*\*:|:)[[:space:]]*\**('"$statuses"')\b'
 
 # The exact `## Verdict` heading the final-review prompts require wins before the Status line, so a
 # final review that quotes a task report's `Status: DONE` is not read as a task report.
@@ -493,10 +502,9 @@ line=$(tr -d '\r' < "$f" | grep -m1 -E "$status_re" || true)
 if [ -n "$line" ]; then
   keys_refuse
   token=$(printf '%s\n' "$line" | sed -E 's/^[[:space:]]*(\*\*)?[Ss]tatus(:\*\*|\*\*:|:)[[:space:]]*\**//; s/[^A-Z_].*$//')
-  case "$token" in
-    DONE|IMPLEMENTED|FIXED|CLEAN) : | emit "$token" task-report ;;
-    *) items_task_report | emit "$token" task-report ;;
-  esac
+  pass=0
+  for s in "${VOCAB_PASS_STATUSES[@]}"; do [ "$token" = "$s" ] && pass=1; done
+  if [ "$pass" = 1 ]; then : | emit "$token" task-report; else items_task_report | emit "$token" task-report; fi
   exit 0
 fi
 
