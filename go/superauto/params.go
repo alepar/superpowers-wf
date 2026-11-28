@@ -1,13 +1,13 @@
 package superauto
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
@@ -186,10 +186,10 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	registrations := []wf.Registration{
-		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), judgeCapPreflight(), designRoundsPreflight(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{depthPreflight(), judgeCapPreflight(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), judgeCapPreflight(), designRoundsPreflight(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight()}},
+		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), judgeCapPreflight(), designRoundsPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{depthPreflight(), judgeCapPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{leafSizePreflight(), depthPreflight(), judgeCapPreflight(), designRoundsPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), WorkspaceTopLevelCheck()}},
 	}
 	for i := range registrations {
 		registrations[i].Def.Assets(bc.SkillsDir)
@@ -197,18 +197,32 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	return registrations
 }
 
-// deriveRoastBase is the base of a roast: <base> of a pr target <base>..<head>,
-// else the current branch.
+// deriveRoastBase is the base of a roast: <base> of a pr target <base>..<head>
+// or <base>...<head>, else the current branch.
 func deriveRoastBase(rc wf.RunContext) (string, error) {
 	if rc.Params["mode"] == string(ModePR) {
-		if b, _, ok := strings.Cut(rc.Params["target"], ".."); ok {
-			if b == "" {
-				return "", errors.New("target ..<head> names no base")
-			}
-			return b, nil
+		if r, ranged, err := roastTarget(rc.Params["target"]); err != nil {
+			return "", err
+		} else if ranged {
+			return r.Base.String(), nil
 		}
 	}
 	return currentBranch(rc.Workspace)
+}
+
+// roastTarget reads a pr target: a range <base>..<head> or <base>...<head>
+// (form.ParseRevRange; the roast reviews from the merge base either way), or
+// one revision, the head. A target that has ".." and is not a range is
+// refused, never split into a base and a malformed head (sw-tagk).
+func roastTarget(t string) (r form.RevRange, ranged bool, err error) {
+	if !strings.Contains(t, "..") {
+		return form.RevRange{}, false, nil
+	}
+	r, err = form.ParseRevRange(t)
+	if err != nil {
+		return form.RevRange{}, true, fmt.Errorf("target %q: %w", t, err)
+	}
+	return r, true, nil
 }
 
 // scopeParamSpecs exposes person-owned budgets on entries that perform design.

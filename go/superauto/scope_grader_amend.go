@@ -20,7 +20,7 @@ import (
 // the exact frozen draft and leaves other paths alone.
 const frozenAmendGitScript = `set -euo pipefail
 mode=$1; parent=$2; pattern=$3; records=$4; digest=$5; messagefile=$6
-scope=":(glob)$pattern"
+scope=":(top,glob)$pattern"
 die() { echo "frozen amendment: $*" >&2; exit 1; }
 checksum() { sha256sum < "$1" | cut -d ' ' -f 1; }
 [ "$(git rev-parse --verify "$parent")" = "$parent" ] && [ "$(git cat-file -t "$parent")" = commit ] || die "lastGood is not an exact commit"

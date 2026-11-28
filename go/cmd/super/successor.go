@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -20,7 +22,7 @@ import (
 func cli(cfg wf.MainConfig, args []string, stdout, stderr io.Writer) int {
 	watch := &retiredWatch{w: stderr}
 	cfg.SuccessorNote, cfg.EndedNote = successorNote, endedNote
-	code := wf.CLI(cfg, args, stdout, watch)
+	code := wf.CLI(cfg, topLevelWorkspace(args, "."), stdout, watch)
 	if watch.state != "" {
 		stateDir, run := flagValue(args, "state-dir"), flagValue(args, "run-id")
 		if stateDir == "" {
@@ -84,4 +86,30 @@ func successorNote(def, records string) string {
 		return "from " + ph
 	}
 	return ""
+}
+
+// topLevelWorkspace is args with run's workspace defaulted to the top level
+// of the git worktree holding dir (sw-tagk): a run started from a
+// subdirectory then runs on its whole worktree, which is what git names its
+// paths from. An explicit --workspace is kept as given (the
+// workspace-top-level preflight refuses one that is not a top level), and
+// so is a dir outside any git worktree.
+func topLevelWorkspace(args []string, dir string) []string {
+	if len(args) == 0 || args[0] != "run" || slices.ContainsFunc(args, func(a string) bool {
+		return a == "--workspace" || strings.HasPrefix(a, "--workspace=")
+	}) {
+		return args
+	}
+	cmd := exec.Command("git", "-C", dir, "rev-parse", "--show-toplevel")
+	out, err := cmd.Output()
+	top := strings.TrimSpace(string(out))
+	if err != nil || top == "" {
+		return args
+	}
+	// After the entry when one is named first (`run <entry> --flag ...`).
+	at := 1
+	if len(args) > 1 && !strings.HasPrefix(args[1], "-") {
+		at = 2
+	}
+	return append(append(slices.Clone(args[:at]), "--workspace", top), args[at:]...)
 }

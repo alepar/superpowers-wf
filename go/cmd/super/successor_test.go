@@ -2,7 +2,10 @@ package main
 
 import (
 	"bytes"
+	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -65,5 +68,43 @@ func TestRunOnAnEndedRunNamesTheSuccessorEntry(t *testing.T) {
 	}
 	if want := "previous run " + first + " ended: "; !strings.Contains(notice, want) || !strings.Contains(notice, "; continuing as "+second+" from code\n") {
 		t.Errorf("stderr %q, want the successor notice ending \"continuing as %s from code\"", notice, second)
+	}
+}
+
+// run without --workspace defaults to the worktree's top level, so a run
+// started from a subdirectory runs on the whole worktree; an explicit
+// --workspace is kept (the preflight refuses one that is not a top level),
+// and other verbs are untouched (sw-tagk).
+func TestRunWorkspaceDefaultsToTheTopLevel(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not on PATH")
+	}
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("git", "init", "-q", dir).CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v %s", err, out)
+	}
+	sub := filepath.Join(dir, "docs", "deep")
+	if err := os.MkdirAll(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	got := topLevelWorkspace([]string{"run", "superauto", "--param", "goal=x"}, sub)
+	if want := []string{"run", "superauto", "--workspace", dir, "--param", "goal=x"}; !slices.Equal(got, want) {
+		t.Errorf("from a subdirectory = %q, want %q", got, want)
+	}
+	for _, kept := range [][]string{
+		{"run", "superauto", "--workspace", sub},
+		{"run", "superauto", "--workspace=" + sub},
+		{"next", "--json"},
+	} {
+		if got := topLevelWorkspace(kept, sub); !slices.Equal(got, kept) {
+			t.Errorf("%q became %q", kept, got)
+		}
+	}
+	outside := t.TempDir()
+	if got := topLevelWorkspace([]string{"run", "superauto"}, outside); !slices.Equal(got, []string{"run", "superauto"}) {
+		t.Errorf("outside a worktree = %q", got)
 	}
 }

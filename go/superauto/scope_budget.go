@@ -305,8 +305,8 @@ func scopeSizeFiles(v json.RawMessage) (files []string, declared bool, err error
 		v = []byte(encoded)
 	}
 	var size struct {
-		Files   []string            `json:"files"`
-		Imports []form.Of[RepoPath] `json:"imports"`
+		Files   []string                 `json:"files"`
+		Imports []form.Of[form.RepoPath] `json:"imports"`
 	}
 	if err := json.Unmarshal(v, &size); err != nil {
 		return nil, false, err

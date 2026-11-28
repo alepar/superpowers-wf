@@ -15,6 +15,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/sink"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
@@ -833,12 +835,12 @@ var ReviewExcludes = []string{"docs/superpowers/runs/**", ".superpowers/**", "ev
 // and line counts, never its text (sw-esqo). Each is a ReviewExcludes root.
 var ScopeSummaryRoots = []string{"vendor", "third_party"}
 
-// reviewPathspec renders ReviewExcludes as git exclude pathspecs, to append to
-// a `git diff -- <paths>` argument list.
-func reviewPathspec() []string {
-	out := make([]string, len(ReviewExcludes))
+// reviewPathspec renders ReviewExcludes as git exclude pathspecs, anchored at
+// the top level so they mean the same from any directory (sw-tagk).
+func reviewPathspec() []git.Pathspec {
+	out := make([]git.Pathspec, len(ReviewExcludes))
 	for i, g := range ReviewExcludes {
-		out[i] = ":(exclude,glob)" + g
+		out[i] = git.ExcludeGlob(form.MustParse[form.RepoGlob](g))
 	}
 	return out
 }

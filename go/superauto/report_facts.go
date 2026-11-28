@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
@@ -21,9 +23,36 @@ import (
 // to renderReport and composes the handback. Nothing here reads a file or runs
 // a command itself.
 
-// reportRange is the revision range of the report's change facts: commits of
-// the run branch beyond its base branch, up to the observed tip.
-const reportRange = "{base}..{tip}"
+// newReportHead builds ReportHead, which binds {tip} and {reportBase}: the
+// run branch HEAD at report time and its merge base with the base branch,
+// both full commit names. The report reads only this pair (sw-tagk).
+func newReportHead[S any](d *wf.Def) *wf.Compute[S, topReportHead] {
+	headObs, baseObs := git.Head("{integrationWorktree}"), git.MergeBase("{integrationWorktree}", "{base}", "HEAD")
+	head := wf.NewCompute[S](d, func(c wf.Ctx) (topReportHead, error) {
+		tip, err := wf.Observed(c, headObs)
+		if err != nil {
+			return topReportHead{}, err
+		}
+		base, err := wf.Observed(c, baseObs)
+		if err != nil {
+			return topReportHead{}, err
+		}
+		return topReportHead{Tip: strings.TrimSpace(tip), ReportBase: strings.TrimSpace(base)}, nil
+	})
+	head.Observes(headObs, baseObs)
+	return head
+}
+
+// reportCommitsObs is the commits of the review pair, oldest last.
+func reportCommitsObs() wf.Observation[shell.Result] {
+	return shell.Observe(shell.Run("git", "log", "--format=%H %s", "--end-of-options", "{reportBase}..{tip}").In("{integrationWorktree}"))
+}
+
+// reportDiffObs is the files the review pair changes, run records and
+// evidence excluded, as git names them.
+func reportDiffObs() wf.Observation[[]form.Of[form.RepoPath]] {
+	return git.DiffNames("{integrationWorktree}", "{reportBase}", "{tip}", reviewPathspec()...)
+}
 
 // parseChangeCommits reads `git log --format=%H %s` output.
 func parseChangeCommits(out string) []ChangeCommit {
@@ -37,21 +66,12 @@ func parseChangeCommits(out string) []ChangeCommit {
 	return cs
 }
 
-// reportDiffArgv is the report's read of the paths rng changes: git's
-// NUL-terminated names (--name-only -z), so any path reads back whole.
-func reportDiffArgv(rng string) []string {
-	return append([]string{"git", "diff", "--name-only", "-z", rng, "--", "."}, reviewPathspec()...)
-}
-
-// parseDiffNames reads reportDiffArgv's output into the changed paths and
-// the areas (top-level directories, "(root)" for files at the top) they fall
-// in.
-func parseDiffNames(out string) (files, areas []string) {
+// parseDiffNames sorts the changed paths into the areas (top-level
+// directories, "(root)" for files at the top) they fall in.
+func parseDiffNames(names []form.Of[form.RepoPath]) (files, areas []string) {
 	seen := map[string]bool{}
-	for _, path := range strings.Split(out, "\x00") {
-		if path == "" {
-			continue
-		}
+	for _, name := range names {
+		path := name.String()
 		files = append(files, path)
 		area := "(root)"
 		if dir, _, nested := strings.Cut(path, "/"); nested {

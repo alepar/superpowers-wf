@@ -136,9 +136,9 @@ func importRootCorrection(b gateBead, row promoRow) error {
 		return nil
 	}
 	for _, file := range row.Size.Files {
-		p, err := form.Parse[RepoPath](file)
+		p, err := form.Parse[form.RepoPath](file)
 		if err != nil {
-			continue
+			return fmt.Errorf("%s: the corrected size lists %q, which is not a repository path", row.ID, file)
 		}
 		for _, root := range b.Size.Imports {
 			if underRoot(p, root) {

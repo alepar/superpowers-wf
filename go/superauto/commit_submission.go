@@ -21,7 +21,7 @@ func commitSubmissionCheck[O any](field, worktree string, target func(O) (sha, r
 		if ref == "" {
 			return nil
 		}
-		if !fullCommitSHA.MatchString(sha) {
+		if !isCommitID(sha) {
 			return formError(sha)
 		}
 		resolved, err := wf.Observed(c, git.ResolveCommit(worktree, sha))
@@ -43,7 +43,7 @@ func commitSubmissionCheck[O any](field, worktree string, target func(O) (sha, r
 		return nil
 	}).ObservesFrom(func(out O) []wf.Reader {
 		sha, ref := target(out)
-		if ref == "" || !fullCommitSHA.MatchString(sha) {
+		if ref == "" || !isCommitID(sha) {
 			return nil
 		}
 		return []wf.Reader{git.ResolveCommit(worktree, sha), git.IsAncestor(worktree, sha, ref)}

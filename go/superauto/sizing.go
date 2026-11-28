@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"path"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
@@ -20,7 +19,7 @@ type TaskSize struct {
 	// writes (a Go module vendor tree, a local module copy): each root counts
 	// as one file toward every cap, and files lists nothing beneath it
 	// (sw-d3yv).
-	Imports []form.Of[RepoPath] `json:"imports,omitempty"`
+	Imports []form.Of[form.RepoPath] `json:"imports,omitempty"`
 }
 
 // UnmarshalJSON accepts the size object, and the same object JSON-encoded
@@ -84,7 +83,9 @@ func validateTaskSize(size TaskSize) error {
 		if strings.ContainsAny(file, "*?{}") {
 			return fmt.Errorf("task size: files requires concrete paths, expand pattern %q", file)
 		}
-		if strings.TrimSpace(file) == "" || file == "." || path.IsAbs(file) || path.Clean(file) != file || strings.ContainsAny(file, "\\\x00") || file == ".." || strings.HasPrefix(file, "../") {
+		// One grammar for a repository path: form.RepoPath (sw-tagk), and no
+		// backslash, which a size names only by mistake.
+		if _, err := form.Parse[form.RepoPath](file); err != nil || strings.TrimSpace(file) == "" || strings.Contains(file, "\\") {
 			return fmt.Errorf("task size: files contains invalid repository path %q", file)
 		}
 		if files[file] {
@@ -92,7 +93,7 @@ func validateTaskSize(size TaskSize) error {
 		}
 		files[file] = true
 	}
-	roots := map[form.Of[RepoPath]]bool{}
+	roots := map[form.Of[form.RepoPath]]bool{}
 	for _, root := range size.Imports {
 		if root.IsZero() {
 			return fmt.Errorf("task size: imports contains a blank entry")
@@ -106,10 +107,7 @@ func validateTaskSize(size TaskSize) error {
 		roots[root] = true
 	}
 	for file := range files {
-		p, err := form.Parse[RepoPath](file)
-		if err != nil {
-			continue
-		}
+		p := form.MustParse[form.RepoPath](file) // checked above
 		for root := range roots {
 			if underRoot(p, root) {
 				return fmt.Errorf("task size: files lists %q under import root %q; the root stands for its whole tree", file, root)
@@ -150,9 +148,9 @@ func sizeFileCount(size TaskSize) int { return len(size.Files) + len(size.Import
 
 // importRootAllowed reports whether root lies under a summarized root, the
 // only trees review and scope grading summarize.
-func importRootAllowed(root form.Of[RepoPath]) bool {
+func importRootAllowed(root form.Of[form.RepoPath]) bool {
 	for _, r := range ScopeSummaryRoots {
-		if underRoot(root, form.MustParse[RepoPath](r)) {
+		if underRoot(root, form.MustParse[form.RepoPath](r)) {
 			return true
 		}
 	}

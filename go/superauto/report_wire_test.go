@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -21,10 +22,26 @@ import (
 // head is tip: the records root, the log and the diff stat of main..tip.
 // Empty log or stat leave the facts empty.
 func setReportFacts(w *wftest.World, tip, log, stat string) {
-	rng := "main.." + tip
+	setReportPair(w, topWT, "main", tip, log, stat)
 	wftest.Set(w, shell.Observe(shell.Run("printf", "%s", "/records").In(topWT)), shell.Result{Stdout: "/records"})
-	wftest.Set(w, shell.Observe(shell.Run("git", "log", "--format=%H %s", rng).In(topWT)), shell.Result{Stdout: log})
-	wftest.Set(w, shell.Observe(shell.Run(reportDiffArgv(rng)...).In(topWT)), shell.Result{Stdout: stat})
+}
+
+// reportTestBase is the merge base the report fixtures resolve.
+const reportTestBase = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+
+// setReportPair scripts the report's pair in worktree wt: the merge base of
+// base and HEAD, then the log and the changed names of that base..tip (stat
+// holds NUL-terminated names, as git prints them).
+func setReportPair(w *wftest.World, wt, base, tip, log, stat string) {
+	wftest.Set(w, git.MergeBase(wt, base, "HEAD"), reportTestBase)
+	wftest.Set(w, shell.Observe(shell.Run("git", "log", "--format=%H %s", "--end-of-options", reportTestBase+".."+tip).In(wt)), shell.Result{Stdout: log})
+	names := []form.Of[form.RepoPath]{}
+	for _, n := range strings.Split(stat, "\x00") {
+		if n != "" {
+			names = append(names, form.MustParse[form.RepoPath](n))
+		}
+	}
+	wftest.Set(w, git.DiffNames(wt, reportTestBase, tip, reviewPathspec()...), names)
 }
 
 // deliveredText runs the production writer of the applied effect named name

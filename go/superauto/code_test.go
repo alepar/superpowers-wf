@@ -2024,7 +2024,7 @@ func TestCodeReissuedUnitReusesWorktree(t *testing.T) {
 			adds = append(adds, e)
 		}
 	}
-	if len(adds) != 1 || adds[0].Args["recut"] != true || adds[0].Key != wf.KeyOf("task-worktree", "t1") {
+	if len(adds) != 1 || adds[0].Args["recut"] != true || adds[0].KeyID() != "task-worktree/t1" {
 		t.Errorf("git.worktree_add effects %v, want one re-cutting setup keyed task-worktree/t1", adds)
 	}
 }

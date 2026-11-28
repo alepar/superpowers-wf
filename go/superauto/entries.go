@@ -580,23 +580,14 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	}
 	reportInputs := wf.NewCompute[ReportInputs](d, inputsValue)
 	reportInputs.Observes(statusFile)
-	headObs := git.Head("{integrationWorktree}")
-	head := wf.NewCompute[ReportHead](d, func(c wf.Ctx) (topReportHead, error) {
-		tip, err := wf.Observed(c, headObs)
-		if err != nil {
-			return topReportHead{}, err
-		}
-		return topReportHead{Tip: strings.TrimSpace(tip)}, nil
-	})
-	head.Observes(headObs)
+	head := newReportHead[ReportHead](d)
 	recordsObs := shell.Observe(shell.Run("printf", "%s", wf.PathTemplate("{records}")).In("{workdir}"))
 	// The epic's tree by parent-child links (scripts/epic-tree), not by the sp:
 	// label: a hand-made epic or a sub-epic carries no sp:<epic> label, so the
 	// label list would leave its closed work out of the Changes section.
 	treeBeadsObs := shell.Observe(shell.Run("bash", "-c", epicTreeBeadsScript, "epic-tree-beads", EpicTree.Argv[1], "{epic}").In("{workdir}"))
 	statusLineObs := shell.Observe(shell.Run("bash", "{assets}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
-	commitsObs := shell.Observe(shell.Run("git", "log", "--format=%H %s", reportRange).In("{integrationWorktree}"))
-	diffObs := shell.Observe(shell.Run(reportDiffArgv(reportRange)...).In("{integrationWorktree}"))
+	commitsObs, diffObs := reportCommitsObs(), reportDiffObs()
 	conflictHistory := conflictHistoryObservation()
 	renderValue := func(c wf.Ctx) (topReportOut, error) {
 		observe := func(o wf.Observation[shell.Result]) (string, error) {
@@ -618,7 +609,7 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 		if err != nil {
 			return topReportOut{}, err
 		}
-		diff, err := observe(diffObs)
+		diff, err := wf.Observed(c, diffObs)
 		if err != nil {
 			return topReportOut{}, err
 		}
@@ -860,10 +851,10 @@ func buildSuperRoast(roastChild wf.Child[RoastInput, RoastResult]) *wf.Def {
 		case ModePR:
 			in.Source = SourceCodeRoast
 			in.Readiness = ReadinessStandalone // no run produced this range
-			if _, head, ok := strings.Cut(t, ".."); ok {
-				in.Head = head
-			} else {
-				in.Head = t
+			// A malformed range stays whole, so the head read refuses it.
+			in.Head = t
+			if r, ranged, err := roastTarget(t); ranged && err == nil {
+				in.Head = r.Head.String()
 			}
 		}
 		return in

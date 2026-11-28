@@ -464,11 +464,14 @@ func TestReviewExcludesRenderings(t *testing.T) {
 	if !slices.Equal(ReviewExcludes, want) {
 		t.Fatalf("ReviewExcludes = %v, want %v", ReviewExcludes, want)
 	}
-	var wantSpec []string
+	var wantSpec, got []string
 	for _, g := range want {
-		wantSpec = append(wantSpec, ":(exclude,glob)"+g)
+		wantSpec = append(wantSpec, ":(top,exclude,glob)"+g)
 	}
-	if got := reviewPathspec(); !slices.Equal(got, wantSpec) {
+	for _, s := range reviewPathspec() {
+		got = append(got, s.String())
+	}
+	if !slices.Equal(got, wantSpec) {
 		t.Errorf("reviewPathspec() = %v, want %v", got, wantSpec)
 	}
 	if got := reviewExcludeArgs(); !slices.Equal(got, want) {
@@ -540,7 +543,11 @@ func TestReviewPathspecDropsRunArtifactsInGitDiff(t *testing.T) {
 	}
 	git("add", "-f", ".")
 	git("commit", "-q", "-m", "add")
-	got := strings.Fields(git(append([]string{"diff", "--name-only", "HEAD~1", "HEAD", "--", "."}, reviewPathspec()...)...))
+	args := []string{"diff", "--name-only", "HEAD~1", "HEAD", "--", "."}
+	for _, s := range reviewPathspec() {
+		args = append(args, s.String())
+	}
+	got := strings.Fields(git(args...))
 	if !slices.Equal(got, []string{"go/code.go"}) {
 		t.Errorf("diff with reviewPathspec() = %v, want only go/code.go", got)
 	}

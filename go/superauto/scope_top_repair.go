@@ -220,7 +220,7 @@ func (b scopeReplacementBatch) unverified() []string {
 }
 
 func scopeRepairVerification(batch scopeReplacementBatch, epic, head string, beads []bd.Issue, landings []TaskLanding) FixVerificationInput {
-	if !fullCommitSHA.MatchString(head) || head == batch.Base {
+	if !isCommitID(head) || head == batch.Base {
 		return FixVerificationInput{}
 	}
 	input := FixVerificationInput{CycleBase: batch.Base, CycleTip: head}

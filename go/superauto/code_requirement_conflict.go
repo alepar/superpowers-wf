@@ -333,7 +333,7 @@ func conflictHistory(raw string) (map[string]conflictDecision, error) {
 
 func resolveConflictDecision(epic string, reports []reportedRequirementConflict, sources shell.Result) (conflictDecision, error) {
 	parts := strings.Split(sources.Stdout, "\x00")
-	if sources.Exit != 0 || len(parts) != 6 || !fullCommitSHA.MatchString(parts[0]) {
+	if sources.Exit != 0 || len(parts) != 6 || !isCommitID(parts[0]) {
 		return conflictDecision{}, fmt.Errorf("accepted requirements or conflict history unavailable")
 	}
 	authorities := conflictAuthorities(parts[1], parts[2], parts[3])
@@ -516,7 +516,7 @@ func conflictProducerLandingEffects(epic string, producers map[string]bool, join
 		result := item.Result
 		switch result.Status {
 		case TaskMergedStatus, TaskAlreadyMergedStatus, TaskClosedElsewhereStatus:
-			if fullCommitSHA.MatchString(result.Head) {
+			if isCommitID(result.Head) {
 				key := epic + "-" + id + "-" + result.Head
 				effects = append(effects, conflictRecordEffect(conflictLandingsPath, key, conflictLanding{Task: id, Head: result.Head}))
 			}

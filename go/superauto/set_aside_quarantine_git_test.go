@@ -333,3 +333,83 @@ func TestAmendSpecGlobCommitStagesOnlyTheSpecDirDesigns(t *testing.T) {
 		t.Errorf("the amend specs commit took %q, want exactly %q", got, want)
 	}
 }
+
+// The quarantine keeps the staged copy of a spec whose name git would quote
+// or read as a pattern (sw-tagk): the index read is -z and the pathspecs
+// literal, so "é" and "[x]" in the name neither hide the entry nor match
+// another file.
+func TestSetAsideQuarantineKeepsTheStagedCopyOfAnyName(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not on PATH")
+	}
+	const local = "docs/superpowers/specs/demo/e1.1 [x] désign.md"
+	dir := t.TempDir()
+	run := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command(args[0], args[1:]...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v: %v: %s", args, err, out)
+		}
+		return string(out)
+	}
+	write(t, filepath.Join(dir, local), "head\n")
+	write(t, filepath.Join(dir, "docs/superpowers/specs/demo/e1.1 x désign.md"), "a file the pattern would match\n")
+	run("git", "init", "-q")
+	run("git", "add", "-A")
+	run("git", "commit", "-q", "-m", "specs")
+	write(t, filepath.Join(dir, local), "staged\n")
+	run("git", "add", "--", local)
+	write(t, filepath.Join(dir, local), "worktree\n")
+	kept, staged := filepath.Join(dir, "records", "kept.md"), filepath.Join(dir, "records", "staged.md")
+	run("bash", "-c", levelSpecQuarantineScript, "level-spec-quarantine", local, kept, staged, kept+".dir")
+	if got, _ := os.ReadFile(staged); string(got) != "staged\n" {
+		t.Errorf("staged copy = %q, want the staged text", got)
+	}
+	if got, _ := os.ReadFile(kept); string(got) != "worktree\n" {
+		t.Errorf("worktree copy = %q", got)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, local)); string(got) != "head\n" {
+		t.Errorf("the spec path is %q, want HEAD's", got)
+	}
+}
+
+// The amend diff reads the amend pathspec as the glob CommitGlob and the
+// frozen scope read (sw-tagk): a design file in a nested directory is not
+// in the delta, and the read means the same from a subdirectory.
+func TestAmendDiffReadsThePathspecAsAGlob(t *testing.T) {
+	t.Parallel()
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not on PATH")
+	}
+	dir := t.TempDir()
+	run := func(in string, args ...string) string {
+		t.Helper()
+		cmd := exec.Command(args[0], args[1:]...)
+		cmd.Dir = filepath.Join(dir, in)
+		cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@t", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@t")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v: %v: %s", args, err, out)
+		}
+		return string(out)
+	}
+	write(t, filepath.Join(dir, "docs/superpowers/specs/demo/demo-design.md"), "# root\n")
+	run("", "git", "init", "-q")
+	run("", "git", "add", "-A")
+	run("", "git", "commit", "-q", "-m", "base")
+	base := strings.TrimSpace(run("", "git", "rev-parse", "HEAD"))
+	write(t, filepath.Join(dir, "docs/superpowers/specs/demo/e1.1-design.md"), "# level\n")
+	write(t, filepath.Join(dir, "docs/superpowers/specs/demo/sub/e9-design.md"), "# nested\n")
+	run("", "git", "add", "-A")
+	run("", "git", "commit", "-q", "-m", "amend")
+	for _, in := range []string{"", "docs"} {
+		out := run(in, "bash", "-c", amendDiffScript, "amend-diff", base, "HEAD", "docs/superpowers/specs/demo/*-design.md")
+		if !strings.Contains(out, "docs/superpowers/specs/demo/e1.1-design.md\x00") || strings.Contains(out, "sub/e9-design.md") {
+			t.Errorf("from %q the delta is %q, want e1.1-design.md and not the nested design", in, out)
+		}
+	}
+}

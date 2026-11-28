@@ -345,16 +345,18 @@ tip=$(git rev-parse --verify "$2")
 printf '%s\n%s\n' "$base" "$tip"
 git rev-list --reverse "$base..$tip"
 printf '\0'
-git diff --no-renames --name-only -z "$base" "$tip" -- "$3" |
+git diff --no-renames --name-only -z "$base" "$tip" -- ":(top,glob)$3" |
 while IFS= read -r -d '' spec; do
   printf '%s\0' "$spec"
-  git diff --no-renames --no-color --no-ext-diff --no-textconv "$base" "$tip" -- ":(literal)$spec"
+  git diff --no-renames --no-color --no-ext-diff --no-textconv "$base" "$tip" -- ":(top,literal)$spec"
   printf '\0'
   git show "$tip:$spec"
   printf '\0'
 done`
 
-const amendCycleDiffScript = `git diff --no-renames --no-color --no-ext-diff --no-textconv "$1" "$2" -- "$3"`
+// The amend pathspec is a glob everywhere it is read (sw-tagk): * stays
+// within one directory, as CommitGlob and the frozen scope read it.
+const amendCycleDiffScript = `git diff --no-renames --no-color --no-ext-diff --no-textconv "$1" "$2" -- ":(top,glob)$3"`
 
 // amendSpecChanges parses the observed changes, requiring every changed file
 // to have a patch and mapped headings before a scoped review can run.
@@ -2510,7 +2512,7 @@ func restoreConflictSpecs(attempt string) wf.ExternalEffect {
 }
 
 func restoreAmendSpecs(key wf.Key) wf.ExternalEffect {
-	return shell.Effect(key, shell.RunWith("bash", "-c", `git checkout -q HEAD -- "$1" && git clean -fq -- "$1"`, "restore-specs", wf.Template(amendSpecPathspec)).
+	return shell.Effect(key, shell.RunWith("bash", "-c", `git checkout -q HEAD -- ":(top,glob)$1" && git clean -fq -- ":(top,glob)$1"`, "restore-specs", wf.Template(amendSpecPathspec)).
 		InTemplate(wf.Template("{integrationWorktree}")))
 }
 

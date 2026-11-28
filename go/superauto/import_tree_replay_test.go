@@ -297,7 +297,7 @@ func TestScopeGradesPatchedImportFiles(t *testing.T) {
 			t.Errorf("f4 fails %s, want its own hunk %s", m.ID, tscreen.ID)
 		}
 	}
-	if !importPatched([]ImportTree{{Root: form.MustParse[RepoPath]("vendor"), Patched: roots(f4.Path)}}, form.MustParse[RepoPath](f4.Path)) {
+	if !importPatched([]ImportTree{{Root: form.MustParse[form.RepoPath]("vendor"), Patched: roots(f4.Path)}}, form.MustParse[form.RepoPath](f4.Path)) {
 		t.Error("importPatched")
 	}
 }

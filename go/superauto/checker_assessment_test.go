@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/gh"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
@@ -466,8 +467,9 @@ func checkerCodeReportFacts(w *wftest.World, p map[string]string, assets string)
 	observe("", "bash", "-c", briefGatesScript, "brief-gates", "E1")
 	observe(records, "printf", "%s", records)
 	observe("status: clean\n", "bash", filepath.Join(assets, "super-auto/scripts/report-status"), filepath.Join(records, RunMDPath), "--tip", checkExampleHead)
-	observe("", "git", "log", "--format=%H %s", "main.."+checkExampleHead)
-	observe("", reportDiffArgv("main.."+checkExampleHead)...)
+	// The report's pair: the merge base the world sets above, and the head.
+	observe("", "git", "log", "--format=%H %s", "--end-of-options", checkExampleBase+".."+checkExampleHead)
+	wftest.Set(w, git.DiffNames(wt, checkExampleBase, checkExampleHead, reviewPathspec()...), []form.Of[form.RepoPath]{})
 	observe("[]", "bash", "-c", epicTreeBeadsScript, "epic-tree-beads", filepath.Join(assets, "super-code/scripts/epic-tree"), "E1")
 	wftest.Set(w, bd.ListByLabel("blocker"), []bd.Issue{})
 	wftest.Set(w, bd.ListByLabel("verify-for:E1"), []bd.Issue{})

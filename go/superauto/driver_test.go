@@ -363,7 +363,8 @@ func TestSuperautoSweepRepairFilingReplay(t *testing.T) {
 	record := repairWorld(t, r, "fail", "pass")
 	// If the crash is not taken this effect would be applied. Recovery instead
 	// observes the already-filed keyed bead, proving the replay path was used.
-	wftest.EffectDone(r.world, "bd", "create", bd.IssueKey("sp:E1", "sweep-sweep-repair-1/parser: repair parser"))
+	// The key as engine v0.4.18 binds it: the bound title's "/" escaped.
+	wftest.EffectDone(r.world, "bd", "create", bd.IssueKey("sp:E1", "sweep-sweep-repair-1%2Fparser: repair parser"))
 	wftest.Set(r.world, bd.ListByLabel("sp:E1"), []bd.Issue{{ID: "F1", Title: "sweep-sweep-repair-1/parser: repair parser"}})
 	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", repairDiagnosis(false)), wftest.CrashAfterIntent("bd", "create"), wftest.Resume(), codeDrained())
 	if count(tr.Route(), "SweepFix") != 1 || count(tr.Route(), "SweepRepairCode") != 1 || count(tr.Route(), "ReportSweep") != 2 || !slices.Contains(tr.Route(), "ReportRender") {

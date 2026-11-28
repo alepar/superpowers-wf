@@ -265,7 +265,7 @@ func importTreeSummary(t ImportTree) string {
 // scopeSummaryPath names the summary a path's finding fails: its imported
 // tree's root, unless the path is a patched file graded from its own hunk.
 func scopeSummaryPath(trees []ImportTree, p string) string {
-	rp, err := form.Parse[RepoPath](p)
+	rp, err := form.Parse[form.RepoPath](p)
 	if err != nil {
 		return p
 	}
@@ -282,7 +282,7 @@ func reviewHidden(trees []ImportTree, p string) bool {
 	if !ReviewExcluded(p) {
 		return false
 	}
-	rp, err := form.Parse[RepoPath](p)
+	rp, err := form.Parse[form.RepoPath](p)
 	return err != nil || !importPatched(trees, rp)
 }
 
@@ -436,7 +436,7 @@ func scopePatchExcluded(name string) bool {
 // inSummaryRoot reports whether a repo-relative path lies under a summarized
 // root.
 func inSummaryRoot(name string) bool {
-	p, err := form.Parse[RepoPath](name)
+	p, err := form.Parse[form.RepoPath](name)
 	if err != nil {
 		return false
 	}

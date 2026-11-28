@@ -250,6 +250,9 @@ func unfinishedSpecDirPath(level string) string { return level + "-design.unfini
 // differ from the directory's own files (the directory is moved as it is).
 const levelSpecQuarantineScript = `set -euo pipefail
 spec=$1 dest=$2 staged=$3 dir=$4
+# The spec path is a file name, never a pattern: * [ ? in it match only
+# themselves (sw-tagk).
+export GIT_LITERAL_PATHSPECS=1
 report() { git status --porcelain=v1 --ignored --untracked-files=all -- "$spec"; }
 head=$(git rev-parse -q --verify "HEAD:$spec" 2>/dev/null || true)
 there() { [ -e "$spec" ] || [ -L "$spec" ]; }
@@ -276,8 +279,15 @@ elif there; then
   exit 1
 fi
 
-# The index entry of the exact path, stage 0: "<mode> <blob>".
-entry=$(git ls-files -s -- "$spec" | awk -v p="$spec" -F '\t' '$2 == p { split($1, f, " "); if (f[3] == 0) print f[1], f[2] }')
+# The index entry of the exact path, stage 0: "<mode> <blob>". -z prints the
+# name as it is (no C-quoting of a space-free but non-ASCII or quoted name).
+entry=
+while IFS= read -r -d '' rec; do
+  meta=${rec%%$'\t'*}
+  [ "${rec#*$'\t'}" = "$spec" ] || continue
+  read -r m b s <<<"$meta"
+  if [ "$s" = 0 ]; then entry="$m $b"; fi
+done < <(git ls-files -s -z -- "$spec")
 mode=${entry%% *} blob=${entry#* }
 if [ -n "$entry" ] && [ "$blob" != "$head" ] && [ "$blob" != "$work" ] && [ "$(git cat-file -s "$blob")" != 0 ]; then
   mkdir -p "$(dirname "$staged")"

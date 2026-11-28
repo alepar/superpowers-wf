@@ -54,7 +54,7 @@ func extendCodeRoastScope(scope codeRoastScope, previousHead string, redesign Re
 
 func validCodeLanding(landing TaskLanding) bool {
 	return landing.ID != "" && landing.Base != landing.Head &&
-		fullCommitSHA.MatchString(landing.Base) && fullCommitSHA.MatchString(landing.Head)
+		isCommitID(landing.Base) && isCommitID(landing.Head)
 }
 
 func codeFixRange(landing TaskLanding) string {

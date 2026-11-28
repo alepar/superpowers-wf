@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -334,7 +333,7 @@ func tallyRound(prev codeRoundOut, j wf.MapResult[string, TaskResult], r codeRou
 		}
 		states[id] = status
 		// Legacy results without a base and verification-only tasks yield no diff.
-		if status == TaskMergedStatus && task.Base != task.Head && fullCommitSHA.MatchString(task.Base) && fullCommitSHA.MatchString(task.Head) {
+		if status == TaskMergedStatus && task.Base != task.Head && isCommitID(task.Base) && isCommitID(task.Head) {
 			landings[id] = TaskLanding{ID: id, Base: task.Base, Head: task.Head, Review: task.Review}
 		}
 	}
@@ -1221,7 +1220,7 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 		decision := wf.ComputedOf(c, pinConflict)
 		verified := wf.ChildResult(c, amendConflict)
 		decision.Head = verified.Head
-		if verified.ConflictVerified && verified.Base == decision.Base && fullCommitSHA.MatchString(verified.Head) && verified.Head != verified.Base {
+		if verified.ConflictVerified && verified.Base == decision.Base && isCommitID(verified.Head) && verified.Head != verified.Base {
 			decision.Disposition = "verified"
 		} else {
 			decision.Disposition = "unresolved"
@@ -1657,7 +1656,7 @@ type (
 		// them, or imported already edited. Review and scope grading show
 		// these in full; the rest of the tree is one summary. Omitted when
 		// the task patched none.
-		Patched []form.Of[RepoPath] `json:"patched,omitempty"`
+		Patched []form.Of[form.RepoPath] `json:"patched,omitempty"`
 	}
 	taskReviewDemand struct {
 		Reason     string      `json:"reason" maxlen:"2000"`
@@ -1861,7 +1860,13 @@ func taskLeftovers() wf.Effect {
 // blockerKey is the idempotency key of a task's blocker bead in this run; the
 // bd runtime stamps the bead with the label of its bound ID (blockerKeyID). A
 // successor run ({run} differs) files a fresh bead with the current cause.
-var blockerKey = bd.IssueKey("blocker", "{id}/{run}")
+//
+// Its task id and run id are parts of their own: engine v0.4.18 escapes a
+// "/" inside one bound part, so "{id}/{run}" as one part would be stamped
+// "bd/blocker/<id>%2F<run>" while the scripts, and the blockers a run filed
+// before, spell "bd/blocker/<id>/<run>". As separate parts the ID is spelt
+// as it always was (task and run ids hold no "/").
+var blockerKey = wf.KeyOf("bd", "blocker", "{id}", "{run}")
 
 // blockerKeyID is the ID of blockerKey with its placeholders unbound
 // ("bd/blocker/{id}/{run}"). The bd runtime stamps the blocker bead with the
@@ -3382,7 +3387,7 @@ func rebaseRangeCheck(status codeRebase, field, descendantField string, commits 
 		return git.IsAncestor(taskCommitWorktree, ancestor, descendant)
 	}
 	valid := func(o codeRebaseOut, ancestor, descendant string) bool {
-		return o.Status == status && fullCommitSHA.MatchString(ancestor) && fullCommitSHA.MatchString(descendant)
+		return o.Status == status && isCommitID(ancestor) && isCommitID(descendant)
 	}
 	refusal := func(ancestor, descendant string) string {
 		return fmt.Sprintf("%s %s is not reachable from reported %s %s. Report the full SHA of a commit in that history", field, ancestor, descendantField, descendant)
@@ -3412,8 +3417,8 @@ func rebaseRangeCheck(status codeRebase, field, descendantField string, commits 
 		Refuses(example, refusal(ancestor, descendant), wf.ExampleObserved(read, false))
 }
 
-// fullCommitSHA is a full SHA-1 or SHA-256 commit name.
-var fullCommitSHA = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
+// isCommitID reports a full SHA-1 or SHA-256 commit name (form.CommitID).
+func isCommitID(s string) bool { return form.CommitID{}.Check(s) == nil }
 
 // reviewerParams are the bracket parameters of super-code's
 // task-reviewer-prompt.md. [DIFF_FILE] is the review package ReviewPackage

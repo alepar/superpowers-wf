@@ -283,7 +283,7 @@ func TestDesignCoverageApplyRefusesOrphanProseAndAcceptsCorrection(t *testing.T)
 		t.Fatalf("correction did not reach CoverageOrphan on the same attempt: %v", tr.Route())
 	}
 	for _, effect := range wftest.Applied(world) {
-		if effect.KeyID() == "scope-request/r1/ORPHAN/r1h-l6e.10" {
+		if effect.KeyID() == "scope-request/r1%2FORPHAN%2Fr1h-l6e.10" {
 			return
 		}
 	}
@@ -450,7 +450,7 @@ func TestDesignScopeLargePayloadPersistence(t *testing.T) {
 			args[4] = path
 			e.Args["argv"], e.Args["dir"] = args, dir
 			runtime := shell.Runtime(shell.Config{})
-			wantKeys := []string{"scope-checkpoint/1", "design-scope/scope-1", "scope-request/r1/ORPHAN/R7", "design-scope/r1/ORPHAN/R7", "scope-request/r1/ORPHAN/R7", "design-scope/r1/ORPHAN/R7", "scope-request/r1/GAP/B7", "design-scope/r1/GAP/B7", "scope-request/r1/GAP/B7", "design-scope/r1/GAP/B7"}
+			wantKeys := []string{"scope-checkpoint/1", "design-scope/scope-1", "scope-request/r1%2FORPHAN%2FR7", "design-scope/r1%2FORPHAN%2FR7", "scope-request/r1%2FORPHAN%2FR7", "design-scope/r1%2FORPHAN%2FR7", "scope-request/r1%2FGAP%2FB7", "design-scope/r1%2FGAP%2FB7", "scope-request/r1%2FGAP%2FB7", "design-scope/r1%2FGAP%2FB7"} // engine v0.4.18: a bound part's "/" is escaped
 			if e.KeyID() != wantKeys[i] {
 				t.Fatalf("writer key=%q, want %q", e.KeyID(), wantKeys[i])
 			}

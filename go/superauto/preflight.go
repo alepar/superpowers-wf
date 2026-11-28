@@ -172,3 +172,28 @@ func GitAuthorityCheck() wf.PreflightCheck {
 		return nil
 	}}
 }
+
+// WorkspaceTopLevelCheck refuses a run whose workspace is not the top level of
+// its git worktree (sw-tagk). Git names every path from the top level, while
+// the workflow writes and reads its specs, records and pathspecs relative to
+// the workspace: started from a subdirectory the two disagree, and checks
+// that compare them would pass on paths they never matched.
+//
+// Owns: the comparison of the workspace with `git rev-parse --show-toplevel`,
+// both with symlinks resolved.
+// Does not: change directory for the person or the run.
+func WorkspaceTopLevelCheck() wf.PreflightCheck {
+	return wf.PreflightCheck{Name: "workspace-top-level", Run: func(c wf.PreflightContext) *wf.Refusal {
+		top, err := probeGit(c.Workspace, "", "rev-parse", "--show-toplevel")
+		if err != nil {
+			return &wf.Refusal{Cause: err.Error(), Remedy: "run super from inside a git worktree"}
+		}
+		ws, werr := filepath.EvalSymlinks(c.Workspace)
+		tl, terr := filepath.EvalSymlinks(top)
+		if werr != nil || terr != nil || ws != tl {
+			return &wf.Refusal{Cause: fmt.Sprintf("the workspace %s is not the top level of its git worktree (%s)", c.Workspace, top),
+				Remedy: "run super from the worktree's top level, or pass --workspace " + top}
+		}
+		return nil
+	}}
+}

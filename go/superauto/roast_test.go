@@ -650,6 +650,8 @@ func newRoastRunWithRecords(t *testing.T, in RoastInput, roster []string, ready 
 			return out, true
 		case "git.head":
 			return json.RawMessage(`"headsha"`), true
+		case "git.diff_names":
+			return json.RawMessage(`["go/x.go"]`), true
 		case "git.status":
 			out, _ := json.Marshal(map[string]any{"Clean": len(rr.dirty) == 0, "Paths": append([]string{}, rr.dirty...)})
 			return out, true

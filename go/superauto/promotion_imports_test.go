@@ -12,7 +12,7 @@ import (
 // manifests in files and the vendor tree as one import root.
 func vendorImportTree() gateTree {
 	size := &TaskSize{Files: []string{"go.mod", "go.sum"}, Criteria: 3, Interfaces: []string{}, OpenQuestions: []string{},
-		Imports: []form.Of[RepoPath]{form.MustParse[RepoPath]("vendor")}}
+		Imports: []form.Of[form.RepoPath]{form.MustParse[form.RepoPath]("vendor")}}
 	return gateTree{Root: "root", Beads: []gateBead{{ID: "root.1", Parent: "root", Status: "open", Size: size}}}
 }
 

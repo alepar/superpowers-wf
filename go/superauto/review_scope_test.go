@@ -56,26 +56,29 @@ func TestStandaloneRoastRangeIsScopedAndReadsNoPlanWorkspace(t *testing.T) {
 	r.noAssembler = true
 	r.run(prRound(panelSteps(true, false, true), okReport)...)
 
-	var argv []string
+	var specs []string
+	found := false
 	for _, d := range r.reads {
-		if d.Adapter == "shell" && d.Op == "run" {
-			raw, _ := json.Marshal(d.Args["argv"])
-			var a []string
-			_ = json.Unmarshal(raw, &a)
-			if len(a) > 1 && a[0] == "git" && a[1] == "diff" {
-				argv = a
+		if d.Adapter == "git" && d.Op == "diff_names" {
+			found = true
+			if d.Args["a"] != "basesha" || d.Args["b"] != "headsha" {
+				t.Fatalf("range read %v is not the captured pair", d.Args)
 			}
+			raw, _ := json.Marshal(d.Args["specs"])
+			_ = json.Unmarshal(raw, &specs)
 		}
 	}
-	if argv == nil {
+	if !found {
 		t.Fatalf("no range diff read among %d reads", len(r.reads))
 	}
-	i := slices.IndexFunc(argv, func(a string) bool { return strings.Contains(a, "...") })
-	if i < 0 {
-		t.Fatalf("range diff argv %v has no base...head", argv)
+	// The same pathspecs, run for real on the fixture, from a subdirectory.
+	argv := append([]string{"git", "-C", "go", "diff", "--name-only", "-z", "HEAD~1", "HEAD", "--"}, specs...)
+	var paths []string
+	for _, p := range strings.Split(scopeFixture(t)(argv...), "\x00") {
+		if p = strings.TrimSpace(p); p != "" {
+			paths = append(paths, p)
+		}
 	}
-	argv[i] = "HEAD~1...HEAD"
-	paths := strings.Fields(scopeFixture(t)(argv...))
 	if !slices.Equal(paths, []string{"go/code.go"}) {
 		t.Fatalf("range diff %v = %v, want only go/code.go", argv, paths)
 	}

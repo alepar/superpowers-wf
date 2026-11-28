@@ -1804,16 +1804,20 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	treeHead, treeStatus := git.Head("{integrationWorktree}"), git.Status("{integrationWorktree}")
 	// Standalone PR: the files the captured range touches. A failed read is
 	// data for readinessOf, never an error of the compute.
-	rangeDiff := shell.Observe(shell.Run(append([]string{"git", "diff", "--name-only", "{capturedBase}...{capturedHead}", "--", "."}, reviewPathspec()...)...).In("{integrationWorktree}"))
+	// The captured pair is the merge base and the head, both full commit
+	// names; the names arrive as git has them (-z), never split on spaces
+	// (sw-tagk).
+	rangeDiff := git.DiffNames("{integrationWorktree}", "{capturedBase}", "{capturedHead}", reviewPathspec()...)
 	standaloneRange := wf.NewCompute[RoastStandaloneRange](d, func(c wf.Ctx) (roastTouched, error) {
-		r, err := wf.Observed(c, rangeDiff)
+		names, err := wf.Observed(c, rangeDiff)
 		if err != nil {
 			return roastTouched{Read: true, Err: err.Error()}, nil
 		}
-		if r.Exit != 0 {
-			return roastTouched{Read: true, Err: fmt.Sprintf("exit %d: %s", r.Exit, strings.TrimSpace(r.Stderr))}, nil
+		paths := []string{}
+		for _, name := range names {
+			paths = append(paths, name.String())
 		}
-		return roastTouched{Read: true, Paths: strings.Fields(r.Stdout)}, nil
+		return roastTouched{Read: true, Paths: paths}, nil
 	})
 	standaloneRange.Observes(rangeDiff)
 	// The standalone route's readiness is its own state so that it observes

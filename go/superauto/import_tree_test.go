@@ -4,7 +4,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -12,10 +11,10 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
-func roots(names ...string) []form.Of[RepoPath] {
-	out := make([]form.Of[RepoPath], len(names))
+func roots(names ...string) []form.Of[form.RepoPath] {
+	out := make([]form.Of[form.RepoPath], len(names))
 	for i, n := range names {
-		out[i] = form.MustParse[RepoPath](n)
+		out[i] = form.MustParse[form.RepoPath](n)
 	}
 	return out
 }
@@ -88,12 +87,12 @@ func TestImportRootsAreFormChecked(t *testing.T) {
 }
 
 func TestImportTreeOfPicksTheDeepestRoot(t *testing.T) {
-	trees := []ImportTree{{Root: form.MustParse[RepoPath]("third_party")}, {Root: form.MustParse[RepoPath]("third_party/tcell")}}
-	got, ok := importTreeOf(trees, form.MustParse[RepoPath]("third_party/tcell/tscreen.go"))
+	trees := []ImportTree{{Root: form.MustParse[form.RepoPath]("third_party")}, {Root: form.MustParse[form.RepoPath]("third_party/tcell")}}
+	got, ok := importTreeOf(trees, form.MustParse[form.RepoPath]("third_party/tcell/tscreen.go"))
 	if !ok || got.Root.String() != "third_party/tcell" {
 		t.Fatalf("got %v %v", got.Root, ok)
 	}
-	if _, ok := importTreeOf(trees, form.MustParse[RepoPath]("third_partyx/a.go")); ok {
+	if _, ok := importTreeOf(trees, form.MustParse[form.RepoPath]("third_partyx/a.go")); ok {
 		t.Fatal("a sibling prefix matched")
 	}
 }
@@ -119,21 +118,5 @@ func TestImplementRecordsDeclaredPatches(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("no import-patched record carrying the declaration (route %v)", tr.Route())
-	}
-}
-
-// RepoPath's schema pattern matches every sample and refuses the leading
-// forms that would read as absolute, relative or pathspec magic.
-func TestRepoPathPatternIsWithinCheck(t *testing.T) {
-	re := regexp.MustCompile(RepoPath{}.Pattern())
-	for _, s := range (RepoPath{}).Samples() {
-		if !re.MatchString(s) {
-			t.Errorf("sample %q does not match the pattern", s)
-		}
-	}
-	for _, s := range []string{".", "..", "./a", "../a", "/abs", ":(top)a", "a b", "a*"} {
-		if re.MatchString(s) {
-			t.Errorf("pattern admits %q", s)
-		}
 	}
 }
