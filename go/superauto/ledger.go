@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"maps"
 	"regexp"
 	"slices"
@@ -171,15 +172,18 @@ type LedgerEntry struct {
 	// finding by. Agents never see it; outside the run's records (bead lines,
 	// titles and keys) the entry is named by it (Ref). Empty on an entry whose
 	// ID is itself that hash.
-	Fingerprint string   `json:"fingerprint,omitempty"`
-	Severity    string   `json:"severity"`
-	Anchor      string   `json:"anchor"`
-	Text        string   `json:"text"`
-	Keys        []string `json:"keys"`
-	Source      Source   `json:"source"`
-	Owner       Owner    `json:"owner"`
-	Status      Status   `json:"status"`
-	Reason      string   `json:"reason,omitempty"`
+	Fingerprint string `json:"fingerprint,omitempty"`
+	Severity    string `json:"severity"`
+	Anchor      string `json:"anchor"`
+	// Paths are the files the finding is about, as its scouts named them
+	// (sw-tagk); none on an entry recorded before, or on no file.
+	Paths  []form.Of[form.RepoPath] `json:"paths,omitempty"`
+	Text   string                   `json:"text"`
+	Keys   []string                 `json:"keys"`
+	Source Source                   `json:"source"`
+	Owner  Owner                    `json:"owner"`
+	Status Status                   `json:"status"`
+	Reason string                   `json:"reason,omitempty"`
 	// ReviewReason is the original task review input for a fixer dispute.
 	ReviewReason string `json:"reviewReason,omitempty"`
 	Bead         string `json:"bead,omitempty"`
@@ -251,8 +255,11 @@ var (
 	reTagSeverity      = regexp.MustCompile(`\[(?:blocking|should-fix|nit|minor|fyi)\]`)
 	reStatusSuffix     = regexp.MustCompile(`\s*\((?:resolved|regressed|still-open|punch-listed|open)[^()]*\)\s*$`)
 	reRequirementID    = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./-])([BR][0-9]+)\b`)
-	reFileLocation     = regexp.MustCompile(`(?:[\w~-]+/)*[\w~-]+\.[A-Za-z]\w*(?::\d+)?`)
-	reBaselineRow      = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./-])(B[0-9]+)\b`)
+	// A directory element may hold dots (vendor/github.com/x, .github): the
+	// anchor is the whole file location, not its first dotted element
+	// (sw-tagk).
+	reFileLocation = regexp.MustCompile(`(?:[\w.~-]+/)*[\w~-]+\.[A-Za-z]\w*(?::\d+)?`)
+	reBaselineRow  = regexp.MustCompile(`(?:^|[^A-Za-z0-9_./-])(B[0-9]+)\b`)
 )
 
 // normText is the identity form of a claim: lower-cased, whitespace
@@ -310,6 +317,7 @@ func DisputeID(location, text string) string { _, id := shapeID(location, text);
 type Finding struct {
 	CurrentRoastClaim string
 	Obligation        *Obligation
+	Paths             []form.Of[form.RepoPath]
 	ID                string
 	Severity          string
 	Anchor            string
@@ -753,7 +761,7 @@ func (l Ledger) Merge(source Source, round int, confirmed []Finding) Ledger {
 			}
 			out.Entries = append(out.Entries, LedgerEntry{
 				ID: out.mint(), Fingerprint: f.ID, Severity: f.Severity, Anchor: f.Anchor, Text: f.Text, Keys: dedupeKeys(nil, f.Keys), Obligation: f.Obligation, Advisory: l.requireObligation && !f.Obligation.complete(),
-				CurrentRoastClaim: f.CurrentRoastClaim, Source: source, Owner: owner, Status: StatusOpen,
+				CurrentRoastClaim: f.CurrentRoastClaim, Paths: slices.Clone(f.Paths), Source: source, Owner: owner, Status: StatusOpen,
 				History: []LedgerEvent{{Seq: out.next(), Round: round, Source: source, Event: EventMerged, Severity: f.Severity}},
 			})
 			continue
@@ -769,6 +777,7 @@ func (l Ledger) Merge(source Source, round int, confirmed []Finding) Ledger {
 			continue
 		}
 		e.Keys = dedupeKeys(e.Keys, f.Keys)
+		e.Paths = addPaths(e.Paths, f.Paths)
 		e.History = append(e.History, LedgerEvent{Seq: out.next(), Round: round, Source: source, Event: EventMerged, Severity: f.Severity})
 		if e.Status == StatusApplied {
 			e.Status, e.Reason = StatusOpen, ""

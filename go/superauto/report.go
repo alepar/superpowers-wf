@@ -546,23 +546,17 @@ func keptFindings(fs []ReviewFinding) []ReviewFinding {
 	return out
 }
 
+// keptReportFindings drops a confirmed finding whose every path is under
+// ReviewExcludes; a finding with no paths is kept (sw-tagk: its location is
+// prose and is not read for a path).
 func keptReportFindings(fs []ReportFinding) []ReportFinding {
 	var out []ReportFinding
 	for _, f := range fs {
-		if !findingExcluded(locationPath(f.Location)) {
+		if !pathsExcluded(f.Paths) {
 			out = append(out, f)
 		}
 	}
 	return out
-}
-
-// locationPath is the path part of a "path:line" location.
-func locationPath(loc string) string {
-	loc = strings.TrimSpace(loc)
-	if i := strings.Index(loc, ":"); i > 0 {
-		return loc[:i]
-	}
-	return loc
 }
 
 // RoastReportHeader is the part of the roast report's header the engine knows:

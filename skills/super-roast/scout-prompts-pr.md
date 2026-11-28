@@ -79,6 +79,9 @@ Return only structured data for the engine to parse.
 - **claim:** the specific problem, one sentence, scoped to exactly what your evidence supports
   (required)
 - **location:** `file:line` (required)
+- **paths:** the repository-relative path of every file the finding is about, as written in
+  the location but without line numbers, e.g. `["internal/a.go"]`. The location is for the
+  reader; the workflow reads only `paths` to tell which files a finding concerns.
 - **category:** the lane name for this dispatch — same value used to fill `[LANE]` above
   (required)
 - **external:** true if the claim depends on an external fact (so a downstream reviewer must

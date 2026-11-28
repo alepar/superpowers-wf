@@ -364,7 +364,7 @@ func finalReviewPunchItems(l Ledger, have []topPunchItem, deferred []string) []t
 			continue
 		}
 		out = append(out, topPunchItem{Key: key, Title: fmt.Sprintf("%s (%s)", e.Text, e.Anchor),
-			Description: e.Text + " (a " + e.Severity + " finding of the final review, open in the findings ledger)", Location: e.Anchor, Entry: e.ID, Ref: e.Ref()})
+			Description: e.Text + " (a " + e.Severity + " finding of the final review, open in the findings ledger)", Location: e.Anchor, Paths: e.Paths, Entry: e.ID, Ref: e.Ref()})
 	}
 	return out
 }

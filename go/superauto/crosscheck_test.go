@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -508,7 +509,7 @@ func TestDesignFixKeepsAnotherFindingAtTheSameLocationOpen(t *testing.T) {
 	if err := fixAgainstPlan(byID, plan, l); err != nil {
 		t.Fatal(err)
 	}
-	if open := openConfirmed([]ReportFinding{current}, byID.settlement(l)); !slices.Equal(open, []ReportFinding{current}) {
+	if open := openConfirmed([]ReportFinding{current}, byID.settlement(l)); !reflect.DeepEqual(open, []ReportFinding{current}) {
 		t.Errorf("deferring %s suppressed freshly confirmed %s: %+v", a.ID, b.ID, open)
 	}
 	for _, handback := range []fixOut{{Deferred: []string{shared}}, {Applied: []string{shared}}} {
@@ -542,7 +543,7 @@ func TestDesignDeferralDoesNotHideAFirstTimeFindingAtTheSameLocation(t *testing.
 		if err := json.Unmarshal(raw, &carried); err != nil {
 			t.Fatal(err)
 		}
-		if open := openConfirmed([]ReportFinding{newlyConfirmed}, carried); !slices.Equal(open, []ReportFinding{newlyConfirmed}) {
+		if open := openConfirmed([]ReportFinding{newlyConfirmed}, carried); !reflect.DeepEqual(open, []ReportFinding{newlyConfirmed}) {
 			t.Errorf("A deferral (%q) suppressed newly discovered B or retained A: %+v", ref, open)
 		}
 		known := prior

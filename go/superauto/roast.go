@@ -236,14 +236,19 @@ type RoastSeat struct {
 // findings, and no severity, because scouts never rate: the deduper
 // suggests a severity, then the seats and the reporter rate it.
 type RoastScoutFinding struct {
-	Claim              string `json:"claim" maxlen:"2500"`
-	Location           string `json:"location" maxlen:"2300"`
-	Category           string `json:"category" maxlen:"1000"`
-	External           bool   `json:"external"`
-	Evidence           string `json:"evidence" maxlen:"8100"`
-	Kind               string `json:"kind,omitempty" maxlen:"1000"`
-	Spike              string `json:"spike,omitempty" maxlen:"2000"`
-	PreviouslyRejected bool   `json:"previouslyRejected,omitempty"`
+	Claim    string `json:"claim" maxlen:"2500"`
+	Location string `json:"location" maxlen:"2300"`
+	// Paths are the repository files the finding is about (sw-tagk): the
+	// location is for the reader, the paths for every decision about where
+	// the finding is (review excludes, scope work). None for a finding on no
+	// file.
+	Paths              []form.Of[form.RepoPath] `json:"paths,omitempty"`
+	Category           string                   `json:"category" maxlen:"1000"`
+	External           bool                     `json:"external"`
+	Evidence           string                   `json:"evidence" maxlen:"8100"`
+	Kind               string                   `json:"kind,omitempty" maxlen:"1000"`
+	Spike              string                   `json:"spike,omitempty" maxlen:"2000"`
+	PreviouslyRejected bool                     `json:"previouslyRejected,omitempty"`
 	// ChangedSincePrior describes the cited text, not the claim's novelty or importance.
 	ChangedSincePrior *bool           `json:"changedSincePrior,omitempty"`
 	FailedFix         *RoastFailedFix `json:"failedFix,omitempty"`
@@ -314,20 +319,21 @@ type RoastIdentityVote struct {
 // members as the 6.8 mergeGroup does. ID is the engine's key for the
 // finding's panel: "f" and its 1-based position in rank order.
 type RoastFinding struct {
-	RequireObligation  bool     `json:"requireObligation,omitempty"`
-	ID                 string   `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-	LedgerID           string   `json:"ledgerId,omitempty"` // proposal from dedupe
-	Claim              string   `json:"claim"`
-	Location           string   `json:"location"`
-	Category           string   `json:"category"`
-	Lanes              []string `json:"lanes"`
-	External           bool     `json:"external"`
-	Evidence           string   `json:"evidence"`
-	Kind               string   `json:"kind,omitempty"`
-	Spike              string   `json:"spike,omitempty"`
-	PreviouslyRejected bool     `json:"previouslyRejected,omitempty"`
-	SuggestedSeverity  string   `json:"suggestedSeverity,omitempty"`
-	FailedFixIDs       []string `json:"failedFixIds,omitempty"`
+	RequireObligation  bool                     `json:"requireObligation,omitempty"`
+	ID                 string                   `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	LedgerID           string                   `json:"ledgerId,omitempty"` // proposal from dedupe
+	Claim              string                   `json:"claim"`
+	Location           string                   `json:"location"`
+	Paths              []form.Of[form.RepoPath] `json:"paths,omitempty"` // its members' paths, unioned
+	Category           string                   `json:"category"`
+	Lanes              []string                 `json:"lanes"`
+	External           bool                     `json:"external"`
+	Evidence           string                   `json:"evidence"`
+	Kind               string                   `json:"kind,omitempty"`
+	Spike              string                   `json:"spike,omitempty"`
+	PreviouslyRejected bool                     `json:"previouslyRejected,omitempty"`
+	SuggestedSeverity  string                   `json:"suggestedSeverity,omitempty"`
+	FailedFixIDs       []string                 `json:"failedFixIds,omitempty"`
 	// Families are the model families whose scouts raised the finding's
 	// members; two of them is cross-family agreement, never a severity rule.
 	Families          []string `json:"families,omitempty"`
@@ -1654,6 +1660,7 @@ func mergeGroup(raw []RoastRawFinding, g RoastDedupeGroup) RoastFinding {
 		}),
 		Claim:             cmp.Or(g.MergedClaim, ms[0].Claim),
 		Location:          strings.Join(uniq(func(m RoastRawFinding) string { return m.Location }), "; "),
+		Paths:             unionPaths(ms),
 		Category:          ms[0].Category,
 		Lanes:             uniq(func(m RoastRawFinding) string { return m.Category }),
 		Families:          uniq(func(m RoastRawFinding) string { return m.Family }),
@@ -2220,6 +2227,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		if cov.BelowBar > 0 {
 			rep = retainSettledReportFindings(rep, ji.Findings, panels)
 		}
+		// The paths a confirmed row is about come from its panel's finding,
+		// never from the reporter (sw-tagk).
+		attachReportPaths(rep.Confirmed, judgedConfirmed(ji.Findings, panels))
 		if in.Options.RequireObligation {
 			// Only the panel can attach the evidence. Resolve the reporter's
 			// row against a unique finding before publishing it.
@@ -2307,7 +2317,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		// Outside obligation mode the legacy cap policy holds overflow open.
 		for _, f := range ji.Overflowed {
 			if !in.Options.RequireObligation {
-				judged = append(judged, ReportFinding{Location: f.Location, Claim: f.Claim, Severity: f.SuggestedSeverity, ledgerID: f.resolvedLedgerID()})
+				judged = append(judged, ReportFinding{Location: f.Location, Paths: f.Paths, Claim: f.Claim, Severity: f.SuggestedSeverity, ledgerID: f.resolvedLedgerID()})
 			}
 		}
 		l.requireObligation = in.Options.RequireObligation

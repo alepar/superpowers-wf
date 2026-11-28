@@ -397,7 +397,7 @@ func TestOpenConfirmedLeavesWhenAppliedOrDeferred(t *testing.T) {
 		{Severity: "Should-fix", Location: "b.go:2", Claim: "deferred"},
 		{Severity: "Blocking", Location: "c.go:3", Claim: "open"},
 		{Severity: "Nit", Location: "d.go:4", Claim: "nit"},
-		{Severity: "Should-fix", Location: ReviewExcludes[1] + "/x.md:1", Claim: "excluded"},
+		{Severity: "Should-fix", Location: ReviewExcludes[1] + "/x.md:1", Paths: repoPaths(".superpowers/x.md"), Claim: "excluded"},
 	}
 	d := FindingDisposition{Confirmed: fs, Applied: []string{"[Should-fix] a.go:1"}, Deferred: []string{"[Should-fix] b.go:2"}}
 	got := openConfirmed(nil, d)
@@ -414,7 +414,7 @@ func TestOpenConfirmedLeavesWhenAppliedOrDeferred(t *testing.T) {
 	}
 	// Both readers share the one function: an earlier round's confirmation is carried (settled
 	// leaves), the last round's is current (settled stays).
-	if r := openConfirmedFindings([]RoastReportResult{{Confirmed: fs}, {}}, dSettled); !slices.Equal(r, got) {
+	if r := openConfirmedFindings([]RoastReportResult{{Confirmed: fs}, {}}, dSettled); !reflect.DeepEqual(r, got) {
 		t.Errorf("report input = %+v, want the same set %+v", r, got)
 	}
 	if r := openConfirmedFindings([]RoastReportResult{{}, {Confirmed: fs[:2]}}, dSettled); len(r) != 1 || r[0].Claim != "applied" {

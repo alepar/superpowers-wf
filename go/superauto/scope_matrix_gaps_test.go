@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"slices"
 	"strings"
 	"testing"
@@ -131,9 +132,9 @@ func trackCreatedBeads(w *wftest.World, base ...bd.Issue) {
 // and runs the regression pass (sw-e1ad, the sw-cl86 matrix).
 func TestScopeOutcomeMatrixRegressionRedirect(t *testing.T) {
 	t.Parallel()
-	finding := ReportFinding{Severity: "Blocking", Location: "a.go:1", Claim: "[fix-regression] nil deref", Evidence: "go test fails",
+	finding := ReportFinding{Severity: "Blocking", Location: "a.go:1", Paths: []form.Of[form.RepoPath]{form.MustParse[form.RepoPath]("a.go")}, Claim: "[fix-regression] nil deref", Evidence: "go test fails",
 		Obligation: &Obligation{Requirement: "B1", Failure: "Parse dereferences a nil config.", DirectCheck: "Run TestParseNil."}}
-	work := topScopeRegressionWork(regressionItem{Key: roastFindingKey(finding), Work: topScopeObservedFix(finding.Obligation, finding.Location)}, "E1")
+	work := topScopeRegressionWork(regressionItem{Key: roastFindingKey(finding), Work: topScopeObservedFix(finding.Obligation, finding.Paths)}, "E1")
 	replay := &scopeReplay{routes: map[string][]string{"before-regression-filing": {"redirect", "proceed"}},
 		partition: map[string]*ScopeGradePartition{"before-regression-filing": {Replaced: []string{work.ID},
 			Replacement: "Return the nil-config error from Parse only.", DirectCheck: "Run TestParseNil."}}}

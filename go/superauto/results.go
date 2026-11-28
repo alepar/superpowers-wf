@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
@@ -93,11 +94,14 @@ type ReportFinding struct {
 	FindingID  string      `json:"findingId,omitempty" maxlen:"2000"`
 	Severity   string      `json:"severity" maxlen:"1000"`
 	Location   string      `json:"location" maxlen:"5000"`
-	Claim      string      `json:"claim" maxlen:"2600"`
-	Evidence   string      `json:"evidence" maxlen:"6700"`
-	Votes      string      `json:"votes,omitempty" maxlen:"1000"`
-	FixShape   string      `json:"fixShape,omitempty" maxlen:"1300"`
-	ledgerID   string      // judge-stage ledger match, omitted from the report contract
+	// Paths are the files the finding is about, from its panel's finding:
+	// the workflow fills them; a reporter's value is replaced (sw-tagk).
+	Paths    []form.Of[form.RepoPath] `json:"paths,omitempty"`
+	Claim    string                   `json:"claim" maxlen:"2600"`
+	Evidence string                   `json:"evidence" maxlen:"6700"`
+	Votes    string                   `json:"votes,omitempty" maxlen:"1000"`
+	FixShape string                   `json:"fixShape,omitempty" maxlen:"1300"`
+	ledgerID string                   // judge-stage ledger match, omitted from the report contract
 }
 
 // RoastReportResult is the roast reporter's return: the headline verdict, the

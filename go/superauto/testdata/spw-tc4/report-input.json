@@ -301,19 +301,19 @@
    "confirmed": [
     {
      "severity": "Should-fix",
-     "location": "go/cache/cache.go:41",
+     "location": "go/cache/cache.go:41", "paths": ["go/cache/cache.go"],
      "claim": "read-through cache serves stale data after a profile write",
      "evidence": "reproduced with TestCacheStale"
     },
     {
      "severity": "Nit",
-     "location": "evidence/spw-tc4/notes.txt:3",
+     "location": "evidence/spw-tc4/notes.txt:3", "paths": ["evidence/spw-tc4/notes.txt"],
      "claim": "typo in evidence note",
      "evidence": "read"
     },
     {
      "severity": "Nit",
-     "location": "docs/superpowers/runs/spw-tc4/report.md:9",
+     "location": "docs/superpowers/runs/spw-tc4/report.md:9", "paths": ["docs/superpowers/runs/spw-tc4/report.md"],
      "claim": "wording in a run record",
      "evidence": "read"
     }

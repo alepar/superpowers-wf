@@ -242,7 +242,7 @@ a heading, a code fence or any prose in a field that is not meant to carry it.
 
 ## Output contract (exact — return one JSON object matching this schema, no prose outside it)
 
-- The workflow fills `belowBar`, `obligationMode` and each confirmed row's canonical `findingId`. It attaches the panel's `obligation` when present. An `obligation` object has `requirement`, `failure`, and `directCheck`. Leave these fields to the workflow.
+- The workflow fills `belowBar`, `obligationMode` and each confirmed row's canonical `findingId` and `paths`. It attaches the panel's `obligation` when present. An `obligation` object has `requirement`, `failure`, and `directCheck`. Leave these fields to the workflow.
 - `verdict`: string (required): `Blocking` | `Should-fix` | `Nit` | `FYI` | `clean`.
 - `qualifiers`: array of strings (required): `coverage.qualifiers`, copied verbatim; `[]` when none.
 - `confirmed`: array (required, `[]` when none) of objects, each:

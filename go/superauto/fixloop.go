@@ -232,8 +232,8 @@ func FixLoop(d *wf.Def, in FixLoopInputs) FixLoopStates {
 					continue
 				}
 				out.Items = append(out.Items, topPunchItem{Key: e.Ref(), Title: fmt.Sprintf("[a%d] %s [%s] %s", seq, e.Ref(), e.Severity, e.Anchor),
-					Description: WorkItems([]LedgerEntry{e}), Location: e.Anchor, Entry: e.ID, Ref: e.Ref(), Seq: seq,
-					ScopeWork: topScopeObservedFix(e.Obligation, e.Anchor)})
+					Description: WorkItems([]LedgerEntry{e}), Location: e.Anchor, Paths: e.Paths, Entry: e.ID, Ref: e.Ref(), Seq: seq,
+					ScopeWork: topScopeObservedFix(e.Obligation, e.Paths)})
 			}
 			return out, nil
 		})

@@ -87,6 +87,30 @@ func attachReportObligations(report, panels []ReportFinding) {
 	}
 }
 
+// attachReportPaths gives each reporter row the paths of the one panel
+// finding it is (same identity as attachReportObligations matches by), and
+// none when it matches no finding or more than one (sw-tagk).
+func attachReportPaths(report, panels []ReportFinding) {
+	for i := range report {
+		f := &report[i]
+		f.Paths = nil
+		var match *ReportFinding
+		for j := range panels {
+			if RoastID(f.Location, f.Claim) != RoastID(panels[j].Location, panels[j].Claim) {
+				continue
+			}
+			if match != nil {
+				match = nil
+				break
+			}
+			match = &panels[j]
+		}
+		if match != nil {
+			f.Paths = slices.Clone(match.Paths)
+		}
+	}
+}
+
 // currentRoastClaim identifies both the panel claim and its regression tag.
 func currentRoastClaim(location, claim string) string {
 	id := RoastID(location, claim)

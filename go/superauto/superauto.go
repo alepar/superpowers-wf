@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/gh"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -431,6 +432,9 @@ type (
 		Title       string `json:"title"`
 		Description string `json:"description"`
 		Location    string `json:"location"`
+		// Paths are the entry's files (sw-tagk); the scope work reads them,
+		// never the location.
+		Paths []form.Of[form.RepoPath] `json:"paths,omitempty"`
 		// Entry is the ledger entry the item fixes (the caller resolves it; FixLoop
 		// never hashes an item), Seq the ledger event its bead is filed under (an
 		// attempt): the bead's description carries `entry: <id> seq: <seq>`.
@@ -1668,7 +1672,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 			for i := range items {
 				for _, finding := range rep.Confirmed {
 					if items[i].Key == roastFindingKey(finding) {
-						items[i].Work = topScopeObservedFix(finding.Obligation, finding.Location)
+						items[i].Work = topScopeObservedFix(finding.Obligation, finding.Paths)
 						if items[i].Work != nil {
 							items[i].Work.ID = finding.FindingID
 						}
@@ -1896,7 +1900,7 @@ func buildDefinition(designChild wf.Child[DesignInput, DesignResult], codeChild 
 		if scopeEnabled {
 			for i := range items {
 				if entry, ok := l.Entry(items[i].Entry); ok {
-					items[i].ScopeWork = topScopeObservedFix(entry.Obligation, entry.Anchor)
+					items[i].ScopeWork = topScopeObservedFix(entry.Obligation, entry.Paths)
 				}
 			}
 		}

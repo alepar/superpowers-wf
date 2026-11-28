@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -314,9 +315,7 @@ func topScopeFixWork(out ScopeGradeInput, epic string, round int, batch topFixBe
 		id := topScopeFixID(item)
 		work := ScopeGradeWork{ID: id, Operation: "address product finding", Owner: epic,
 			FindingIDs: []string{id}, CheckStatus: "unverified"}
-		if path, _, ok := strings.Cut(item.Location, ":"); ok && path != "" {
-			work.Paths = []string{path}
-		}
+		work.Paths = pathStrings(item.Paths)
 		if item.ScopeWork != nil {
 			work.Operation = item.ScopeWork.Operation
 			work.Behavior = item.ScopeWork.Behavior
@@ -341,19 +340,11 @@ func topScopeFixWork(out ScopeGradeInput, epic string, round int, batch topFixBe
 	}{epic, round, batch}, items)
 }
 
-func topScopeObservedFix(obligation *Obligation, location string) *ScopeGradeWork {
+func topScopeObservedFix(obligation *Obligation, paths []form.Of[form.RepoPath]) *ScopeGradeWork {
 	if obligation == nil || obligation.Failure == "" || obligation.DirectCheck == "" {
 		return nil
 	}
-	path, _, ok := strings.Cut(location, ":")
-	if !ok {
-		path = location
-	}
-	var paths []string
-	if path != "" {
-		paths = []string{path}
-	}
-	return &ScopeGradeWork{Operation: "repair observed behavior", Paths: paths,
+	return &ScopeGradeWork{Operation: "repair observed behavior", Paths: pathStrings(paths),
 		Actual: obligation.Failure, Expected: obligation.DirectCheck, CheckStatus: "unverified"}
 }
 

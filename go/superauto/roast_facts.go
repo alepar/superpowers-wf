@@ -355,7 +355,7 @@ func judgedConfirmed(items []RoastFinding, j wf.MapResult[string, RoastPanelVerd
 		if f.RequireObligation && slices.Contains(f.Lanes, "regression") && !strings.Contains(claim, regressionTag) {
 			claim = regressionTag + " " + claim
 		}
-		out = append(out, ReportFinding{Severity: in.Result.Severity, Location: f.Location, Claim: claim,
+		out = append(out, ReportFinding{Severity: in.Result.Severity, Location: f.Location, Paths: f.Paths, Claim: claim,
 			Evidence: f.Evidence, ledgerID: f.allocatedLedgerID, Obligation: obligation})
 	}
 	return out
@@ -587,7 +587,7 @@ func roastLedgerMerge(l Ledger, source Source, round int, judged, reported []Rep
 	fs := make([]Finding, 0, len(judged))
 	for _, j := range judged {
 		f := roastFindingInput(j.ledgerID, j.Location, j.Claim, j.Severity)
-		f.Obligation = j.Obligation
+		f.Obligation, f.Paths = j.Obligation, j.Paths
 		if j.Obligation.complete() {
 			f.CurrentRoastClaim = currentRoastClaim(j.Location, j.Claim)
 		}

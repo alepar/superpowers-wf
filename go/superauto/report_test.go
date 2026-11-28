@@ -321,8 +321,8 @@ func TestRenderedRoastReportSatisfiesTheRecogniser(t *testing.T) {
 		}
 	}
 	rep := RoastReportResult{Verdict: "Should-fix", Qualifiers: []string{"converged"},
-		Confirmed: []ReportFinding{{Severity: "Should-fix", Location: "go/a.go:1", Claim: "claim a", Evidence: "e"},
-			{Severity: "Nit", Location: "docs/superpowers/runs/x/run.md:2", Claim: "excluded", Evidence: "e"}},
+		Confirmed: []ReportFinding{{Severity: "Should-fix", Location: "go/a.go:1", Paths: repoPaths("go/a.go"), Claim: "claim a", Evidence: "e"},
+			{Severity: "Nit", Location: "docs/superpowers/runs/x/run.md:2", Paths: repoPaths("docs/superpowers/runs/x/run.md"), Claim: "excluded", Evidence: "e"}},
 		Rejected: []string{"b.go:2 — claim b: refuted"}, Nits: []string{}, Escalations: []string{}, SeatAgreement: "seat agreement: f1 2/3", Delta: "1 new confirmed (0 Blocking)"}
 	file := filepath.Join(t.TempDir(), "report.md")
 	md := renderRoastReport(rep, RoastReportHeader{Mode: "pr", Iteration: "2 of 3", Inputs: "head vs base", Profile: "tool", Coverage: "coverage: 1 confirmed"})

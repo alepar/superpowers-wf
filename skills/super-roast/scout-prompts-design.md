@@ -93,6 +93,9 @@ names the spec text that leans on it and says what would have to be true.
 - **claim:** the specific problem, one sentence, scoped to exactly what your evidence
   supports (required)
 - **location:** where in the spec (section/quote) — or "absent" for a gap (required)
+- **paths:** the repository-relative path of each file the finding is about (usually the spec
+  file), e.g. `["docs/superpowers/specs/demo/demo-design.md"]`; omit it for a gap that is in no
+  file.
 - **category:** the lens name for this dispatch — same value used to fill `[LENS]` above
   (required)
 - **external:** true if the claim depends on an external fact (so a judge must research
