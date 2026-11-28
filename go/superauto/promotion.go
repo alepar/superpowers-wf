@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
@@ -89,6 +90,11 @@ func validatePromotionRows(o promoOut, tree gateTree, parent string) error {
 			if b.ID == row.ID && structuralKind(b) != "" && row.Verdict != promoLeaf {
 				return fail("structural child must remain a leaf: " + row.ID)
 			}
+			if b.ID == row.ID {
+				if err := importRootCorrection(b, row); err != nil {
+					return fail(err.Error())
+				}
+			}
 		}
 		if strings.TrimSpace(row.Reason) == "" {
 			return fail("missing reason for " + row.ID)
@@ -119,3 +125,26 @@ func validatePromotionRows(o promoOut, tree gateTree, parent string) error {
 // The complete root tree still backs graph checks; only the review coverage
 // selects the local parent. The parent is bound by the engine, not the answer.
 const localPromotionTreeScript = gateTreeScript + ` | jq --arg reviewParent "$6" '. + {reviewParent: $reviewParent}'`
+
+// importRootCorrection refuses a row's corrected size that lists files under
+// one of the task's persisted import roots (sw-jamz): the root stands for its
+// whole tree, so the correction keeps it in imports instead of enumerating
+// it. A correction that drops a root without listing its files is the
+// reviewer's to explain in its reason.
+func importRootCorrection(b gateBead, row promoRow) error {
+	if row.Size == nil || b.Size == nil {
+		return nil
+	}
+	for _, file := range row.Size.Files {
+		p, err := form.Parse[RepoPath](file)
+		if err != nil {
+			continue
+		}
+		for _, root := range b.Size.Imports {
+			if underRoot(p, root) {
+				return fmt.Errorf("%s: the corrected size lists %q under the declared import root %q; the root stands for its whole tree, so keep it in imports and list only the manifests the import changes", row.ID, file, root)
+			}
+		}
+	}
+	return nil
+}

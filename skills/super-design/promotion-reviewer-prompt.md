@@ -18,7 +18,7 @@ including structural sweep children (as leaves). Each row has `id`, `verdict`
 `bottleneck`), and a one-line `reason`. A leaf uses test `none`; a promotion uses
 `size` or `open-questions`; a split uses `bottleneck` and adds `artifact` and
 `remainder`, naming both halves. Return rows in dependency order. An optional row `size` is a COMPLETE corrected declaration with `files`, `criteria`,
-`interfaces` and `open_questions`; omission accepts the persisted declaration. Explain
+`interfaces` and `open_questions`, plus the task's `imports` when it has them; omission accepts the persisted declaration. Explain
 any correction in `reason`. The engine computes promotions from the accepted or corrected size.
 `issues` carries every ISSUES finding with its evidence for
 the separate repair unit. Keep each `reason` to one line. Each issue must stand on its own with the evidence the
@@ -44,7 +44,8 @@ Task tool (general-purpose):
 
     ## Child task list
     [for each child task: id/title, short description, files-touched hint, and the ids it
-    depends on, plus its persisted size {files, criteria, interfaces, open_questions}
+    depends on, plus its persisted size {files, criteria, interfaces, open_questions, and
+    imports on an import task}
     — deps are required input: the `split` test below counts each task's dependents
     from them]
 
@@ -61,10 +62,18 @@ Task tool (general-purpose):
     `files` is the complete list of concrete repo-relative paths created or changed,
     including tests; `criteria` is the positive acceptance checklist count;
     `interfaces` lists added public symbols, commands or endpoints; `open_questions`
-    lists unanswered design decisions. Ownership symbols/config fields are not file
+    lists unanswered design decisions; `imports` lists the root of each tree the task
+    imports rather than writes (a Go module vendor tree, a local module copy, under
+    `vendor/` or `third_party/`). Each import root counts as one file toward every cap,
+    and `files` lists nothing beneath it, only the manifests the import changes (such as
+    `go.mod` and `go.sum`). Judge an imported tree by the import task's acceptance, which
+    reproduces the import offline, not by an inventory of its files: never ask for the
+    files under a declared import root. Ownership symbols/config fields are not file
     paths. Correct missing files, inaccurate counts and unsupported questions with a
-    COMPLETE `size` object in the row, explaining the evidence in `reason`. Omit
-    `size` when accepting the persisted declaration; partial corrections are invalid.
+    COMPLETE `size` object in the row, explaining the evidence in `reason`. A correction
+    keeps the task's import roots in `imports` unless the tree is not imported, and says
+    why in `reason` when it drops one. Omit `size` when accepting the persisted
+    declaration; partial corrections are invalid.
     Insufficient evidence is an ISSUES finding, not permission to invent scope.
 
     Apply this classification at root and local levels, in this order:
@@ -72,6 +81,10 @@ Task tool (general-purpose):
     - Otherwise files > [LEAF_MAX_FILES], criteria > [LEAF_MAX_CRITERIA], or
       interfaces > [LEAF_MAX_INTERFACES]: `promote`, test `size`.
     - Otherwise: `leaf`, test `none`. Equality is within the caps.
+
+    For example, an import task declaring
+    `{"files":["go.mod","go.sum"],"imports":["vendor"],"criteria":3,"interfaces":[],"open_questions":[]}`
+    counts two files and one import root, three in all: `leaf`, test `none`.
 
     The engine computes the classification from the accepted size; feature/subsystem
     count and tight coupling do not change it. Structural integration sweeps remain leaves: they own no implementation
