@@ -327,7 +327,7 @@ func TestScopeGradeMergesDistinctReplacementsPerUnit(t *testing.T) {
 		t.Fatalf("distinct per-unit replacements were rejected: %v", err)
 	}
 	p := receipt.Partition
-	if receipt.Route != "redirect" || p == nil || len(p.Groups) != 2 || scopeGradeReplacements(p) != 2 ||
+	if receipt.Route != "redirect" || p == nil || len(p.Groups) != 2 ||
 		!reflect.DeepEqual(p.Replaced, []string{"R11", "R28", "R9", grading, verify}) ||
 		!reflect.DeepEqual(p.Kept[:2], []string{"R13", "R16"}) {
 		t.Fatalf("unexpected merged partition: %+v", p)
@@ -813,40 +813,6 @@ func readScopeReplayJSON(t *testing.T, path string, target any) {
 	}
 	if err := json.Unmarshal(raw, target); err != nil {
 		t.Fatal(err)
-	}
-}
-
-func TestScopeRedirectAllowsOneRevisionPerReplacementGroup(t *testing.T) {
-	t.Parallel()
-	op := func(id, behavior string) designGraphOp {
-		return designGraphOp{Kind: "update-task", ID: id, Behavior: behavior}
-	}
-	prior := designGraphPlan{Ops: []designGraphOp{op("e.1", "keep"), op("e.2", "grade"), op("e.3", "verify")}}
-	next := designGraphPlan{Ops: []designGraphOp{op("e.1", "keep"), op("e.2", "narrow grade"), op("e.3", "narrow verify")}}
-	single := ScopeGradePartition{Kept: []string{"update-task:e.1"}, Replaced: []string{"update-task:e.2", "update-task:e.3"},
-		Replacement: "Narrow.", DirectCheck: "Check."}
-	if err := checkGraphRedirect(designGraphRedirect{Prior: prior, Receipt: ScopeGradeReceipt{Partition: &single}}, next); err == nil {
-		t.Fatal("one replacement admitted two revised operations")
-	}
-	grouped := single
-	grouped.Groups = []ScopeGradeReplacementGroup{
-		{Replaced: []string{"update-task:e.2"}, Replacement: "Narrow grade.", DirectCheck: "Check grade."},
-		{Replaced: []string{"update-task:e.3"}, Replacement: "Narrow verify.", DirectCheck: "Check verify."},
-	}
-	if err := checkGraphRedirect(designGraphRedirect{Prior: prior, Receipt: ScopeGradeReceipt{Partition: &grouped}}, next); err != nil {
-		t.Fatalf("two replacement groups rejected their two revisions: %v", err)
-	}
-
-	fix := func(entry, change string) plannedFix { return plannedFix{Entry: entry, Change: change} }
-	priorFix := fixPlan{Fixes: []plannedFix{fix("F1", "a"), fix("F2", "b"), fix("F3", "c")}}
-	nextFix := fixPlan{Fixes: []plannedFix{fix("F1", "a"), fix("F2", "b2"), fix("F3", "c2")}}
-	local := ScopeGradePartition{Kept: []string{"F1"}, Replaced: []string{"F2", "F3"}, Replacement: "Narrow.", DirectCheck: "Check."}
-	if _, err := checkLocalFixScopeRedirect(localFixScopeRedirect{Prior: priorFix, Partition: &local}, nextFix); err == nil {
-		t.Fatal("one local replacement admitted two revised fixes")
-	}
-	local.Groups = []ScopeGradeReplacementGroup{{Replaced: []string{"F2"}}, {Replaced: []string{"F3"}}}
-	if _, err := checkLocalFixScopeRedirect(localFixScopeRedirect{Prior: priorFix, Partition: &local}, nextFix); err != nil {
-		t.Fatalf("two local replacement groups rejected their two revisions: %v", err)
 	}
 }
 

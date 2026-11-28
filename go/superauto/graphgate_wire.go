@@ -353,11 +353,11 @@ func graphGateStateWith[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, 
 		route.Stop = stop
 		return graphGateRoutedAs[S, R, gateSpentOf[S]](gate, d, epic, ok, route, stateNameOf[S]()+"Spent")
 	}
-	return graphGateBuild[S, R](gate, d, epic, ok, stop, stop, GraphGateRefusedLabel, GraphGateRefusedLabel, nil, designGraphScope{}, active...)
+	return graphGateBuild[S, R](gate, d, epic, ok, stop, stop, GraphGateRefusedLabel, GraphGateRefusedLabel, nil, designGraphScope{}, nil, active...)
 }
 
 func scopeGraphGateState[S, R any](d *wf.Def, epic string, ok, stop wf.State, scope designGraphScope, active ...func(wf.Ctx) bool) *wf.Compute[S, gateOut] {
-	return graphGateBuild[S, R](graphGate, d, epic, ok, stop, stop, GraphGateRefusedLabel, GraphGateRefusedLabel, nil, scope, active...)
+	return graphGateBuild[S, R](graphGate, d, epic, ok, stop, stop, GraphGateRefusedLabel, GraphGateRefusedLabel, nil, scope, nil, active...)
 }
 
 // graphGateRouted is graphGateState for a design-phase gate (design owner's
@@ -387,6 +387,7 @@ func routeGates(d *wf.Def, r gateRoute) { gateRoutes.Store(d, r.withBack(nil, ni
 // ledger entries and counters given (a generic marker has no plain name).
 func graphGateRoutedAs[S, R, G any](gate func(gateTree) []gateFinding, d *wf.Def, epic string, ok wf.State, r gateRoute, name string) *wf.Compute[S, gateOut] {
 	var check *wf.Compute[S, gateOut]
+	r = r.withKeep()
 	spent := gateSpentState[G](gate, d, epic, r, ok, name, func(c wf.Ctx, tree gateTree) error {
 		if r.RequireObligation == nil || !r.RequireObligation(c) {
 			return nil
@@ -409,7 +410,7 @@ func graphGateRoutedAs[S, R, G any](gate func(gateTree) []gateFinding, d *wf.Def
 		}
 		return lines
 	}
-	check = graphGateBuild[S, R](gate, d, epic, ok, r.Stop, spent, GraphGateSpentLabel, GraphGateBlockedLabel, known, r.Scope, r.RequireObligation)
+	check = graphGateBuild[S, R](gate, d, epic, ok, r.Stop, spent, GraphGateSpentLabel, GraphGateBlockedLabel, known, r.Scope, r.Keep, r.RequireObligation)
 	return check
 }
 
@@ -417,7 +418,7 @@ func graphGateRoutedAs[S, R, G any](gate func(gateTree) []gateFinding, d *wf.Def
 // read failure, spent the repair's exhaustion (spentLabel) and its blocked
 // report (blockedLabel). known, when set, is the gate lines the design
 // already proceeded past here: a refusal that holds only those goes to ok.
-func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic string, ok, stop, spent wf.State, spentLabel, blockedLabel string, known func(wf.Ctx) []string, scope designGraphScope, modes ...func(wf.Ctx) bool) *wf.Compute[S, gateOut] {
+func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic string, ok, stop, spent wf.State, spentLabel, blockedLabel string, known func(wf.Ctx) []string, scope designGraphScope, keep *scopeKeepers, modes ...func(wf.Ctx) bool) *wf.Compute[S, gateOut] {
 	obs := gateTreeObs(epic)
 	active := func(c wf.Ctx) bool { return len(modes) != 0 && modes[0] != nil && modes[0](c) }
 	g := wf.NewCompute[S](d, func(c wf.Ctx) (gateOut, error) {
@@ -454,7 +455,8 @@ func graphGateBuild[S, R any](gate func(gateTree) []gateFinding, d *wf.Def, epic
 		scoped = buildScopeGraphWriter[R](d, rname, epic, scope, stop,
 			func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, g).Baseline },
 			func(c wf.Ctx) designGraphPlan { return gateRepairPlan(wf.OutputOf(c, repair)) },
-			gate, active, repair)
+			gate, active, repair, keptSpent(keep, spent))
+		keep.add(scoped)
 		inputs = append(inputs, wf.As("SCOPE_REDIRECT", wf.Out(scoped.Redirect)))
 	}
 
@@ -559,6 +561,9 @@ type gateRoute struct {
 	Back        wf.State
 	Left        func(wf.Ctx) bool
 	BackEffects []wf.Effect
+	// Keep, when set, is the scoped writers whose failures the route's spent
+	// state handles: it writes what their grade kept (sw-tu03).
+	Keep *scopeKeepers
 	// past collects, per routed gate of the definition, the lines the design
 	// proceeded past there; every value made from one newGateRoute shares it.
 	past *[]func(wf.Ctx) []string
@@ -569,6 +574,21 @@ type gateRoute struct {
 // entries.
 func newGateRoute(d *wf.Def, level, ledger, entries string, stop wf.State) gateRoute {
 	return gateRoute{Level: level, Ledger: ledger, Entries: d.Counter(entries), Stop: stop, past: new([]func(wf.Ctx) []string)}
+}
+
+// keptSpent is the spent state a writer's spent redirect budget goes to:
+// spent when it handles the writer's grades, else none (the writer's stop).
+func keptSpent(keep *scopeKeepers, spent wf.State) wf.State {
+	if keep == nil {
+		return nil
+	}
+	return spent
+}
+
+// withKeep is r with its own registry of scoped writers for a spent state.
+func (r gateRoute) withKeep() gateRoute {
+	r.Keep = &scopeKeepers{}
+	return r
 }
 
 // withBack is r with a step to return to.
@@ -592,7 +612,32 @@ type gateSpentOut struct {
 	Lines []string `json:"lines,omitempty"`
 	Cause string   `json:"cause,omitempty"`
 	Back  bool     `json:"back"`
+	// Keep is the decision on a scoped writer's unsettled grade (sw-tu03).
+	Keep *scopeKeepOut `json:"keep,omitempty"`
 }
+
+// keeping is the spent state's decision on a pending scoped grade, with the
+// note joined into the cause its ledger entry carries.
+func (o *gateSpentOut) keeping(c wf.Ctx, k *scopeKeepers, scope designGraphScope, tree gateTree) scopeKeeper {
+	if !scope.enabled(c) {
+		return nil
+	}
+	w, i := k.pending(c)
+	if w == nil {
+		return nil
+	}
+	keep := w.keepDecide(c, tree, o.Cause)
+	keep.Keeper = i
+	o.Keep = &keep
+	if keep.Note != "" {
+		o.Cause = strings.TrimPrefix(o.Cause+"; "+keep.Note, "; ")
+	}
+	return w
+}
+
+// ScopeKeptReadBack[G] re-reads the tree after spent state G wrote the
+// operations a grade kept, then takes G's ordinary route (sw-tu03).
+type ScopeKeptReadBack[G any] struct{}
 
 // The dispositions of a gate entry in the design ledger.
 const (
@@ -668,30 +713,84 @@ func gateSpentState[G any](gate func(gateTree) []gateFinding, d *wf.Def, epic st
 			}
 		}
 		o.Lines = gateLinesOf(gate(tree))
+		o.keeping(c, r.Keep, r.Scope, tree)
 		return o, nil
 	}).Observes(obs)
-	gapEdge := s.To(onward, GraphGateGapLabel)
-	candidates := []wf.Edge[G]{gapEdge.With(gateLedgerDeclared(r, name, gateGap), r.Entries.Inc())}
+	// kept re-reads the tree after the operations a grade kept were written,
+	// then routes as s does, with the lines the tree now raises (sw-tu03).
+	kept := wf.NewCompute[ScopeKeptReadBack[G]](d, func(c wf.Ctx) (gateSpentOut, error) {
+		o := wf.ComputedOf(c, s)
+		if wf.EdgeOutcome(c).Failed() {
+			return gateSpentOut{}, errors.New("the tracker refused an operation the scope grade kept")
+		}
+		tree, err := readGateTree(c, obs)
+		if err != nil {
+			return gateSpentOut{}, err
+		}
+		if err := r.Keep.list[o.Keep.Keeper].keepVerify(c, tree, *o.Keep); err != nil {
+			return gateSpentOut{}, err
+		}
+		o.Lines = gateLinesOf(gate(tree))
+		return o, nil
+	}).Observes(obs)
+	gapEdge, keptGap := s.To(onward, GraphGateGapLabel), kept.To(onward, GraphGateGapLabel)
+	gapDeclared := []wf.Effect{gateLedgerDeclared(r, name, gateGap), r.Entries.Inc()}
+	candidates := []wf.Edge[G]{gapEdge.With(append(gapDeclared, scopeKeepRecordDeclared()...)...)}
+	keptCandidates := []wf.Edge[ScopeKeptReadBack[G]]{keptGap.With(gapDeclared...)}
 	var backEdge wf.Edge[G]
+	var keptBack wf.Edge[ScopeKeptReadBack[G]]
 	if r.Back != nil {
-		backEdge = s.To(r.Back, GraphGateBackLabel)
-		candidates = append(candidates, backEdge.With(append([]wf.Effect{gateLedgerDeclared(r, name, gateReturned), r.Entries.Inc(), returns.Inc()}, r.BackEffects...)...))
+		backEdge, keptBack = s.To(r.Back, GraphGateBackLabel), kept.To(r.Back, GraphGateBackLabel)
+		backDeclared := append([]wf.Effect{gateLedgerDeclared(r, name, gateReturned), r.Entries.Inc(), returns.Inc()}, r.BackEffects...)
+		candidates = append(candidates, backEdge.With(append(backDeclared, scopeKeepRecordDeclared()...)...))
+		keptCandidates = append(keptCandidates, keptBack.With(backDeclared...))
 		wf.Measure(s, "maxFixRounds - "+name+"Returns: every edge back to the fix round raises the counter, and at the cap (or with the depth schedule's rounds spent) the design proceeds with the gap recorded")
 	}
-	scopeStop := s.To(r.Stop, "scope quarantine: graph repair did not release the batch").Ends(scopeGraphHandback)
+	// Only a grade that kept nothing stops the design (sw-cl86, sw-tu03).
+	scopeStop := s.To(r.Stop, "scope quarantine: the grade kept nothing of the graph repair").Ends(scopeGraphHandback)
+	// Optional: a refused write enters kept, which reads it as the failure.
+	write := s.To(kept, "scope redirect revision not accepted: write the operations the grade kept").Optional()
 	if r.Scope.Enabled != nil {
-		candidates = append(candidates, scopeStop)
+		candidates = append(candidates, scopeStop, write.With(scopeKeepDeclared(epic)...))
 	}
-	s.Route(func(o gateSpentOut, c wf.Ctx) wf.Edge[G] {
-		if r.Scope.enabled(c) {
-			return scopeStop
-		}
+	ordinary := func(o gateSpentOut, c wf.Ctx, back, gap func(effects ...wf.Effect) []wf.Effect) (bool, []wf.Effect) {
 		n := fmt.Sprint(c.Count(r.Entries) + 1)
 		if o.Back {
-			return backEdge.With(append([]wf.Effect{gateLedgerEffect(r.at(c), name, n, gateReturned, o), r.Entries.Inc(), returns.Inc()}, r.BackEffects...)...)
+			return true, back(append([]wf.Effect{gateLedgerEffect(r.at(c), name, n, gateReturned, o), r.Entries.Inc(), returns.Inc()}, r.BackEffects...)...)
 		}
-		return gapEdge.With(gateLedgerEffect(r.at(c), name, n, gateGap, o), r.Entries.Inc())
+		return false, gap(gateLedgerEffect(r.at(c), name, n, gateGap, o), r.Entries.Inc())
+	}
+	s.Route(func(o gateSpentOut, c wf.Ctx) wf.Edge[G] {
+		var extra []wf.Effect
+		if o.Keep != nil {
+			w := r.Keep.list[o.Keep.Keeper]
+			switch {
+			case o.Keep.Stop:
+				return scopeStop
+			case o.Keep.writes():
+				return write.With(w.keepEffects(c, *o.Keep)...)
+			}
+			extra = w.keepEffects(c, *o.Keep)
+		}
+		join := func(effects ...wf.Effect) []wf.Effect { return append(effects, extra...) }
+		if back, effects := ordinary(o, c, join, join); back {
+			return backEdge.With(effects...)
+		} else {
+			return gapEdge.With(effects...)
+		}
 	}, candidates...)
+	same := func(effects ...wf.Effect) []wf.Effect { return effects }
+	kept.Route(func(o gateSpentOut, c wf.Ctx) wf.Edge[ScopeKeptReadBack[G]] {
+		if back, effects := ordinary(o, c, same, same); back {
+			return keptBack.With(effects...)
+		} else {
+			return keptGap.With(effects...)
+		}
+	}, keptCandidates...)
+	// The approved kept writes stop the design only if the tracker refused
+	// them or the tree no longer reads as written, as an approved write does.
+	unkept := kept.To(r.Stop, "scope quarantine: the kept operations did not read back as written").Ends(scopeGraphHandback)
+	kept.Retry(wf.Attempts(1, unkept).OnClass(wf.Unavailable, unkept).OnClass(wf.Blocked, unkept))
 	s.Retry(wf.Attempts(1, s.To(r.Stop, "blocked: the task tree is unreadable for the graph gate")).
 		OnClass(wf.Unavailable, s.To(r.Stop, "blocked: the task tree is unreadable for the graph gate")).
 		OnClass(wf.Blocked, s.To(r.Stop, "the design ledger could not be written: make the run's records dir writable, then resume").Ends(endsEnvironment)))
@@ -722,7 +821,7 @@ const TrackerRepairSpentLabel = "blocked: the tracker refused the write after tw
 // does a repair that is refused twice or reports blocked. A writer the design
 // can go on without uses trackerRepairRouted instead.
 func trackerRepair[S, R any](d *wf.Def, epic string, writer, stop wf.State) wf.State {
-	return trackerRepairBuild[S, R](d, epic, writer, stop, stop, nil, designGraphScope{}, nil)
+	return trackerRepairBuild[S, R](d, epic, writer, stop, stop, nil, designGraphScope{}, nil, nil)
 }
 
 // trackerRepairRouted is trackerRepair for a write the design can go on
@@ -735,37 +834,81 @@ func trackerRepair[S, R any](d *wf.Def, epic string, writer, stop wf.State) wf.S
 func trackerRepairRouted[S, R, G any](d *wf.Def, epic string, writer, onward wf.State, r gateRoute) wf.State {
 	name := stateNameOf[G]()
 	retried, repaired := d.Counter(name+"Retried"), d.Counter(name+"Repaired")
+	r = r.withKeep()
+	obs := gateTreeObs(epic)
 	var refusal *wf.Compute[S, gateOut]
 	spent := wf.NewCompute[G](d, func(c wf.Ctx) (gateSpentOut, error) {
 		cause := wf.ComputedOf(c, refusal).Refusal
 		if why := wf.BlockedCause(c); why != "" {
 			cause += "; its repair reported: " + why
 		}
-		return gateSpentOut{Cause: cause, Back: c.Count(retried) == 0 && c.Count(repaired) < 2}, nil
-	})
+		o := gateSpentOut{Cause: cause, Back: c.Count(retried) == 0 && c.Count(repaired) < 2}
+		if w, _ := r.Keep.pending(c); w != nil && r.Scope.enabled(c) {
+			tree, err := readGateTree(c, obs)
+			if err != nil {
+				return gateSpentOut{}, err
+			}
+			o.keeping(c, r.Keep, r.Scope, tree)
+		}
+		return o, nil
+	}).Observes(obs)
+	// kept re-reads the tree after the operations a grade kept were written,
+	// then routes as spent does (sw-tu03).
+	kept := wf.NewCompute[ScopeKeptReadBack[G]](d, func(c wf.Ctx) (gateSpentOut, error) {
+		o := wf.ComputedOf(c, spent)
+		if wf.EdgeOutcome(c).Failed() {
+			return gateSpentOut{}, errors.New("the tracker refused an operation the scope grade kept")
+		}
+		tree, err := readGateTree(c, obs)
+		if err != nil {
+			return gateSpentOut{}, err
+		}
+		return o, r.Keep.list[o.Keep.Keeper].keepVerify(c, tree, *o.Keep)
+	}).Observes(obs)
 	again := spent.To(writer, "repair spent: write once more on the tree it left").With(retried.Inc())
 	skip := spent.To(onward, "tracker still refuses: the write is skipped, the gap recorded in the design ledger")
-	scopeStop := spent.To(r.Stop, "scope quarantine: tracker repair did not release the batch").Ends(scopeGraphHandback)
+	keptAgain := kept.To(writer, "repair spent: write once more on the tree it left").With(retried.Inc())
+	keptSkip := kept.To(onward, "tracker still refuses: the write is skipped, the gap recorded in the design ledger")
+	// Only a grade that kept nothing stops the design (sw-cl86, sw-tu03).
+	scopeStop := spent.To(r.Stop, "scope quarantine: the grade kept nothing of the tracker repair").Ends(scopeGraphHandback)
+	write := spent.To(kept, "scope redirect revision not accepted: write the operations the grade kept").Optional()
+	skipDeclared := []wf.Effect{gateLedgerDeclared(r, name, gateGap), r.Entries.Inc()}
 	spent.Route(func(o gateSpentOut, c wf.Ctx) wf.Edge[G] {
-		if r.Scope.enabled(c) {
-			return scopeStop
+		var extra []wf.Effect
+		if o.Keep != nil {
+			w := r.Keep.list[o.Keep.Keeper]
+			switch {
+			case o.Keep.Stop:
+				return scopeStop
+			case o.Keep.writes():
+				return write.With(w.keepEffects(c, *o.Keep)...)
+			}
+			extra = w.keepEffects(c, *o.Keep)
 		}
 		if o.Back {
-			return again
+			return again.With(extra...)
 		}
-		return skip.With(gateLedgerEffect(r.at(c), name, fmt.Sprint(c.Count(r.Entries)+1), gateGap, o), r.Entries.Inc())
-	}, again, skip.With(gateLedgerDeclared(r, name, gateGap), r.Entries.Inc()), scopeStop)
+		return skip.With(append([]wf.Effect{gateLedgerEffect(r.at(c), name, fmt.Sprint(c.Count(r.Entries)+1), gateGap, o), r.Entries.Inc()}, extra...)...)
+	}, again.With(scopeKeepRecordDeclared()...), skip.With(append(skipDeclared, scopeKeepRecordDeclared()...)...), scopeStop, write.With(scopeKeepDeclared(epic)...))
+	kept.Route(func(o gateSpentOut, c wf.Ctx) wf.Edge[ScopeKeptReadBack[G]] {
+		if o.Back {
+			return keptAgain
+		}
+		return keptSkip.With(gateLedgerEffect(r.at(c), name, fmt.Sprint(c.Count(r.Entries)+1), gateGap, o), r.Entries.Inc())
+	}, keptAgain, keptSkip.With(skipDeclared...))
+	unkept := kept.To(r.Stop, "scope quarantine: the kept operations did not read back as written").Ends(scopeGraphHandback)
+	kept.Retry(wf.Attempts(1, unkept).OnClass(wf.Unavailable, unkept).OnClass(wf.Blocked, unkept))
 	wf.Measure(spent, "1 - "+name+"Retried: the edge back to the writer raises the counter, and the next arrival skips the write")
 	spent.Retry(wf.Attempts(1, spent.To(r.Stop, "the refused write could not be read back")).
 		OnClass(wf.Blocked, spent.To(r.Stop, "the design ledger could not be written: make the run's records dir writable, then resume").Ends(endsEnvironment)))
-	refusal = trackerRepairBuild[S, R](d, epic, writer, r.Stop, spent, []wf.Effect{repaired.Inc()}, r.Scope, r.RequireObligation)
+	refusal = trackerRepairBuild[S, R](d, epic, writer, r.Stop, spent, []wf.Effect{repaired.Inc()}, r.Scope, r.RequireObligation, r.Keep)
 	return refusal
 }
 
 // trackerRepairBuild wires the refusal record and its repair: stop takes an
 // unreadable tree, spent the repair's exhaustion, its blocked report and its
 // third arrival; backEffects ride the accepted repair's edge to the writer.
-func trackerRepairBuild[S, R any](d *wf.Def, epic string, writer, stop, spent wf.State, backEffects []wf.Effect, scope designGraphScope, require func(wf.Ctx) bool) *wf.Compute[S, gateOut] {
+func trackerRepairBuild[S, R any](d *wf.Def, epic string, writer, stop, spent wf.State, backEffects []wf.Effect, scope designGraphScope, require func(wf.Ctx) bool, keep *scopeKeepers) *wf.Compute[S, gateOut] {
 	obs := gateTreeObs(epic)
 	g := wf.NewCompute[S](d, func(c wf.Ctx) (gateOut, error) {
 		tree, err := readGateTree(c, obs)
@@ -793,7 +936,8 @@ func trackerRepairBuild[S, R any](d *wf.Def, epic string, writer, stop, spent wf
 		scoped = buildScopeGraphWriter[R](d, stateNameOf[R](), epic, scope, stop,
 			func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, g).Baseline },
 			func(c wf.Ctx) designGraphPlan { return gateRepairPlan(wf.OutputOf(c, repair)) },
-			graphGate, require, repair)
+			graphGate, require, repair, keptSpent(keep, spent))
+		keep.add(scoped)
 		inputs = append(inputs, wf.As("SCOPE_REDIRECT", wf.Out(scoped.Redirect)))
 	}
 

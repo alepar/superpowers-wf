@@ -1838,9 +1838,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	// its round: PromoRepairSpent returns the gate lines the tree still
 	// raises to the next round, or, with the rounds spent, records them as a
 	// gap and parks the review's findings (PromoStopWrite), as exhaustion does.
-	repairSpent := gateSpentState[PromoRepairSpent](graphGate, d, "{epicId}", rootGate.withBack(promoOpen, func(c wf.Ctx) bool {
+	promoRoute := rootGate.withBack(promoOpen, func(c wf.Ctx) bool {
 		return fixDepthOf(c, depthP).Step(c.Count(promoRepairRound)+1) != fixPark
-	}, promoRepairRound.Inc()), promoStop, "PromoRepairSpent", func(c wf.Ctx, t gateTree) error {
+	}, promoRepairRound.Inc()).withKeep()
+	promoScope := newDesignPlanScope("{epicId}", designScope, tStopped, repairBaseline, epicIDOf, graphGate, requireDesignObligation)
+	promoScope.Keep = promoRoute.Keep
+	repairSpent := gateSpentState[PromoRepairSpent](graphGate, d, "{epicId}", promoRoute, promoStop, "PromoRepairSpent", func(c wf.Ctx, t gateTree) error {
 		if !requireDesignObligation(c) {
 			return nil
 		}
@@ -1849,7 +1852,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	var promoRepair *wf.Agent[PromoRepair, designPlan]
 	repairDump, repairDeclared := fixRound(ledgerRepaired)
 	promoRepair = repairState[PromoRepair](d, "PromoRepair", promo, repairSpent, promoRepairRound, decomposeInputs,
-		newDesignPlanScope("{epicId}", designScope, tStopped, repairBaseline, epicIDOf, graphGate, requireDesignObligation),
+		promoScope,
 		"Repair only the preceding promotion review ISSUES. Adopt all existing children of the root by title and spec; never duplicate a child or create a second sweep."+promoLedgerRead(promoLedgerPath)+gateLinesRead,
 		"promotion repair failed twice", "promotion issues repaired: fresh review", repairDump, repairDeclared, fixChecks()...)
 	// The forced step-back (fix-loop-depth §3, vision Q1): Decompose runs
@@ -1857,7 +1860,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	// level's tree is regenerated, not repaired.
 	stepBackDump, stepBackDeclared := fixRound(ledgerSteppedBak)
 	promoStepBack := repairState[PromoStepBack](d, "PromoStepBack", promo, repairSpent, promoRepairRound, decomposeInputs,
-		newDesignPlanScope("{epicId}", designScope, tStopped, repairBaseline, epicIDOf, graphGate, requireDesignObligation),
+		promoScope,
 		promoStepBackMode("the root", promoLedgerPath),
 		"promotion step-back failed twice", "promotion step-back: fresh review", stepBackDump, stepBackDeclared, fixChecks()...)
 	toApply := promo.To(apply, "verdicts settled")
@@ -2406,7 +2409,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	covApplyScope := buildScopeGraphWriter[CoverageApply](d, "CoverageApply", "{epicId}", designScope, tStopped,
 		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covApplyBaseline) },
 		func(c wf.Ctx) designGraphPlan { return scopeCoveragePlan(wf.OutputOf(c, covApply), false) },
-		graphGate, requireDesignObligation, covApply)
+		graphGate, requireDesignObligation, covApply, nil)
 	dispositionPlan := func(o coverageApplied, c wf.Ctx) designGraphPlan {
 		decision := wf.ComputedOf(c, covScope)
 		apply := wf.ComputedOf(c, applyDecision)
@@ -2420,7 +2423,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	covDispositionScope := buildScopeGraphWriter[CoverageDisposition](d, "CoverageDisposition", "{epicId}", designScope, tStopped,
 		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, covDispositionBaseline) },
 		func(c wf.Ctx) designGraphPlan { return dispositionPlan(wf.OutputOf(c, covDisposition), c) },
-		graphGate, requireDesignObligation, covDisposition)
+		graphGate, requireDesignObligation, covDisposition, nil)
 	covApplyBaseline.ThenTo(covApply, "coverage write baseline read")
 	covDispositionBaseline.ThenTo(covDisposition, "disposition write baseline read")
 	covApplyBaseline.Retry(wf.Attempts(1, covApplyBaseline.To(tStopped, "coverage tree baseline unavailable")))
@@ -2983,7 +2986,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	fixWriter := buildScopeGraphWriter[Fix](d, "DesignFixOperations", "{epicId}", fixGraphScope, tStopped,
 		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, fixBaseline) },
 		func(c wf.Ctx) designGraphPlan { return designFixGraphPlan(wf.OutputOf(c, fix)) },
-		graphGate, requireDesignObligation, fix)
+		graphGate, requireDesignObligation, fix, nil)
 	var fixScopedChecks []wf.Check[fixOut]
 	if scopeEnabled {
 		fixScopedChecks = append(scopeGraphFormCheck(true, func(o fixOut, _ wf.Ctx) designGraphPlan { return designFixGraphPlan(o) },
@@ -3339,7 +3342,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	// within the partition; the revised edges are graded again (sw-cl86).
 	graphScopePass := buildScopeGraphWriter[GraphPassApply](d, "GraphPassApply", "{epicId}", designScope, tStopped,
 		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, passApply).Baseline },
-		func(c wf.Ctx) designGraphPlan { return graphPassPlan(wf.ComputedOf(c, passApply), false) }, graphGate, requireDesignObligation, judge)
+		func(c wf.Ctx) designGraphPlan { return graphPassPlan(wf.ComputedOf(c, passApply), false) }, graphGate, requireDesignObligation, judge, nil)
 	judge.Spec(tieredPromptFile(stateOf(d, "GraphJudge"), SkillPrompt("super-design/graph-pass-prompt.md"), wf.ChildInput(), spec,
 		wf.Bound("ROOT_TOPIC", "{slug}"), wf.Bound("GRAPH_SHAPE_OUTPUT", "{graphShape}"),
 		wf.Bound("DUMP_PATH", inRecords(treeDumpPath)),
@@ -3579,19 +3582,16 @@ func checkLocalFixScopeRedirect(note localFixScopeRedirect, plan fixPlan) (map[s
 		}
 		skipped[id] = true
 	}
-	replacements := 0
+	// Every replaced fix may be revised: a replacement is a mechanism, and
+	// the revision is graded again (sw-tu03).
 	for _, id := range note.Partition.Replaced {
 		if fix, present := current[id]; present {
 			if equal(prior[id], fix) {
 				return nil, fmt.Errorf("scope redirect retained the unrevised local design fix %s", id)
 			}
-			replacements++
 		} else {
 			skipped[id] = true
 		}
-	}
-	if replacements > scopeGradeReplacements(note.Partition) {
-		return nil, fmt.Errorf("scope redirect introduced more local design replacements than the grade allows")
 	}
 	return skipped, nil
 }

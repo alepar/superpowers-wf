@@ -190,7 +190,7 @@ func scopeOpenLines(receipts string) ([]string, error) {
 	unapplied := map[string]bool{}
 	for _, raw := range strings.Split(receipts, "\n") {
 		var out scopeGateOutput
-		if json.Unmarshal([]byte(raw), &out) == nil && out.Reason == scopeGradeUnappliedReason {
+		if json.Unmarshal([]byte(raw), &out) == nil && slices.Contains([]string{scopeGradeUnappliedReason, scopeGraphKeptReason, scopeGraphUnwrittenReason}, out.Reason) {
 			unapplied[out.Receipt.CandidateID] = true
 		}
 	}

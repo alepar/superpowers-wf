@@ -57,7 +57,9 @@ func reachesGate(states []wf.StateView, to string, seen map[string]bool) bool {
 	}
 	s := states[i]
 	switch {
-	case isGraphGate(s), s.Kind == "compute" && strings.HasPrefix(s.Name, "ScopeGraphReadBack["):
+	// A spent state's kept read-back (sw-tu03) reads the gate over the tree
+	// the kept writes left and routes its lines as the spent state does.
+	case isGraphGate(s), s.Kind == "compute" && (strings.HasPrefix(s.Name, "ScopeGraphReadBack[") || strings.HasPrefix(s.Name, "ScopeKeptReadBack[")):
 		return true
 	}
 	// A further writer (the wiring after a filing) passes the gate for both

@@ -160,7 +160,7 @@ func TestScopeGraphQuarantinesConcurrentHumanChangesWithoutWrites(t *testing.T) 
 			released := wf.NewTerminal[Released](d, wf.Success)
 			writer := buildScopeGraphWriter[Change](d, "HumanChange", "e1", designGraphScope{Worktree: "{integrationWorktree}"}, handback,
 				func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, capture) },
-				func(wf.Ctx) designGraphPlan { return designGraphPlan{} }, nil, nil, nil)
+				func(wf.Ctx) designGraphPlan { return designGraphPlan{} }, nil, nil, nil, nil)
 			capture.ThenTo(writer.Prepare, "audit tracker before applying proposed changes")
 			writer.Done.ThenTo(released, "tracker released")
 			w := designWorld()

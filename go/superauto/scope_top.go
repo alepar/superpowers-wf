@@ -404,7 +404,7 @@ func topScopeDesignCorrection(d *wf.Def, prior *wf.Compute[ScopeApplyDesign, top
 	writer := buildScopeGraphWriter[ScopeCorrectDesign](d, "pre-code-correction", root, scope, stop,
 		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, baseline) },
 		func(c wf.Ctx) designGraphPlan { return wf.ComputedOf(c, validate) },
-		nil, require, propose)
+		nil, require, propose, nil)
 	gate := scopeCorrectionGate(d, root)
 	// The read-back does not gate the correction (ScopeCorrectionGate does,
 	// after the writes); the submission check gates the projected tree.

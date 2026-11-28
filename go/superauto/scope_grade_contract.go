@@ -166,14 +166,6 @@ type ScopeGradeReplacementGroup struct {
 	DirectCheck string   `json:"directCheck" maxlen:"8192"`
 }
 
-// scopeGradeReplacements is the number of bounded operations a redirect allows.
-func scopeGradeReplacements(partition *ScopeGradePartition) int {
-	if partition == nil {
-		return 0
-	}
-	return max(1, len(partition.Groups))
-}
-
 type ScopeGradeDependency struct {
 	From string `json:"from" maxlen:"8192"`
 	To   string `json:"to" maxlen:"8192"`

@@ -490,6 +490,18 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 			}
 		}
 	}
+	// sw-tu03: each routed spent state's read-back of the operations a
+	// grade kept.
+	for def, spents := range map[string][]string{
+		"design-local-s1": {"LocalPromoteGateSpent", "LocalPromoteTrackerSpent", "LocalRepairSpent"},
+		"redesign-cycle":  {"BeadsFiledTrackerSpent", "BeadsWireTrackerSpent", "RedesignGateSpent", "gateSpentOf[LedgerDecisionGated]", "gateSpentOf[LedgerFixerGated]", "gateSpentOf[LedgerOnwardGated]"},
+		"super-design": {"ApplyPromoTrackerSpent", "CursorGateSpent", "CursorTrackerSpent", "GraphPassGateSpent", "GraphPassTrackerSpent", "PromoGateSpent", "PromoRepairSpent",
+			"ScopeSizeGateSpent", "SweepGateSpent", "SweepTrackerSpent", "SweepWireTrackerSpent", "gateSpentOf[LedgerDecisionGated]", "gateSpentOf[LedgerFixerGated]", "gateSpentOf[LedgerOnwardGated]"},
+	} {
+		for _, spent := range spents {
+			wantAdded = append(wantAdded, def+"/ScopeKeptReadBack["+spent+"]")
+		}
+	}
 	slices.Sort(wantAdded)
 	if !slices.Equal(added, wantAdded) {
 		var extra, missing []string

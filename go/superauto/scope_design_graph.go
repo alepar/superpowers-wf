@@ -238,8 +238,11 @@ func checkGraphRedirect(previous designGraphRedirect, next designGraphPlan) erro
 		}
 		return index
 	}
+	// A replacement is a mechanism, not one operation: a task with its edges
+	// is several. The revision is graded again, so its size is the grader's
+	// to judge (sw-tu03); this check holds only the partition's form.
 	original, revised := byID(previous.Prior), byID(next)
-	kept, revisedCount := 0, 0
+	kept := 0
 	for id, payload := range revised {
 		if slices.Contains(partition.Kept, id) {
 			if original[id] != payload {
@@ -251,10 +254,6 @@ func checkGraphRedirect(previous designGraphRedirect, next designGraphPlan) erro
 		if slices.Contains(partition.Deferred, id) || original[id] == payload {
 			return fmt.Errorf("scope redirect retained unauthorized operation %s", id)
 		}
-		revisedCount++
-	}
-	if revisedCount > scopeGradeReplacements(partition) {
-		return fmt.Errorf("scope redirect introduced more replacements than the grade allows")
 	}
 	for _, id := range partition.Kept {
 		if _, operation := original[id]; operation && revised[id] == "" {
@@ -272,6 +271,10 @@ type scopeGraphWriter[S any] struct {
 	Done     *wf.Compute[ScopeGraphReadBack[S], bool]
 	Redirect *wf.Compute[ScopeGraphRedirected[S], designGraphRedirect]
 	settled  wf.Counter
+	// What the spent state's keep reads (sw-tu03): the grade, and the grades
+	// offered and settled (by a write or a keep).
+	grade                            *wf.Sub[ScopeGraphGrade[S], scopeGateInput, scopeGateOutput]
+	redirects, graded, gradedSettled wf.Counter
 	// What the writer's submission check reads (sw-65vl).
 	tree     wf.Observation[shell.Result]
 	scope    designGraphScope
@@ -1051,10 +1054,11 @@ func verifyDesignGraphWrite(before trackerBaseline, tree gateTree, p designGraph
 
 func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGraphScope, stop wf.State,
 	baseline func(wf.Ctx) trackerBaseline, plan func(wf.Ctx) designGraphPlan, gate func(gateTree) []gateFinding,
-	require func(wf.Ctx) bool, redirect wf.State) scopeGraphWriter[S] {
+	require func(wf.Ctx) bool, redirect, spent wf.State) scopeGraphWriter[S] {
 	obs, head := gateTreeObs(epic), git.RevParse(scope.Worktree, "HEAD")
 	d.Param("records")
 	redirects, settled := d.Counter(name+"ScopeRedirects"), d.Counter(name+"ScopeRedirectsSettled")
+	graded, gradedSettled := d.Counter(name+"ScopeGrades"), d.Counter(name+"ScopeGradesSettled")
 	var redirected *wf.Compute[ScopeGraphRedirected[S], designGraphRedirect]
 	// A fault in the agent's own proposal returns it to the agent with the
 	// reason (sw-65vl); faults of the tree or the baseline stay quarantines.
@@ -1161,7 +1165,7 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 		}
 		return true, nil
 	}).Observes(obs)
-	offers := prepare.To(grade, "grade the exact proposed tracker delta")
+	offers := prepare.To(grade, "grade the exact proposed tracker delta").With(graded.Inc())
 	empty := prepare.To(apply, "no material tracker delta")
 	unsafe := prepare.To(stop, "scope quarantine: tracker proposal could not be validated").Ends(scopeGraphHandback)
 	prepare.Route(func(o designGraphCapture, _ wf.Ctx) wf.Edge[ScopeGraphPrepare[S]] {
@@ -1182,7 +1186,14 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 			return designGraphRedirect{Prior: wf.ComputedOf(c, prepare).Plan, Receipt: wf.ChildResult(c, grade).Receipt, SettledAt: c.Count(settled)}, nil
 		})
 		redirected.Then(redirected.To(redirect, "propose the bounded replacement and retain approved work").With(redirects.Inc()))
-		wf.MaxVisits(wf.Const(scopeGradeRedirectCap), redirected.To(stop, "scope redirect budget spent"))
+		// With a spent state to route it, a spent budget is a refused
+		// revision: the kept operations are written, the rest recorded open
+		// (sw-tu03).
+		if spent != nil {
+			wf.MaxVisits(wf.Const(scopeGradeRedirectCap), redirected.To(spent, "scope redirect budget spent: write the kept operations, record the rest open"))
+		} else {
+			wf.MaxVisits(wf.Const(scopeGradeRedirectCap), redirected.To(stop, "scope redirect budget spent"))
+		}
 		redirectTarget = redirected
 	}
 	// An out-of-scope verdict returns the proposal to its agent once with the
@@ -1223,8 +1234,11 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 		for range max(0, c.Count(redirects)-c.Count(settled)) {
 			effects = append(effects, settled.Inc())
 		}
+		for range max(0, c.Count(graded)-c.Count(gradedSettled)) {
+			effects = append(effects, gradedSettled.Inc())
+		}
 		return write.With(effects...)
-	}, write.With(append([]wf.Effect{scopeDesignSpecEditEffect("{head}", "{receipt}", designScopedSpecEdit{Path: "{spec.path}"})}, append(designGraphDeclared(epic), settled.Inc())...)...))
+	}, write.With(append([]wf.Effect{scopeDesignSpecEditEffect("{head}", "{receipt}", designScopedSpecEdit{Path: "{spec.path}"})}, append(designGraphDeclared(epic), settled.Inc(), gradedSettled.Inc())...)...))
 	held := wf.NewCompute[ScopeGraphHeld[S]](d, func(c wf.Ctx) (scopeHeldNote, error) {
 		tree, err := readGateTree(c, obs)
 		return scopeHeldNote{Note: scopeGraphHeldNote(wf.ComputedOf(c, prepare).Plan, tree, err)}, nil
@@ -1249,6 +1263,7 @@ func buildScopeGraphWriter[S any](d *wf.Def, name, epic string, scope designGrap
 		retry()
 	}
 	return scopeGraphWriter[S]{Prepare: prepare, Done: readBack, Redirect: redirected, settled: settled,
+		grade: grade, redirects: redirects, graded: graded, gradedSettled: gradedSettled,
 		tree: obs, scope: scope, baseline: baseline, require: require, gate: gate}
 }
 

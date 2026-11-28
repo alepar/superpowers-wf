@@ -369,9 +369,10 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, scopeMode ...bool) wf.C
 		func(_ designPlan, c wf.Ctx) string { return wf.InputOf[LocalDesignInput](c).LocalEpicID }))
 	// As at the root: a fix round that is refused twice or blocked returns
 	// its gate lines to the next round, or parks with the gap recorded.
-	repairSpent := gateSpentState[LocalRepairSpent](gate, d, "{treeRootId}", localGateRoute.withBack(open, func(c wf.Ctx) bool {
+	localRoute := localGateRoute.withBack(open, func(c wf.Ctx) bool {
 		return fixDepthOf(c, depthP).Step(c.Count(repairRound)+1) != fixPark
-	}, repairRound.Inc()), park, "LocalRepairSpent", func(c wf.Ctx, t gateTree) error {
+	}, repairRound.Inc()).withKeep()
+	repairSpent := gateSpentState[LocalRepairSpent](gate, d, "{treeRootId}", localRoute, park, "LocalRepairSpent", func(c wf.Ctx, t gateTree) error {
 		if !requiresLocalObligation(c) {
 			return nil
 		}
@@ -380,6 +381,7 @@ func buildLocalDesign(gate func(gateTree) []gateFinding, scopeMode ...bool) wf.C
 	localRepairScope := newDesignPlanScope("{treeRootId}", localGraphScope, stopped,
 		func(c wf.Ctx) trackerBaseline { return wf.ComputedOf(c, open).Baseline },
 		func(c wf.Ctx) string { return wf.InputOf[LocalDesignInput](c).LocalEpicID }, gate, requiresLocalObligation)
+	localRepairScope.Keep = localRoute.Keep
 	repairDump, repairDeclared := fixRound(ledgerRepaired)
 	repair := repairState[LocalRepair](d, "LocalRepair", promo, repairSpent, repairRound, inputs(), localRepairScope,
 		"Repair only the preceding promotion review ISSUES. Adopt all existing local children by title and spec; never duplicate or create a sweep."+promoLedgerRead(localPromoLedgerPath)+gateLinesRead,

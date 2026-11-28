@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:cc7ba150f1f23716",
+ "hash": "sha256:5773f0542d6ce847",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -107,13 +107,13 @@
   "checker": "wftest.Check MaxRuns=64 Seeds=4 MaxSteps=128 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 359,
-  "edges": 1060,
-  "denominator": 1058,
+  "states": 365,
+  "edges": 1080,
+  "denominator": 1078,
   "triggers": {
-   "derived": 827,
+   "derived": 837,
    "recorded": 16,
-   "unknown": 215,
+   "unknown": 225,
    "unreachable": 2
   },
   "drivers": {
@@ -121,9 +121,9 @@
    "child-exit": 66,
    "command-exit": 101,
    "failure-class": 212,
-   "observation": 370,
+   "observation": 384,
    "person-gate": 28,
-   "retry-exhausted": 195,
+   "retry-exhausted": 201,
    "unit-result": 59
   },
   "covered": {
@@ -134,8 +134,8 @@
   },
   "tiers": {
    "engine": {
-    "edges": 885,
-    "known": 690,
+    "edges": 905,
+    "known": 700,
     "covered": 90
    },
    "model": {
@@ -16987,12 +16987,13 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=gate-ledger/amend-{loop}-{cycle}/LedgerDecisionGatedSpent/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at LedgerDecisionGatedSpent (amend-{loop}-{cycle}, {review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
-      "inc gateLedgerEntries"
+      "inc gateLedgerEntries",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:520"
+      "source": "go/superauto/graphgate_wire.go:522"
      },
      "coverage": {
       "checker": false
@@ -17002,7 +17003,7 @@
      "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]",
      "to": "RedesignUnfiled",
-     "label": "scope quarantine: graph repair did not release the batch",
+     "label": "scope quarantine: the grade kept nothing of the graph repair",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
@@ -17011,7 +17012,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:681"
+      "source": "go/superauto/graphgate_wire.go:750"
      },
      "coverage": {
       "checker": false
@@ -17020,9 +17021,37 @@
     {
      "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]/edge[2]",
      "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]",
+     "to": "ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]",
+     "label": "scope redirect revision not accepted: write the operations the grade kept",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif ! bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then\\n  bd create --id \\\"$1\\\" --labels \\\"$3\\\" --type task \\\\\\n    --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\\nfi\\nparent=$(bd show \\\"$1\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || bd update \\\"$1\\\" --parent \\\"$2\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-graph/{receipt}/update-task:{op.id}:{op.endpoint} argv=[\"bd\", \"update\", \"{op.id}\", \"--if-status\", \"open\", \"--if-assignee\", \"\", \"--title={op.title}\", \"--description={op.description}\", \"--parent={op.parent}\", \"--acceptance={op.acceptance}\", \"--unset-metadata\", \"sp_seam_class\", \"--set-metadata\", \"sp_consumes=null\", \"--set-metadata\", \"sp_needs=null\", \"--set-metadata\", \"sp_owns=null\", \"--set-metadata\", \"sp_replaces=null\", \"--set-metadata\", \"sp_size=null\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "bd.dep_add key=scope-graph/{receipt}/add-dependency:{op.id}:{op.endpoint} blocker=\"{op.endpoint}\" dependent=\"{op.id}\" reason=\"blocked-by {op.endpoint}: consumes {op.artifact}\"",
+      "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "bd.supersede key=scope-graph/{receipt}/supersede-task:{op.id}:{op.endpoint} new=\"{op.endpoint}\" old=\"{op.id}\"",
+      "shell.run key=scope-graph/{receipt}/close-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"scope-graph-close\", \"{op.id}\", \"{op.parent}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/graphgate_wire.go:752"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]",
      "to": "RedesignUnfiled",
      "label": "blocked: the task tree is unreadable for the graph gate",
-     "index": 2,
+     "index": 3,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -17041,11 +17070,11 @@
      }
     },
     {
-     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]/edge[3]",
+     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]/edge[4]",
      "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]",
      "to": "RedesignUnfiled",
      "label": "blocked: the task tree is unreadable for the graph gate",
-     "index": 3,
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class unavailable",
@@ -17064,11 +17093,11 @@
      }
     },
     {
-     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]/edge[4]",
+     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]/edge[5]",
      "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]",
      "to": "RedesignUnfiled",
      "label": "the design ledger could not be written: make the run's records dir writable, then resume",
-     "index": 4,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -17079,6 +17108,70 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]",
+   "kind": "compute",
+   "output": "gateSpentOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]",
+     "to": "FindingDecision",
+     "label": "rounds spent: the design proceeds with the gap recorded in its ledger",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=gate-ledger/amend-{loop}-{cycle}/LedgerDecisionGatedSpent/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at LedgerDecisionGatedSpent (amend-{loop}-{cycle}, {review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
+      "inc gateLedgerEntries"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]",
+     "to": "RedesignUnfiled",
+     "label": "scope quarantine: the kept operations did not read back as written",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]",
+       "class": "transient",
        "times": 1
       }
      },
@@ -17164,7 +17257,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:524"
+      "source": "go/superauto/graphgate_wire.go:526"
      },
      "coverage": {
       "checker": false
@@ -17362,7 +17455,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:474"
+      "source": "go/superauto/graphgate_wire.go:476"
      },
      "coverage": {
       "checker": false
@@ -17387,10 +17480,13 @@
      "tier": "engine",
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
+     "effects": [
+      "inc LedgerDecisionGateRepairScopeGrades"
+     ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1164"
+      "source": "go/superauto/scope_design_graph.go:1168"
      },
      "coverage": {
       "checker": false
@@ -17409,7 +17505,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1165"
+      "source": "go/superauto/scope_design_graph.go:1169"
      },
      "coverage": {
       "checker": false
@@ -17428,7 +17524,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1166"
+      "source": "go/superauto/scope_design_graph.go:1170"
      },
      "coverage": {
       "checker": false
@@ -17567,7 +17663,8 @@
       "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "bd.supersede key=scope-graph/{receipt}/supersede-task:{op.id}:{op.endpoint} new=\"{op.endpoint}\" old=\"{op.id}\"",
       "shell.run key=scope-graph/{receipt}/close-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"scope-graph-close\", \"{op.id}\", \"{op.parent}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
-      "inc LedgerDecisionGateRepairScopeRedirectsSettled"
+      "inc LedgerDecisionGateRepairScopeRedirectsSettled",
+      "inc LedgerDecisionGateRepairScopeGradesSettled"
      ],
      "trigger": {
       "status": "derived",
@@ -17756,8 +17853,8 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[LedgerDecisionGateRepair]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[LedgerDecisionGateRepair]",
-     "to": "RedesignUnfiled",
-     "label": "scope redirect budget spent",
+     "to": "gateSpentOf[LedgerDecisionGated]",
+     "label": "scope redirect budget spent: write the kept operations, record the rest open",
      "index": 1,
      "driver": "budget",
      "tier": "engine",
@@ -17814,7 +17911,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1194"
+      "source": "go/superauto/scope_design_graph.go:1205"
      },
      "coverage": {
       "checker": false
@@ -17927,12 +18024,13 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=gate-ledger/amend-{loop}-{cycle}/LedgerOnwardGatedSpent/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at LedgerOnwardGatedSpent (amend-{loop}-{cycle}, {review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
-      "inc gateLedgerEntries"
+      "inc gateLedgerEntries",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:520"
+      "source": "go/superauto/graphgate_wire.go:522"
      },
      "coverage": {
       "checker": false
@@ -17942,7 +18040,7 @@
      "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]",
      "to": "RedesignUnfiled",
-     "label": "scope quarantine: graph repair did not release the batch",
+     "label": "scope quarantine: the grade kept nothing of the graph repair",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
@@ -17951,7 +18049,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:681"
+      "source": "go/superauto/graphgate_wire.go:750"
      },
      "coverage": {
       "checker": false
@@ -17960,9 +18058,37 @@
     {
      "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]/edge[2]",
      "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]",
+     "to": "ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]",
+     "label": "scope redirect revision not accepted: write the operations the grade kept",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif ! bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then\\n  bd create --id \\\"$1\\\" --labels \\\"$3\\\" --type task \\\\\\n    --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\\nfi\\nparent=$(bd show \\\"$1\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || bd update \\\"$1\\\" --parent \\\"$2\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-graph/{receipt}/update-task:{op.id}:{op.endpoint} argv=[\"bd\", \"update\", \"{op.id}\", \"--if-status\", \"open\", \"--if-assignee\", \"\", \"--title={op.title}\", \"--description={op.description}\", \"--parent={op.parent}\", \"--acceptance={op.acceptance}\", \"--unset-metadata\", \"sp_seam_class\", \"--set-metadata\", \"sp_consumes=null\", \"--set-metadata\", \"sp_needs=null\", \"--set-metadata\", \"sp_owns=null\", \"--set-metadata\", \"sp_replaces=null\", \"--set-metadata\", \"sp_size=null\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "bd.dep_add key=scope-graph/{receipt}/add-dependency:{op.id}:{op.endpoint} blocker=\"{op.endpoint}\" dependent=\"{op.id}\" reason=\"blocked-by {op.endpoint}: consumes {op.artifact}\"",
+      "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "bd.supersede key=scope-graph/{receipt}/supersede-task:{op.id}:{op.endpoint} new=\"{op.endpoint}\" old=\"{op.id}\"",
+      "shell.run key=scope-graph/{receipt}/close-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"scope-graph-close\", \"{op.id}\", \"{op.parent}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/graphgate_wire.go:752"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]",
      "to": "RedesignUnfiled",
      "label": "blocked: the task tree is unreadable for the graph gate",
-     "index": 2,
+     "index": 3,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -17981,11 +18107,11 @@
      }
     },
     {
-     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]/edge[3]",
+     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]/edge[4]",
      "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]",
      "to": "RedesignUnfiled",
      "label": "blocked: the task tree is unreadable for the graph gate",
-     "index": 3,
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class unavailable",
@@ -18004,11 +18130,11 @@
      }
     },
     {
-     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]/edge[4]",
+     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]/edge[5]",
      "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]",
      "to": "RedesignUnfiled",
      "label": "the design ledger could not be written: make the run's records dir writable, then resume",
-     "index": 4,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -18019,6 +18145,70 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]",
+   "kind": "compute",
+   "output": "gateSpentOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]",
+     "to": "RedesignApplied",
+     "label": "rounds spent: the design proceeds with the gap recorded in its ledger",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=gate-ledger/amend-{loop}-{cycle}/LedgerOnwardGatedSpent/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at LedgerOnwardGatedSpent (amend-{loop}-{cycle}, {review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
+      "inc gateLedgerEntries"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]",
+     "to": "RedesignUnfiled",
+     "label": "scope quarantine: the kept operations did not read back as written",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]",
+       "class": "transient",
        "times": 1
       }
      },
@@ -18104,7 +18294,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:524"
+      "source": "go/superauto/graphgate_wire.go:526"
      },
      "coverage": {
       "checker": false
@@ -18302,7 +18492,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:474"
+      "source": "go/superauto/graphgate_wire.go:476"
      },
      "coverage": {
       "checker": false
@@ -18327,10 +18517,13 @@
      "tier": "engine",
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
+     "effects": [
+      "inc LedgerOnwardGateRepairScopeGrades"
+     ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1164"
+      "source": "go/superauto/scope_design_graph.go:1168"
      },
      "coverage": {
       "checker": false
@@ -18349,7 +18542,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1165"
+      "source": "go/superauto/scope_design_graph.go:1169"
      },
      "coverage": {
       "checker": false
@@ -18368,7 +18561,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1166"
+      "source": "go/superauto/scope_design_graph.go:1170"
      },
      "coverage": {
       "checker": false
@@ -18507,7 +18700,8 @@
       "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "bd.supersede key=scope-graph/{receipt}/supersede-task:{op.id}:{op.endpoint} new=\"{op.endpoint}\" old=\"{op.id}\"",
       "shell.run key=scope-graph/{receipt}/close-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"scope-graph-close\", \"{op.id}\", \"{op.parent}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
-      "inc LedgerOnwardGateRepairScopeRedirectsSettled"
+      "inc LedgerOnwardGateRepairScopeRedirectsSettled",
+      "inc LedgerOnwardGateRepairScopeGradesSettled"
      ],
      "trigger": {
       "status": "derived",
@@ -18696,8 +18890,8 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[LedgerOnwardGateRepair]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[LedgerOnwardGateRepair]",
-     "to": "RedesignUnfiled",
-     "label": "scope redirect budget spent",
+     "to": "gateSpentOf[LedgerOnwardGated]",
+     "label": "scope redirect budget spent: write the kept operations, record the rest open",
      "index": 1,
      "driver": "budget",
      "tier": "engine",
@@ -18754,7 +18948,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1194"
+      "source": "go/superauto/scope_design_graph.go:1205"
      },
      "coverage": {
       "checker": false
@@ -18867,12 +19061,13 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=gate-ledger/amend-{loop}-{cycle}/LedgerFixerGatedSpent/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at LedgerFixerGatedSpent (amend-{loop}-{cycle}, {review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
-      "inc gateLedgerEntries"
+      "inc gateLedgerEntries",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:520"
+      "source": "go/superauto/graphgate_wire.go:522"
      },
      "coverage": {
       "checker": false
@@ -18882,7 +19077,7 @@
      "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]",
      "to": "RedesignUnfiled",
-     "label": "scope quarantine: graph repair did not release the batch",
+     "label": "scope quarantine: the grade kept nothing of the graph repair",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
@@ -18891,7 +19086,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:681"
+      "source": "go/superauto/graphgate_wire.go:750"
      },
      "coverage": {
       "checker": false
@@ -18900,9 +19095,37 @@
     {
      "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]/edge[2]",
      "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]",
+     "to": "ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]",
+     "label": "scope redirect revision not accepted: write the operations the grade kept",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif ! bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then\\n  bd create --id \\\"$1\\\" --labels \\\"$3\\\" --type task \\\\\\n    --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\\nfi\\nparent=$(bd show \\\"$1\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || bd update \\\"$1\\\" --parent \\\"$2\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-graph/{receipt}/update-task:{op.id}:{op.endpoint} argv=[\"bd\", \"update\", \"{op.id}\", \"--if-status\", \"open\", \"--if-assignee\", \"\", \"--title={op.title}\", \"--description={op.description}\", \"--parent={op.parent}\", \"--acceptance={op.acceptance}\", \"--unset-metadata\", \"sp_seam_class\", \"--set-metadata\", \"sp_consumes=null\", \"--set-metadata\", \"sp_needs=null\", \"--set-metadata\", \"sp_owns=null\", \"--set-metadata\", \"sp_replaces=null\", \"--set-metadata\", \"sp_size=null\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "bd.dep_add key=scope-graph/{receipt}/add-dependency:{op.id}:{op.endpoint} blocker=\"{op.endpoint}\" dependent=\"{op.id}\" reason=\"blocked-by {op.endpoint}: consumes {op.artifact}\"",
+      "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "bd.supersede key=scope-graph/{receipt}/supersede-task:{op.id}:{op.endpoint} new=\"{op.endpoint}\" old=\"{op.id}\"",
+      "shell.run key=scope-graph/{receipt}/close-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"scope-graph-close\", \"{op.id}\", \"{op.parent}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/graphgate_wire.go:752"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]",
      "to": "RedesignUnfiled",
      "label": "blocked: the task tree is unreadable for the graph gate",
-     "index": 2,
+     "index": 3,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -18921,11 +19144,11 @@
      }
     },
     {
-     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]/edge[3]",
+     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]/edge[4]",
      "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]",
      "to": "RedesignUnfiled",
      "label": "blocked: the task tree is unreadable for the graph gate",
-     "index": 3,
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class unavailable",
@@ -18944,11 +19167,11 @@
      }
     },
     {
-     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]/edge[4]",
+     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]/edge[5]",
      "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]",
      "to": "RedesignUnfiled",
      "label": "the design ledger could not be written: make the run's records dir writable, then resume",
-     "index": 4,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -18959,6 +19182,70 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]",
+   "kind": "compute",
+   "output": "gateSpentOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]",
+     "to": "AmendRouteBack",
+     "label": "rounds spent: the design proceeds with the gap recorded in its ledger",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=gate-ledger/amend-{loop}-{cycle}/LedgerFixerGatedSpent/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at LedgerFixerGatedSpent (amend-{loop}-{cycle}, {review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
+      "inc gateLedgerEntries"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]",
+     "to": "RedesignUnfiled",
+     "label": "scope quarantine: the kept operations did not read back as written",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]",
+       "class": "transient",
        "times": 1
       }
      },
@@ -19045,7 +19332,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:524"
+      "source": "go/superauto/graphgate_wire.go:526"
      },
      "coverage": {
       "checker": false
@@ -19264,7 +19551,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:474"
+      "source": "go/superauto/graphgate_wire.go:476"
      },
      "coverage": {
       "checker": false
@@ -19289,10 +19576,13 @@
      "tier": "engine",
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
+     "effects": [
+      "inc LedgerFixerGateRepairScopeGrades"
+     ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1164"
+      "source": "go/superauto/scope_design_graph.go:1168"
      },
      "coverage": {
       "checker": false
@@ -19311,7 +19601,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1165"
+      "source": "go/superauto/scope_design_graph.go:1169"
      },
      "coverage": {
       "checker": false
@@ -19330,7 +19620,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1166"
+      "source": "go/superauto/scope_design_graph.go:1170"
      },
      "coverage": {
       "checker": false
@@ -19469,7 +19759,8 @@
       "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "bd.supersede key=scope-graph/{receipt}/supersede-task:{op.id}:{op.endpoint} new=\"{op.endpoint}\" old=\"{op.id}\"",
       "shell.run key=scope-graph/{receipt}/close-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"scope-graph-close\", \"{op.id}\", \"{op.parent}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
-      "inc LedgerFixerGateRepairScopeRedirectsSettled"
+      "inc LedgerFixerGateRepairScopeRedirectsSettled",
+      "inc LedgerFixerGateRepairScopeGradesSettled"
      ],
      "trigger": {
       "status": "derived",
@@ -19658,8 +19949,8 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[LedgerFixerGateRepair]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[LedgerFixerGateRepair]",
-     "to": "RedesignUnfiled",
-     "label": "scope redirect budget spent",
+     "to": "gateSpentOf[LedgerFixerGated]",
+     "label": "scope redirect budget spent: write the kept operations, record the rest open",
      "index": 1,
      "driver": "budget",
      "tier": "engine",
@@ -19716,7 +20007,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1194"
+      "source": "go/superauto/scope_design_graph.go:1205"
      },
      "coverage": {
       "checker": false
@@ -20686,12 +20977,13 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=gate-ledger/amend-{loop}-{cycle}/RedesignGateSpent/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at RedesignGateSpent (amend-{loop}-{cycle}, {review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
-      "inc gateLedgerEntries"
+      "inc gateLedgerEntries",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:520"
+      "source": "go/superauto/graphgate_wire.go:522"
      },
      "coverage": {
       "checker": false
@@ -20701,7 +20993,7 @@
      "id": "supercode/super-code/redesign-cycle/RedesignGateSpent/edge[1]",
      "from": "supercode/super-code/redesign-cycle/RedesignGateSpent",
      "to": "RedesignUnfiled",
-     "label": "scope quarantine: graph repair did not release the batch",
+     "label": "scope quarantine: the grade kept nothing of the graph repair",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
@@ -20710,7 +21002,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:681"
+      "source": "go/superauto/graphgate_wire.go:750"
      },
      "coverage": {
       "checker": false
@@ -20719,9 +21011,37 @@
     {
      "id": "supercode/super-code/redesign-cycle/RedesignGateSpent/edge[2]",
      "from": "supercode/super-code/redesign-cycle/RedesignGateSpent",
+     "to": "ScopeKeptReadBack[RedesignGateSpent]",
+     "label": "scope redirect revision not accepted: write the operations the grade kept",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif ! bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then\\n  bd create --id \\\"$1\\\" --labels \\\"$3\\\" --type task \\\\\\n    --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\\nfi\\nparent=$(bd show \\\"$1\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || bd update \\\"$1\\\" --parent \\\"$2\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-graph/{receipt}/update-task:{op.id}:{op.endpoint} argv=[\"bd\", \"update\", \"{op.id}\", \"--if-status\", \"open\", \"--if-assignee\", \"\", \"--title={op.title}\", \"--description={op.description}\", \"--parent={op.parent}\", \"--acceptance={op.acceptance}\", \"--unset-metadata\", \"sp_seam_class\", \"--set-metadata\", \"sp_consumes=null\", \"--set-metadata\", \"sp_needs=null\", \"--set-metadata\", \"sp_owns=null\", \"--set-metadata\", \"sp_replaces=null\", \"--set-metadata\", \"sp_size=null\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "bd.dep_add key=scope-graph/{receipt}/add-dependency:{op.id}:{op.endpoint} blocker=\"{op.endpoint}\" dependent=\"{op.id}\" reason=\"blocked-by {op.endpoint}: consumes {op.artifact}\"",
+      "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "bd.supersede key=scope-graph/{receipt}/supersede-task:{op.id}:{op.endpoint} new=\"{op.endpoint}\" old=\"{op.id}\"",
+      "shell.run key=scope-graph/{receipt}/close-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"scope-graph-close\", \"{op.id}\", \"{op.parent}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/graphgate_wire.go:752"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/RedesignGateSpent/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/RedesignGateSpent",
      "to": "RedesignUnfiled",
      "label": "blocked: the task tree is unreadable for the graph gate",
-     "index": 2,
+     "index": 3,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -20740,11 +21060,11 @@
      }
     },
     {
-     "id": "supercode/super-code/redesign-cycle/RedesignGateSpent/edge[3]",
+     "id": "supercode/super-code/redesign-cycle/RedesignGateSpent/edge[4]",
      "from": "supercode/super-code/redesign-cycle/RedesignGateSpent",
      "to": "RedesignUnfiled",
      "label": "blocked: the task tree is unreadable for the graph gate",
-     "index": 3,
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class unavailable",
@@ -20763,11 +21083,11 @@
      }
     },
     {
-     "id": "supercode/super-code/redesign-cycle/RedesignGateSpent/edge[4]",
+     "id": "supercode/super-code/redesign-cycle/RedesignGateSpent/edge[5]",
      "from": "supercode/super-code/redesign-cycle/RedesignGateSpent",
      "to": "RedesignUnfiled",
      "label": "the design ledger could not be written: make the run's records dir writable, then resume",
-     "index": 4,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -20778,6 +21098,70 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/RedesignGateSpent",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[RedesignGateSpent]",
+   "kind": "compute",
+   "output": "gateSpentOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[RedesignGateSpent]",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[RedesignGateSpent]/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[RedesignGateSpent]/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[RedesignGateSpent]",
+     "to": "AmendDelta",
+     "label": "rounds spent: the design proceeds with the gap recorded in its ledger",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=gate-ledger/amend-{loop}-{cycle}/RedesignGateSpent/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at RedesignGateSpent (amend-{loop}-{cycle}, {review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
+      "inc gateLedgerEntries"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[RedesignGateSpent]",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[RedesignGateSpent]/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[RedesignGateSpent]",
+     "to": "RedesignUnfiled",
+     "label": "scope quarantine: the kept operations did not read back as written",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[RedesignGateSpent]",
+       "class": "transient",
        "times": 1
       }
      },
@@ -20863,7 +21247,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:524"
+      "source": "go/superauto/graphgate_wire.go:526"
      },
      "coverage": {
       "checker": false
@@ -21061,7 +21445,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:474"
+      "source": "go/superauto/graphgate_wire.go:476"
      },
      "coverage": {
       "checker": false
@@ -21086,10 +21470,13 @@
      "tier": "engine",
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
+     "effects": [
+      "inc RedesignGateRepairScopeGrades"
+     ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1164"
+      "source": "go/superauto/scope_design_graph.go:1168"
      },
      "coverage": {
       "checker": false
@@ -21108,7 +21495,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1165"
+      "source": "go/superauto/scope_design_graph.go:1169"
      },
      "coverage": {
       "checker": false
@@ -21127,7 +21514,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1166"
+      "source": "go/superauto/scope_design_graph.go:1170"
      },
      "coverage": {
       "checker": false
@@ -21266,7 +21653,8 @@
       "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "bd.supersede key=scope-graph/{receipt}/supersede-task:{op.id}:{op.endpoint} new=\"{op.endpoint}\" old=\"{op.id}\"",
       "shell.run key=scope-graph/{receipt}/close-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"scope-graph-close\", \"{op.id}\", \"{op.parent}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
-      "inc RedesignGateRepairScopeRedirectsSettled"
+      "inc RedesignGateRepairScopeRedirectsSettled",
+      "inc RedesignGateRepairScopeGradesSettled"
      ],
      "trigger": {
       "status": "derived",
@@ -21455,8 +21843,8 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[RedesignGateRepair]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[RedesignGateRepair]",
-     "to": "RedesignUnfiled",
-     "label": "scope redirect budget spent",
+     "to": "RedesignGateSpent",
+     "label": "scope redirect budget spent: write the kept operations, record the rest open",
      "index": 1,
      "driver": "budget",
      "tier": "engine",
@@ -21513,7 +21901,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1194"
+      "source": "go/superauto/scope_design_graph.go:1205"
      },
      "coverage": {
       "checker": false
@@ -21828,12 +22216,13 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "inc BeadsFiledTrackerSpentRetried"
+      "inc BeadsFiledTrackerSpentRetried",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:746"
+      "source": "go/superauto/graphgate_wire.go:868"
      },
      "coverage": {
       "checker": false
@@ -21851,12 +22240,13 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=gate-ledger/amend-{loop}-{cycle}/BeadsFiledTrackerSpent/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at BeadsFiledTrackerSpent (amend-{loop}-{cycle}, {review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
-      "inc gateLedgerEntries"
+      "inc gateLedgerEntries",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:747"
+      "source": "go/superauto/graphgate_wire.go:869"
      },
      "coverage": {
       "checker": false
@@ -21866,7 +22256,7 @@
      "id": "supercode/super-code/redesign-cycle/BeadsFiledTrackerSpent/edge[2]",
      "from": "supercode/super-code/redesign-cycle/BeadsFiledTrackerSpent",
      "to": "RedesignUnfiled",
-     "label": "scope quarantine: tracker repair did not release the batch",
+     "label": "scope quarantine: the grade kept nothing of the tracker repair",
      "index": 2,
      "driver": "observation",
      "tier": "engine",
@@ -21875,7 +22265,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:748"
+      "source": "go/superauto/graphgate_wire.go:873"
      },
      "coverage": {
       "checker": false
@@ -21884,9 +22274,37 @@
     {
      "id": "supercode/super-code/redesign-cycle/BeadsFiledTrackerSpent/edge[3]",
      "from": "supercode/super-code/redesign-cycle/BeadsFiledTrackerSpent",
+     "to": "ScopeKeptReadBack[BeadsFiledTrackerSpent]",
+     "label": "scope redirect revision not accepted: write the operations the grade kept",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif ! bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then\\n  bd create --id \\\"$1\\\" --labels \\\"$3\\\" --type task \\\\\\n    --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\\nfi\\nparent=$(bd show \\\"$1\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || bd update \\\"$1\\\" --parent \\\"$2\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-graph/{receipt}/update-task:{op.id}:{op.endpoint} argv=[\"bd\", \"update\", \"{op.id}\", \"--if-status\", \"open\", \"--if-assignee\", \"\", \"--title={op.title}\", \"--description={op.description}\", \"--parent={op.parent}\", \"--acceptance={op.acceptance}\", \"--unset-metadata\", \"sp_seam_class\", \"--set-metadata\", \"sp_consumes=null\", \"--set-metadata\", \"sp_needs=null\", \"--set-metadata\", \"sp_owns=null\", \"--set-metadata\", \"sp_replaces=null\", \"--set-metadata\", \"sp_size=null\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "bd.dep_add key=scope-graph/{receipt}/add-dependency:{op.id}:{op.endpoint} blocker=\"{op.endpoint}\" dependent=\"{op.id}\" reason=\"blocked-by {op.endpoint}: consumes {op.artifact}\"",
+      "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "bd.supersede key=scope-graph/{receipt}/supersede-task:{op.id}:{op.endpoint} new=\"{op.endpoint}\" old=\"{op.id}\"",
+      "shell.run key=scope-graph/{receipt}/close-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"scope-graph-close\", \"{op.id}\", \"{op.parent}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/graphgate_wire.go:752"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/BeadsFiledTrackerSpent/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/BeadsFiledTrackerSpent",
      "to": "RedesignUnfiled",
      "label": "the refused write could not be read back",
-     "index": 3,
+     "index": 4,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -21905,11 +22323,11 @@
      }
     },
     {
-     "id": "supercode/super-code/redesign-cycle/BeadsFiledTrackerSpent/edge[4]",
+     "id": "supercode/super-code/redesign-cycle/BeadsFiledTrackerSpent/edge[5]",
      "from": "supercode/super-code/redesign-cycle/BeadsFiledTrackerSpent",
      "to": "RedesignUnfiled",
      "label": "the design ledger could not be written: make the run's records dir writable, then resume",
-     "index": 4,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -21920,6 +22338,83 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/BeadsFiledTrackerSpent",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsFiledTrackerSpent]",
+   "kind": "compute",
+   "output": "gateSpentOut",
+   "retry": "1",
+   "defaultEdge": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsFiledTrackerSpent]/edge[0]",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsFiledTrackerSpent]/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsFiledTrackerSpent]",
+     "to": "BeadsFiled",
+     "label": "repair spent: write once more on the tree it left",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc BeadsFiledTrackerSpentRetried"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/graphgate_wire.go:868"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsFiledTrackerSpent]/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsFiledTrackerSpent]",
+     "to": "AmendDelta",
+     "label": "tracker still refuses: the write is skipped, the gap recorded in the design ledger",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=gate-ledger/amend-{loop}-{cycle}/BeadsFiledTrackerSpent/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at BeadsFiledTrackerSpent (amend-{loop}-{cycle}, {review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
+      "inc gateLedgerEntries"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/graphgate_wire.go:869"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsFiledTrackerSpent]/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsFiledTrackerSpent]",
+     "to": "RedesignUnfiled",
+     "label": "scope quarantine: the kept operations did not read back as written",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsFiledTrackerSpent]",
+       "class": "transient",
        "times": 1
       }
      },
@@ -22123,7 +22618,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:707"
+      "source": "go/superauto/graphgate_wire.go:806"
      },
      "coverage": {
       "checker": false
@@ -22141,7 +22636,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:814"
+      "source": "go/superauto/graphgate_wire.go:958"
      },
      "coverage": {
       "checker": false
@@ -22187,10 +22682,13 @@
      "tier": "engine",
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
+     "effects": [
+      "inc BeadsFiledTrackerRepairScopeGrades"
+     ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1164"
+      "source": "go/superauto/scope_design_graph.go:1168"
      },
      "coverage": {
       "checker": false
@@ -22209,7 +22707,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1165"
+      "source": "go/superauto/scope_design_graph.go:1169"
      },
      "coverage": {
       "checker": false
@@ -22228,7 +22726,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1166"
+      "source": "go/superauto/scope_design_graph.go:1170"
      },
      "coverage": {
       "checker": false
@@ -22367,7 +22865,8 @@
       "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "bd.supersede key=scope-graph/{receipt}/supersede-task:{op.id}:{op.endpoint} new=\"{op.endpoint}\" old=\"{op.id}\"",
       "shell.run key=scope-graph/{receipt}/close-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"scope-graph-close\", \"{op.id}\", \"{op.parent}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
-      "inc BeadsFiledTrackerRepairScopeRedirectsSettled"
+      "inc BeadsFiledTrackerRepairScopeRedirectsSettled",
+      "inc BeadsFiledTrackerRepairScopeGradesSettled"
      ],
      "trigger": {
       "status": "derived",
@@ -22556,8 +23055,8 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[BeadsFiledTrackerRepair]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[BeadsFiledTrackerRepair]",
-     "to": "RedesignUnfiled",
-     "label": "scope redirect budget spent",
+     "to": "BeadsFiledTrackerSpent",
+     "label": "scope redirect budget spent: write the kept operations, record the rest open",
      "index": 1,
      "driver": "budget",
      "tier": "engine",
@@ -22614,7 +23113,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1194"
+      "source": "go/superauto/scope_design_graph.go:1205"
      },
      "coverage": {
       "checker": false
@@ -22965,12 +23464,13 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "inc BeadsWireTrackerSpentRetried"
+      "inc BeadsWireTrackerSpentRetried",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:746"
+      "source": "go/superauto/graphgate_wire.go:868"
      },
      "coverage": {
       "checker": false
@@ -22988,12 +23488,13 @@
      "world": "needs-stub",
      "effects": [
       "shell.run key=gate-ledger/amend-{loop}-{cycle}/BeadsWireTrackerSpent/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at BeadsWireTrackerSpent (amend-{loop}-{cycle}, {review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
-      "inc gateLedgerEntries"
+      "inc gateLedgerEntries",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:747"
+      "source": "go/superauto/graphgate_wire.go:869"
      },
      "coverage": {
       "checker": false
@@ -23003,7 +23504,7 @@
      "id": "supercode/super-code/redesign-cycle/BeadsWireTrackerSpent/edge[2]",
      "from": "supercode/super-code/redesign-cycle/BeadsWireTrackerSpent",
      "to": "RedesignUnfiled",
-     "label": "scope quarantine: tracker repair did not release the batch",
+     "label": "scope quarantine: the grade kept nothing of the tracker repair",
      "index": 2,
      "driver": "observation",
      "tier": "engine",
@@ -23012,7 +23513,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:748"
+      "source": "go/superauto/graphgate_wire.go:873"
      },
      "coverage": {
       "checker": false
@@ -23021,9 +23522,37 @@
     {
      "id": "supercode/super-code/redesign-cycle/BeadsWireTrackerSpent/edge[3]",
      "from": "supercode/super-code/redesign-cycle/BeadsWireTrackerSpent",
+     "to": "ScopeKeptReadBack[BeadsWireTrackerSpent]",
+     "label": "scope redirect revision not accepted: write the operations the grade kept",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=scope-graph/{receipt}/create-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nif ! bd show \\\"$1\\\" --json \u003e/dev/null 2\u003e\u00261; then\\n  bd create --id \\\"$1\\\" --labels \\\"$3\\\" --type task \\\\\\n    --title=\\\"$4\\\" --description=\\\"$5\\\" --acceptance=\\\"$6\\\" --metadata=\\\"$7\\\" \u003e/dev/null\\nfi\\nparent=$(bd show \\\"$1\\\" --json | jq -r 'if type == \\\"array\\\" then .[0] else . end | .parent // \\\"\\\"')\\n[ \\\"$parent\\\" = \\\"$2\\\" ] || bd update \\\"$1\\\" --parent \\\"$2\\\" \u003e/dev/null\", \"scope-graph-create\", \"{op.id}\", \"{op.parent}\", \"sp:{epic}\", \"{op.title}\", \"{op.description}\", \"{op.acceptance}\", \"{\\\"sp_consumes\\\":null,\\\"sp_needs\\\":null,\\\"sp_owns\\\":null,\\\"sp_replaces\\\":null,\\\"sp_size\\\":null}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-graph/{receipt}/update-task:{op.id}:{op.endpoint} argv=[\"bd\", \"update\", \"{op.id}\", \"--if-status\", \"open\", \"--if-assignee\", \"\", \"--title={op.title}\", \"--description={op.description}\", \"--parent={op.parent}\", \"--acceptance={op.acceptance}\", \"--unset-metadata\", \"sp_seam_class\", \"--set-metadata\", \"sp_consumes=null\", \"--set-metadata\", \"sp_needs=null\", \"--set-metadata\", \"sp_owns=null\", \"--set-metadata\", \"sp_replaces=null\", \"--set-metadata\", \"sp_size=null\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "bd.dep_add key=scope-graph/{receipt}/add-dependency:{op.id}:{op.endpoint} blocker=\"{op.endpoint}\" dependent=\"{op.id}\" reason=\"blocked-by {op.endpoint}: consumes {op.artifact}\"",
+      "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "bd.supersede key=scope-graph/{receipt}/supersede-task:{op.id}:{op.endpoint} new=\"{op.endpoint}\" old=\"{op.id}\"",
+      "shell.run key=scope-graph/{receipt}/close-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"scope-graph-close\", \"{op.id}\", \"{op.parent}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
+      "shell.run key=scope-grade-unapplied/{scopeCandidate} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/scope-grade/{scopeCandidate}.unapplied.json\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/scope-grade/{scopeCandidate}.unapplied.json\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/graphgate_wire.go:752"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/BeadsWireTrackerSpent/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/BeadsWireTrackerSpent",
      "to": "RedesignUnfiled",
      "label": "the refused write could not be read back",
-     "index": 3,
+     "index": 4,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -23042,11 +23571,11 @@
      }
     },
     {
-     "id": "supercode/super-code/redesign-cycle/BeadsWireTrackerSpent/edge[4]",
+     "id": "supercode/super-code/redesign-cycle/BeadsWireTrackerSpent/edge[5]",
      "from": "supercode/super-code/redesign-cycle/BeadsWireTrackerSpent",
      "to": "RedesignUnfiled",
      "label": "the design ledger could not be written: make the run's records dir writable, then resume",
-     "index": 4,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -23057,6 +23586,83 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/BeadsWireTrackerSpent",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsWireTrackerSpent]",
+   "kind": "compute",
+   "output": "gateSpentOut",
+   "retry": "1",
+   "defaultEdge": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsWireTrackerSpent]/edge[0]",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsWireTrackerSpent]/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsWireTrackerSpent]",
+     "to": "BeadsWire",
+     "label": "repair spent: write once more on the tree it left",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc BeadsWireTrackerSpentRetried"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/graphgate_wire.go:868"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsWireTrackerSpent]/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsWireTrackerSpent]",
+     "to": "RedesignGated",
+     "label": "tracker still refuses: the write is skipped, the gap recorded in the design ledger",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=gate-ledger/amend-{loop}-{cycle}/BeadsWireTrackerSpent/{review} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"; touch \\\"$1\\\"\\nend=\\\"\u003c!-- end: $2 --\u003e\\\"\\ngrep -qxF -- \\\"$end\\\" \\\"$1\\\" \u0026\u0026 exit 0\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\n{ cat \\\"$1\\\"; printf '%s\\\\n' \\\"$2\\\"; printf '%s' \\\"$3\\\" | base64 -d; printf '%s\\\\n\\\\n' \\\"$end\\\"; } \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$1\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"promo-ledger\", \"{records}/promotion-ledger.md\", \"## Graph gate at BeadsWireTrackerSpent (amend-{loop}-{cycle}, {review}): gap, the design proceeded\", \"{entry}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/promotion-ledger.md\",\"Path\":true}]}]",
+      "inc gateLedgerEntries"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/graphgate_wire.go:869"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsWireTrackerSpent]/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsWireTrackerSpent]",
+     "to": "RedesignUnfiled",
+     "label": "scope quarantine: the kept operations did not read back as written",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsWireTrackerSpent]",
+       "class": "transient",
        "times": 1
       }
      },
@@ -23260,7 +23866,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:707"
+      "source": "go/superauto/graphgate_wire.go:806"
      },
      "coverage": {
       "checker": false
@@ -23278,7 +23884,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/graphgate_wire.go:814"
+      "source": "go/superauto/graphgate_wire.go:958"
      },
      "coverage": {
       "checker": false
@@ -23324,10 +23930,13 @@
      "tier": "engine",
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
+     "effects": [
+      "inc BeadsWireTrackerRepairScopeGrades"
+     ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1164"
+      "source": "go/superauto/scope_design_graph.go:1168"
      },
      "coverage": {
       "checker": false
@@ -23346,7 +23955,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1165"
+      "source": "go/superauto/scope_design_graph.go:1169"
      },
      "coverage": {
       "checker": false
@@ -23365,7 +23974,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1166"
+      "source": "go/superauto/scope_design_graph.go:1170"
      },
      "coverage": {
       "checker": false
@@ -23504,7 +24113,8 @@
       "shell.run key=scope-graph/{receipt}/remove-dependency:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nrow=$(bd show \\\"$1\\\" --json | jq -ce 'if type == \\\"array\\\" then .[0] else . end')\\nprintf '%s' \\\"$row\\\" | jq -e --arg b \\\"$2\\\" 'any(.dependencies[]?; (.id // .depends_on_id) == $b and (.dependency_type // .type) == \\\"blocks\\\")' \u003e/dev/null || exit 0\\nbd dep remove \\\"$1\\\" \\\"$2\\\"\", \"scope-graph-unlink\", \"{op.id}\", \"{op.endpoint}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
       "bd.supersede key=scope-graph/{receipt}/supersede-task:{op.id}:{op.endpoint} new=\"{op.endpoint}\" old=\"{op.id}\"",
       "shell.run key=scope-graph/{receipt}/close-task:{op.id}:{op.endpoint} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nid=$1 epic=$2\\none() { jq -c 'if type == \\\"array\\\" then .[0] else . end'; }\\nkeep() { printf 'kept %s: %s\\\\n' \\\"$id\\\" \\\"$1\\\"; exit 0; }\\nrow=$(bd show \\\"$id\\\" --json 2\u003e/dev/null | one) || keep \\\"not found\\\"\\n[ \\\"$(printf '%s' \\\"$row\\\" | jq -r '.parent // \\\"\\\"')\\\" = \\\"$epic\\\" ] || keep \\\"not a child of $epic\\\"\\nst=$(printf '%s' \\\"$row\\\" | jq -r '.status // \\\"\\\"')\\n[ \\\"$st\\\" = open ] || keep \\\"status $st\\\"\\n# An assignee is null (unclaimed) or a string; any other value is no proof.\\nas=$(printf '%s' \\\"$row\\\" | jq -er 'if .assignee == null then \\\"\\\" elif (.assignee | type) == \\\"string\\\" then .assignee else error(\\\"assignee\\\") end' 2\u003e/dev/null) || keep \\\"assignee unreadable\\\"\\n[ -z \\\"$as\\\" ] || keep \\\"claimed\\\"\\nqueue=$id n=0\\nwhile [ -n \\\"$queue\\\" ]; do\\n  set -- $queue; at=$1; shift; queue=\\\"$*\\\"; n=$((n + 1)); [ \\\"$n\\\" -le 500 ] || keep \\\"descendants unreadable\\\"\\n  # The whole listing, read and parsed before any of it is used: a failed\\n  # read or parse at any level keeps the bead (its unread work may be\\n  # started, merged or claimed).\\n  raw=$(bd children \\\"$at\\\" --json) || keep \\\"descendants of $at unreadable\\\"\\n  # Exactly one JSON array, every element a child with a non-empty string id\\n  # and status, and an assignee that is null or a string (false, 0 or an\\n  # array is no proof of unclaimed); jq -s fails on any parse\\n  # error, and only a verified empty array means no children.\\n  rows=$(printf '%s' \\\"$raw\\\" | jq -sr 'if length == 1 and (.[0] | type) == \\\"array\\\" and all(.[0][]; type == \\\"object\\\" and (.id | type) == \\\"string\\\" and .id != \\\"\\\" and (.status | type) == \\\"string\\\" and .status != \\\"\\\" and (.assignee == null or (.assignee | type) == \\\"string\\\"))\\n    then .[0][] | [.id, .status, (.assignee // \\\"\\\")] | @tsv else error(\\\"not one array of children\\\") end' 2\u003e/dev/null) || keep \\\"descendants of $at unparsable\\\"\\n  while IFS=$'\\\\t' read -r kid kst kas; do\\n    [ -n \\\"$kid\\\" ] || continue\\n    { [ \\\"$kst\\\" = open ] \u0026\u0026 [ -z \\\"$kas\\\" ]; } || keep \\\"descendant $kid is $kst${kas:+, claimed}\\\"\\n    queue=\\\"$queue $kid\\\"\\n  done \u003c\u003c\u003c \\\"$rows\\\"\\ndone\\nrc=0\\nbd update \\\"$id\\\" --status closed --if-status open --if-assignee '' --append-notes \\\"superseded by a step-back\\\" \u003e/dev/null || rc=$?\\n[ \\\"$rc\\\" != 13 ] || keep \\\"status or claim changed at the close\\\"\\n[ \\\"$rc\\\" = 0 ] || exit \\\"$rc\\\"\\nprintf 'closed %s\\\\n' \\\"$id\\\"\", \"scope-graph-close\", \"{op.id}\", \"{op.parent}\"] dir=\"{workdir}\" argTemplates=[{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}]",
-      "inc BeadsWireTrackerRepairScopeRedirectsSettled"
+      "inc BeadsWireTrackerRepairScopeRedirectsSettled",
+      "inc BeadsWireTrackerRepairScopeGradesSettled"
      ],
      "trigger": {
       "status": "derived",
@@ -23693,8 +24303,8 @@
     {
      "id": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[BeadsWireTrackerRepair]/edge[1]",
      "from": "supercode/super-code/redesign-cycle/ScopeGraphRedirected[BeadsWireTrackerRepair]",
-     "to": "RedesignUnfiled",
-     "label": "scope redirect budget spent",
+     "to": "BeadsWireTrackerSpent",
+     "label": "scope redirect budget spent: write the kept operations, record the rest open",
      "index": 1,
      "driver": "budget",
      "tier": "engine",
@@ -23751,7 +24361,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_design_graph.go:1194"
+      "source": "go/superauto/scope_design_graph.go:1205"
      },
      "coverage": {
       "checker": false

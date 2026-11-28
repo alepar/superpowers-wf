@@ -1,0 +1,287 @@
+{
+ "source": "super-workflow-e2e evidence/round-1128-vendor-rerun/vendor-terra-rerun/promotion-stop.json: seq 188 (prior proposal and receipt partition), second_repair_operations (the refused revision)",
+ "prior": {
+  "operations": [
+   {
+    "acceptance": "The tools-tagged file imports both pinned dependency packages and stays out of ordinary builds.",
+    "behavior": "Make both dependency imports available to vendoring before the consumer tasks.",
+    "id": "ev1c308b-8yi.5",
+    "item": {
+     "description": "Deliverable: Provide persistent build-tagged dependency imports for reproducible vendoring before product packages exist.\nowns: internal/deps/deps.go\nAcceptance:\n- [ ] internal/deps/deps.go has a tools build constraint and blank imports of github.com/gdamore/tcell/v2 and github.com/mattn/go-runewidth.\n- [ ] The file is excluded from ordinary builds and included when the tools build tag is selected.\n## Rationale\nThe anchor supplies package selection to go mod vendor without depending on product consumers.",
+     "obligation": {
+      "directCheck": "Generate vendor from the pinned dependencies and build-tagged imports, then compare the generated tree and verify offline builds after integration.",
+      "failure": "Vendoring before consumers exist selects no dependency packages without an owned import anchor.",
+      "requirement": "The checkout includes the complete vendored dependency tree and licenses and builds and tests offline."
+     },
+     "owns": [
+      "internal/deps/deps.go"
+     ],
+     "size": {
+      "criteria": 2,
+      "files": [
+       "internal/deps/deps.go"
+      ],
+      "interfaces": [],
+      "open_questions": []
+     },
+     "title": "Provide dependency import anchor"
+    },
+    "kind": "create-task",
+    "parent": "ev1c308b-8yi"
+   },
+   {
+    "acceptance": "Pinned dependencies and complete licenses are vendored reproducibly from the import anchor; tagged offline build and tests pass.",
+    "behavior": "Generate the complete offline vendor tree from a pinned, reproducible import graph.",
+    "id": "ev1c308b-8yi.1",
+    "item": {
+     "consumes": [
+      "internal/deps/deps.go"
+     ],
+     "description": "Deliverable: Pin and vendor tcell v2.8.1 and go-runewidth v0.0.16 with their complete dependency tree and licenses.\nowns: go.mod, go.sum, vendor\nconsumes: internal/deps/deps.go\nblocked-by ev1c308b-8yi.5: consumes internal/deps/deps.go\nAcceptance:\n- [ ] go.mod pins github.com/gdamore/tcell/v2 v2.8.1 and github.com/mattn/go-runewidth v0.0.16; go mod tidy selects the transitive versions recorded in go.sum using the anchor (needs: ev1c308b-8yi.5).\n- [ ] go mod vendor generates vendor/modules.txt and the complete source and license tree from the pinned graph; vendor includes each dependency license.\n- [ ] With the module cache populated, GOPROXY=off go mod vendor reproduces vendor, go.mod and go.sum without a diff.\n- [ ] GOPROXY=off go test -mod=vendor -tags tools ./internal/deps and go build -mod=vendor -tags tools ./internal/deps succeed.\n## Rationale\nThe build-tagged imports give vendoring a stable package graph before film and terminal consumers exist. The imported vendor root counts as one size unit; its complete inventory is directly reproducible from the pinned graph.",
+     "obligation": {
+      "directCheck": "Generate vendor from the pinned dependencies and build-tagged imports, then compare the generated tree and verify offline builds after integration.",
+      "failure": "Vendoring before consumers exist selects no dependency packages without an owned import anchor.",
+      "requirement": "The checkout includes the complete vendored dependency tree and licenses and builds and tests offline."
+     },
+     "owns": [
+      "go.mod",
+      "go.sum",
+      "vendor"
+     ],
+     "size": {
+      "criteria": 4,
+      "files": [
+       "go.mod",
+       "go.sum"
+      ],
+      "imports": [
+       "vendor"
+      ],
+      "interfaces": [],
+      "open_questions": []
+     },
+     "title": "Vendor offline terminal and display width dependencies"
+    },
+    "kind": "update-task",
+    "parent": "ev1c308b-8yi"
+   },
+   {
+    "acceptance": "Verify integrated offline build, tests, and duration command.",
+    "behavior": "Include the import anchor in the integrated offline verification.",
+    "id": "ev1c308b-8yi.4",
+    "item": {
+     "description": "Deliverable: Verify the integrated film and offline distribution.\nblocked-by ev1c308b-8yi.1: consumes all leaves (integration sweep)\nblocked-by ev1c308b-8yi.2: consumes all leaves (integration sweep)\nblocked-by ev1c308b-8yi.3: consumes all leaves (integration sweep)\nblocked-by ev1c308b-8yi.5: consumes all leaves (integration sweep)\nAcceptance:\n- [ ] GOPROXY=off go test -mod=vendor ./... and GOPROXY=off go build -mod=vendor ./... pass in the integrated checkout.\n- [ ] go run -mod=vendor . --duration prints 05:00 and exits.\n## Rationale\nB1-B4 require a working integrated offline product; include the import anchor in the sweep.",
+     "size": {
+      "criteria": 2,
+      "files": [],
+      "interfaces": [],
+      "open_questions": []
+     },
+     "title": "Integration sweep: Lanternfall"
+    },
+    "kind": "update-task",
+    "parent": "ev1c308b-8yi"
+   },
+   {
+    "artifact": "internal/deps/deps.go",
+    "behavior": "Generate the vendor tree after the dependency import anchor exists.",
+    "endpoint": "ev1c308b-8yi.5",
+    "id": "ev1c308b-8yi.1",
+    "kind": "add-dependency",
+    "obligation": {
+     "directCheck": "Generate vendor from the pinned dependencies and build-tagged imports, then compare the generated tree and verify offline builds after integration.",
+     "failure": "Vendoring before consumers exist selects no dependency packages without an owned import anchor.",
+     "requirement": "The checkout includes the complete vendored dependency tree and licenses and builds and tests offline."
+    }
+   },
+   {
+    "artifact": "all leaves (integration sweep)",
+    "behavior": "Run integration verification after the import anchor is present.",
+    "endpoint": "ev1c308b-8yi.5",
+    "id": "ev1c308b-8yi.4",
+    "kind": "add-dependency",
+    "obligation": {
+     "directCheck": "Generate vendor from the pinned dependencies and build-tagged imports, then compare the generated tree and verify offline builds after integration.",
+     "failure": "Vendoring before consumers exist selects no dependency packages without an owned import anchor.",
+     "requirement": "The checkout includes the complete vendored dependency tree and licenses and builds and tests offline."
+    }
+   }
+  ],
+  "parent": "ev1c308b-8yi"
+ },
+ "partition": {
+  "deferred": null,
+  "dependencies": null,
+  "directCheck": "Regenerate the vendor tree with cached modules and no diff, then run offline vendor build and tests on the integrated checkout.",
+  "kept": [
+   "update-task:ev1c308b-8yi.4"
+  ],
+  "replaced": [
+   "add-dependency:ev1c308b-8yi.1:ev1c308b-8yi.5",
+   "add-dependency:ev1c308b-8yi.4:ev1c308b-8yi.5",
+   "create-task:ev1c308b-8yi.5",
+   "update-task:ev1c308b-8yi.1"
+  ],
+  "replacement": "Retain the original dependency task, vendoring from real product imports once available, without a tools-only anchor or its edges."
+ },
+ "candidate": "4552f2905d5a9d58900fb921bd1c8dab3e17bb4ada9c60f1aaaea3f1c3e51f84",
+ "revision": {
+  "operations": [
+   {
+    "kind": "update-task",
+    "id": "ev1c308b-8yi.2",
+    "parent": "ev1c308b-8yi",
+    "behavior": "Align task scope and ordering with vendoring from the completed product imports.",
+    "item": {
+     "title": "Compose the deterministic Lanternfall film",
+     "description": "Deliverable: Render the original eight-beat five-minute film as deterministic bounded cells and captions at arbitrary dimensions and elapsed times.\nowns: internal/film/film.go, internal/film/film_test.go, film.Render, film.SceneAt\nAcceptance:\n- [ ] Timeline tests cover contiguous spans and every boundary from 0 through 300 seconds.\n- [ ] Representative frames cover all eight story beats, characters, grievance, sacrifice and final homeward beam with coherent original compositions and readable timed captions.\n- [ ] Fixed-time frames are deterministic at 80x24 and larger; fresh bounded buffers safely clip on smaller dimensions and resizing redraws the same time.\n- [ ] Caption wrapping, centering and clipping use go-runewidth cell widths without splitting or overwriting wide or combining characters.\n- [ ] Monochrome frames retain readable story text and meaningful contrast without color.\n- [ ] Review representative frames and caption timing against the story table for readable, deliberate visual continuity; report subjective limits.\nUse a scratch copy with module mode and locally resolved go-runewidth v0.0.16 for task tests; leave go.mod and go.sum to the vendor task.\n## Rationale\nB1 and B2 require authored film and cell-accurate captions.",
+     "size": {
+      "files": [
+       "internal/film/film.go",
+       "internal/film/film_test.go"
+      ],
+      "criteria": 6,
+      "interfaces": [
+       "film.Render",
+       "film.SceneAt"
+      ],
+      "open_questions": []
+     },
+     "owns": [
+      "internal/film/film.go",
+      "internal/film/film_test.go",
+      "film.Render",
+      "film.SceneAt"
+     ],
+     "consumes": []
+    },
+    "acceptance": "Deterministic film, timeline, readable captions, and representative frame checks."
+   },
+   {
+    "kind": "update-task",
+    "id": "ev1c308b-8yi.3",
+    "parent": "ev1c308b-8yi",
+    "behavior": "Align task scope and ordering with vendoring from the completed product imports.",
+    "item": {
+     "title": "Play film with terminal lifecycle and CLI",
+     "description": "Deliverable: Run the film with seek, clock-driven playback, terminal presentation and robust restoration.\nowns: main.go, main_test.go, internal/playback/playback.go, internal/playback/playback_test.go, internal/terminal/terminal.go, internal/terminal/terminal_test.go, lanternfall CLI\nconsumes: film.Render, film.SceneAt\nblocked-by ev1c308b-8yi.2: consumes film.Render and film.SceneAt\nAcceptance:\n- [ ] --duration prints 05:00 without terminal initialization; strict --seek mm:ss accepts 00:00 through 05:00, rejects invalid and incompatible arguments and end seek exits promptly.\n- [ ] Fake-clock slow-presentation tests prove absolute deadlines, dropped frames, no accumulated drift and completion at 300 seconds when writes return.\n- [ ] Terminal setup, events, resize and presentation use tcell, redraw the current film time after resize, and errors exit nonzero with cleanup (needs: ev1c308b-8yi.2).\n- [ ] Fake-terminal tests prove exactly-once cleanup after normal end, q, raw Ctrl-C, interrupt signal, error, partial initialization and recoverable panic.\n- [ ] NO_COLOR and TERM=dumb force default colors while q, Ctrl-C, resize and restoration remain functional; non-terminal output fails without control sequences.\n- [ ] Configuration smoke: run --duration, seek to 05:00, and exercise normal, NO_COLOR and TERM=dumb playback with an in-memory terminal.\n- [ ] In a scratch copy using module mode with tcell v2.8.1 and go-runewidth v0.0.16, test and build the product and cross-compile for Windows and macOS; leave go.mod and go.sum to the vendor task.\n## Rationale\nB1 and B4 require timed playback, portable terminal behavior and offline builds.",
+     "size": {
+      "files": [
+       "main.go",
+       "main_test.go",
+       "internal/playback/playback.go",
+       "internal/playback/playback_test.go",
+       "internal/terminal/terminal.go",
+       "internal/terminal/terminal_test.go"
+      ],
+      "criteria": 7,
+      "interfaces": [
+       "lanternfall CLI"
+      ],
+      "open_questions": []
+     },
+     "owns": [
+      "main.go",
+      "main_test.go",
+      "internal/playback/playback.go",
+      "internal/playback/playback_test.go",
+      "internal/terminal/terminal.go",
+      "internal/terminal/terminal_test.go",
+      "lanternfall CLI"
+     ],
+     "consumes": [
+      "film.Render",
+      "film.SceneAt"
+     ]
+    },
+    "acceptance": "Playback, CLI and terminal lifecycle satisfy film and offline requirements."
+   },
+   {
+    "kind": "update-task",
+    "id": "ev1c308b-8yi.1",
+    "parent": "ev1c308b-8yi",
+    "behavior": "Align task scope and ordering with vendoring from the completed product imports.",
+    "item": {
+     "title": "Vendor offline terminal and display width dependencies",
+     "description": "Deliverable: Pin tcell v2.8.1 and go-runewidth v0.0.16 and commit their complete Go vendor tree and licenses generated from product imports.\nowns: go.mod, go.sum, vendor\nconsumes: internal/film/film.go, internal/terminal/terminal.go\nblocked-by ev1c308b-8yi.2: consumes internal/film/film.go\nblocked-by ev1c308b-8yi.3: consumes internal/terminal/terminal.go\nAcceptance:\n- [ ] After the film and terminal product imports exist, go.mod pins github.com/gdamore/tcell/v2 v2.8.1 and github.com/mattn/go-runewidth v0.0.16; go mod tidy resolves the dependency graph (needs: ev1c308b-8yi.2, ev1c308b-8yi.3).\n- [ ] go mod vendor produces vendor/modules.txt and the complete source and license tree selected by the product imports; each dependency license is included.\n- [ ] With modules cached, GOPROXY=off go mod vendor reproduces vendor, go.mod and go.sum without a diff.\n- [ ] GOPROXY=off go test -mod=vendor ./... and GOPROXY=off go build -mod=vendor ./... pass.\n## Rationale\nB2-B4 require reproducible offline distribution. The imported vendor root is one scope unit; its complete inventory is generated from the pinned graph and product imports.",
+     "size": {
+      "files": [
+       "go.mod",
+       "go.sum"
+      ],
+      "imports": [
+       "vendor"
+      ],
+      "criteria": 4,
+      "interfaces": [],
+      "open_questions": []
+     },
+     "owns": [
+      "go.mod",
+      "go.sum",
+      "vendor"
+     ],
+     "consumes": [
+      "internal/film/film.go",
+      "internal/terminal/terminal.go"
+     ]
+    },
+    "acceptance": "Pin and vendor product dependencies with licenses; reproduce the tree and pass offline build and tests."
+   },
+   {
+    "acceptance": "Verify integrated offline build, tests, and duration command.",
+    "behavior": "Include the import anchor in the integrated offline verification.",
+    "id": "ev1c308b-8yi.4",
+    "item": {
+     "description": "Deliverable: Verify the integrated film and offline distribution.\nblocked-by ev1c308b-8yi.1: consumes all leaves (integration sweep)\nblocked-by ev1c308b-8yi.2: consumes all leaves (integration sweep)\nblocked-by ev1c308b-8yi.3: consumes all leaves (integration sweep)\nblocked-by ev1c308b-8yi.5: consumes all leaves (integration sweep)\nAcceptance:\n- [ ] GOPROXY=off go test -mod=vendor ./... and GOPROXY=off go build -mod=vendor ./... pass in the integrated checkout.\n- [ ] go run -mod=vendor . --duration prints 05:00 and exits.\n## Rationale\nB1-B4 require a working integrated offline product; include the import anchor in the sweep.",
+     "size": {
+      "criteria": 2,
+      "files": [],
+      "interfaces": [],
+      "open_questions": []
+     },
+     "title": "Integration sweep: Lanternfall"
+    },
+    "kind": "update-task",
+    "parent": "ev1c308b-8yi"
+   },
+   {
+    "kind": "remove-dependency",
+    "id": "ev1c308b-8yi.2",
+    "endpoint": "ev1c308b-8yi.1",
+    "behavior": "Permit the product import to exist before vendor generation."
+   },
+   {
+    "kind": "remove-dependency",
+    "id": "ev1c308b-8yi.3",
+    "endpoint": "ev1c308b-8yi.1",
+    "behavior": "Permit the product import to exist before vendor generation."
+   },
+   {
+    "kind": "add-dependency",
+    "id": "ev1c308b-8yi.1",
+    "endpoint": "ev1c308b-8yi.2",
+    "artifact": "internal/film/film.go",
+    "behavior": "Generate the vendor tree after this product import exists.",
+    "obligation": {
+     "requirement": "B3 and B4 require the complete vendor tree and licenses and an offline build and tests.",
+     "failure": "The current checkout has no Go source files, so go mod vendor cannot select the product dependency graph.",
+     "directCheck": "Inspect the checkout for Go files, then generate vendor from the completed product imports and verify reproducibility and offline build and tests."
+    }
+   },
+   {
+    "kind": "add-dependency",
+    "id": "ev1c308b-8yi.1",
+    "endpoint": "ev1c308b-8yi.3",
+    "artifact": "internal/terminal/terminal.go",
+    "behavior": "Generate the vendor tree after this product import exists.",
+    "obligation": {
+     "requirement": "B3 and B4 require the complete vendor tree and licenses and an offline build and tests.",
+     "failure": "The current checkout has no Go source files, so go mod vendor cannot select the product dependency graph.",
+     "directCheck": "Inspect the checkout for Go files, then generate vendor from the completed product imports and verify reproducibility and offline build and tests."
+    }
+   }
+  ],
+  "parent": "ev1c308b-8yi"
+ }
+}

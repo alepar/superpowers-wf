@@ -49,7 +49,8 @@ func repairState[S any](d *wf.Def, name string, review, spent wf.State, round wf
 	}
 	scoped := buildScopeGraphWriter[S](d, name, scope.Epic, scope.Graph, scope.Stop, scope.Baseline, func(c wf.Ctx) designGraphPlan {
 		return plan(wf.OutputOf(c, repair), scope.Parent(c))
-	}, scope.Gate, scope.Require, repair)
+	}, scope.Gate, scope.Require, repair, keptSpent(scope.Keep, spent))
+	scope.Keep.add(scoped)
 	checks = append(slices.Clone(checks), scopeGraphFormCheck(scope.Graph.Enabled != nil, func(o designPlan, c wf.Ctx) designGraphPlan {
 		if !scope.Graph.enabled(c) {
 			return designGraphPlan{}
@@ -93,6 +94,9 @@ type designPlanScope struct {
 	Parent   func(wf.Ctx) string
 	Gate     func(gateTree) []gateFinding
 	Require  func(wf.Ctx) bool
+	// Keep is the spent state's registry (gateRoute.Keep): the writer adds
+	// itself, so a failed revision writes what its grade kept (sw-tu03).
+	Keep *scopeKeepers
 }
 
 func newDesignPlanScope(epic string, scope designGraphScope, stop wf.State, baseline func(wf.Ctx) trackerBaseline,
