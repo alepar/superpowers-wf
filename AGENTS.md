@@ -35,6 +35,15 @@ Standing user rules (2026-11-19/20); apply them going forward without being told
   guidance the agent may depart from, saying why. Validators check form; a blocked step returns
   what it needs and is routed, not parked.
 
+### Writing agent prompts
+
+- State the goal and what done looks like. Leave the method to the agent.
+- Hard rules only for a machine contract the engine or a parser reads (a typed output, a printed engine step), a decision the user reserved, or a side effect outside the run. Say which of these a hard rule is.
+- Everything else is guidance. The agent may depart from it and says why in its report.
+- Name the hazard, not a procedure: "the tests must import this worktree's copy of the package", not "check that the runner resolves inside the worktree".
+- Do not write rules for situations nobody has seen. The agent handles what is not foreseen; that is why it is in the loop.
+- When an agent fails by following text literally, first delete or loosen text. Add a rule only when nothing smaller fixes it.
+
 ## Herdr development coordination
 
 Every current and future top-level agent tab working on superpowers-wf inside Herdr must join and stay subscribed to two threads: the active `superpowers-dev` thread and the active `super-workflow-dev` thread. Subagents must not join or change membership. Joining is pre-approved by the user. Never leave either thread unless the user explicitly asks. Both memberships are in addition to the mandatory system-wide `psa-global` subscription.
