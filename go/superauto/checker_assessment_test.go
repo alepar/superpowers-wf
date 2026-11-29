@@ -479,7 +479,7 @@ func checkerCodeReportFacts(w *wftest.World, p map[string]string, assets string)
 	observe("", "bash", "-c", scopeGradeReceiptsScript, "scope-grade-receipts", records)
 	observe("", "bash", "-c", briefGatesScript, "brief-gates", "E1")
 	observe(records, "printf", "%s", records)
-	observe("status: clean\n", "bash", filepath.Join(assets, "super-auto/scripts/report-status"), filepath.Join(records, RunMDPath), "--tip", checkExampleHead)
+	observe("status: clean\n", "bash", filepath.Join(assets, "super-auto/scripts/report-status"), filepath.Join(records, RunMDPath), "--tip", checkExampleHead, "--predecessor", "")
 	// The report's pair: the merge base the world sets above, and the head.
 	observe("", "git", "log", "--format=%H %s", "--end-of-options", checkExampleBase+".."+checkExampleHead)
 	wftest.Set(w, git.DiffNames(wt, checkExampleBase, checkExampleHead, reviewPathspec()...), []form.Of[form.RepoPath]{})

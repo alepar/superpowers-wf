@@ -110,7 +110,7 @@ func TestVerdictAgreesWithStatusAndOutcomeOverAParkedFinding(t *testing.T) {
 				findingsLedgerRead = "present\n" + tc.ledger
 				defer func() { findingsLedgerRead = "absent\n" }()
 			}
-			wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)),
+			wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1", "--predecessor", "").In(topWT)),
 				shell.Result{Stdout: status + "\n"})
 			tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)...)
 			if tr.Terminal() != "Done" {

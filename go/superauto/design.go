@@ -2724,13 +2724,16 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		OnClass(wf.Blocked, sweepWire.To(trackerRepairRouted[SweepWireTrackerRefused, SweepWireTrackerRepair, SweepWireTrackerSpent](d, "{epicId}", sweepWire, wireChk, rootGate), TrackerRefusedLabel)))
 	wireBase := sweepWire.To(wireChk, "sweep blocked on every leaf")
 	wireDeclared := wireBase.With(
-		bd.DepAdd(wf.KeyOf("design", "sweep-dep", "{leaf.id}"), "{sweep.id}", "{leaf.id}", sweepDepReason("{leaf.id}")))
+		bd.DepAddBatch(wf.KeyOf("design", "sweep-dep", "{sweep.id}"), "{sweep.id}", []bd.Blocker{{ID: "{leaf.id}", Reason: sweepDepReason("{leaf.id}")}}))
 	sweepWire.Route(func(o sweepWireOut, _ wf.Ctx) wf.Edge[SweepWire] {
-		effs := make([]wf.Effect, len(o.Leaves))
-		for i, id := range o.Leaves {
-			effs[i] = bd.DepAdd(wf.KeyOf("design", "sweep-dep", id), o.SweepID, id, sweepDepReason(id))
+		if len(o.Leaves) == 0 {
+			return wireBase
 		}
-		return wireBase.With(effs...)
+		blockers := make([]bd.Blocker, len(o.Leaves))
+		for i, id := range o.Leaves {
+			blockers[i] = bd.Blocker{ID: id, Reason: sweepDepReason(id)}
+		}
+		return wireBase.With(bd.DepAddBatch(wf.KeyOf("design", "sweep-dep", o.SweepID), o.SweepID, blockers))
 	}, wireDeclared)
 
 	// ------------------------------------------------ S2 / S2a: the design roast

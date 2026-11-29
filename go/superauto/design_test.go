@@ -983,12 +983,16 @@ func TestDesignSweepBead(t *testing.T) {
 						t.Errorf("sweep bead %q has no description", is.Title)
 					}
 				}
-			case "dep_add":
+			case "dep_add_batch":
 				dep, _ := e.Args["dependent"].(string)
-				blk, _ := e.Args["blocker"].(string)
-				deps = append(deps, [2]string{dep, blk})
-				if reason, _ := e.Args["reason"].(string); reason != "blocked-by "+blk+": consumes all leaves (integration sweep)" {
-					t.Errorf("sweep dep reason %q does not name its blocker %q", reason, blk)
+				b, _ := json.Marshal(e.Args["blockers"])
+				var blockers []bd.Blocker
+				_ = json.Unmarshal(b, &blockers)
+				for _, bl := range blockers {
+					deps = append(deps, [2]string{dep, bl.ID})
+					if bl.Reason != "blocked-by "+bl.ID+": consumes all leaves (integration sweep)" {
+						t.Errorf("sweep dep reason %q does not name its blocker %q", bl.Reason, bl.ID)
+					}
 				}
 			}
 		}
@@ -1333,9 +1337,9 @@ func TestSweepWireRefusedWriteIsRepaired(t *testing.T) {
 	wftest.Set(w, bd.ListByLabel("sp:e1"), leaves)
 	refused := false
 	wftest.FailApplyIf(w, func(e wf.ExternalEffect) string {
-		if e.Adapter == "bd" && e.Op == "dep_add" && fmt.Sprint(e.Key) == "design/sweep-dep/l2" && !refused {
+		if e.Adapter == "bd" && e.Op == "dep_add_batch" && fmt.Sprint(e.Key) == "design/sweep-dep/s1" && !refused {
 			refused = true
-			return "bd dep add s1 l2: exit 1: Error: s1 cannot be blocked by its descendant l2"
+			return "bd dep add --file - --no-cycle-check: exit 1: Error: s1 cannot be blocked by its descendant l2"
 		}
 		return ""
 	})
@@ -1358,12 +1362,12 @@ func TestSweepWireRefusedWriteIsRepaired(t *testing.T) {
 	}
 	applied := map[string]int{}
 	for _, e := range wftest.Applied(w) {
-		if e.Op == "dep_add" {
+		if e.Op == "dep_add_batch" {
 			applied[fmt.Sprint(e.Key)]++
 		}
 	}
-	if applied["design/sweep-dep/l1"] != 2 || applied["design/sweep-dep/l2"] != 2 {
-		t.Errorf("sweep edges applied %v, want both before and after the repair", applied)
+	if applied["design/sweep-dep/s1"] != 2 {
+		t.Errorf("sweep batch edge applied %v, want before and after the repair", applied)
 	}
 }
 

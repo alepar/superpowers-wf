@@ -87,7 +87,7 @@ func fuzzSeedCover(results []*wftest.FuzzResult) string {
 // SUPERAUTO_FUZZ_COVER=1.
 var fuzzCovers = map[string][]int64{
 	"TestFuzzCodeTasks":   {1, 6, 7},
-	"TestFuzzDesign":      {6, 16, 54, 75, 203},
+	"TestFuzzDesign":      {6, 21, 123, 198, 199},
 	"TestFuzzFinish":      {0, 3, 20},
 	"TestFuzzLocalDesign": {1, 4, 6, 30},
 	"TestFuzzRedesign":    {1, 4, 6, 30, 231},

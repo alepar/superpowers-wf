@@ -764,7 +764,7 @@ func newTopRunWithRecords(t *testing.T, sk, root string) *topRun {
 	// The finish: the report exists and is clean; the worktree is clean.
 	wftest.Set(w, fsx.Exists(rec(ReportPath)), true)
 	wftest.Set(w, fsx.Exists(topWT), true)
-	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)), shell.Result{Stdout: "status: clean\n"})
+	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1", "--predecessor", "").In(topWT)), shell.Result{Stdout: "status: clean\n"})
 	wftest.Set(w, shell.Observe(shell.Run("cat", rec(RunMDPath))), shell.Result{Stdout: "phase: finish\n"})
 	// The report's observations: the records root, the commits and changed
 	// paths of main..tip1, and the epic's beads (bd.ListByLabel above).

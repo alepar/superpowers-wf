@@ -55,7 +55,7 @@ func runEndedOutcome(t *testing.T, tr *wftest.Trace) wf.Outcome {
 func TestNotReadyHandOffEndsPartial(t *testing.T) {
 	t.Parallel()
 	r := newTopRun(t)
-	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)),
+	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1", "--predecessor", "").In(topWT)),
 		shell.Result{Stdout: terraStatus + "\n"})
 	steps := append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)
 	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, steps...)

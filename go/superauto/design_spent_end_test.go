@@ -85,7 +85,7 @@ func endsNotReady(t *testing.T, w *wftest.World, findings *Ledger, want string) 
 	if findings != nil {
 		wftest.Set(r.world, shell.Observe(shell.Run("bash", "-c", receiptReadScript, "findings", "/records/"+FindingsPath)), shell.Result{Stdout: findings.Render()})
 	}
-	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)),
+	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1", "--predecessor", "").In(topWT)),
 		shell.Result{Stdout: status + "\n"})
 	tr := r.run(t, Options{Autonomous: true, SkipCodeRoast: true}, append([]wftest.Step{designDone(), codeDrained()}, reportSteps()...)...)
 	if tr.Terminal() != "Done" {

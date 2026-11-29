@@ -121,7 +121,7 @@ func (r *codeProvenanceReplay) setHead(tip string) {
 	wftest.Set(r.world, git.Head(topWT), tip)
 	wftest.Set(r.world, git.RevParse(topWT, "HEAD"), tip)
 	setReportFacts(r.world, tip, "", "")
-	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", "/records/run.md", "--tip", tip).In(topWT)),
+	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", "/records/run.md", "--tip", tip, "--predecessor", "").In(topWT)),
 		shell.Result{Stdout: "status: clean\n"})
 }
 

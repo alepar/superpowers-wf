@@ -237,7 +237,7 @@ func TestScenarioUnlandedRoundEndsBlocked(t *testing.T) {
 func TestScenarioStalledCodeHandsOff(t *testing.T) {
 	t.Parallel()
 	r := newTopRun(t)
-	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)),
+	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1", "--predecessor", "").In(topWT)),
 		shell.Result{Stdout: "status: stalled at phase code\n"})
 	steps := []wftest.Step{
 		designDone(),

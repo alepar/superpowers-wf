@@ -1,9 +1,7 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
-	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -84,19 +82,15 @@ func TestRewindForkKeepsTheInstallManifest(t *testing.T) {
 	call("wf", "next", "0", "--run-id", id)
 
 	seq := int64(-1)
-	f, err := os.Open(filepath.Join(state, "runs", id, "journal.jsonl"))
+	recs, err := wf.ReadJournal(state, wf.RunID(id))
 	if err != nil {
 		t.Fatal(err)
 	}
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 1<<20), 1<<26)
-	for sc.Scan() {
-		var r wf.JournalRecord
-		if json.Unmarshal(sc.Bytes(), &r) == nil && r.Kind == wf.JournalWorldSnapshot {
+	for _, r := range recs {
+		if r.Kind == wf.JournalWorldSnapshot {
 			seq = r.Seq
 		}
 	}
-	f.Close()
 	if seq < 0 {
 		t.Fatal("the run took no world snapshot")
 	}

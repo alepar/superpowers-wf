@@ -783,12 +783,15 @@ func offlineEnv(p preparedRun) oracle.Env {
 // and the number of files under its effects directory.
 func runActivity(p preparedRun) string {
 	dir := filepath.Join(p.stateDir, "runs", p.run)
-	var size int64
-	if fi, err := os.Stat(filepath.Join(dir, "journal.jsonl")); err == nil {
-		size = fi.Size()
+	var b strings.Builder
+	for _, name := range []string{"run.db", "run.db-wal", "journal.jsonl"} {
+		if fi, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			fmt.Fprintf(&b, "%s:%d:%d;", name, fi.Size(), fi.ModTime().UnixNano())
+		}
 	}
 	effects, _ := os.ReadDir(filepath.Join(dir, "effects"))
-	return fmt.Sprint(size, len(effects))
+	fmt.Fprintf(&b, "eff:%d", len(effects))
+	return b.String()
 }
 
 // plainRun is one prepared tinycalc run driven to its end through the binary

@@ -340,7 +340,7 @@ func (e StatusExit) String() string {
 var ReportStatus = Script[StatusExit]{
 	Name: "report-status", Source: auto + "report-status", Exit: "StatusExit",
 	Argv:  argv("super-auto", "report-status"),
-	Usage: "RUN_MD [--tip SHA]",
+	Usage: "RUN_MD [--tip SHA] [--predecessor ID]",
 	Codes: []StatusExit{StatusOK, StatusBadInput},
 }
 
@@ -351,7 +351,7 @@ var ReportStatus = Script[StatusExit]{
 var ReportStatusStalled = Script[StatusExit]{
 	Name: "report-status", Mode: "--stalled", Source: auto + "report-status", Exit: "StatusExit",
 	Argv:  argv("super-auto", "report-status"),
-	Usage: "RUN_MD [--tip SHA] --stalled PHASE",
+	Usage: "RUN_MD [--tip SHA] --stalled PHASE [--predecessor ID]",
 	Codes: []StatusExit{StatusOK, StatusBadInput},
 }
 
@@ -376,7 +376,7 @@ func (e CollectExit) String() string {
 var ReportStatusCollect = Script[CollectExit]{
 	Name: "report-status", Mode: "--collect", Source: auto + "report-status", Exit: "CollectExit",
 	Argv:  argv("super-auto", "report-status", "--collect"),
-	Usage: "RUN_MD [--invocation ID --workspace DIR --review FILE|none --verdict TEXT|- [--required FILE]... [--recover-null] [--receipt FILE]]",
+	Usage: "RUN_MD [--invocation ID --workspace DIR --review FILE|none --verdict TEXT|- [--required FILE]... [--recover-null]] [--receipt FILE] [--predecessor ID]",
 	Codes: []CollectExit{CollectPreserved, CollectBadInput, CollectGaps, CollectNodeUnavailable},
 }
 

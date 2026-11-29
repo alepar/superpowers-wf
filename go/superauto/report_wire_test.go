@@ -201,7 +201,7 @@ func TestTipIsBoundByTheHeadObservation(t *testing.T) {
 	wftest.Set(r.world, git.Head(topWT), "tip9")
 	setReportFacts(r.world, "tip9", reportLog, reportStat)
 	statusAt := func(tip string) wf.Observation[shell.Result] {
-		return shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", tip).In(topWT))
+		return shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", tip, "--predecessor", "").In(topWT))
 	}
 	wftest.Set(r.world, statusAt("tip9"), shell.Result{Stdout: "status: clean at tip9\n"})
 	wftest.Set(r.world, statusAt("tip1"), shell.Result{Stdout: "status: stale tip1\n", Exit: 2})

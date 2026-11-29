@@ -77,7 +77,7 @@ func trackerVariant(w *wftest.World, seed int64) *wftest.World {
 		raw, _ := json.Marshal(e.Args)
 		var structural bool
 		switch {
-		case e.Adapter == "bd" && (e.Op == "create" || e.Op == "dep_add"):
+		case e.Adapter == "bd" && (e.Op == "create" || e.Op == "dep_add" || e.Op == "dep_add_batch"):
 			structural = strings.HasPrefix(key, "design/sweep-dep/") || strings.HasPrefix(key, "graph-pass/dep/") ||
 				strings.HasPrefix(key, "redesign/") || strings.Contains(string(raw), "sp:redesign-") ||
 				strings.Contains(string(raw), `"Title":"`+sweepTitlePrefix)

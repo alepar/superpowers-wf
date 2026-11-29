@@ -121,7 +121,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	opts := wf.Options[Options](d)
 
 	// gate I2's status line is report-status's own computed line, never a file read.
-	readyStatus := shell.Observe(shell.Run("bash", "{assets}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}").In("{workdir}"))
+	readyStatus := shell.Observe(shell.Run("bash", "{assets}/super-auto/scripts/report-status", inRecords(RunMDPath), "--tip", "{tip}", "--predecessor", "{predecessor}").In("{workdir}"))
 	readyEnum := wf.NewEnum(d, "finish-ready", true, false)
 	menuEnum := wf.NewEnum(d, "menu-answer", MenuAnswers...)
 	confirmEnum := wf.NewEnum(d, "confirm-discard", ConfirmTyped, ConfirmOther)
@@ -147,7 +147,7 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 			Ready: exists && phase == PhaseReport && st.Exit == 0 && !strings.HasPrefix(status, "stalled")}, nil
 	})
 	verify := SuiteStep[VerifyTests](d, SuiteFlags{OnRed: SuiteStall, SkipIfGreen: true})
-	stall := Invoke[StallStatus](d, ReportStatusStalled, inRecords(RunMDPath), "--stalled", "finish")
+	stall := Invoke[StallStatus](d, ReportStatusStalled, inRecords(RunMDPath), "--stalled", "finish", "--predecessor", "{predecessor}")
 	menu := wf.NewGate[Menu, MenuAnswer](d,
 		"Send to the project coordinator for merging (the default), push and open a PR, merge back to the base branch locally, or discard? "+
 			"run.md's handoff line says why the hand-off did not go automatically.", menuEnum, wf.Reserved)

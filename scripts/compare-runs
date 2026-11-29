@@ -15,12 +15,17 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
+REPO_GO = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "go")
+
 
 def journal_of(run_dir):
-    pats = [os.path.join(run_dir, "repo", ".superpowers", "state", "superauto", "runs", "*", "journal.jsonl"),
+    pats = [os.path.join(run_dir, "repo", ".superpowers", "state", "superauto", "runs", "*", "run.db"),
+            os.path.join(run_dir, "*", ".superpowers", "state", "superauto", "runs", "*", "run.db"),
+            os.path.join(run_dir, "repo", ".superpowers", "state", "superauto", "runs", "*", "journal.jsonl"),
             os.path.join(run_dir, "*", ".superpowers", "state", "superauto", "runs", "*", "journal.jsonl")]
     for p in pats:
         hits = sorted(glob.glob(p), key=os.path.getmtime)
@@ -35,14 +40,65 @@ def parse_at(s):
     return datetime.datetime.fromisoformat(s)
 
 
+def _super_candidates(journal_path):
+    run_state_dir = os.path.dirname(journal_path)
+    state_dir = os.path.dirname(os.path.dirname(run_state_dir))
+    sp_dir = os.path.dirname(os.path.dirname(state_dir))
+    out = []
+    env_bin = os.environ.get("SUPER_BIN")
+    if env_bin and os.access(env_bin, os.X_OK):
+        out.append(([env_bin], None))
+    installed = os.path.join(sp_dir, "bin", "super")
+    if os.path.isfile(installed) and os.access(installed, os.X_OK):
+        out.append(([installed], None))
+    on_path = shutil.which("super")
+    if on_path:
+        out.append(([on_path], None))
+    go_bin = shutil.which("go")
+    if go_bin and os.path.isdir(REPO_GO):
+        out.append(([go_bin, "run", "./cmd/super"], REPO_GO))
+    return out
+
+
+def _iter_journal_events(path):
+    run_state_dir = os.path.dirname(os.path.abspath(path))
+    run_id = os.path.basename(run_state_dir)
+    state_dir = os.path.dirname(os.path.dirname(run_state_dir))
+    last_err = "no super binary found"
+    for cmd, cwd in _super_candidates(os.path.abspath(path)):
+        try:
+            r = subprocess.run(
+                [*cmd, "wf", "journal", "--run-id", run_id, "--state-dir", state_dir],
+                capture_output=True,
+                text=True,
+                cwd=cwd,
+            )
+        except OSError as exc:
+            last_err = str(exc)
+            continue
+        if r.returncode == 0:
+            for line in r.stdout.splitlines():
+                try:
+                    yield json.loads(line)
+                except ValueError:
+                    continue
+            return
+        last_err = (r.stderr or f"exit {r.returncode}").strip()
+    if path.endswith(".jsonl"):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    yield json.loads(line)
+                except ValueError:
+                    continue
+        return
+    raise RuntimeError(f"super journal {run_id}: {last_err}")
+
+
 def journal_facts(path):
     first = last = None
     ended = {}
-    for line in open(path, encoding="utf-8"):
-        try:
-            e = json.loads(line)
-        except ValueError:
-            continue
+    for e in _iter_journal_events(path):
         at = e.get("At")
         if at:
             first = first or at

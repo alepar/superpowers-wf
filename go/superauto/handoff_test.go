@@ -121,7 +121,7 @@ func TestFinishHandOffCarriesTheOutstandingStatus(t *testing.T) {
 	params := finishParams(t)
 	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
 	w := finishWorld(assetsRoot)
-	wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", "/records/run.md", "--tip", "abc123").In("/wt")),
+	wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", "/records/run.md", "--tip", "abc123", "--predecessor", "").In("/wt")),
 		shell.Result{Stdout: "status: not ready: 1 Blocking unresolved, partial: 6 of 10 tasks landed\n"})
 	tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
 	_, stdin, _ := handoffApplied(w)
@@ -153,7 +153,7 @@ func TestFinishHandOffNeedsAStatusLine(t *testing.T) {
 			if res.Exit == 0 {
 				first = res
 			}
-			wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", "/records/run.md", "--tip", "abc123").In("/wt")), first)
+			wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", "/records/run.md", "--tip", "abc123", "--predecessor", "").In("/wt")), first)
 			reads := 0
 			wftest.WrapRead(w, func(next func(wf.ObservationDesc) (json.RawMessage, bool)) func(wf.ObservationDesc) (json.RawMessage, bool) {
 				return func(d wf.ObservationDesc) (json.RawMessage, bool) {

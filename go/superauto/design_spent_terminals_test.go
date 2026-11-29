@@ -408,7 +408,7 @@ func TestCodeLoopRedesignOverADesignGapEndsPartial(t *testing.T) {
 					return next(d)
 				}
 			})
-			wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)),
+			wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1", "--predecessor", "").In(topWT)),
 				shell.Result{Stdout: status + "\n"})
 			steps := []wftest.Step{designDone(), codeDrained(), firstRound, redesign, wftest.SubmitAt("cycleEndRun", RedesignResult{Outcome: tc.outcome})}
 			if tc.scope {

@@ -283,7 +283,7 @@ func TestUnansweredAutonomousDisputeRemainsVisible(t *testing.T) {
 	r := newTopRun(t)
 	codeLedgerWorld(t, r, &ledger)
 	r.verdictClean(topReport1)
-	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1").In(topWT)),
+	wftest.Set(r.world, shell.Observe(shell.Run("bash", r.skills+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "tip1", "--predecessor", "").In(topWT)),
 		shell.Result{Stdout: "status: not ready (fixer dispute awaits review)\n"})
 	steps := []wftest.Step{
 		designDone(), codeDrained(), roastRound(Converged, 0, topReport1),

@@ -305,18 +305,20 @@ func sweepDirtyFacts(fact, fix string, ids ...SuiteIdentity) []wf.Effect {
 // sweepCollectionIntentScript leaves it; otherwise it prints why. It reads
 // the records (collection-records.cjs approvalRecords) and writes nothing.
 const sweepIntentRecheckScript = `const path=require('node:path');
-const [run,id,helper]=process.argv.slice(1);
+const [run,id,helper,predecessor]=process.argv.slice(1);
 const h=require(path.resolve(helper));
 let records;try{records=h.approvalRecords(run)}catch(e){console.log('run record unreadable');process.exit(1)}
-const r=h.collectionHistory(records,h.runScope(run)).latest.get(id);
+const opts=predecessor!==undefined?Object.fromEntries([['predecessor',predecessor]]):undefined;
+const r=h.collectionHistory(records,h.runScope(run,opts)).latest.get(id);
 if(!r){console.log('no collection record for the invocation');process.exit(1)}
 if(r.settled){console.log('the invocation is already settled');process.exit(1)}`
 
 const sweepCollectionIntentScript = `const fs=require('node:fs'),path=require('node:path');
-const [run,id,workspace,helper]=process.argv.slice(1);
+const [run,id,workspace,helper,predecessor]=process.argv.slice(1);
 const h=require(path.resolve(helper));
 let text=fs.readFileSync(run,'utf8');
-const scope=h.runScope(run);
+const opts=predecessor!==undefined?Object.fromEntries([['predecessor',predecessor]]):undefined;
+const scope=h.runScope(run,opts);
 let records;try{records=h.approvalRecords(run)}catch{process.exit(3)}
 const history=h.collectionHistory(records,scope);
 if(history.errors)process.exit(3);

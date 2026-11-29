@@ -15,32 +15,35 @@ const validCollection = r => r && /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(r.inv
 // tree into its successor: run.md with its review-collection rows, and
 // reviews/ with their archives. The run is the directory that holds records/
 // (the engine's runs/<run>/records layout). Whether it is a successor, and of
-// which run, is the engine's own record beside records/: the run_started
-// record that opens the run's journal.jsonl (kind 1, its Run and
-// Predecessor). An unreadable record, or one of another run, is no
-// provenance: the run is read as not a successor. The name is never parsed. A
-// row is this run's when it carries this run's id, or, untagged, when its
-// workspace is under this run's own records/ directory. Any other row is a
-// predecessor's in a successor (it never blocks and is not counted), and is
-// counted as before in a run that is not one. scope is null when run.md is
-// not in a records/ directory: nothing is scoped. opts: records, a
-// repository-relative records directory (dispatch-text's git tree, which
-// holds no journal: no provenance there).
+// which run, is passed in opts.predecessor (from the engine's {predecessor}
+// binding, "" for none); when opts.predecessor is omitted on an absolute path,
+// legacy runs fall back to the run_started record opening journal.jsonl beside
+// records/ (kind 1, its Run and Predecessor). An unreadable record, or one of
+// another run, is no provenance: the run is read as not a successor. The name
+// is never parsed. A row is this run's when it carries this run's id, or,
+// untagged, when its workspace is under this run's own records/ directory. Any
+// other row is a predecessor's in a successor (it never blocks and is not
+// counted), and is counted as before in a run that is not one. scope is null
+// when run.md is not in a records/ directory: nothing is scoped. opts: records,
+// a repository-relative records directory (dispatch-text's git tree, which
+// holds no journal: no provenance there); predecessor, the engine-provided
+// predecessor run id ("" for none).
 const RUN_STARTED=1, JOURNAL_HEAD=4<<20;
-function runStarted(journal){
- const fd=fs.openSync(journal,'r');
- try{const buf=Buffer.alloc(JOURNAL_HEAD),n=fs.readSync(fd,buf,0,JOURNAL_HEAD,0),nl=buf.subarray(0,n).indexOf(10);return JSON.parse(buf.subarray(0,nl<0?n:nl).toString('utf8'))}
- finally{fs.closeSync(fd)}
-}
 function runScope(runMd,opts={}){
  const dir=opts.records!==undefined?opts.records:path.dirname(path.resolve(runMd));
  const norm=dir.split(path.sep).join('/');
  if(path.posix.basename(norm)!=='records')return null;
  const run=path.posix.basename(path.posix.dirname(norm));
  let predecessor=null;
- if(path.isAbsolute(dir))try{
-  const r=runStarted(path.join(path.dirname(dir),'journal.jsonl'));
-  if(r&&r.Kind===RUN_STARTED&&r.Run===run&&r.Data&&typeof r.Data.Predecessor==='string'&&r.Data.Predecessor!=='')predecessor=r.Data.Predecessor;
+ if(opts.predecessor!==undefined){
+  if(typeof opts.predecessor==='string'&&opts.predecessor!=='')predecessor=opts.predecessor;
+ }else if(path.isAbsolute(dir))try{
+  const fd=fs.openSync(path.join(path.dirname(dir),'journal.jsonl'),'r');
+  try{
+   const buf=Buffer.alloc(JOURNAL_HEAD),n=fs.readSync(fd,buf,0,JOURNAL_HEAD,0),nl=buf.subarray(0,n).indexOf(10);
+   const r=JSON.parse(buf.subarray(0,nl<0?n:nl).toString('utf8'));
+   if(r&&r.Kind===RUN_STARTED&&r.Run===run&&r.Data&&typeof r.Data.Predecessor==='string'&&r.Data.Predecessor!=='')predecessor=r.Data.Predecessor;
+  }finally{fs.closeSync(fd)}
  }catch{}
  return {run,records:path.isAbsolute(dir)?dir:null,successor:predecessor!==null,predecessor};
 }

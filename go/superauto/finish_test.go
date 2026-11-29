@@ -219,7 +219,7 @@ func finishWorld(sk string) *wftest.World {
 	wftest.Set(w, bd.ListByLabel("sp:E1"), []bd.Issue{})
 	wftest.Set(w, fsx.Exists(rec(ReportPath)), true)
 	wftest.Set(w, fsx.Exists("/wt"), true)
-	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123").In("/wt")), shell.Result{Stdout: "status: clean\n"})
+	wftest.Set(w, shell.Observe(shell.Run("bash", sk+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123", "--predecessor", "").In("/wt")), shell.Result{Stdout: "status: clean\n"})
 	wftest.Set(w, shell.Observe(shell.Run("cat", rec(RunMDPath))), shell.Result{Stdout: "phase: finish\n"})
 	wftest.Set(w, git.Status("/wt"), git.StatusResult{Clean: true})
 	wftest.Set(w, git.RevParse("/wt", "refs/heads/super-auto/demo"), "abc123")
@@ -469,7 +469,7 @@ func TestFinishNotReadyOnStalledStatus(t *testing.T) {
 	stalled := shell.Result{Stdout: "status: stalled at phase report\n"}
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
-	wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123").In("/wt")), stalled)
+	wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123", "--predecessor", "").In("/wt")), stalled)
 	tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
 	if tr.Terminal() == "finishHStalled" || slices.Contains(tr.Route(), "finish/VerifyTests") {
 		t.Fatalf("terminal %q route %v: want the hand-off path, not a stall or the suite", tr.Terminal(), tr.Route())
@@ -480,7 +480,7 @@ func TestFinishNotReadyOnStalledStatus(t *testing.T) {
 
 	params[CoordinatorParam], params[HandoffParam] = "seatC", "deliver"
 	w = finishWorld(assetsRoot)
-	wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123").In("/wt")), stalled)
+	wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123", "--predecessor", "").In("/wt")), stalled)
 	tr = runFinish(t, w, params, assetsRoot, false, wftest.Resume())
 	_, stdin, _ := handoffApplied(w)
 	if tr.Terminal() != "finishHHandedOff" || !strings.Contains(stdin, "status: not ready (finish gate: report-status: stalled at phase report") || !strings.Contains(stdin, "outcome: partial") {
@@ -762,7 +762,7 @@ func TestFinishUnreadableGateHandsOff(t *testing.T) {
 	assetsRoot := skillsRootDir(t)
 	params := finishParams(t)
 	w := finishWorld(assetsRoot)
-	wftest.Unavailable(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", "/records/run.md", "--tip", "abc123").In("/wt")))
+	wftest.Unavailable(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", "/records/run.md", "--tip", "abc123", "--predecessor", "").In("/wt")))
 	tr := runFinish(t, w, params, assetsRoot, false, wftest.Resume())
 	if tr.Terminal() == "finishHStalled" {
 		t.Fatalf("an unreadable gate stalled the finish: route %v", tr.Route())
@@ -807,7 +807,7 @@ func TestFinishGateStallEndsEveryMenuEndingPartial(t *testing.T) {
 			assetsRoot := skillsRootDir(t)
 			params := finishParams(t)
 			w := finishWorld(assetsRoot)
-			wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123").In("/wt")), shell.Result{Stdout: "status: stalled at phase report\n"})
+			wftest.Set(w, shell.Observe(shell.Run("bash", assetsRoot+"/super-auto/scripts/report-status", rec(RunMDPath), "--tip", "abc123", "--predecessor", "").In("/wt")), shell.Result{Stdout: "status: stalled at phase report\n"})
 			tr := runFinish(t, w, params, assetsRoot, false, wftest.AnswerAt("finish/Menu", answer))
 			outcome := ""
 			for _, r := range tr.Journal() {
