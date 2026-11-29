@@ -89,7 +89,7 @@ try{
    f.snapshot.findingAcceptance=[relevance(source,'required')];f.gate(3,/remains required/);
    f.snapshot.findingAcceptance=[relevance(source)];
    const result=f.gate(0);assert.deepEqual(result.nonblockingFindings,[relevance(source).ref]);
-   const status=cli('bash',[path.join(scripts,'report-status'),f.run]);assert.match(status,/1 unresolved Blocking/);
+   const status=cli('bash',[path.join(scripts,'report-status'),f.run]);assert.match(status,/^status: not ready: 1 Blocking unresolved/m);
    // Idempotent caller append retains exactly the same immutable occurrence.
    f.sources.push(structuredClone(source));f.gate(0);
    const projection=JSON.parse(cli('bash',[path.join(scripts,'scope-dispositions'),'--project',f.run]));assert.equal(projection.findings.length,1);assert.equal(projection.findings[0].outstanding,true);

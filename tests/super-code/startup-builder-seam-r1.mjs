@@ -76,7 +76,9 @@ try {
    }
   }
   assert.deepEqual(readFileSync(f.ledger),before);assert.deepEqual(readFileSync(f.retained),retained)
-  assert.deepEqual(readdirSync(f.ws).sort(),['final-review-older.md','progress.md']);checks++
+  // assemble prepares its instance directory empty (spw-qgq); nothing else is written.
+  assert.deepEqual(readdirSync(f.ws).sort(),['assembled','final-review-older.md','progress.md'])
+  assert.deepEqual(readdirSync(join(f.ws,'assembled'),{recursive:true,withFileTypes:true}).filter(e => !e.isDirectory()).map(e => e.name),[]);checks++
  }
  // Existing no-Launch overrides remain supported without inventing identity.
  const f = fixture('json',undefined,'overrides');writeFileSync(f.ledger,'# legacy ledger\n')

@@ -295,9 +295,12 @@ check('successful assembly retains digest and split completeness requirements',(
   const manifestRel=prefix+'clusters.json',reportRel='final-review-success.cluster-1.md';
   const withState=state=>write(manifestPath,JSON.stringify({clusters:[{...m.clusters[0],...state}]}));
   try{
-   withState({state:undefined,skipReason:undefined});dropCommitments([manifestRel]);
+   // A stamped manifest (some cluster carries a state) needs a valid one on every cluster.
+   withState({state:'pending',skipReason:undefined});dropCommitments([manifestRel]);
    let g=select(base,commit());unavailable(g);assert(g.data.gaps.some(x=>x.includes('cluster fixture: no valid state')),g.data.gaps.join('\n'));
-   write(cluster,clusterBytes);fs.unlinkSync(cluster);
+   // A manifest with no state at all predates ClusterState: every cluster needs its report.
+   withState({state:undefined,skipReason:undefined});fs.unlinkSync(cluster);dropCommitments([manifestRel,reportRel]);
+   g=select(base,commit());unavailable(g);assert(g.data.gaps.some(x=>x.includes('cluster fixture: dispatched but has no result')),g.data.gaps.join('\n'));
    withState({state:'skipped',skipReason:'over the review window'});dropCommitments([manifestRel,reportRel]);
    g=select(base,commit());assert(!g.data.gaps.some(x=>x.includes('cluster fixture')||x.includes('split bundle')),'skipped cluster needs no report: '+g.data.gaps.join('\n'));
    withState({state:'dispatched'});dropCommitments([manifestRel,reportRel]);
@@ -307,3 +310,5 @@ check('successful assembly retains digest and split completeness requirements',(
  const digest=path.join(successArchive,prefix+'digest.md'),saved=fs.readFileSync(digest);write(digest,'corrupt digest');const s=select(base,commit());unavailable(s);assert(s.data.gaps.some(g=>g.includes('saved hash mismatch')));write(digest,saved);
 });
 console.log(JSON.stringify({passed,failed,tmp,base,sourceHead,freshHead}));process.exitCode=failed?1:0;
+// Keep the fixture for a failure's diagnosis; a pass leaves nothing behind.
+if(!failed&&!process.env.KEEP_FIXTURES)fs.rmSync(tmp,{recursive:true,force:true});
