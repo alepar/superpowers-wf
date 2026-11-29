@@ -31,6 +31,18 @@ case "$part" in card|state|all) ;; *) usage ;; esac
 case "$budget" in ''|*[!0-9]*) usage ;; esac
 
 D=$(cd "$(dirname "$0")" && pwd)
+RUN_RECORD_DIR="$D/../../super-auto/scripts"
+# run_phase RUN_MD prints the run's phase as run.md shows it (a skipped one keeps " (skipped)"):
+# through the run record's reader for a run that keeps the record (run.json, or format.json's
+# "run":1 marker), else the legacy reader of run.md text (run-legacy-facts.awk, first line wins).
+run_phase() {
+  local rd; rd=$(dirname "$1")
+  if [ -e "$rd/run.json" ] || { [ -f "$rd/format.json" ] && grep -q '"run":1' "$rd/format.json"; }; then
+    node "$RUN_RECORD_DIR/run-record.mjs" get --run "$1" --field phase 2>/dev/null
+  else
+    awk -f "$RUN_RECORD_DIR/run-legacy-facts.awk" "$1" 2>/dev/null | awk -F '\t' '$1 == "phase" { print $2 ($3 == 1 ? " (skipped)" : ""); exit }'
+  fi
+}
 marker=
 if [ ! -t 0 ]; then marker=$(cat); fi
 # A marker value percent-encodes %, CR and LF (run-marker enc); field decodes it.
@@ -71,7 +83,7 @@ build_state() {
   epic=$(field epic); session=$(field session); worktree=$(field worktree); runtag=$(field runTag)
   phase=
   if [ -n "$run_md" ] && [ -r "$run_md" ]; then
-    phase=$(awk '/^phase:/ { sub(/^phase:[ \t]*/, ""); print; exit }' "$run_md" 2>/dev/null || true)
+    phase=$(run_phase "$run_md" || true)
   fi
   if [ -z "$phase" ]; then
     if [ "$skill" = super-code ]; then phase=super-code; else phase=unknown; fi

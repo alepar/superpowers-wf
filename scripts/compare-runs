@@ -55,15 +55,30 @@ def journal_facts(path):
     return wall, ended
 
 
+LEGACY_FACTS = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "skills", "super-auto", "scripts", "run-legacy-facts.awk")
+
+
 def run_md(records):
+    """The run's named fields: from its run record (run.json) when it keeps one, else from
+    run.md through the legacy reader (run-legacy-facts.awk, first line of a field wins)."""
     fields = {}
     try:
-        for line in open(os.path.join(records, "run.md"), encoding="utf-8"):
-            m = re.match(r"^([a-zA-Z]+): (.*)$", line.rstrip("\n"))
-            if m and m.group(1) not in fields:
-                fields[m.group(1)] = m.group(2)
-    except OSError:
+        with open(os.path.join(records, "run.json"), encoding="utf-8") as f:
+            rec = json.load(f)
+        for field in rec.get("fields", []):
+            if isinstance(field.get("value"), str):
+                fields.setdefault(field["name"], field["value"])
+        return fields
+    except (OSError, ValueError):
         pass
+    try:
+        out = subprocess.run(["awk", "-f", LEGACY_FACTS, os.path.join(records, "run.md")], capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return fields
+    for line in out.splitlines():
+        parts = line.split("\t", 2)
+        if len(parts) == 3 and parts[0] == "field":
+            fields.setdefault(parts[1], parts[2])
     return fields
 
 

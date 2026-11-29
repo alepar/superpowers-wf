@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:42a587c4adbca653",
+ "hash": "sha256:4827b04302fd1d24",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -1333,7 +1333,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1251",
-      "source": "go/superauto/entries.go:718",
+      "source": "go/superauto/entries.go:726",
       "step": {
        "op": "compute",
        "state": "supercode/ReportEntry",
@@ -3958,7 +3958,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1265",
-      "source": "go/superauto/entries.go:729",
+      "source": "go/superauto/entries.go:737",
       "step": {
        "op": "compute",
        "state": "supercode/ReportInputs",
@@ -4317,7 +4317,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1285",
-      "source": "go/superauto/entries.go:742",
+      "source": "go/superauto/entries.go:750",
       "step": {
        "op": "compute",
        "state": "supercode/ReportRender",
@@ -4375,7 +4375,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/entries.go:743",
+      "source": "go/superauto/entries.go:751",
       "step": {
        "op": "compute",
        "state": "supercode/ReportRender",

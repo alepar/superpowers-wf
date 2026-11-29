@@ -152,6 +152,22 @@ echo "$out"
 rs_status() { run bash "$RS" "$@"; printf '%s\n' "$out" | head -1; }
 
 assert_eq "$(rs_status "$RF/clean.md" --tip 3f9c2e1)" "status: clean" "clean run"
+# sw-y7pu 6c2: report-status reads its facts through the run record. A run.md written before the
+# record is read by the legacy reader: a field written twice takes its FIRST line (report-status
+# took the last before; the legacy reader's rule, shared with readRunField).
+mkdir -p "$T/dup"; { cat "$RF/clean.md"; printf 'roastCodeExit: degraded-keys\nroastCodeExit: converged\n'; } > "$T/dup/run.md"
+assert_eq "$(rs_status "$T/dup/run.md" --tip 3f9c2e1)" "status: clean [degraded: code roast: degraded-keys]" "a duplicated legacy field reads its first line"
+# A run that keeps the record is read from run.json, never from its rendered run.md.
+RR="$REPO_ROOT/skills/super-auto/scripts/run-record.mjs"
+mkdir -p "$T/rec"
+printf '%s' '{"skill":"super-auto","slug":"s","flags":{"planOneShot":false,"skipPlanRoast":false,"skipCodeRoast":false,"autonomous":true},"phase":"report","codeMechanism":"Workflow","runTag":"t","context":"c","idea":"i","branch":"super-auto/s","base":"main"}' | node "$RR" create --run "$T/rec/run.md"
+printf '%s' '{"completed":["bd-1","bd-2"],"escalated":["bd-3"],"pendingRetry":[],"parked":[],"stalled":false,"review":"CLEAN","sweep":"3f9c2e1 — 4 passed, 0 failed, 0 errors @ 3f9c2e1","kept":[]}' | node "$RR" buckets --run "$T/rec/run.md"
+assert_eq "$(rs_status "$T/rec/run.md" --tip 3f9c2e1)" "status: not ready: 1 escalations" "a run with the record: its escalated bucket counts"
+printf 'codeBuckets:\n  escalated: bd-9, bd-8\n' >> "$T/rec/run.md"
+assert_eq "$(rs_status "$T/rec/run.md" --tip 3f9c2e1)" "status: not ready: 1 escalations" "a run with the record ignores text added to its rendered run.md"
+mv "$T/rec/run.json" "$T/rec/run.json.moved"
+run bash "$RS" "$T/rec/run.md" --tip 3f9c2e1
+assert_eq "$code" 2 "a marker without its run.json is refused"
 run bash "$RS" "$RF/clean.md" --tip 3f9c2e1
 assert_eq "$code" 0 "clean run exits 0"
 assert_eq "$out" "status: clean" "clean run prints no qualifier lines"

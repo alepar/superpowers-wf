@@ -48,10 +48,27 @@
 //                              marker, the legacy reader: the FIRST `F: ` line's value, its whole tail
 //                              (a duplicate line after it is ignored; readRunField and every
 //                              first-line reader agree, report-status's awk took the last).
+//   facts                      the run's facts for the readers that act on them (report-status,
+//                              run-digest, run-marker, compare-runs), one per line, tab-separated,
+//                              the value last (it is one line; it may hold a tab):
+//                                field <name> <value>       a named field, rendered (flags excepted)
+//                                flag <name> <t|f>          one per flag
+//                                phase <token> <0|1>        the token and whether it was skipped
+//                                buckets                    the codeBuckets block exists
+//                                bucket <key> <value>       a scalar bucket field
+//                                item <key> <id>            one per id of a list bucket (completed,
+//                                                           escalated, pendingRetry, parked)
+//                                list <key>                 a list bucket exists (it may be empty)
+//                                parked <kind> <0|1> <text> a parked-block item; 1 when it resolves
+//                                                           on the sweep (legacy runs only)
+//                              From the record for a marked run; for a run without it, from run.md
+//                              through the legacy reader: the first line of a field, the blocks as
+//                              report-status read them. No reader parses run.md text again.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mergeFormat, FormatError } from '../../super-code/scripts/format-marker.mjs';
+import { spawnSync } from 'node:child_process';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const vocab = JSON.parse(fs.readFileSync(path.join(here, '..', '..', 'super-code', 'scripts', 'vocabulary.json'), 'utf8'));
@@ -258,6 +275,41 @@ export function approve(r, type, data) {
   return r;
 }
 
+const LIST_BUCKETS = new Set(['completed', 'escalated', 'pendingRetry', 'parked']);
+const fact = (...parts) => parts.join('\t');
+
+// facts is the run's facts (see the CLI notes): from the record, or from run.md's text through the
+// legacy reader.
+export function facts(state) {
+  const out = [];
+  if (state.marker) {
+    const r = state.record;
+    for (const { name, value } of r.fields) {
+      if (name === 'flags') { for (const f of FLAGS) out.push(fact('flag', f, value[f] ? 't' : 'f')); continue; }
+      if (name === 'phase') { out.push(fact('phase', value.token, value.skipped ? '1' : '0')); continue; }
+      out.push(fact('field', name, show(name, value)));
+    }
+    const b = r.codeBuckets;
+    if (b) {
+      out.push('buckets');
+      for (const k of LISTS) if (b[k] !== null && b[k] !== undefined) { out.push(fact('list', k)); for (const id of b[k]) out.push(fact('item', k, id)); }
+      if (b.stalled !== null && b.stalled !== undefined) out.push(fact('bucket', 'stalled', String(b.stalled)));
+      for (const k of ['review', 'sweep', 'externalChange']) if (b[k] !== null && b[k] !== undefined) out.push(fact('bucket', k, b[k]));
+      if (b.worktreesKept && b.worktreesKept.length) out.push(fact('bucket', 'worktreesKept', b.worktreesKept.join(', ')));
+    }
+    return out;
+  }
+  return legacyFacts(state.legacy ?? '');
+}
+
+// legacyFacts is the facts of a run.md written without the record: run-legacy-facts.awk, the one
+// reader of run.md text (report-status runs it with awk alone), over the text.
+export function legacyFacts(text) {
+  const r = spawnSync('awk', ['-f', path.join(here, 'run-legacy-facts.awk')], { input: text, encoding: 'utf8' });
+  if (r.status !== 0) throw new RecordError(1, `run-legacy-facts.awk: ${r.error ? r.error.message : r.stderr}`);
+  return r.stdout.split('\n').filter(Boolean);
+}
+
 // get is a field's rendered value: from the record, or the legacy reader's first line.
 export function get(state, name) {
   if (state.marker) {
@@ -306,6 +358,7 @@ function main(argv) {
     case 'approve': commit(run, formatFile, approve(editable(run, formatFile), opt.type, json('approve'))); return;
     case 'read': process.stdout.write(JSON.stringify(load(run, formatFile)) + '\n'); return;
     case 'get': { const v = get(load(run, formatFile), opt.field); if (v !== '') process.stdout.write(v + '\n'); return; }
+    case 'facts': { const f = facts(load(run, formatFile)); if (f.length) process.stdout.write(f.join('\n') + '\n'); return; }
     default: throw new RecordError(2, `unknown verb ${verb}`);
   }
 }

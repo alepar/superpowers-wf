@@ -23,6 +23,8 @@ assert_le() { if [ "$1" -le "$2" ]; then pass "$3 ($1 <= $2)"; else fail "$3"; e
 S="$T/sc/scripts"
 mkdir -p "$S" "$T/bin" "$T/wt"
 cp "$SC/scripts/run-digest" "$SC/scripts/ledger-digest" "$SC/scripts/epic-tree" "$S/"
+# The run record's readers beside it, where run-digest finds them (skills/super-auto/scripts).
+mkdir -p "$T/super-auto/scripts" && cp "$SC/../super-auto/scripts/run-record.mjs" "$SC/../super-auto/scripts/run-legacy-facts.awk" "$T/super-auto/scripts/"
 cp "$SC/coordinator-card.md" "$SC/coordinator-legacy-card.md" "$T/sc/"
 CARD="$T/sc/coordinator-card.md"
 LEGACY_CARD="$T/sc/coordinator-legacy-card.md"

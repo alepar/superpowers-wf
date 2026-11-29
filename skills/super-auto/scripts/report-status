@@ -750,24 +750,30 @@ if [ "${RS_SKIP_ACCEPTANCE:-}" != 1 ] && awk '/^- root-acceptance/ { found=1; ex
   fi
 fi
 
+# The run's facts come from its record (run-record.mjs facts): run.json for a run that keeps
+# one, the legacy reader over run.md otherwise. A marker without its record is bad input.
+# A run that keeps the record (run.json, or format.json's compact "run":1 marker the writer
+# writes) is read through its reader, which needs node; a run written before it is read by the
+# legacy reader alone, with awk (report-status runs with only bash and awk on PATH).
+facts_dir=$(CDPATH= cd -- "$(dirof "$0")" && pwd)
+if [ -e "$rundir/run.json" ] || { [ -f "$rundir/format.json" ] && grep -q '"run":1' "$rundir/format.json"; }; then
+  facts=$(node "$facts_dir/run-record.mjs" facts --run "$run") || { echo "report-status: the run record of $run is unreadable (it needs node)" >&2; exit 2; }
+else
+  facts=$(awk -f "$facts_dir/run-legacy-facts.awk" "$run") || exit 2
+fi
 RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_EXITS=$(printf '%s\n' "${VOCAB_ROAST_CODE_EXITS[@]}") RS_CONTINUITY=$continuity RS_UNRECOVERED=$unrecovered RS_RUNDIR=$rundir RS_PARKED=$parkedn RS_GAPS=$gapn RS_GAPS_UNREADABLE=$gapbad awk -v stalled="$stalled" -v tip="$tip" '
   function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t\r]+$/, "", s); return s }
   function truthy(v) { v = tolower(trim(v)); return v == "true" || v == "t" || v == "yes" || v == "1" }
   function isempty(v) { v = tolower(trim(v)); return v == "" || v == "none" || v == "-" }
   function after(s, label) { return trim(substr(s, length(label) + 1)) }
-  # limited(v): the ids in list v that are verified fix beads of a limitation.
-  function limited(v,   n, p, i, c) {
-    if (isempty(v)) return 0
-    n = split(v, p, ","); c = 0
-    for (i = 1; i <= n; i++) if (trim(p[i]) in limbead) c++
+  # limited(k): the ids of list bucket k that are verified fix beads of a limitation.
+  function limited(k,   i, c) {
+    c = 0
+    for (i = 1; i <= cbn[k]; i++) if (items[k, i] in limbead) c++
     return c
   }
-  function countids(v,   n, p, i, c) {
-    if (isempty(v)) return 0
-    n = split(v, p, ","); c = 0
-    for (i = 1; i <= n; i++) if (trim(p[i]) != "") c++
-    return c
-  }
+  # rest(n): the fields of the fact from n on (a value may hold a tab).
+  function rest(n,   i, v) { v = $n; for (i = n + 1; i <= NF; i++) v = v "\t" $i; return v }
   # Adds each finding key of a capped list to the unresolved set. Keys (`[SEV] <loc>` or
   # `rN [SEV] <loc>`) may hold commas, so they split only on `, [` / `, rN [`.
   # A list without brackets holds bare ids, each its own entry.
@@ -915,46 +921,34 @@ RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_EXITS=$(printf '%s\n' "${
     if (tip != "" && index(tip, sha) != 1 && index(sha, tip) != 1 && !codesame(sha, tip)) return "sweep: not at tip — " s
     return ""
   }
-  { sub(/\r$/, "") }
-  /^[^ \t-]/ { block = "" }
-  /^flags:/ {
-    haveflags = 1
-    n = split(after($0, "flags:"), f, /[ \t]+/)
-    for (i = 1; i <= n; i++) if (split(f[i], kv, "=") == 2) flag[kv[1]] = kv[2]
-    next
-  }
-  /^phase:/ { phase = after($0, "phase:"); sub(/[ \t]*\(skipped\)$/, "", phase); next }
-  /^parked:/ { block = "parked"; next }
-  /^codeBuckets:/ { block = "cb"; havecb = 1; next }
-  /^roastDesignCapped:/ {
-    n = split(after($0, "roastDesignCapped:"), p, / · /)
+  # The facts of the run, one per line (run-record.mjs facts): from the run record, or from a
+  # run.md written before it through the legacy reader (its first line of a field wins).
+  BEGIN { FS = "\t" }
+  $1 == "flag" { haveflags = 1; flag[$2] = $3; next }
+  $1 == "phase" { phase = $2; next }
+  $1 == "field" && $2 == "roastDesignCapped" {
+    n = split(rest(3), p, / · /)
     if (n < 2 || trim(p[n]) !~ /^stopped/) { dcapped = 1; capd = p[1] }
     next
   }
-  /^roastCodeCapped:/ { split(after($0, "roastCodeCapped:"), p, / · /); capc = p[1]; next }
-  /^roastCodeExit:/ { rce = after($0, "roastCodeExit:"); next }
-  /^findingsLedger:/ { ledc = after($0, "findingsLedger:"); next }
-  /^findingsLedgerDesign:/ { ledd = after($0, "findingsLedgerDesign:"); next }
-  block == "parked" && /^[ \t]*- / {
-    n = split($0, p, / · /)
-    res = (n > 3 && trim(p[n]) ~ /^resolves-on:[ \t]*sweep$/)
-    if (res) n--
-    kind = trim(p[2]); text = p[3]
-    for (i = 4; i <= n; i++) text = text " · " p[i]
-    if (kind == "escalation") esc++
-    else if (kind == "degraded-verdict") { dv[++ndv] = verdictq(text); dvsweep[ndv] = res }
+  $1 == "field" && $2 == "roastCodeCapped" { split(rest(3), p, / · /); capc = p[1]; next }
+  $1 == "field" && $2 == "roastCodeExit" { rce = trim(rest(3)); next }
+  $1 == "field" && $2 == "findingsLedger" { ledc = trim(rest(3)); next }
+  $1 == "field" && $2 == "findingsLedgerDesign" { ledd = trim(rest(3)); next }
+  $1 == "parked" {
+    if ($2 == "escalation") esc++
+    else if ($2 == "degraded-verdict") { dv[++ndv] = verdictq(rest(4)); dvsweep[ndv] = $3 == "1" }
     next
   }
-  block == "cb" && /^[ \t]+[A-Za-z]+:/ {
-    line = trim($0); k = substr(line, 1, index(line, ":") - 1)
-    cb[k] = after(line, k ":"); hascb[k] = 1
-    next
-  }
+  $1 == "buckets" { havecb = 1; next }
+  $1 == "list" { hascb[$2] = 1; cbn[$2] += 0; next }
+  $1 == "item" { cbn[$2]++; items[$2, cbn[$2]] = rest(3); next }
+  $1 == "bucket" { cb[$2] = rest(3); hascb[$2] = 1; next }
   END {
     parkedn = ENVIRON["RS_PARKED"] + 0
     gapn = ENVIRON["RS_GAPS"] + 0
     gapbad = ENVIRON["RS_GAPS_UNREADABLE"] + 0
-    if (!haveflags || phase == "") { print "run.md has no flags: or phase: line" > "/dev/stderr"; exit 2 }
+    if (!haveflags || phase == "") { print "run.md has no flags or phase" > "/dev/stderr"; exit 2 }
     if (!("skipPlanRoast" in flag) || !("skipCodeRoast" in flag)) { print "flags: line lacks skipPlanRoast= or skipCodeRoast=" > "/dev/stderr"; exit 2 }
     n = split(ENVIRON["RS_PHASES"], phases, "\n")  # one token per line (vocabulary.sh)
     for (i = 1; i <= n; i++) isphase[phases[i]] = 1
@@ -988,10 +982,10 @@ RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_EXITS=$(printf '%s\n' "${
     if (havecb) {
       split("escalated pendingRetry parked stalled", need, " ")
       for (i = 1; i <= 4; i++) if (!(need[i] in hascb)) addq(need[i] " bucket: none recorded")
-      if (!isempty(cb["parked"])) addq("code findings parked")
-      pending = countids(cb["pendingRetry"])
+      if (cbn["parked"] > 0) addq("code findings parked")
+      pending = cbn["pendingRetry"] + 0
       if (pending) addq("tasks pending retry")
-      esc += countids(cb["escalated"]) - limited(cb["escalated"])
+      esc += cbn["escalated"] - limited("escalated")
       review = trim(cb["review"])
       if (review != "CLEAN" && review !~ /^ready( |$)/) { addq("final review: " (review == "" ? "none recorded" : review)); reviewbad = review != "" }
       sweepbad = sweepq(trim(cb["sweep"]))
@@ -1000,7 +994,7 @@ RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_EXITS=$(printf '%s\n' "${
       # or unavailable measurement, or failures or errors. A deferred,
       # unstamped or out-of-grammar line stays a degraded qualifier.
       if (sweepbad !~ /INVALID|UNAVAILABLE|unavailable|invalid| [1-9][0-9]* failed| [1-9][0-9]* errors/) sweepbad = ""
-      landed = countids(cb["completed"])
+      landed = cbn["completed"] + 0
       codestalled = truthy(cb["stalled"])
     } else if (phase == "report" || phase == "finish" || phase == "done") {
       addq("final review: none recorded")
@@ -1045,4 +1039,4 @@ RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_EXITS=$(printf '%s\n' "${
     for (i = 1; i <= nq; i++) print "qualifier: " qs[i]
     for (i = 1; i <= nl; i++) print lims[i]
   }
-' "$run"
+' <<< "$facts"
