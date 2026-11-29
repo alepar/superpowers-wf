@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:6ab70c492cd96c0e",
+ "hash": "sha256:53cf7d726f98976a",
  "sources": {
   "journals": [
    "_canary-round-1122d-r7-pi-v41-rrt8mspe/lane/repo/.superpowers/state/superauto/runs/superauto-e6f16a80470e/journal.jsonl",
@@ -1729,7 +1729,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at go/superauto/testdata/replay/h3-auto-hermes.jsonl.gz@41",
-      "source": "go/superauto/superauto.go:3497",
+      "source": "go/superauto/superauto.go:3501",
       "step": {
        "op": "settle",
        "state": "superauto/CreateRunMD",
@@ -1800,7 +1800,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at runbrief-rerun-on/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@48",
-      "source": "go/superauto/superauto.go:3498",
+      "source": "go/superauto/superauto.go:3502",
       "step": {
        "op": "settle",
        "state": "superauto/CreateRunMD",
@@ -2317,7 +2317,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 49
+      "recorded": 50
      }
     },
     {
@@ -2679,7 +2679,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -2835,7 +2835,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2532",
-      "source": "go/superauto/superauto.go:3552",
+      "source": "go/superauto/superauto.go:3556",
       "step": {
        "op": "compute",
        "state": "superauto/CodeLanded",
@@ -2875,7 +2875,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r5-sonnet/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@9155",
-      "source": "go/superauto/superauto.go:3553",
+      "source": "go/superauto/superauto.go:3557",
       "step": {
        "op": "compute",
        "state": "superauto/CodeLanded",
@@ -2906,12 +2906,12 @@
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case code-landed = false, then a route closure picks this candidate",
+     "guard": "case code-landed = true, then a route closure picks this candidate",
      "world": "needs-stub",
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r12-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@5354",
-      "source": "go/superauto/superauto.go:3555",
+      "source": "go/superauto/superauto.go:3559",
       "step": {
        "op": "compute",
        "state": "superauto/CodeLanded",
@@ -2942,16 +2942,16 @@
      "index": 3,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case code-landed = true, then a route closure picks this candidate",
+     "guard": "case code-landed = false, then a route closure picks this candidate",
      "world": "needs-stub",
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:3556",
+      "source": "go/superauto/superauto.go:3560",
       "step": {
        "op": "compute",
        "state": "superauto/CodeLanded",
-       "value": "true",
+       "value": "false",
        "partial": true
       }
      },
@@ -2976,7 +2976,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@4762",
-      "source": "go/superauto/superauto.go:3557",
+      "source": "go/superauto/superauto.go:3561",
       "step": {
        "op": "compute",
        "state": "superauto/CodeLanded",
@@ -3015,7 +3015,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2808",
-      "source": "go/superauto/superauto.go:3576",
+      "source": "go/superauto/superauto.go:3580",
       "step": {
        "op": "compute",
        "state": "superauto/CodeLanded",
@@ -3038,7 +3038,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 11
+      "recorded": 12
      }
     },
     {
@@ -3058,7 +3058,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:3579",
+      "source": "go/superauto/superauto.go:3583",
       "step": {
        "op": "compute",
        "state": "superauto/CodeLanded",
@@ -3087,7 +3087,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:3581",
+      "source": "go/superauto/superauto.go:3585",
       "step": {
        "op": "compute",
        "state": "superauto/CodeLanded",
@@ -3346,7 +3346,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 23
+      "recorded": 24
      }
     }
    ]
@@ -3422,7 +3422,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "guarded by a predicate closure",
-      "source": "go/superauto/superauto.go:3670"
+      "source": "go/superauto/superauto.go:3674"
      },
      "coverage": {
       "checker": false
@@ -3581,7 +3581,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 45
+      "recorded": 46
      }
     },
     {
@@ -3833,7 +3833,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 21
+      "recorded": 22
      }
     }
    ]
@@ -3872,7 +3872,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@3627",
-      "source": "go/superauto/superauto.go:3680",
+      "source": "go/superauto/superauto.go:3684",
       "step": {
        "op": "compute",
        "state": "superauto/CodeRoundWork",
@@ -3948,7 +3948,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 21
+      "recorded": 22
      }
     },
     {
@@ -3964,7 +3964,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r13-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4679",
-      "source": "go/superauto/superauto.go:3681",
+      "source": "go/superauto/superauto.go:3685",
       "step": {
        "op": "compute",
        "state": "superauto/CodeRoundWork",
@@ -4186,7 +4186,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 45
+      "recorded": 46
      }
     },
     {
@@ -4459,7 +4459,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 44
+      "recorded": 45
      }
     },
     {
@@ -4587,7 +4587,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 27
+      "recorded": 28
      }
     },
     {
@@ -4606,7 +4606,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r11-terra/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@10368",
-      "source": "go/superauto/superauto.go:3858",
+      "source": "go/superauto/superauto.go:3862",
       "step": {
        "op": "settle",
        "state": "superauto/StepLedger",
@@ -4706,6 +4706,7 @@
       "output": {
        "decision": "local",
        "triggers": [],
+       "target": "the current design",
        "summary": "s",
        "pattern": "none",
        "clusters": [
@@ -4873,7 +4874,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 43
+      "recorded": 44
      }
     },
     {
@@ -4978,7 +4979,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@8972",
-      "source": "go/superauto/superauto.go:3917",
+      "source": "go/superauto/superauto.go:3921",
       "step": {
        "op": "settle",
        "state": "superauto/StepBack",
@@ -5042,7 +5043,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 44
+      "recorded": 45
      }
     },
     {
@@ -5223,7 +5224,7 @@
      "guard": "case step-skip-reason = nothing-open-above-nit",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=step-back-file/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/{slug}-roast-{mode}-{round}-step-back.md\"] dir=\"{workdir}\" stdin=\"ZGVjaXNpb246IGxvY2FsCnRyaWdnZXJzOiBub25lCnN1bW1hcnk6IGxvY2FsIOKAlCBub3RoaW5nIG9wZW4gYWJvdmUgTml0OiBubyBCbG9ja2luZyBvciBTaG91bGQtZml4IGZpbmRpbmcgdG8gdHJhY2UKcGF0dGVybjogbm9uZQpjbHVzdGVyczogbm9uZQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{slug}-roast-{mode}-{round}-step-back.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"step-back-file\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]",
+      "shell.run key=step-back-file/{slug}/{round} argv=[\"bash\", \"-c\", \"set -e\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f \\\"$t\\\"' EXIT\\nnode -e 'process.stdout.write(Buffer.from(require(\\\"node:fs\\\").readFileSync(0, \\\"utf8\\\"), \\\"base64\\\"))' \u003e \\\"$t\\\"\\nmv -f \\\"$t\\\" \\\"$1\\\"\", \"coverage-file\", \"{records}/{slug}-roast-{mode}-{round}-step-back.md\"] dir=\"{workdir}\" stdin=\"ZGVjaXNpb246IGxvY2FsCnRyaWdnZXJzOiBub25lCnRhcmdldDogdGhlIGN1cnJlbnQgZGVzaWduCnN1bW1hcnk6IGxvY2FsIOKAlCBub3RoaW5nIG9wZW4gYWJvdmUgTml0OiBubyBCbG9ja2luZyBvciBTaG91bGQtZml4IGZpbmRpbmcgdG8gdHJhY2UKcGF0dGVybjogbm9uZQpjbHVzdGVyczogbm9uZQo=\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/{slug}-roast-{mode}-{round}-step-back.md\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"step-back-file\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]",
       "inc stepBackRecords",
       "inc stepBackWritten/roastCodeRound",
       "inc stepBackSkipped/roastCodeRound"
@@ -5416,7 +5417,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:3941",
+      "source": "go/superauto/superauto.go:3945",
       "step": {
        "op": "compute",
        "state": "superauto/CapThrashTest",
@@ -5444,7 +5445,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r10-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@5999",
-      "source": "go/superauto/superauto.go:3942",
+      "source": "go/superauto/superauto.go:3946",
       "step": {
        "op": "compute",
        "state": "superauto/CapThrashTest",
@@ -5607,7 +5608,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 42
+      "recorded": 43
      }
     },
     {
@@ -5740,7 +5741,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r15-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@6197",
-      "source": "go/superauto/superauto.go:3975",
+      "source": "go/superauto/superauto.go:3979",
       "step": {
        "op": "answer",
        "state": "superauto/RedesignGate",
@@ -5778,7 +5779,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:3977",
+      "source": "go/superauto/superauto.go:3981",
       "step": {
        "op": "answer",
        "state": "superauto/RedesignGate",
@@ -5804,7 +5805,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:3978",
+      "source": "go/superauto/superauto.go:3982",
       "step": {
        "op": "answer",
        "state": "superauto/RedesignGate",
@@ -6081,7 +6082,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 42
+      "recorded": 43
      }
     },
     {
@@ -6250,7 +6251,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 41
+      "recorded": 42
      }
     },
     {
@@ -6324,7 +6325,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 42
+      "recorded": 43
      }
     },
     {
@@ -6443,7 +6444,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:4070"
+      "source": "go/superauto/superauto.go:4074"
      },
      "coverage": {
       "checker": false
@@ -6931,7 +6932,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r1-hermes-flash/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@9020",
-      "source": "go/superauto/superauto.go:4134",
+      "source": "go/superauto/superauto.go:4138",
       "step": {
        "op": "compute",
        "state": "superauto/FinalSHAGate",
@@ -7006,7 +7007,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@7977",
-      "source": "go/superauto/superauto.go:4135",
+      "source": "go/superauto/superauto.go:4139",
       "step": {
        "op": "compute",
        "state": "superauto/FinalSHAGate",
@@ -7748,7 +7749,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2569",
-      "source": "go/superauto/entries.go:797",
+      "source": "go/superauto/entries.go:805",
       "step": {
        "op": "compute",
        "state": "superauto/ReportInputs",
@@ -8238,7 +8239,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-sonnet/rewind1/state/runs/superauto-158eea91b436/journal.jsonl@7990",
-      "source": "go/superauto/superauto.go:4193",
+      "source": "go/superauto/superauto.go:4197",
       "step": {
        "op": "compute",
        "state": "superauto/SweepPrepare",
@@ -8323,7 +8324,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:4200",
+      "source": "go/superauto/superauto.go:4204",
       "step": {
        "op": "compute",
        "state": "superauto/SweepPrepare",
@@ -8348,7 +8349,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:4202",
+      "source": "go/superauto/superauto.go:4206",
       "step": {
        "op": "compute",
        "state": "superauto/SweepPrepare",
@@ -8485,7 +8486,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2550",
-      "source": "go/superauto/superauto.go:4235",
+      "source": "go/superauto/superauto.go:4239",
       "step": {
        "op": "compute",
        "state": "superauto/SweepMeasurementRead",
@@ -8544,7 +8545,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:4236",
+      "source": "go/superauto/superauto.go:4240",
       "step": {
        "op": "compute",
        "state": "superauto/SweepMeasurementRead",
@@ -8574,7 +8575,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:4241",
+      "source": "go/superauto/superauto.go:4245",
       "step": {
        "op": "compute",
        "state": "superauto/SweepMeasurementRead",
@@ -8711,7 +8712,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:4284",
+      "source": "go/superauto/superauto.go:4288",
       "step": {
        "op": "compute",
        "state": "superauto/SweepDiagnosis",
@@ -8736,7 +8737,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:4343",
+      "source": "go/superauto/superauto.go:4347",
       "step": {
        "op": "compute",
        "state": "superauto/SweepDiagnosis",
@@ -8873,7 +8874,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:4417",
+      "source": "go/superauto/superauto.go:4421",
       "step": {
        "op": "compute",
        "state": "superauto/SweepRepairBeads",
@@ -9336,7 +9337,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:4444",
+      "source": "go/superauto/superauto.go:4448",
       "step": {
        "op": "compute",
        "state": "superauto/SweepRepairSettled",
@@ -9640,7 +9641,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at bl-terra2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@2589",
-      "source": "go/superauto/entries.go:810",
+      "source": "go/superauto/entries.go:818",
       "step": {
        "op": "compute",
        "state": "superauto/ReportRender",
@@ -9699,7 +9700,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:4484",
+      "source": "go/superauto/superauto.go:4488",
       "step": {
        "op": "compute",
        "state": "superauto/ReportRender",
@@ -9728,7 +9729,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@5643",
-      "source": "go/superauto/superauto.go:4485",
+      "source": "go/superauto/superauto.go:4489",
       "step": {
        "op": "compute",
        "state": "superauto/ReportRender",
@@ -9777,7 +9778,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r8-pi-dsv41/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@8339",
-      "source": "go/superauto/superauto.go:4486",
+      "source": "go/superauto/superauto.go:4490",
       "step": {
        "op": "compute",
        "state": "superauto/ReportRender",
@@ -10497,7 +10498,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 33
+      "recorded": 34
      }
     },
     {
@@ -10609,7 +10610,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:3011",
+      "source": "go/superauto/superauto.go:3015",
       "step": {
        "op": "compute",
        "state": "superauto/CodeRouteBack",
@@ -10683,7 +10684,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at preview-guard-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@4535",
-      "source": "go/superauto/entries.go:632",
+      "source": "go/superauto/entries.go:640",
       "step": {
        "op": "compute",
        "state": "superauto/CodeRouteBack",
@@ -10728,7 +10729,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/superauto.go:3016",
+      "source": "go/superauto/superauto.go:3020",
       "step": {
        "op": "compute",
        "state": "superauto/CodeRouteBack",
@@ -13680,7 +13681,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 33
+      "recorded": 34
      }
     },
     {
@@ -13829,7 +13830,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:3218"
+      "source": "go/superauto/superauto.go:3222"
      },
      "coverage": {
       "checker": false
@@ -13916,7 +13917,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 32
+      "recorded": 33
      }
     },
     {
@@ -14072,7 +14073,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 30
+      "recorded": 31
      }
     },
     {
@@ -14297,6 +14298,7 @@
       "output": {
        "decision": "local",
        "triggers": [],
+       "target": "the current design",
        "summary": "s",
        "pattern": "none",
        "clusters": [
@@ -14825,7 +14827,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 33
+      "recorded": 34
      }
     },
     {
@@ -15272,7 +15274,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 39
+      "recorded": 40
      }
     },
     {
@@ -15388,7 +15390,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 8
+      "recorded": 9
      }
     },
     {
@@ -16911,21 +16913,21 @@
        }
       },
       {
+       "source": "r1-sonnet-v2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 10744,
+       "step": {
+        "op": "child",
+        "state": "superauto/ScopeGradeFix",
+        "outputRef": "r1-sonnet-v2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@10744 (41545 bytes, sha256:0e32b804ea711705)"
+       }
+      },
+      {
        "source": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl",
        "seq": 3825,
        "step": {
         "op": "child",
         "state": "superauto/ScopeGradeFix",
         "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@3825 (9403 bytes, sha256:c24b43ea16675e86)"
-       }
-      },
-      {
-       "source": "r21-terra/rewind6/state/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 3825,
-       "step": {
-        "op": "child",
-        "state": "superauto/ScopeGradeFix",
-        "outputRef": "r21-terra/rewind6/state/runs/superauto-158eea91b436/journal.jsonl@3825 (9403 bytes, sha256:c24b43ea16675e86)"
        }
       }
      ],
@@ -16934,7 +16936,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 8
+      "recorded": 9
      }
     },
     {
@@ -17278,21 +17280,21 @@
        }
       },
       {
+       "source": "r1-sonnet-v2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 10752,
+       "step": {
+        "op": "compute",
+        "state": "superauto/ScopeApplyFix",
+        "outputRef": "r1-sonnet-v2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@10752 (329572 bytes, sha256:5ad7970b68bd3a45)"
+       }
+      },
+      {
        "source": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl",
        "seq": 3832,
        "step": {
         "op": "compute",
         "state": "superauto/ScopeApplyFix",
         "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@3832 (56548 bytes, sha256:48b171afa93bb829)"
-       }
-      },
-      {
-       "source": "r21-terra/rewind6/state/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 3832,
-       "step": {
-        "op": "compute",
-        "state": "superauto/ScopeApplyFix",
-        "outputRef": "r21-terra/rewind6/state/runs/superauto-158eea91b436/journal.jsonl@3832 (56548 bytes, sha256:48b171afa93bb829)"
        }
       }
      ],
@@ -17301,7 +17303,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 8
+      "recorded": 9
      }
     },
     {
@@ -17502,7 +17504,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r2-sol-g8mv/repo/.superpowers/state/superauto/runs/superauto-ffcb82a3d14a/journal.jsonl@12559",
-      "source": "go/superauto/superauto.go:3627",
+      "source": "go/superauto/superauto.go:3631",
       "step": {
        "op": "compute",
        "state": "superauto/CodeAfterFix",
@@ -17543,7 +17545,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r12-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@5361",
-      "source": "go/superauto/superauto.go:3628",
+      "source": "go/superauto/superauto.go:3632",
       "step": {
        "op": "compute",
        "state": "superauto/CodeAfterFix",
@@ -17601,7 +17603,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r12-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@6205",
-      "source": "go/superauto/superauto.go:3630",
+      "source": "go/superauto/superauto.go:3634",
       "step": {
        "op": "compute",
        "state": "superauto/CodeAfterFix",
@@ -17661,7 +17663,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:3631"
+      "source": "go/superauto/superauto.go:3635"
      },
      "coverage": {
       "checker": false
@@ -17685,7 +17687,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:3633"
+      "source": "go/superauto/superauto.go:3637"
      },
      "coverage": {
       "checker": false
@@ -17734,7 +17736,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:3637"
+      "source": "go/superauto/superauto.go:3641"
      },
      "coverage": {
       "checker": false
@@ -17907,7 +17909,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:3159"
+      "source": "go/superauto/superauto.go:3163"
      },
      "coverage": {
       "checker": false
@@ -17929,7 +17931,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:3160"
+      "source": "go/superauto/superauto.go:3164"
      },
      "coverage": {
       "checker": false
@@ -17951,7 +17953,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:3161"
+      "source": "go/superauto/superauto.go:3165"
      },
      "coverage": {
       "checker": false
@@ -18513,7 +18515,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz@2185",
-      "source": "go/superauto/superauto.go:3444",
+      "source": "go/superauto/superauto.go:3448",
       "step": {
        "op": "compute",
        "state": "superauto/ScopeApplyDesign",
@@ -18575,7 +18577,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:3445"
+      "source": "go/superauto/superauto.go:3449"
      },
      "coverage": {
       "checker": false
@@ -18644,7 +18646,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at go/superauto/testdata/replay/held-r3-sol-rewind10-d1c9f0c5.jsonl.gz@3005",
-      "source": "go/superauto/superauto.go:3448",
+      "source": "go/superauto/superauto.go:3452",
       "step": {
        "op": "compute",
        "state": "superauto/ScopeApplyDesign",
@@ -20155,21 +20157,21 @@
        }
       },
       {
+       "source": "r1-sonnet-v2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 9403,
+       "step": {
+        "op": "child",
+        "state": "superauto/ScopeGradeFirstReview",
+        "outputRef": "r1-sonnet-v2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@9403 (41265 bytes, sha256:d55d322748b6cd4d)"
+       }
+      },
+      {
        "source": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl",
        "seq": 2885,
        "step": {
         "op": "child",
         "state": "superauto/ScopeGradeFirstReview",
         "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2885 (8071 bytes, sha256:bf8d6ca603d03485)"
-       }
-      },
-      {
-       "source": "r21-terra/rewind6/state/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 2885,
-       "step": {
-        "op": "child",
-        "state": "superauto/ScopeGradeFirstReview",
-        "outputRef": "r21-terra/rewind6/state/runs/superauto-158eea91b436/journal.jsonl@2885 (8071 bytes, sha256:bf8d6ca603d03485)"
        }
       }
      ],
@@ -20178,7 +20180,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -20370,21 +20372,21 @@
        }
       },
       {
+       "source": "r1-sonnet-v2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 9411,
+       "step": {
+        "op": "compute",
+        "state": "superauto/ScopeApplyReview",
+        "outputRef": "r1-sonnet-v2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@9411 (328522 bytes, sha256:5555d07d0f498bc8)"
+       }
+      },
+      {
        "source": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl",
        "seq": 2893,
        "step": {
         "op": "compute",
         "state": "superauto/ScopeApplyReview",
         "outputRef": "r21-terra/rewind5/state/runs/superauto-158eea91b436/journal.jsonl@2893 (49729 bytes, sha256:171b3e84fb6b1d8e)"
-       }
-      },
-      {
-       "source": "r21-terra/rewind6/state/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 2893,
-       "step": {
-        "op": "compute",
-        "state": "superauto/ScopeApplyReview",
-        "outputRef": "r21-terra/rewind6/state/runs/superauto-158eea91b436/journal.jsonl@2893 (49729 bytes, sha256:171b3e84fb6b1d8e)"
        }
       }
      ],
@@ -20393,7 +20395,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -22545,7 +22547,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:3773"
+      "source": "go/superauto/superauto.go:3777"
      },
      "coverage": {
       "checker": false
@@ -22754,7 +22756,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r6-pi-v41/rewind3/state/runs/superauto-158eea91b436/journal.jsonl@12384",
-      "source": "go/superauto/superauto.go:4060",
+      "source": "go/superauto/superauto.go:4064",
       "step": {
        "op": "compute",
        "state": "superauto/AmendRounds",
@@ -22802,7 +22804,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at r15-terra/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@6447",
-      "source": "go/superauto/superauto.go:4061",
+      "source": "go/superauto/superauto.go:4065",
       "step": {
        "op": "compute",
        "state": "superauto/AmendRounds",
@@ -22861,7 +22863,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at r8-pi-dsv41/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl@8281",
-      "source": "go/superauto/superauto.go:4081",
+      "source": "go/superauto/superauto.go:4085",
       "step": {
        "op": "compute",
        "state": "superauto/ScopeAmendmentHandback",
@@ -24172,7 +24174,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:4352"
+      "source": "go/superauto/superauto.go:4356"
      },
      "coverage": {
       "checker": false
@@ -24222,7 +24224,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:4356"
+      "source": "go/superauto/superauto.go:4360"
      },
      "coverage": {
       "checker": false
@@ -24244,7 +24246,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:4372"
+      "source": "go/superauto/superauto.go:4376"
      },
      "coverage": {
       "checker": false
@@ -34128,6 +34130,7 @@
       "output": {
        "decision": "local",
        "triggers": [],
+       "target": "the current design",
        "summary": "s",
        "pattern": "none",
        "clusters": [
@@ -36088,6 +36091,7 @@
       "output": {
        "decision": "local",
        "triggers": [],
+       "target": "the current design",
        "summary": "s",
        "pattern": "none",
        "clusters": [
@@ -95393,7 +95397,7 @@
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "case amend-give-up/route-back = true, then a route closure picks this candidate",
+     "guard": "case amend-give-up/route-back = false, then a route closure picks this candidate",
      "world": "needs-stub",
      "trigger": {
       "status": "unknown",
@@ -95402,7 +95406,7 @@
       "step": {
        "op": "compute",
        "state": "superauto/super-design/redesign-cycle/AmendGiveUp",
-       "value": "true",
+       "value": "false",
        "partial": true
       }
      },
@@ -113465,7 +113469,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 57
+      "recorded": 58
      }
     },
     {
@@ -114066,7 +114070,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 59
+      "recorded": 60
      }
     },
     {
@@ -114317,7 +114321,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 35
+      "recorded": 36
      }
     },
     {
@@ -114860,7 +114864,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 49
+      "recorded": 50
      }
     },
     {
@@ -115346,7 +115350,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -115440,15 +115444,15 @@
        }
       },
       {
-       "source": "r21-terra/rewind6/state/runs/superauto-158eea91b436/journal.jsonl",
-       "seq": 6139,
+       "source": "r1-sonnet-v2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 9013,
        "step": {
         "op": "compute",
         "state": "superauto/super-code/ScopedReviewSource",
-        "path": "ReenterCode#2",
+        "path": "Code#1",
         "output": {
-         "scopedReviewBase": "ba0acc4a939c87b0d8fc51aa7f1022da9f0fac33",
-         "scopedReviewHead": "ea7017346014914e5f49694fb8096e11046783db",
+         "scopedReviewBase": "5df576e1fdd645527d001328183d01cb615cf974",
+         "scopedReviewHead": "e3d0f392abca34beb10972bc899bf955a92baf42",
          "scopedReviewSHA256": ""
         }
        }
@@ -115459,7 +115463,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 11
+      "recorded": 12
      }
     },
     {
@@ -115585,7 +115589,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 49
+      "recorded": 50
      }
     },
     {
@@ -116277,7 +116281,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 49
+      "recorded": 50
      }
     }
    ]
@@ -116389,7 +116393,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 49
+      "recorded": 50
      }
     }
    ]
@@ -117049,7 +117053,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 49
+      "recorded": 50
      }
     }
    ]
@@ -117149,7 +117153,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 11
+      "recorded": 12
      }
     }
    ]
@@ -117242,7 +117246,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 51
+      "recorded": 52
      }
     },
     {
@@ -117389,7 +117393,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 39
+      "recorded": 40
      }
     },
     {
@@ -117535,7 +117539,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 14
+      "recorded": 15
      }
     },
     {
@@ -117766,7 +117770,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 30
+      "recorded": 31
      }
     },
     {
@@ -117948,7 +117952,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 14
+      "recorded": 15
      }
     },
     {
@@ -118488,7 +118492,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 51
+      "recorded": 52
      }
     },
     {
@@ -118527,7 +118531,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 31
+      "recorded": 32
      }
     },
     {
@@ -120662,7 +120666,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 51
+      "recorded": 52
      }
     },
     {
@@ -120769,7 +120773,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 48
+      "recorded": 49
      }
     },
     {
@@ -121615,7 +121619,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -122370,7 +122374,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 31
+      "recorded": 32
      }
     },
     {
@@ -123417,7 +123421,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -144733,7 +144737,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 48
+      "recorded": 49
      }
     },
     {
@@ -144831,7 +144835,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -144991,7 +144995,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 48
+      "recorded": 49
      }
     },
     {
@@ -145279,7 +145283,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -145602,7 +145606,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 48
+      "recorded": 49
      }
     }
    ]
@@ -146022,7 +146026,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -146266,7 +146270,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -146361,7 +146365,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -146591,7 +146595,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     }
    ]
@@ -146664,7 +146668,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -146775,7 +146779,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 27
+      "recorded": 28
      }
     }
    ]
@@ -146950,7 +146954,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 27
+      "recorded": 28
      }
     }
    ]
@@ -147372,7 +147376,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -147526,7 +147530,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     }
    ]
@@ -147648,7 +147652,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -147744,7 +147748,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 25
+      "recorded": 26
      }
     },
     {
@@ -147842,7 +147846,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 25
+      "recorded": 26
      }
     }
    ]
@@ -147967,7 +147971,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 21
+      "recorded": 22
      }
     },
     {
@@ -148134,7 +148138,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 21
+      "recorded": 22
      }
     }
    ]
@@ -148592,7 +148596,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 45
+      "recorded": 46
      }
     }
    ]
@@ -148665,7 +148669,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 45
+      "recorded": 46
      }
     }
    ]
@@ -148838,7 +148842,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 45
+      "recorded": 46
      }
     },
     {
@@ -148969,7 +148973,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 45
+      "recorded": 46
      }
     },
     {
@@ -149137,7 +149141,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 44
+      "recorded": 45
      }
     },
     {
@@ -149306,7 +149310,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 44
+      "recorded": 45
      }
     },
     {
@@ -149419,7 +149423,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 45
+      "recorded": 46
      }
     },
     {
@@ -149715,8 +149719,8 @@
        }
       },
       {
-       "source": "vendor-terra-3/repo/.superpowers/state/superauto/runs/superauto-d0e19ab8b157/journal.jsonl",
-       "seq": 3948,
+       "source": "r1-sonnet-v2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 9487,
        "step": {
         "op": "compute",
         "state": "superauto/super-roast/super-roast-core-scout/RoastScoutFamily",
@@ -149733,7 +149737,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -149999,7 +150003,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -150578,8 +150582,8 @@
        }
       },
       {
-       "source": "vendor-terra-3/repo/.superpowers/state/superauto/runs/superauto-d0e19ab8b157/journal.jsonl",
-       "seq": 4082,
+       "source": "r1-sonnet-v2/repo/.superpowers/state/superauto/runs/superauto-158eea91b436/journal.jsonl",
+       "seq": 9629,
        "step": {
         "op": "compute",
         "state": "superauto/super-roast/super-roast-extra-scout/RoastScoutFamily",
@@ -150596,7 +150600,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 10
+      "recorded": 11
      }
     },
     {
@@ -150909,7 +150913,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -151557,7 +151561,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 46
+      "recorded": 47
      }
     }
    ]
@@ -151630,7 +151634,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -151817,7 +151821,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 45
+      "recorded": 46
      }
     }
    ]
@@ -151915,7 +151919,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 46
+      "recorded": 47
      }
     }
    ]
@@ -152403,7 +152407,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 47
+      "recorded": 48
      }
     },
     {
@@ -152477,7 +152481,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 41
+      "recorded": 42
      }
     },
     {
@@ -152812,7 +152816,7 @@
       "replay": [
        "go/superauto/testdata/replay/held-r21-terra-68b83877.jsonl.gz"
       ],
-      "recorded": 21
+      "recorded": 22
      }
     },
     {

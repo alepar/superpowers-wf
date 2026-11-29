@@ -480,7 +480,7 @@ func (a tinycalc) finalReview(in wf.Instruction, env Env) (json.RawMessage, erro
 // breaches of the design. The run renders the record file from it.
 func (a tinycalc) stepBack(in wf.Instruction, _ Env) (json.RawMessage, error) {
 	return reply(in, map[string]any{"decision": "local", "triggers": []string{}, "pattern": "none", "clusters": []any{},
-		"summary": "the findings are independent of any design decision"})
+		"target": "the current design", "summary": "the findings are independent of any design decision"})
 }
 
 // scope returns a scope filter that routes nothing (the roast found nothing) as

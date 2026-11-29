@@ -1,0 +1,2 @@
+r3.1 [Should-fix] internal/player/terminal.go:118
+r3.2 [Should-fix] internal/player/player_test.go:215; internal/player/player_test.go:219

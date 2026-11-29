@@ -313,7 +313,7 @@ func roundIDsCheck[O any, S any](keys *wf.Compute[S, topKeysOut], check func(O, 
 // The examples the round-item-ids checks declare.
 func stepBackIDsCheck[S any](keys *wf.Compute[S, topKeysOut]) wf.Check[StepBackResult] {
 	sb := func(id RoundItemID) StepBackResult {
-		return StepBackResult{Decision: "local", Triggers: []StepBackTrigger{}, Summary: "s", Pattern: "none",
+		return StepBackResult{Decision: "local", Triggers: []StepBackTrigger{}, Summary: "s", Target: "the current design", Pattern: "none",
 			Clusters: []StepBackCluster{{ID: "c1", Members: []RoundItemID{id}, Rule: "r"}}}
 	}
 	return roundIDsCheck(keys, checkStepBackRefs, sb(roundItem(1, 1)), sb(roundItem(1, 2)),

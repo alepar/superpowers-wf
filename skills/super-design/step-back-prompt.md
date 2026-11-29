@@ -62,20 +62,39 @@ Task tool (general-purpose):
     ## This round
     This round is: [ROUND_KIND — "ordinary round" or "forced step-back round"]
 
-    On an ordinary round your decision is a recommendation, and `local` is a normal answer. On a
-    forced step-back round the fix loop's depth schedule makes this round its cycle's step-back,
-    and the caller takes a `redesign` as given. Identify the design decision that owns the open
-    findings and which findings a change to it would dissolve. Answer `local` only when no
-    decision owns the findings, and justify it in `pattern` and `summary` using the ledger's
-    recurrence pattern. Name the findings that keep coming back or explain why none do.
+    On an ordinary round your decision is a recommendation, and `local` is a normal answer.
+
+    ### Forced step-back method
+
+    Use this method when the round is marked forced. Start with the simplest design in which
+    the finding or cluster behind the step-back, and earlier findings of its kind, could not
+    occur. Record that design in `target` and say what it gives up. Use the ledger or the
+    cross-check conflict to identify the finding or cluster. Consider feasibility after
+    describing the target.
+
+    Trace the finding through the components that cause it, one cause per step with its
+    location. List the design rules that stand between the current design and the target.
+    For each rule, cite where it is stated, who relies on it, and what would break if it
+    changed. The burden of proof is on keeping the current design. Check how sibling paths
+    handle the same situation and look for earlier fixes that made exceptions to the rule.
+    A restatement of a rule proves only that the rule exists. Cite a source for any claim
+    that a failure cannot occur.
+
+    Answer `redesign` with the largest step toward the target that removes the reported harm
+    now, in the component the repository's design principles assign it to. Test the step
+    against the open findings, including effects on existing users and records. Say what risk
+    remains. Answer `local` only when you can name the obstacle that rules out every larger
+    step. If the current design already meets the target, explain why a larger change would
+    address no design defect. Give the evidence in `pattern` and the conclusion in `summary`.
+    If the recommendation changes the root goal or a non-goal, use `scope: outside` and name
+    the decision the owner needs to make in `recommendation`.
 
     Cross-check conflicts: [CONFLICTS_PATH — "none", or the path of this round's conflicts file]
 
     When a path is given, a fresh reviewer found that this round's fix plan would reopen
     findings already fixed or dissolved: each line pairs a planned fix with the entry it would
-    bring back. Two fixes that undo each other are a sign that a design decision owns both. Name
-    that decision and what replaces it. If none does, answer `local`: the run then sets the
-    conflicting fixes aside for a person to decide.
+    bring back. Use the forced method to look for the decision behind both fixes. If the
+    evidence supports `local`, the run sets the conflicting fixes aside for a person to decide.
 
     ## Root goal and non-goals
     [ROOT_SPEC_PATH — read its `## Goal` and any stated scope / non-goals section. A redesign
@@ -116,16 +135,17 @@ Task tool (general-purpose):
     - `defect-type`: a finding touches an interface, a contract, shared data or externally
       observable behaviour, rather than an algorithm or internal structure.
 
-    When the ledger names a mechanical trigger, check for an owning decision. If none owns
-    the findings, answer `local` and say why in `pattern` and `summary`. A
-    `redesign` must name the owning decision (in `changes:`): ask which design decision owns these
-    findings, and whether it should change. Keep it targeted: change the one decision that
-    generates the findings, not the whole design.
+    On an ordinary round, when the ledger names a mechanical trigger, check for an owning
+    decision. If none owns the findings, answer `local` and say why in `pattern` and `summary`.
+    A `redesign` must name the owning decision in `changes`: ask which design decision owns
+    these findings and whether it should change. Keep the redesign to the decision that
+    generates the findings.
 
-    `local` is the right answer when the findings are independent or when a redesign would cost
-    more than the local fixes it saves. A `local` decision can still name clusters: findings that
-    are one rule applied inconsistently get swept together, so the rule's other instances do not
-    come back as new findings next round. Say so plainly; recommending no redesign is a normal result.
+    On an ordinary round, answer `local` when the findings are independent or when a redesign
+    would cost more than the local fixes it saves. A `local` decision can still name clusters:
+    findings that are one rule applied inconsistently get swept together, so the rule's other
+    instances do not come back as new findings next round. Say so plainly. Recommending no
+    redesign is a normal result.
 
     ## Product Done
 
@@ -135,6 +155,7 @@ Task tool (general-purpose):
 
     - `decision`: `"local"` | `"redesign"` | `"product-done"` (required)
     - `triggers`: array of strings from `no-progress`, `recurrence`, `shared-cause`, `defect-type`: the triggers you judge to apply (the run takes the mechanical ones from the ledger, not from this list); `[]` for none (required)
+    - `target`: the target design and what it gives up (required). Use the current design when it already meets the target or when the requested product outcome is demonstrated.
     - `summary`: one line — becomes the caller's `stepBack<Design|Code>-round-<N>` record (required)
     - `pattern`: the recurrence or cluster you found, citing findings by their ids; `"none"` if none (required)
     - `clusters`: array, `[]` for none (required). One entry per cluster of findings that share one cause and one fix:
@@ -148,6 +169,7 @@ Task tool (general-purpose):
       - `remains`: array of ids from [KEYS_FILE], the findings that still need local fixes (`[]` for none)
       - `scope`: `"inside"` | `"outside"` — `"inside"` means the root goal and non-goals stand unchanged
       - `recommendation`: one or two sentences: why this redesign over continued local fixes
+      - `localAlternative`: the smallest local fix that would remove the reported harm now, when one exists
     - `receipts`: required with `product-done`. Each row has `requirement`, `identity` and `evidence`.
     - `notes`: optional free prose; no parser reads it
 

@@ -293,7 +293,7 @@ func obligationVisits(tr *wftest.Trace, state string) int {
 
 func TestObligationProductDoneRequiresReceipt(t *testing.T) {
 	t.Parallel()
-	result := StepBackResult{Decision: "product-done", Triggers: []StepBackTrigger{}, Summary: "Input acceptance passes", Pattern: "none", Clusters: []StepBackCluster{}}
+	result := StepBackResult{Decision: "product-done", Triggers: []StepBackTrigger{}, Summary: "Input acceptance passes", Target: "the target design", Pattern: "none", Clusters: []StepBackCluster{}}
 	if err := checkStepBack(result); err == nil || !strings.Contains(err.Error(), "receipt") {
 		t.Fatalf("missing receipt = %v", err)
 	}

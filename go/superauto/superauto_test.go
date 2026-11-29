@@ -844,7 +844,7 @@ func (r *topRun) fixRound(findings []ReportFinding, filter ScopeFilterResult, pu
 
 // stepBackLocal is a step-back result that decides local fixes.
 func stepBackLocal() StepBackResult {
-	return StepBackResult{Decision: "local", Triggers: []StepBackTrigger{}, Summary: "independent findings", Pattern: "none", Clusters: []StepBackCluster{}}
+	return StepBackResult{Decision: "local", Triggers: []StepBackTrigger{}, Summary: "independent findings", Target: "the target design", Pattern: "none", Clusters: []StepBackCluster{}}
 }
 
 // scopeStep submits the scope filter's typed answer.
@@ -1829,7 +1829,7 @@ func TestRedesignResetsCarriedRoastFindings(t *testing.T) {
 	beforeRedesign, amended := strings.Repeat("c", 40), strings.Repeat("d", 40)
 	finding := roastFinding("Blocking", "a.go:1")
 	redesignStep := wftest.SubmitAt("StepBackAgent", StepBackResult{
-		Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
+		Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "s", Target: "the target design", Pattern: "p", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "x"}})
 	firstRound := wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: topReport1},
 		Disposition: FindingDisposition{Confirmed: []ReportFinding{finding}}})

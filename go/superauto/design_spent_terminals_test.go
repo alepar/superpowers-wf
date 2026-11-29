@@ -175,7 +175,7 @@ func gapStatus(t *testing.T, dir string) string {
 
 // stepBackToRedesign is a step-back that calls a redesign.
 func stepBackToRedesign() StepBackResult {
-	return StepBackResult{Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "one decision", Pattern: "r1 [Blocking] § Rollback", Clusters: []StepBackCluster{},
+	return StepBackResult{Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "one decision", Target: "the target design", Pattern: "r1 [Blocking] § Rollback", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "§ Rollback", To: "a journaled rollback", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "change the owner"}}
 }
 
@@ -385,7 +385,7 @@ func TestCodeLoopRedesignOverADesignGapEndsPartial(t *testing.T) {
 	}
 	finding := roastFinding("Blocking", "a.go:1")
 	redesign := wftest.SubmitAt("StepBackAgent", StepBackResult{
-		Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "s", Pattern: "p", Clusters: []StepBackCluster{},
+		Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "s", Target: "the target design", Pattern: "p", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "c", To: "t", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "x"}})
 	firstRound := wftest.SubmitAt("fakeRoastRound", RoastResult{Verdict: NotConverged, Blocking: 1, Report: wf.Ref[RoastReport]{Path: topReport1},
 		Disposition: FindingDisposition{Confirmed: []ReportFinding{finding}}})

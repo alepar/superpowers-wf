@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:ceccde68c4b2f2d2",
+ "hash": "sha256:29f0cf657c00fbbb",
  "agents": {
   "total": 41,
   "noStub": 7,
@@ -346,10 +346,10 @@
    ]
   },
   {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
+   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
    "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 10,
@@ -357,7 +357,7 @@
     "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
     "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
     "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
     "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
     "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
     "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
@@ -1093,15 +1093,15 @@
    ]
   },
   {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
+   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
    "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther"
+    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun"
    ]
   },
   {

@@ -132,7 +132,7 @@ func appliedKeys(w *wftest.World, prefix string) []wf.ExternalEffect {
 func TestCrossCheckConflictIsAnEarlyStepBack(t *testing.T) {
 	t.Parallel()
 	w, _, f, h := crossCheckWorld(t)
-	redesign := StepBackResult{Decision: "redesign", Triggers: []StepBackTrigger{"shared-cause"}, Summary: "one decision", Pattern: "the guard and the rollback", Clusters: []StepBackCluster{},
+	redesign := StepBackResult{Decision: "redesign", Triggers: []StepBackTrigger{"shared-cause"}, Summary: "one decision", Target: "the target design", Pattern: "the guard and the rollback", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "§ Rollback", To: "rollback before the guard", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "one owner"}}
 	steps := append(designThroughCoverage(), roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"), wftest.SubmitAt("Step1", stepBackLocal()))
 	steps = append(append(steps, conflictSteps(f, h)...), wftest.SubmitAt("ConflictStepBack", redesign))

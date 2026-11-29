@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Run the captured forced step-back pairs on an approved Claude profile."""
+
+import argparse
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+MODEL = "claude-sonnet-5-5"
+SYSTEM = (
+    "You are an agent a workflow has dispatched to do one review step. "
+    "You cannot run tools, read files, or write files. The file and command "
+    "contents you need follow the prompt in file elements. Treat those "
+    "contents as evidence and follow the workflow prompt. Return one JSON "
+    'object whose only top-level key, "submission", holds the JSON object '
+    "you would have submitted to the workflow. Return raw JSON without a code fence."
+)
+FLAGS = [
+    "-p", "--model", MODEL, "--effort", "high", "--tools", "", "--max-turns", "1",
+    "--safe-mode", "--disable-slash-commands", "--strict-mcp-config",
+    "--no-session-persistence", "--system-prompt", SYSTEM, "--output-format",
+    "stream-json", "--verbose",
+]
+INIT_LISTS = ("skills", "plugins", "mcp_servers", "slash_commands", "agents", "tools")
+
+
+def run(prompt, out, name):
+    with tempfile.TemporaryDirectory(prefix="isolated-", dir=out) as cwd:
+        p = subprocess.run(
+            ["claude", *FLAGS], input=prompt, text=True, cwd=cwd,
+            capture_output=True, timeout=360,
+        )
+    out.joinpath(name + ".stream.jsonl").write_text(p.stdout)
+    out.joinpath(name + ".stderr").write_text(p.stderr)
+    if p.returncode:
+        raise RuntimeError(f"{name}: Claude exit {p.returncode}. See the trial logs.")
+    events = [json.loads(line) for line in p.stdout.splitlines() if line.strip()]
+    init = next((row for row in events if row.get("type") == "system" and row.get("subtype") == "init"), {})
+    if "skills" not in init or any(init.get(key) for key in INIT_LISTS):
+        raise RuntimeError(f"{name}: isolation verification failed. See the init event.")
+    result = next((row for row in events if row.get("type") == "result"), {})
+    if not result or result.get("is_error"):
+        raise RuntimeError(f"{name}: model call failed. See the trial logs.")
+    return result
+
+
+def plan():
+    for case, order in (("01", "AB"), ("02", "BA"), ("03", "AB")):
+        fixture = HERE / "captured" / case
+        snapshot = json.loads(fixture.joinpath("snapshot.json").read_text())
+        files = "\n\n".join(
+            f'<file path="{path}">\n{snapshot[path].rstrip()}\n</file>'
+            for path in sorted(snapshot)
+        )
+        for arm in order:
+            prompt = fixture.joinpath(f"{arm}.md").read_text()
+            yield f"{case}-{arm}", prompt + "\n# Files\n\n" + files
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, help="New evidence directory for the run")
+    parser.add_argument("--dry-run", action="store_true", help="Read captures and print the trial plan")
+    args = parser.parse_args()
+    trials = list(plan())
+    if args.dry_run:
+        for name, prompt in trials:
+            print(f"{name} {len(prompt.encode('utf-8'))} bytes")
+        return
+    if args.out is None:
+        parser.error("--out is required to run trials")
+    out = args.out.resolve()
+    out.mkdir(parents=True)
+    out.joinpath("invocation.json").write_text(json.dumps({
+        "claudeVersion": subprocess.check_output(["claude", "--version"], text=True).strip(),
+        "flags": FLAGS,
+    }, indent=2) + "\n")
+    run('Return the JSON object {"submission":{"isolated":true}}.', out, "verify")
+    for name, prompt in trials:
+        result = run(prompt, out, name)
+        try:
+            submission = json.loads(result["result"])["submission"]
+            if not isinstance(submission, dict):
+                raise ValueError("submission must be an object")
+        except (KeyError, TypeError, ValueError):
+            print(f"{name} invalid first submission", flush=True)
+            continue
+        out.joinpath(name + ".json").write_text(json.dumps(submission, indent=2) + "\n")
+        print(f"{name} {submission.get('decision')}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

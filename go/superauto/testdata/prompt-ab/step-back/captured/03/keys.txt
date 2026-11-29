@@ -1,0 +1,4 @@
+r3.1 [Should-fix] Section 7 ('luminance threshold in mono; luminance ramp in ASCII mode'); Section 5 ('TERM=dumb implies --ascii'); Section 11 item 3 ('in mono + --ascii mode'); Section 9 (--frame default is mono + ASCII); Acceptance criterion 6 ('Test strategy 11.9 and 11.3')
+r3.2 [Nit] Section 7 ('a text `Overlay` (`w x h` cells with fg colour) ... `Compose` ... lays the overlay on top'); Key abstractions, Canvas and Compose; Section 8 Crawl ('a space outside the line or over a source space'), Murk captions ('bottom third, boxed')
+r3.3 [Nit] Section 6, 'restore() runs from:' paragraph: 'Quit keys are q, Q and 0x03 ... a lone Esc is deliberately not a quit key because arrow-key sequences begin with it. The key reader reads from an injectable io.Reader'; Section 11 item 9 ('0x03 and q end the run', keys fed as bytes)
+r3.4 [Nit] Section 8, Starfield and flyby: 'z_i(t) = ((z0 - speed*t) mod 1) * Z' and '`speed` ramps from 0.05 to 0.35 over the scene'

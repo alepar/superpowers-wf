@@ -154,13 +154,14 @@ func TestScopeRecordFeedsTheScopeGate(t *testing.T) {
 
 func TestRenderStepBackIsWhatStepBackCheckReads(t *testing.T) {
 	t.Parallel()
-	r := StepBackResult{Decision: "redesign", Triggers: []StepBackTrigger{"recurrence", "shared-cause"}, Summary: "one decision", Pattern: "r1.1",
+	r := StepBackResult{Decision: "redesign", Triggers: []StepBackTrigger{"recurrence", "shared-cause"}, Summary: "one decision", Target: "the target design", Pattern: "r1.1",
 		Clusters: []StepBackCluster{{ID: "c1", Members: []RoundItemID{rid("r1.1"), rid("r1.2")}, Rule: "apply the rule"}},
-		Redesign: &StepBackRedesign{Changes: "the owner", To: "the replacement", Dissolves: []RoundItemID{rid("r1.1"), rid("r1.2")}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "do it"}}
+		Redesign: &StepBackRedesign{Changes: "the owner", To: "the replacement", Dissolves: []RoundItemID{rid("r1.1"), rid("r1.2")}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "do it", LocalAlternative: "patch the current rule"}}
 	md := renderStepBack(r)
 	for _, want := range []string{
 		"decision: redesign\n", "triggers: recurrence, shared-cause\n", "clusters:\n- c1: r1.1, r1.2 | rule: apply the rule\n",
-		"dissolves: r1.1, r1.2\n", "remains: none\n", "scope: inside\n",
+		"target: the target design\n", "dissolves: r1.1, r1.2\n", "remains: none\n", "scope: inside\n",
+		"localAlternative: patch the current rule\n",
 	} {
 		if !strings.Contains(md, want) {
 			t.Errorf("rendered step-back lacks %q:\n%s", want, md)
@@ -171,13 +172,24 @@ func TestRenderStepBackIsWhatStepBackCheckReads(t *testing.T) {
 	}
 }
 
+func TestStepBackRequiresTarget(t *testing.T) {
+	t.Parallel()
+	for _, target := range []string{"", " \n"} {
+		r := stepBackLocal()
+		r.Target = target
+		if err := checkStepBack(r); err == nil || !strings.Contains(err.Error(), "target is required") {
+			t.Fatalf("target %q: got %v, want target is required", target, err)
+		}
+	}
+}
+
 // A newline in a cluster id, member or rule would split the step-back record's
 // one-line cluster entry: the renderer folds it (lineField), so the check
 // accepts it.
 func TestStepBackClusterFieldsStaySingleLine(t *testing.T) {
 	t.Parallel()
 	base := func() StepBackResult {
-		return StepBackResult{Decision: "local", Triggers: []StepBackTrigger{}, Summary: "s", Pattern: "none",
+		return StepBackResult{Decision: "local", Triggers: []StepBackTrigger{}, Summary: "s", Target: "the target design", Pattern: "none",
 			Clusters: []StepBackCluster{{ID: "c1", Members: []RoundItemID{rid("r1.1")}, Rule: "rule"}}}
 	}
 	if err := checkStepBack(base()); err != nil {

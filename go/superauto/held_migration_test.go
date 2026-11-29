@@ -13,7 +13,7 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
-func TestStandaloneAgentSchemaMigrations(t *testing.T) {
+func TestEntryAgentSchemaMigrations(t *testing.T) {
 	skills := absoluteTestPath(t, "../../skills")
 	for _, test := range []struct {
 		entry func() *wf.Def
@@ -22,6 +22,9 @@ func TestStandaloneAgentSchemaMigrations(t *testing.T) {
 		{SuperCode, "sha256:1032b0080440a74c"},
 		{SuperDesign, "sha256:d70684b486f2f9d4"},
 		{SuperRoast, "sha256:0566c90882310565"},
+		{Definition, "sha256:6ab70c492cd96c0e"},
+		{SuperDesign, "sha256:7741d5bb623f0d3a"},
+		{SuperCode, "sha256:ceccde68c4b2f2d2"},
 	} {
 		def := test.entry().Assets(skills)
 		t.Run(def.Name(), func(t *testing.T) {
@@ -107,7 +110,7 @@ func TestHeldRunsAdoptTheCurrentDefinition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const to = "sha256:6ab70c492cd96c0e"
+	const to = "sha256:53cf7d726f98976a"
 	for _, tc := range []struct {
 		name, fixture, from string
 		records             int

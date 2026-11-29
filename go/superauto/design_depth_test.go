@@ -104,8 +104,14 @@ func TestDesignRoastFollowsTheDepthSchedule(t *testing.T) {
 						forced = append(forced, step1)
 						// The forced round's instructions are the prompt's own
 						// text, outside the placeholder the binding replaces.
-						if !strings.Contains(d.Prompt, "justify it in `pattern`") {
-							t.Errorf("forced step-back %d lacks the justification instruction", step1)
+						for _, guidance := range []string{
+							"Start with the simplest design",
+							"name the obstacle that rules out every larger",
+							"Give the evidence in `pattern`",
+						} {
+							if !strings.Contains(d.Prompt, guidance) {
+								t.Errorf("forced step-back %d lacks %q", step1, guidance)
+							}
 						}
 					case !strings.Contains(d.Prompt, "This round is: "+roundKindOrdinary):
 						t.Errorf("step-back %d names no round kind", step1)
@@ -393,7 +399,7 @@ func TestAdoptedMidRedesignCountsItsStepBack(t *testing.T) {
 	f := roastIn("§ Rollback", "the rollback path is undefined", "Blocking")
 	l := NewLedger().Merge(SourceDesignRoast, 1, []Finding{f})
 	w, _ := designLedgerWorld(t, &l, func(*Ledger) {}, bd.Issue{ID: "l1"})
-	redesign := StepBackResult{Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "one decision", Pattern: "r1 [Blocking] § Rollback", Clusters: []StepBackCluster{},
+	redesign := StepBackResult{Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "one decision", Target: "the target design", Pattern: "r1 [Blocking] § Rollback", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "§ Rollback", To: "a journaled rollback", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "change the owner"}}
 	steps := append(designThroughCoverage(), roastRound(NotConverged, 1, "/records/demo-roast-design-1.md"),
 		wftest.SubmitAt("Step1", redesign), wftest.Fail[Started, AmendDraft](nil, wf.FailBlocked, "the designer cannot read the spec"))
@@ -428,7 +434,7 @@ func TestDesignStepBackIsJournaledPerCycle(t *testing.T) {
 		steps = append(steps, roastRound(NotConverged, 1, fmt.Sprintf("/records/demo-roast-design-%d.md", r)),
 			wftest.SubmitAt("Step1", stepBackLocal()), proposeStep(f.ID), crossCheckClean(), wftest.SubmitAt("Fix", fixOut{Fixed: true}))
 	}
-	redesign := StepBackResult{Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "one decision", Pattern: "r1 [Blocking] § Rollback", Clusters: []StepBackCluster{},
+	redesign := StepBackResult{Decision: "redesign", Triggers: []StepBackTrigger{"recurrence"}, Summary: "one decision", Target: "the target design", Pattern: "r1 [Blocking] § Rollback", Clusters: []StepBackCluster{},
 		Redesign: &StepBackRedesign{Changes: "§ Rollback", To: "a journaled rollback", Dissolves: []RoundItemID{}, Remains: []RoundItemID{}, Scope: "inside", Recommendation: "change the owner"}}
 	steps = append(steps, roastRound(NotConverged, 1, "/records/demo-roast-design-4.md"), wftest.SubmitAt("Step1", redesign))
 	tr := runDesignWithParams(t, "", Options{Autonomous: true}, w, map[string]string{DepthParam: DepthDeep}, steps...)

@@ -239,7 +239,11 @@ func renderStepBack(r StepBackResult) string {
 		}
 		triggers = strings.Join(values, ", ")
 	}
-	fmt.Fprintf(&b, "decision: %s\ntriggers: %s\nsummary: %s\npattern: %s\n", r.Decision, triggers, oneLine(r.Summary), oneLine(r.Pattern))
+	fmt.Fprintf(&b, "decision: %s\ntriggers: %s\n", r.Decision, triggers)
+	if target := oneLine(r.Target); target != "" {
+		fmt.Fprintf(&b, "target: %s\n", target)
+	}
+	fmt.Fprintf(&b, "summary: %s\npattern: %s\n", oneLine(r.Summary), oneLine(r.Pattern))
 	if len(r.Clusters) == 0 {
 		b.WriteString("clusters: none\n")
 	} else {
@@ -268,6 +272,9 @@ func renderStepBack(r StepBackResult) string {
 		}
 		fmt.Fprintf(&b, "changes: %s\nto: %s\ndissolves: %s\nremains: %s\nscope: %s\nrecommendation: %s\n",
 			oneLine(d.Changes), oneLine(d.To), list(d.Dissolves), list(d.Remains), d.Scope, oneLine(d.Recommendation))
+		if alternative := oneLine(d.LocalAlternative); alternative != "" {
+			fmt.Fprintf(&b, "localAlternative: %s\n", alternative)
+		}
 	}
 	return b.String()
 }

@@ -71,7 +71,8 @@ Task tool (general-purpose):
     - Findings ledger: [LEDGER_PATH]
     - Ledger work items: [LEDGER_WORK_ITEMS] (the run's open design findings, one each: a line
       `<id> [SEV] <anchor>` followed by the finding's full text, indented)
-    - Step-back record: [STEP_BACK_PATH]
+    - Step-back record: [STEP_BACK_PATH]. It gives the target design and the recommended change,
+      with `localAlternative` when the step-back found a smaller fix for the immediate harm.
     - Task-tree dump: [TASK_TREE_DUMP_PATH] (the output of `bd list --label sp:<root> --all --json`:
       the existing beads, so your `work` items extend the tree and do not duplicate it)
     - Roast reports, oldest first:

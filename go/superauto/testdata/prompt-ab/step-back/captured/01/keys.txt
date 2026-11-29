@@ -1,0 +1,5 @@
+r1.1 [Blocking] internal/player/dumb.go:57; internal/player/dumb.go:56
+r1.2 [Should-fix] internal/player/player.go:75; internal/player/dumb.go:62
+r1.3 [Should-fix] internal/player/dumb.go:35
+r1.4 [Should-fix] internal/film/render.go:69
+r1.5 [Should-fix] internal/film/render_test.go:60; internal/film/render_test.go:58

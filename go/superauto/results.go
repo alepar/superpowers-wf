@@ -242,12 +242,13 @@ type StepBackCluster struct {
 
 // StepBackRedesign is the part of a redesign decision.
 type StepBackRedesign struct {
-	Changes        string        `json:"changes" maxlen:"2400"` // the owning decision that changes, and where it is stated
-	To             string        `json:"to" maxlen:"5900"`      // what replaces it
-	Dissolves      []RoundItemID `json:"dissolves"`             // by round item ID
-	Remains        []RoundItemID `json:"remains"`               // by round item ID
-	Scope          StepBackScope `json:"scope" maxlen:"1000"`   // inside | outside the root goal
-	Recommendation string        `json:"recommendation" maxlen:"1500"`
+	Changes          string        `json:"changes" maxlen:"2400"` // the owning decision that changes, and where it is stated
+	To               string        `json:"to" maxlen:"5900"`      // what replaces it
+	Dissolves        []RoundItemID `json:"dissolves"`             // by round item ID
+	Remains          []RoundItemID `json:"remains"`               // by round item ID
+	Scope            StepBackScope `json:"scope" maxlen:"1000"`   // inside | outside the root goal
+	Recommendation   string        `json:"recommendation" maxlen:"1500"`
+	LocalAlternative string        `json:"localAlternative,omitempty" maxlen:"2400" description:"The smallest local fix that removes the reported harm now, when one exists."`
 }
 
 // StepBackResult is the step-back agent's decision: local fixes or a redesign.
@@ -265,6 +266,7 @@ type StepBackResult struct {
 	Receipts []StepBackReceipt `json:"receipts,omitempty"`
 	Decision StepBackDecision  `json:"decision" maxlen:"1000"`
 	Triggers []StepBackTrigger `json:"triggers" maxlen:"1000"` // empty for none
+	Target   string            `json:"target" maxlen:"2400" description:"The simplest design that prevents findings of this kind and what it gives up. Use the current design if it already meets the target or the requested product outcome is demonstrated."`
 	Summary  string            `json:"summary" maxlen:"1300"`
 	Pattern  string            `json:"pattern" maxlen:"5200"`
 	Clusters []StepBackCluster `json:"clusters"`
@@ -290,6 +292,8 @@ func checkStepBack(r StepBackResult) error {
 		return fmt.Errorf("decision %q is not one of %v", r.Decision, stepBackDecisions)
 	case r.Triggers == nil:
 		return fmt.Errorf("triggers is required (an empty list for none)")
+	case strings.TrimSpace(r.Target) == "":
+		return fmt.Errorf("target is required")
 	case strings.TrimSpace(r.Summary) == "":
 		return fmt.Errorf("summary is required")
 	case strings.TrimSpace(r.Pattern) == "":
@@ -361,7 +365,7 @@ func checkStepBackRefs(r StepBackResult, items []roundListItem) error {
 
 // StepBackResultCheck is StepBackResult's submission check.
 var StepBackResultCheck = wf.Checkf("step-back-schema", func(r StepBackResult, _ wf.Ctx) error { return checkStepBack(r) }).
-	Accepts(StepBackResult{Decision: "local", Triggers: []StepBackTrigger{}, Summary: "fix locally", Pattern: "none", Clusters: []StepBackCluster{}}).
+	Accepts(StepBackResult{Decision: "local", Triggers: []StepBackTrigger{}, Summary: "fix locally", Target: "the current design", Pattern: "none", Clusters: []StepBackCluster{}}).
 	Refuses(StepBackResult{Decision: "local"}, "triggers is required (an empty list for none)")
 
 // -------------------------------------------------------------- scope filter

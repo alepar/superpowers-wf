@@ -57,7 +57,7 @@ const stepSkipSummary = "local — nothing open above Nit: no Blocking or Should
 // with no trigger, pattern or cluster.
 func stepSkipRecord() StepBackResult {
 	return StepBackResult{Decision: "local", Triggers: []StepBackTrigger{}, Summary: stepSkipSummary,
-		Pattern: "none", Clusters: []StepBackCluster{}}
+		Target: "the current design", Pattern: "none", Clusters: []StepBackCluster{}}
 }
 
 // openAboveNit reports whether l holds a live Blocking or Should-fix entry
