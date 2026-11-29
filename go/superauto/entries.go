@@ -192,42 +192,47 @@ func declareEntryParams(d *wf.Def) entryParams {
 func SuperDesign() *wf.Def {
 	// sw-kxdv: the declared enums keep the journal's JSON strings.
 	return buildSuperDesign(Design()).Migrations(wf.Migration{
-		FromHash: "sha256:d70684b486f2f9d4", ToHash: "sha256:2c57ec574091dd37",
+		FromHash: "sha256:d70684b486f2f9d4", ToHash: "sha256:9434c83679e26ddd",
 	}, wf.Migration{
 		// sw-bk47: the grep -q pipelines in its scripts became redirections;
 		// outputs and recorded state are unchanged.
-		FromHash: "sha256:5151ed4cbe6d00db", ToHash: "sha256:2c57ec574091dd37",
+		FromHash: "sha256:5151ed4cbe6d00db", ToHash: "sha256:9434c83679e26ddd",
 	}, wf.Migration{
 		// sw-y7pu 6c2a: report-status reads the run's facts through the run
 		// record; a legacy run.md that writes a field twice now reads its
 		// first line. No journaled shape changes.
-		FromHash: "sha256:b8322f8b91eb98f5", ToHash: "sha256:2c57ec574091dd37",
+		FromHash: "sha256:b8322f8b91eb98f5", ToHash: "sha256:9434c83679e26ddd",
 	}, wf.Migration{
 		// sw-y7pu 6c3: run.json types roastCodeExit, roastCodeCapped and the
 		// buckets' review and sweep. No journaled shape changes.
-		FromHash: "sha256:17f2694d1215cdf3", ToHash: "sha256:2c57ec574091dd37",
+		FromHash: "sha256:17f2694d1215cdf3", ToHash: "sha256:9434c83679e26ddd",
 	}, wf.Migration{
 		// sw-y1sf: an Uncertain route for each idempotent command, with typed
 		// re-check states. No journaled shape changes.
-		FromHash: "sha256:710099ec800b69b7", ToHash: "sha256:2c57ec574091dd37",
+		FromHash: "sha256:710099ec800b69b7", ToHash: "sha256:9434c83679e26ddd",
 	}, wf.Migration{
 		// sw-0owe: a step-back round with nothing open above Nit writes the
 		// plain local record without dispatching the seat (StepSelect). No
 		// journaled shape changes.
-		FromHash: "sha256:7fbad077e087ecd5", ToHash: "sha256:2c57ec574091dd37",
+		FromHash: "sha256:7fbad077e087ecd5", ToHash: "sha256:9434c83679e26ddd",
 	}, wf.Migration{
 		// sw-478p: an undecidable effect takes the state's Blocked route
 		// (OnFailureAs(Uncertain, Blocked)). New edges only; no journaled shape changes.
-		FromHash: "sha256:d0717f05ba05a0ae", ToHash: "sha256:2c57ec574091dd37",
+		FromHash: "sha256:d0717f05ba05a0ae", ToHash: "sha256:9434c83679e26ddd",
 	}, wf.Migration{
 		// sw-0owe: the forced step-back prompt changes. New submissions require
 		// target. Accepted outputs and records carry over, and routes stay the same.
-		FromHash: "sha256:7741d5bb623f0d3a", ToHash: "sha256:2c57ec574091dd37",
+		FromHash: "sha256:7741d5bb623f0d3a", ToHash: "sha256:9434c83679e26ddd",
 	}, wf.Migration{
 		// sw-50q / sw-pmvy: SweepWire batches its bd dependency edges via
 		// bd.DepAddBatch and collection-records.cjs reads SQLite run.db. No
 		// journaled shape changes.
-		FromHash: "sha256:e0c6752be0b7a235", ToHash: "sha256:2c57ec574091dd37",
+		FromHash: "sha256:e0c6752be0b7a235", ToHash: "sha256:9434c83679e26ddd",
+	}, wf.Migration{
+		// sw-m0jk step 1: RoastAssembler binds super-code/assembler-prompt.md and
+		// standalone review-inputs directly, removing RoastAssembleText. No
+		// journaled output or record shape changes.
+		FromHash: "sha256:2c57ec574091dd37", ToHash: "sha256:9434c83679e26ddd",
 	})
 }
 
@@ -382,51 +387,56 @@ func designEpicRecord(outcome string) []wf.Effect {
 func SuperCode() *wf.Def {
 	// sw-kxdv: the declared enums keep the journal's JSON strings.
 	return buildSuperCode(Code(), Finish()).Migrations(wf.Migration{
-		FromHash: "sha256:1032b0080440a74c", ToHash: "sha256:6ea6fa646e606dfa",
+		FromHash: "sha256:1032b0080440a74c", ToHash: "sha256:c178ed153be73f01",
 	}, wf.Migration{
 		// sw-bk47: the grep -q pipelines in its scripts became redirections;
 		// outputs and recorded state are unchanged.
-		FromHash: "sha256:eb6784fa559c5e0b", ToHash: "sha256:6ea6fa646e606dfa",
+		FromHash: "sha256:eb6784fa559c5e0b", ToHash: "sha256:c178ed153be73f01",
 	}, wf.Migration{
 		// sw-y7pu 6c2a: report-status reads the run's facts through the run
 		// record; a legacy run.md that writes a field twice now reads its
 		// first line. No journaled shape changes.
-		FromHash: "sha256:42a587c4adbca653", ToHash: "sha256:6ea6fa646e606dfa",
+		FromHash: "sha256:42a587c4adbca653", ToHash: "sha256:c178ed153be73f01",
 	}, wf.Migration{
 		// sw-y7pu 6c2b: a run that keeps the run record reads its approval
 		// records from run.json. No journaled shape changes.
-		FromHash: "sha256:4827b04302fd1d24", ToHash: "sha256:6ea6fa646e606dfa",
+		FromHash: "sha256:4827b04302fd1d24", ToHash: "sha256:c178ed153be73f01",
 	}, wf.Migration{
 		// sw-y7pu 6c3: run.json types roastCodeExit, roastCodeCapped and the
 		// buckets' review and sweep. No journaled shape changes.
-		FromHash: "sha256:3d06b8c40ad7e683", ToHash: "sha256:6ea6fa646e606dfa",
+		FromHash: "sha256:3d06b8c40ad7e683", ToHash: "sha256:c178ed153be73f01",
 	}, wf.Migration{
 		// sw-qexo: stop-run-processes treats a zombie as gone and takes
 		// --run-start, which remove-task-worktree passes through. No
 		// journaled shape changes.
-		FromHash: "sha256:dc98b97cce23578b", ToHash: "sha256:6ea6fa646e606dfa",
+		FromHash: "sha256:dc98b97cce23578b", ToHash: "sha256:c178ed153be73f01",
 	}, wf.Migration{
 		// sw-y1sf: an Uncertain route for each idempotent command, with typed
 		// re-check states. No journaled shape changes.
-		FromHash: "sha256:96f479db9c2888ec", ToHash: "sha256:6ea6fa646e606dfa",
+		FromHash: "sha256:96f479db9c2888ec", ToHash: "sha256:c178ed153be73f01",
 	}, wf.Migration{
 		// sw-0kn7: stop-run-processes also excuses a privileged process
 		// that started during the run under a parent of another user with
 		// no run ancestor (an ssh login). No journaled shape changes.
-		FromHash: "sha256:756bb82bb1a40285", ToHash: "sha256:6ea6fa646e606dfa",
+		FromHash: "sha256:756bb82bb1a40285", ToHash: "sha256:c178ed153be73f01",
 	}, wf.Migration{
 		// sw-478p: an undecidable effect takes the state's Blocked route
 		// (OnFailureAs(Uncertain, Blocked)). New edges only; no journaled shape changes.
-		FromHash: "sha256:bb9348b22c49e621", ToHash: "sha256:6ea6fa646e606dfa",
+		FromHash: "sha256:bb9348b22c49e621", ToHash: "sha256:c178ed153be73f01",
 	}, wf.Migration{
 		// sw-0owe: the amendment prompt calls out the optional local alternative
 		// in the step-back record. Journaled values and routes stay the same.
-		FromHash: "sha256:ceccde68c4b2f2d2", ToHash: "sha256:6ea6fa646e606dfa",
+		FromHash: "sha256:ceccde68c4b2f2d2", ToHash: "sha256:c178ed153be73f01",
 	}, wf.Migration{
 		// sw-50q / sw-pmvy: report-status passes the engine's {predecessor}
 		// binding to collection-records.cjs instead of reading the run journal.
 		// No journaled shape changes.
-		FromHash: "sha256:29f0cf657c00fbbb", ToHash: "sha256:6ea6fa646e606dfa",
+		FromHash: "sha256:29f0cf657c00fbbb", ToHash: "sha256:c178ed153be73f01",
+	}, wf.Migration{
+		// sw-m0jk step 1: RoastAssembler binds super-code/assembler-prompt.md and
+		// standalone review-inputs directly, removing RoastAssembleText. No
+		// journaled output or record shape changes.
+		FromHash: "sha256:6ea6fa646e606dfa", ToHash: "sha256:c178ed153be73f01",
 	})
 }
 
@@ -905,15 +915,20 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 func SuperRoast() *wf.Def {
 	// sw-kxdv: the declared enums keep the journal's JSON strings.
 	return buildSuperRoast(Roast()).Migrations(wf.Migration{
-		FromHash: "sha256:0566c90882310565", ToHash: "sha256:adf41c1f2830ce0d",
+		FromHash: "sha256:0566c90882310565", ToHash: "sha256:3e2d0b541f0f0e91",
 	}, wf.Migration{
 		// sw-y1sf: an Uncertain route for each idempotent command, with typed
 		// re-check states. No journaled shape changes.
-		FromHash: "sha256:af545b124c7010c1", ToHash: "sha256:adf41c1f2830ce0d",
+		FromHash: "sha256:af545b124c7010c1", ToHash: "sha256:3e2d0b541f0f0e91",
 	}, wf.Migration{
 		// sw-478p: an undecidable effect takes the state's Blocked route
 		// (OnFailureAs(Uncertain, Blocked)). New edges only; no journaled shape changes.
-		FromHash: "sha256:05aa2c420d9f1c6a", ToHash: "sha256:adf41c1f2830ce0d",
+		FromHash: "sha256:05aa2c420d9f1c6a", ToHash: "sha256:3e2d0b541f0f0e91",
+	}, wf.Migration{
+		// sw-m0jk step 1: RoastAssembler binds super-code/assembler-prompt.md and
+		// standalone review-inputs directly, removing RoastAssembleText. No
+		// journaled output or record shape changes.
+		FromHash: "sha256:adf41c1f2830ce0d", ToHash: "sha256:3e2d0b541f0f0e91",
 	})
 }
 

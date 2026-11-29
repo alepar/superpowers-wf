@@ -468,32 +468,6 @@ var ReportVerdictRepairCheck = Script[VerdictCompleteExit]{
 	Codes: []VerdictCompleteExit{VerdictCompleteOK, VerdictCompleteBadInput, VerdictCompleteGrammar},
 }
 
-// DispatchExit is dispatch-text's exit set.
-type DispatchExit int
-
-// DispatchExit values.
-const (
-	DispatchOK              DispatchExit = 0
-	DispatchBadInput        DispatchExit = 2
-	DispatchNoCoordinator   DispatchExit = 3
-	DispatchNodeUnavailable DispatchExit = 4
-)
-
-func (e DispatchExit) String() string {
-	return exitName(int(e), map[int]string{0: "ok", 2: "bad-input", 3: "no-coordinator", 4: "node-unavailable"})
-}
-
-// DispatchTextAssemble runs dispatch-text's assemble kind: the caller passes
-// --ledger and the kind itself ("assemble --consumer roast-code|... --instance
-// I ..."). Header line 5: "0 ok, 2 bad input, 3 coordinator.js could not be
-// loaded, 4 node unavailable". Lane A §3 row: S4.
-var DispatchTextAssemble = Script[DispatchExit]{
-	Name: "dispatch-text", Mode: "assemble", Source: code + "dispatch-text", Exit: "DispatchExit",
-	Argv:  argv("super-code", "dispatch-text", "--quiet"),
-	Usage: "--ledger LEDGER [--stdout | --out FILE] assemble --consumer final-review|roast-code|history|assess --instance I [--threshold N] [--base SHA] [--head SHA] [--spec P1,P2] [--engine-result]",
-	Codes: []DispatchExit{DispatchOK, DispatchBadInput, DispatchNoCoordinator, DispatchNodeUnavailable},
-}
-
 // PreflightExit is context-preflight's exit set: always 0.
 type PreflightExit int
 
@@ -872,7 +846,7 @@ func allScripts() []scriptInfo {
 		info(ScopeDispositionsProject), info(ScopeDispositionsKeys),
 		info(ReportStatus), info(ReportStatusStalled), info(ReportStatusCollect),
 		info(ReportVerdict), info(ReportVerdictKeys), info(ReportVerdictComplete), info(ReportVerdictRepairCheck),
-		info(DispatchTextAssemble), info(ContextPreflight),
+		info(ContextPreflight),
 		info(RunMarkerRegister), info(RunMarkerClear), info(RunMarkerPrune), info(RunMarkerGet),
 		info(LedgerDigest), info(RunDigest), info(AlreadyMerged), info(AlreadyMergedLanded),
 		info(StopRunProcesses), info(RemoveTaskWorktree),

@@ -131,14 +131,17 @@ node "$4" reports --records "$5" >&2 || echo "report views not marked" >&2`
 
 const roastArgsPath = "{slug}-roast-{mode}-{round}-args.json"
 
-// Path of the file dispatch-text writes for one PR round: the text the
-// mechanical assembler agent is told to read and follow.
-// roastAssembleDir is dispatch-text's OUT_DIR for the round's assembly: the
-// engine reads the selection from this fixed place in the run tree; the
-// assembler returns only the outcome, never this location.
+// roastAssembleDir is the round's assembly OUT_DIR: the engine reads the
+// selection from this fixed place in the run tree; the assembler returns only
+// the outcome, never this location.
 const roastAssembleDir = PlanWorkspacePath + "/assembled/roast-code-{runTag}-r{round}"
 
-const roastAssemblePath = "{slug}-roast-{mode}-{round}-assemble.md"
+// roastAssemblerSections is the roast-code digest section list bound to
+// [SECTIONS] in skills/super-code/assembler-prompt.md.
+const roastAssemblerSections = "diffstat: the contents of diffstat.txt\n" +
+	"generated-input provenance: the complete contents of generated-input-provenance.md, verbatim; selected product/input diffstat excludes only the listed immutable historical payloads, whose captured report/archive references and saved hashes remain available\n" +
+	"slice index: one line per file under slices/, with its added and removed line counts\n" +
+	"stated-intent spec paths: the paths in SPEC_PATHS, one per line; paths only, never read or quote the specs"
 
 // roastBoundedCause is the assembler cause that names a provenance-only
 // failure of review input selection, which permits a bounded direct review.
@@ -902,8 +905,7 @@ func roastVerdict(in RoastInput, degraded bool, cov RoastCoverage) RoastVerdict 
 // States of the super-roast definition.
 type (
 	RoastPreFlight            struct{} // S0
-	RoastAssembleText         struct{} // S1, PR: dispatch-text assemble
-	RoastAssembler            struct{} // S1, PR: the mechanical agent that follows it
+	RoastAssembler            struct{} // S1, PR: the mechanical assembler agent
 	RoastReadinessFacts       struct{} // S1, the round's review readiness
 	RoastStandaloneReadiness  struct{} // S1, standalone PR: readiness from the range
 	RoastAssembleArgs         struct{} // S1
@@ -1853,10 +1855,6 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		"--harness", "{harness}", "--resolved-models", "{resolvedModels}"}, slices.Concat(reviewExcludeFlags(), reviewImportFlags())...)...)
 	// S1, PR: the round's own assembly of the captured base..head (6.8
 	// super-auto table row 4); the readiness is derived from its result.
-	assembleText := Invoke[RoastAssembleText](d, DispatchTextAssemble,
-		"--ledger", inRecords(ProgressLedgerPath), "--run-tag", "{runTag}", "--out", inRecords(roastAssemblePath),
-		"assemble", "--consumer", "roast-code", "--instance", "r{round}", "--base", "{capturedBase}", "--head", "{capturedHead}",
-		"--spec", "{target.path}", "--engine-result")
 	assembler := wf.NewAgent[RoastAssembler, RoastAssembled](d)
 	selection := fsx.ReadJSON[RoastSelection](inRecords(roastAssembleDir)+"/review-inputs.json", "")
 	treeHead, treeStatus := git.Head("{integrationWorktree}"), git.Status("{integrationWorktree}")
@@ -2411,7 +2409,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		OnClass(wf.Unavailable, pre.To(degraded, "pre-flight read unavailable: degraded")))
 	pre.RouteCases(wf.Cases(func(p RoastPlan) RoastRoute { return p.Route }, routes,
 		wf.On(RouteDesign, pre.To(readiness, "design: spec review lanes")),
-		wf.On(RoutePRRun, pre.To(assembleText.Cmd, "pr: diff review lanes, base..head")),
+		wf.On(RoutePRRun, pre.To(assembler, "pr: diff review lanes, base..head")),
 		wf.On(RoutePRStandalone, pre.To(standaloneRange, "pr, no run: readiness from the range's git diff"))))
 	standaloneRange.Retry(wf.Attempts(1, standaloneRange.To(standaloneReady, "range read failed x1: readiness unavailable")).
 		OnClass(wf.Unavailable, standaloneRange.To(standaloneReady, "range read unavailable: readiness unavailable")))
@@ -2419,13 +2417,23 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 
 	// S1, readiness: PR assembles the captured range first; every failure
 	// there leaves the round's readiness unavailable and the round goes on.
-	assembleText.Route(
-		wf.On(DispatchOK, assembleText.To(assembler, "assembly text written")),
-		wf.On(DispatchBadInput, assembleText.To(readiness, "assembly unavailable: bad input").With(assemblerLost.Inc())),
-		wf.On(DispatchNoCoordinator, assembleText.To(readiness, "assembly unavailable: no coordinator").With(assemblerLost.Inc())),
-		wf.On(DispatchNodeUnavailable, assembleText.To(readiness, "assembly unavailable: node").With(assemblerLost.Inc())))
 	assembler.Dispatch(wf.ModelTier(wf.TierLight))
-	assembler.Spec(tieredPromptText(stateOf(d, "RoastAssembler"), "Read "+strings.NewReplacer("{", "{{", "}", "}}").Replace(inRecords(roastAssemblePath))+" and follow it exactly"),
+	assembler.Spec(tieredPromptFile(stateOf(d, "RoastAssembler"), SkillPrompt("super-code/assembler-prompt.md"),
+		wf.ChildInput(), wf.Out(pre),
+		wf.Bound("CONSUMER", "roast-code"),
+		wf.Bound("INSTANCE", "r{round}"),
+		wf.Bound("OUT_DIR", inRecords(roastAssembleDir)),
+		wf.Bound("WORKTREE", "{integrationWorktree}"),
+		wf.Bound("BASE", "{capturedBase}"),
+		wf.Bound("HEAD", "{capturedHead}"),
+		wf.Bound("SECTIONS", roastAssemblerSections),
+		wf.Bound("CLUSTERS", "no"),
+		wf.Bound("THRESHOLD", "80000"),
+		wf.Bound("ASSEMBLED_SIZE", "bash {assets}/super-code/scripts/assembled-size"),
+		wf.Bound("REVIEW_INPUTS", "bash {assets}/super-code/scripts/review-inputs --worktree {integrationWorktree} --base {capturedBase} --head {capturedHead} --out-dir "+inRecords(roastAssembleDir)+" --exclude-trees "+strings.Join(ScopeSummaryRoots, ",")+" --import-trees {assets}/super-code/scripts/import-trees"),
+		wf.Bound("LEDGER", inRecords(ProgressLedgerPath)),
+		wf.Bound("WORKSPACE", inRecords(PlanWorkspacePath)),
+		wf.Bound("SPEC_PATHS", "{target.path}")),
 		wf.Attempts(1, assembler.To(readiness, "assembler dead: readiness unavailable").With(assemblerDead.Inc(), assemblerLost.Inc())).
 			OnClass(wf.Blocked, assembler.To(readiness, "assembler blocked: readiness unavailable").With(assemblerDead.Inc(), assemblerLost.Inc())),
 		wf.Checkf("assembly-result", func(r RoastAssembled, _ wf.Ctx) error {

@@ -172,57 +172,38 @@ func writeAllocated(in wf.Instruction, name, text string) error {
 type tinycalc struct{ exp verify.Expectation }
 
 var (
-	assemblePathRE = regexp.MustCompile(`[\w./-]*/records/[\w./-]*-assemble\.md`)
-	assembleDirRE  = regexp.MustCompile(`(?m)^dir: (\S+)$`)
-	outDirRE       = regexp.MustCompile(`\[OUT_DIR\] = ([^;]+);`)
-	worktreeRE     = regexp.MustCompile(`\[WORKTREE\] = ([^;]+);`)
-	reviewInputsRE = regexp.MustCompile(`\[REVIEW_INPUTS\] = (.+?); \[LEDGER\]`)
-	sizeScriptRE   = regexp.MustCompile(`\[ASSEMBLED_SIZE\] = (.+?); \[REVIEW_INPUTS\]`)
-	thresholdRE    = regexp.MustCompile(`\[THRESHOLD\] = (\d+)`)
-	fitsRE         = regexp.MustCompile(`(?m)^fits: (.+)$`)
+	fitsRE = regexp.MustCompile(`(?m)^fits: (.+)$`)
 )
 
-// assembler is the mechanical agent: it reads the text file its instruction
-// names and does what it says. A real dispatch-text names the assembler
-// prompt's parameters; the agent runs the selection command and the size
-// script it is given, writes the digest and relays the size script's result. The
-// stub's text names only the directory its stub wrote.
+// assembler is the mechanical agent: it reads its bound parameters directly
+// from in.Inputs, runs the selection command and size script, writes the
+// digest and relays the size script's result.
 func (a tinycalc) assembler(in wf.Instruction, env Env) (json.RawMessage, error) {
-	path := assemblePathRE.FindString(in.Prompt)
-	if path == "" {
-		return nil, fmt.Errorf("no assembly text path in the assembler instruction")
-	}
-	text, err := os.ReadFile(under(a.wt(env), path))
-	if err != nil {
-		return nil, err
-	}
-	if m := assembleDirRE.FindSubmatch(text); m != nil {
-		return reply(in, map[string]any{"exit": 0, "fits": "yes", "cause": ""})
-	}
-	param := func(re *regexp.Regexp, name string) (string, error) {
-		m := re.FindSubmatch(text)
-		if m == nil {
-			return "", fmt.Errorf("%s names no %s", path, name)
+	need := func(name string) (string, error) {
+		v := strings.TrimSpace(in.Inputs[name])
+		if v == "" {
+			return "", fmt.Errorf("RoastAssembler instruction lacks %s", name)
 		}
-		return strings.TrimSpace(string(m[1])), nil
+		return v, nil
 	}
-	outDir, err := param(outDirRE, "OUT_DIR")
+	outDir, err := need("OUT_DIR")
 	if err != nil {
 		return nil, err
 	}
-	worktree, err := param(worktreeRE, "WORKTREE")
+	worktree, err := need("WORKTREE")
 	if err != nil {
 		return nil, err
 	}
-	selection, err := param(reviewInputsRE, "REVIEW_INPUTS")
+	worktree = under(env.Dir, worktree)
+	selection, err := need("REVIEW_INPUTS")
 	if err != nil {
 		return nil, err
 	}
-	size, err := param(sizeScriptRE, "ASSEMBLED_SIZE")
+	size, err := need("ASSEMBLED_SIZE")
 	if err != nil {
 		return nil, err
 	}
-	threshold, err := param(thresholdRE, "THRESHOLD")
+	threshold, err := need("THRESHOLD")
 	if err != nil {
 		return nil, err
 	}
@@ -233,7 +214,9 @@ func (a tinycalc) assembler(in wf.Instruction, env Env) (json.RawMessage, error)
 	if out, err := run(worktree, "bash", "-c", selection); err != nil {
 		// Report the evidence gap using artifact/worktree-relative names, as
 		// the assembler prompt requires. Runtime roots stay out of results.
-		out = strings.ReplaceAll(out, filepath.Dir(path)+string(filepath.Separator), "records/")
+		if idx := strings.Index(outDir, string(filepath.Separator)+"records"+string(filepath.Separator)); idx >= 0 {
+			out = strings.ReplaceAll(out, outDir[:idx+len(string(filepath.Separator)+"records"+string(filepath.Separator))], "records/")
+		}
 		out = strings.ReplaceAll(out, worktree+string(filepath.Separator), "")
 		if env.Dir != "" {
 			out = strings.ReplaceAll(out, env.Dir+string(filepath.Separator), "")

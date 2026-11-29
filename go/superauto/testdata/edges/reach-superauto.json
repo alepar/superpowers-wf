@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:6a29cbafa0ac48db",
+ "hash": "sha256:51e4ff47e26e9583",
  "agents": {
   "total": 185,
-  "noStub": 57,
-  "withStubs": 126,
+  "noStub": 56,
+  "withStubs": 127,
   "unreachable": [
    "superauto/super-design/KeyAbs",
    "superauto/super-design/design-local-s1/LocalKeyAbs"
@@ -425,10 +425,10 @@
    ]
   },
   {
-   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[3]",
+   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
    "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReviewOther",
-   "label": "other family, fixes to review",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 10,
@@ -436,7 +436,7 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
     "superauto/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
@@ -483,10 +483,10 @@
    ]
   },
   {
-   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[2]",
+   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[3]",
    "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReview",
-   "label": "home family, fixes to review",
+   "to": "RoastScoutFixReviewOther",
+   "label": "other family, fixes to review",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 6,
@@ -494,16 +494,16 @@
     "superauto/super-code/redesign-cycle/super-roast/RoastDedupe",
     "superauto/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
     "superauto/super-code/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
   },
   {
-   "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[3]",
    "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutFixReviewOther",
+   "label": "other family, fixes to review",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 6,
@@ -511,7 +511,7 @@
     "superauto/super-design/redesign-cycle/super-roast/RoastDedupe",
     "superauto/super-design/redesign-cycle/super-roast/RoastProvenanceJudge",
     "superauto/super-design/redesign-cycle/super-roast/RoastReporter",
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
     "superauto/super-design/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
     "superauto/super-design/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
    ]
@@ -1074,21 +1074,9 @@
    ]
   },
   {
-   "edge": "superauto/redesign-cycle/super-roast/RoastAssembleText/edge[0]",
-   "from": "superauto/redesign-cycle/super-roast/RoastAssembleText",
-   "to": "RoastAssembler",
-   "label": "assembly text written",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/redesign-cycle/super-roast/RoastAssembler"
-   ]
-  },
-  {
    "edge": "superauto/redesign-cycle/super-roast/RoastPreFlight/edge[3]",
    "from": "superauto/redesign-cycle/super-roast/RoastPreFlight",
-   "to": "RoastAssembleText",
+   "to": "RoastAssembler",
    "label": "pr: diff review lanes, base..head",
    "driver": "observation",
    "world": "needs-stub",
@@ -1482,21 +1470,9 @@
    ]
   },
   {
-   "edge": "superauto/super-code/redesign-cycle/super-roast/RoastAssembleText/edge[0]",
-   "from": "superauto/super-code/redesign-cycle/super-roast/RoastAssembleText",
-   "to": "RoastAssembler",
-   "label": "assembly text written",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-code/redesign-cycle/super-roast/RoastAssembler"
-   ]
-  },
-  {
    "edge": "superauto/super-code/redesign-cycle/super-roast/RoastPreFlight/edge[3]",
    "from": "superauto/super-code/redesign-cycle/super-roast/RoastPreFlight",
-   "to": "RoastAssembleText",
+   "to": "RoastAssembler",
    "label": "pr: diff review lanes, base..head",
    "driver": "observation",
    "world": "needs-stub",
@@ -1554,18 +1530,6 @@
    ]
   },
   {
-   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
-   "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun"
-   ]
-  },
-  {
    "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
    "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
    "to": "RoastScoutRunOther",
@@ -1587,6 +1551,18 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview"
+   ]
+  },
+  {
+   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[3]",
+   "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "to": "RoastScoutFixReviewOther",
+   "label": "other family, fixes to review",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther"
    ]
   },
   {
@@ -1614,15 +1590,15 @@
    ]
   },
   {
-   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[3]",
+   "edge": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[2]",
    "from": "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReviewOther",
-   "label": "other family, fixes to review",
+   "to": "RoastScoutFixReview",
+   "label": "home family, fixes to review",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther"
+    "superauto/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview"
    ]
   },
   {
@@ -2142,21 +2118,9 @@
    ]
   },
   {
-   "edge": "superauto/super-design/redesign-cycle/super-roast/RoastAssembleText/edge[0]",
-   "from": "superauto/super-design/redesign-cycle/super-roast/RoastAssembleText",
-   "to": "RoastAssembler",
-   "label": "assembly text written",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/redesign-cycle/super-roast/RoastAssembler"
-   ]
-  },
-  {
    "edge": "superauto/super-design/redesign-cycle/super-roast/RoastPreFlight/edge[3]",
    "from": "superauto/super-design/redesign-cycle/super-roast/RoastPreFlight",
-   "to": "RoastAssembleText",
+   "to": "RoastAssembler",
    "label": "pr: diff review lanes, base..head",
    "driver": "observation",
    "world": "needs-stub",
@@ -2202,6 +2166,18 @@
    ]
   },
   {
+   "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
+   "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun"
+   ]
+  },
+  {
    "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
    "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
    "to": "RoastScoutRunOther",
@@ -2226,18 +2202,6 @@
    ]
   },
   {
-   "edge": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[3]",
-   "from": "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReviewOther",
-   "label": "other family, fixes to review",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther"
-   ]
-  },
-  {
    "edge": "superauto/super-design/super-roast/RoastAssembleArgs/edge[3]",
    "from": "superauto/super-design/super-roast/RoastAssembleArgs",
    "to": "RoastHandAssemble",
@@ -2250,21 +2214,9 @@
    ]
   },
   {
-   "edge": "superauto/super-design/super-roast/RoastAssembleText/edge[0]",
-   "from": "superauto/super-design/super-roast/RoastAssembleText",
-   "to": "RoastAssembler",
-   "label": "assembly text written",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-design/super-roast/RoastAssembler"
-   ]
-  },
-  {
    "edge": "superauto/super-design/super-roast/RoastPreFlight/edge[3]",
    "from": "superauto/super-design/super-roast/RoastPreFlight",
-   "to": "RoastAssembleText",
+   "to": "RoastAssembler",
    "label": "pr: diff review lanes, base..head",
    "driver": "observation",
    "world": "needs-stub",
@@ -2367,6 +2319,18 @@
    "unblocks": 1,
    "agents": [
     "superauto/super-roast/RoastHandAssemble"
+   ]
+  },
+  {
+   "edge": "superauto/super-roast/RoastPreFlight/edge[3]",
+   "from": "superauto/super-roast/RoastPreFlight",
+   "to": "RoastAssembler",
+   "label": "pr: diff review lanes, base..head",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/super-roast/RoastAssembler"
    ]
   },
   {

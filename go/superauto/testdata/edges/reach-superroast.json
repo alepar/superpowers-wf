@@ -1,10 +1,10 @@
 {
  "definition": "superroast",
- "hash": "sha256:adf41c1f2830ce0d",
+ "hash": "sha256:3e2d0b541f0f0e91",
  "agents": {
   "total": 16,
-  "noStub": 9,
-  "withStubs": 7
+  "noStub": 8,
+  "withStubs": 8
  },
  "ranking": [
   {
@@ -17,6 +17,18 @@
    "unblocks": 1,
    "agents": [
     "superroast/super-roast/RoastHandAssemble"
+   ]
+  },
+  {
+   "edge": "superroast/super-roast/RoastPreFlight/edge[3]",
+   "from": "superroast/super-roast/RoastPreFlight",
+   "to": "RoastAssembler",
+   "label": "pr: diff review lanes, base..head",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superroast/super-roast/RoastAssembler"
    ]
   },
   {

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Stub review-inputs for evals testdata.
+set -euo pipefail
+out=""
+base=""
+head=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --out-dir) out="$2"; shift 2 ;;
+    --base) base="$2"; shift 2 ;;
+    --head) head="$2"; shift 2 ;;
+    --worktree|--ledger|--review-run-file|--exclude-trees|--import-trees|--declared-dir) shift 2 ;;
+    --help) echo "usage: review-inputs --base SHA --head SHA --out-dir DIR --worktree DIR"; exit 0 ;;
+    *) shift ;;
+  esac
+done
+[ -n "$out" ] || { echo "review-inputs: --out-dir required" >&2; exit 2; }
+mkdir -p "$out/slices"
+: > "$out/diffstat.txt"
+printf '{"base":"%s","head":"%s","sourceAvailable":true,"wholeRangeReady":false,"status":"complete","changed":[],"slices":[],"archives":[],"collectionOrigins":[],"omitted":[],"excludedTrees":[],"gaps":[],"outOfRange":[]}\n' "$base" "$head" > "$out/review-inputs.json"
+printf '## Generated-input provenance\nSelection: complete\n' > "$out/generated-input-provenance.md"
+printf '{"status":"complete","sourceAvailable":true,"wholeRangeReady":false,"dir":"%s","selected":0,"omitted":0,"gaps":[]}\n' "$out"
+exit 0

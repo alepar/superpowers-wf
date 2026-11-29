@@ -70,7 +70,7 @@ func TestCheckerRealCommandOutputRelocation(t *testing.T) {
 	t.Parallel()
 	_, source, _, _ := runtime.Caller(0)
 	assets := filepath.Join(filepath.Dir(source), "..", "..", "skills")
-	for _, name := range []string{"assemble-args", "dispatch-text", "run-marker", "run-marker-fallback", "run-marker-failed", "coverage-no-jq", "stub-assemble-args", "stub-dispatch-text"} {
+	for _, name := range []string{"assemble-args", "run-marker", "run-marker-fallback", "run-marker-failed", "coverage-no-jq", "stub-assemble-args"} {
 		t.Run(name, func(t *testing.T) {
 			commandAssets := assets
 			if strings.HasPrefix(name, "stub-") {
@@ -88,9 +88,6 @@ func TestCheckerRealCommandOutputRelocation(t *testing.T) {
 			case "assemble-args":
 				prefix = AssembleArgs.Argv
 				args = []string{"--mode", "design", "--inputs", "docs/spec.md", "--spec", "docs/spec.md", "--out", out}
-			case "dispatch-text":
-				prefix = DispatchTextAssemble.Argv
-				args = []string{"--ledger", ledger, "--out", out, "assemble", "--consumer", "roast-code", "--instance", "r1", "--base", strings.Repeat("a", 40), "--head", strings.Repeat("b", 40)}
 			case "coverage-no-jq":
 				prefix, args = CoveragePrecheck.Argv, []string{"e1", ledger}
 				out, wantExit = ledger, 4

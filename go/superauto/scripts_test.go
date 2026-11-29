@@ -39,7 +39,7 @@ func TestEveryScriptHasCodes(t *testing.T) {
 	}
 	for _, n := range []string{
 		"step-back-check", "amend-check", "scope-dispositions", "report-verdict", "report-status",
-		"findings-ledger", "dispatch-text", "run-marker", "ledger-digest", "run-digest",
+		"findings-ledger", "run-marker", "ledger-digest", "run-digest",
 		"context-preflight", "already-merged", "stop-run-processes", "remove-task-worktree",
 	} {
 		if !names[n] {

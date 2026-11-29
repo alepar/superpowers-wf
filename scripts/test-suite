@@ -55,6 +55,7 @@ SUITES=(
   'grep-q-pipes.mjs|node tests/super-code/grep-q-pipes.mjs'
   'test-run-profile.sh|bash tests/super-code/test-run-profile.sh'
   'test-dispatch-text.sh|bash tests/super-code/test-dispatch-text.sh'
+  'test-review-inputs.sh|bash tests/super-code/test-review-inputs.sh'
   'startup-builder-seam-r1.mjs|node tests/super-code/startup-builder-seam-r1.mjs'
   'fixture-liveness-final-wave.mjs|node tests/super-code/fixture-liveness-final-wave.mjs'
   'invocation-source-binding-r1.mjs|node tests/super-code/invocation-source-binding-r1.mjs'

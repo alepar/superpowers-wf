@@ -17,13 +17,17 @@ func TestAssemblerFailureReturnsPortableEvidence(t *testing.T) {
 	if err := os.MkdirAll(records, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	brief := filepath.Join(records, "roast-assemble.md")
 	outDir := filepath.Join(records, "assembly")
-	text := fmt.Sprintf("[OUT_DIR] = %s; [WORKTREE] = %s; [REVIEW_INPUTS] = printf 'missing %%s\\n' '%s/collection.json'; exit 2; [LEDGER] = unused; [ASSEMBLED_SIZE] = false; [REVIEW_INPUTS] = unused; [THRESHOLD] = 100", outDir, workspace, records)
-	if err := os.WriteFile(brief, []byte(text), 0o644); err != nil {
-		t.Fatal(err)
+	in := wf.Instruction{
+		Prompt: "Assemble\nJSON schema:\n\n{\"type\":\"object\"\n}\n\nThen run",
+		Inputs: map[string]string{
+			"OUT_DIR":        outDir,
+			"WORKTREE":       workspace,
+			"REVIEW_INPUTS":  fmt.Sprintf("printf 'missing %%s\\n' '%s/collection.json'; exit 2", records),
+			"ASSEMBLED_SIZE": "false",
+			"THRESHOLD":      "100",
+		},
 	}
-	in := wf.Instruction{Prompt: "Read " + brief + "\nJSON schema:\n\n{\"type\":\"object\"\n}\n\nThen run"}
 	raw, err := (tinycalc{}).assembler(in, Env{Dir: workspace})
 	if err != nil {
 		t.Fatal(err)

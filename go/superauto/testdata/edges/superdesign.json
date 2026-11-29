@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:2c57ec574091dd37",
+ "hash": "sha256:9434c83679e26ddd",
  "sources": {
   "journals": [
    "h2a-design-hermes/.superpowers/state/superdesign/runs/superdesign-f1f1e04f1b22/journal.jsonl",
@@ -179,11 +179,11 @@
   "checker": "wftest.Check MaxRuns=16 Seeds=4 MaxSteps=16 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 679,
-  "edges": 2677,
-  "denominator": 2454,
+  "states": 677,
+  "edges": 2669,
+  "denominator": 2446,
   "triggers": {
-   "derived": 1936,
+   "derived": 1928,
    "n/a": 213,
    "recorded": 14,
    "unknown": 504,
@@ -192,7 +192,7 @@
   "drivers": {
    "budget": 65,
    "child-exit": 146,
-   "command-exit": 66,
+   "command-exit": 58,
    "failure-class": 825,
    "observation": 785,
    "person-gate": 27,
@@ -207,8 +207,8 @@
   },
   "tiers": {
    "engine": {
-    "edges": 2108,
-    "known": 1670,
+    "edges": 2100,
+    "known": 1662,
     "covered": 94
    },
    "model": {
@@ -470,7 +470,7 @@
       }
      },
      "coverage": {
-      "checker": false
+      "checker": true
      }
     },
     {
@@ -493,7 +493,7 @@
       }
      },
      "coverage": {
-      "checker": true
+      "checker": false
      }
     },
     {
@@ -50410,7 +50410,7 @@
     {
      "id": "superdesign/super-design/super-roast/RoastPreFlight/edge[3]",
      "from": "superdesign/super-design/super-roast/RoastPreFlight",
-     "to": "RoastAssembleText",
+     "to": "RoastAssembler",
      "label": "pr: diff review lanes, base..head",
      "index": 3,
      "driver": "observation",
@@ -50591,121 +50591,6 @@
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/super-roast/RoastAssembleArgs",
-       "value": "node-unavailable",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    }
-   ]
-  },
-  {
-   "path": "superdesign/super-design/super-roast/RoastAssembleText",
-   "kind": "command",
-   "default": {
-    "op": "settle",
-    "state": "superdesign/super-design/super-roast/RoastAssembleText",
-    "value": "ok",
-    "partial": true
-   },
-   "defaultEdge": "superdesign/super-design/super-roast/RoastAssembleText/edge[0]",
-   "defaultSource": "derived",
-   "edges": [
-    {
-     "id": "superdesign/super-design/super-roast/RoastAssembleText/edge[0]",
-     "from": "superdesign/super-design/super-roast/RoastAssembleText",
-     "to": "RoastAssembler",
-     "label": "assembly text written",
-     "index": 0,
-     "driver": "command-exit",
-     "tier": "engine",
-     "guard": "case DispatchExit = ok",
-     "world": "needs-stub",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "settle",
-       "state": "superdesign/super-design/super-roast/RoastAssembleText",
-       "value": "ok",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superdesign/super-design/super-roast/RoastAssembleText/edge[1]",
-     "from": "superdesign/super-design/super-roast/RoastAssembleText",
-     "to": "RoastReadinessFacts",
-     "label": "assembly unavailable: bad input",
-     "index": 1,
-     "driver": "command-exit",
-     "tier": "engine",
-     "guard": "case DispatchExit = bad-input",
-     "world": "needs-stub",
-     "effects": [
-      "inc assemblerLost"
-     ],
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "settle",
-       "state": "superdesign/super-design/super-roast/RoastAssembleText",
-       "value": "bad-input",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superdesign/super-design/super-roast/RoastAssembleText/edge[2]",
-     "from": "superdesign/super-design/super-roast/RoastAssembleText",
-     "to": "RoastReadinessFacts",
-     "label": "assembly unavailable: no coordinator",
-     "index": 2,
-     "driver": "command-exit",
-     "tier": "engine",
-     "guard": "case DispatchExit = no-coordinator",
-     "world": "needs-stub",
-     "effects": [
-      "inc assemblerLost"
-     ],
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "settle",
-       "state": "superdesign/super-design/super-roast/RoastAssembleText",
-       "value": "no-coordinator",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superdesign/super-design/super-roast/RoastAssembleText/edge[3]",
-     "from": "superdesign/super-design/super-roast/RoastAssembleText",
-     "to": "RoastReadinessFacts",
-     "label": "assembly unavailable: node",
-     "index": 3,
-     "driver": "command-exit",
-     "tier": "engine",
-     "guard": "case DispatchExit = node-unavailable",
-     "world": "needs-stub",
-     "effects": [
-      "inc assemblerLost"
-     ],
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "settle",
-       "state": "superdesign/super-design/super-roast/RoastAssembleText",
        "value": "node-unavailable",
        "partial": true
       }
@@ -54312,7 +54197,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1169"
      },
      "coverage": {
       "checker": true
@@ -54331,7 +54216,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1169"
      },
      "coverage": {
       "checker": false
@@ -54350,7 +54235,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1168"
+      "source": "go/superauto/roast.go:1170"
      },
      "coverage": {
       "checker": false
@@ -54369,7 +54254,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1168"
+      "source": "go/superauto/roast.go:1170"
      },
      "coverage": {
       "checker": false
@@ -55100,7 +54985,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1169"
      },
      "coverage": {
       "checker": false
@@ -55119,7 +55004,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1169"
      },
      "coverage": {
       "checker": false
@@ -55138,7 +55023,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1168"
+      "source": "go/superauto/roast.go:1170"
      },
      "coverage": {
       "checker": false
@@ -55157,7 +55042,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1168"
+      "source": "go/superauto/roast.go:1170"
      },
      "coverage": {
       "checker": false
@@ -69312,7 +69197,7 @@
     {
      "id": "superdesign/super-design/redesign-cycle/super-roast/RoastPreFlight/edge[3]",
      "from": "superdesign/super-design/redesign-cycle/super-roast/RoastPreFlight",
-     "to": "RoastAssembleText",
+     "to": "RoastAssembler",
      "label": "pr: diff review lanes, base..head",
      "index": 3,
      "driver": "observation",
@@ -69456,121 +69341,6 @@
       "step": {
        "op": "settle",
        "state": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleArgs",
-       "value": "node-unavailable",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    }
-   ]
-  },
-  {
-   "path": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText",
-   "kind": "command",
-   "default": {
-    "op": "settle",
-    "state": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText",
-    "value": "ok",
-    "partial": true
-   },
-   "defaultEdge": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText/edge[0]",
-   "defaultSource": "derived",
-   "edges": [
-    {
-     "id": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText/edge[0]",
-     "from": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText",
-     "to": "RoastAssembler",
-     "label": "assembly text written",
-     "index": 0,
-     "driver": "command-exit",
-     "tier": "engine",
-     "guard": "case DispatchExit = ok",
-     "world": "needs-stub",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "settle",
-       "state": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText",
-       "value": "ok",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText/edge[1]",
-     "from": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText",
-     "to": "RoastReadinessFacts",
-     "label": "assembly unavailable: bad input",
-     "index": 1,
-     "driver": "command-exit",
-     "tier": "engine",
-     "guard": "case DispatchExit = bad-input",
-     "world": "needs-stub",
-     "effects": [
-      "inc assemblerLost"
-     ],
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "settle",
-       "state": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText",
-       "value": "bad-input",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText/edge[2]",
-     "from": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText",
-     "to": "RoastReadinessFacts",
-     "label": "assembly unavailable: no coordinator",
-     "index": 2,
-     "driver": "command-exit",
-     "tier": "engine",
-     "guard": "case DispatchExit = no-coordinator",
-     "world": "needs-stub",
-     "effects": [
-      "inc assemblerLost"
-     ],
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "settle",
-       "state": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText",
-       "value": "no-coordinator",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText/edge[3]",
-     "from": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText",
-     "to": "RoastReadinessFacts",
-     "label": "assembly unavailable: node",
-     "index": 3,
-     "driver": "command-exit",
-     "tier": "engine",
-     "guard": "case DispatchExit = node-unavailable",
-     "world": "needs-stub",
-     "effects": [
-      "inc assemblerLost"
-     ],
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "settle",
-       "state": "superdesign/super-design/redesign-cycle/super-roast/RoastAssembleText",
        "value": "node-unavailable",
        "partial": true
       }
@@ -72424,7 +72194,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1169"
      },
      "coverage": {
       "checker": false
@@ -72443,7 +72213,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1169"
      },
      "coverage": {
       "checker": false
@@ -72462,7 +72232,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1168"
+      "source": "go/superauto/roast.go:1170"
      },
      "coverage": {
       "checker": false
@@ -72481,7 +72251,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1168"
+      "source": "go/superauto/roast.go:1170"
      },
      "coverage": {
       "checker": false
@@ -73168,7 +72938,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1169"
      },
      "coverage": {
       "checker": false
@@ -73187,7 +72957,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1169"
      },
      "coverage": {
       "checker": false
@@ -73206,7 +72976,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1168"
+      "source": "go/superauto/roast.go:1170"
      },
      "coverage": {
       "checker": false
@@ -73225,7 +72995,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1168"
+      "source": "go/superauto/roast.go:1170"
      },
      "coverage": {
       "checker": false

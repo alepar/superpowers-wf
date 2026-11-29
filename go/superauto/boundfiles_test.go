@@ -13,7 +13,7 @@ func TestBoundSkillFilesCoversAllRegistrations(t *testing.T) {
 	for _, c := range []struct{ rel, why string }{
 		{"super-auto/scope-filter-prompt.md", "a prompt file superauto's own states bind"},
 		{"super-code/triage-prompt.md", "a prompt file bound by the supercode registration's Triage state"},
-		{"super-code/scripts/dispatch-text", "a script argv path of supercode"},
+		{"super-code/assembler-prompt.md", "a prompt file bound by superroast's RoastAssembler"},
 		{"super-roast/scripts/assemble-args", "a script argv path of superroast"},
 		{"super-design/graph-pass-prompt.md", "a prompt file of superdesign"},
 		{"super-design/edge-rules.md", "a Bound-input path shared by Decompose, CoverageApply and the graph pass"},

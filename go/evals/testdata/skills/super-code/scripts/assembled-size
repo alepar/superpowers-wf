@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Stub assembled-size for evals testdata.
+set -euo pipefail
+echo "fits: yes (0 of 80000)"
+exit 0

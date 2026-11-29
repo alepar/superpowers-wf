@@ -27,7 +27,6 @@ import (
 var roastSteps = map[string]string{
 	"S0":            "RoastPreFlight",
 	"S1":            "RoastAssembleArgs",
-	"S1-text":       "RoastAssembleText",
 	"S1-assemble":   "RoastAssembler",
 	"S1-ready":      "RoastReadinessFacts",
 	"S1-standalone": "RoastStandaloneReadiness",
@@ -126,8 +125,8 @@ func TestRoastScriptsViaCases(t *testing.T) {
 			}
 		}
 	}
-	if n != 4 {
-		t.Errorf("%d command states, want 4 (dispatch-text assemble, assemble-args, the findings writer, the report writer)", n)
+	if n != 3 {
+		t.Errorf("%d command states, want 3 (assemble-args, the findings writer, the report writer)", n)
 	}
 }
 
@@ -890,11 +889,14 @@ func TestRoastPRConverged(t *testing.T) {
 	mustContain(t, "assemble-args argv", line, "--mode pr", "--inputs headsha vs basesha", "--iteration 2",
 		"--out "+absoluteTestPath(t, "records/s1-roast-pr-2-args.json"), "--repo . --base basesha --head headsha",
 		"--prior-report "+absoluteTestPath(t, "docs/prior.md"))
-	// The dispatch-text call that precedes it: this round's captured range.
-	mustContain(t, "dispatch-text argv", strings.Join(shellArgv(r.world, "dispatch-text"), " "),
-		"--ledger "+absoluteTestPath(t, "records/sdd/-plan/progress.md"), "--run-tag tag1",
-		"--out "+absoluteTestPath(t, "records/s1-roast-pr-2-assemble.md"), "assemble --consumer roast-code --instance r2",
-		"--base basesha --head headsha") // the captured commits, never the input ref or the base branch param
+	// RoastAssembler binds the captured commits and standalone review-inputs directly.
+	asm := issued(t, tr, "RoastAssembler")
+	if len(asm) != 1 {
+		t.Fatalf("RoastAssembler issued %d times, want 1", len(asm))
+	}
+	mustContain(t, "RoastAssembler prompt", asm[0].Prompt,
+		"super-code/scripts/review-inputs", "--base basesha --head headsha",
+		"--out-dir records/sdd/-plan/assembled/roast-code-tag1-r2")
 }
 
 // shellArgv is the argv of the first shell effect whose script is name, or nil.
@@ -1783,8 +1785,8 @@ func TestRoastDesignConverged(t *testing.T) {
 	mustContain(t, "core lens prompt", issued(t, tr, "RoastScoutRun")[0].Prompt, "SCOUT premortem")
 	mustContain(t, "design assemble-args argv", strings.Join(shellArgv(r.world, "assemble-args"), " "),
 		"--mode design", "--inputs docs/spec.md", "--spec "+absoluteTestPath(t, "docs/spec.md"))
-	if shellArgv(r.world, "dispatch-text") != nil {
-		t.Error("a design round ran dispatch-text assemble")
+	if routed(tr, "super-roast/RoastAssembler") {
+		t.Error("a design round ran RoastAssembler")
 	}
 	rep := issued(t, tr, "RoastReporter")
 	mustContain(t, "reporter prompt", rep[0].Prompt, "mode design", "coverage: 0 confirmed, 1 rejected, 0 not verified")
@@ -1983,53 +1985,17 @@ func TestAssembleArgsGetsFreshReadiness(t *testing.T) {
 	}
 }
 
-// The assembly brief super-auto's PR round issues binds every workspace path to
-// the {records} plan workspace its --ledger names, never to the integration
-// worktree's own plan workspace: the real dispatch-text renders the engine's argv.
+// The assembly prompt super-auto's PR round issues binds every workspace path
+// to the {records} plan workspace, never to the integration worktree's own plan
+// workspace, and uses the exported Go schema and standalone review-inputs.
 func TestRoastAssembleBriefBindsRecordsWorkspace(t *testing.T) {
-	if _, err := exec.LookPath("node"); err != nil {
-		t.Skip("node unavailable: dispatch-text renders through coordinator.js")
-	}
 	skills, err := filepath.Abs(filepath.Join("..", "..", "skills"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	wt := t.TempDir() // the integration worktree: nothing of the assembly lives here
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
 	trace := r.run(wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}))
-	argv := shellArgv(r.world, "dispatch-text")
-	if argv == nil {
-		t.Fatal("no dispatch-text call was issued")
-	}
 	ws, _ := filepath.Abs(filepath.Join("records", "sdd", "-plan"))
-	base, head := strings.Repeat("a", 40), strings.Repeat("b", 40)
-	launch := "Launch: mechanism workflow \u00b7 epic ep \u00b7 branch feat/x \u00b7 integrationWorktree " + wt +
-		" \u00b7 runTag tag1 \u00b7 invocationId inv1 \u00b7 mergeCheck none\n"
-	if err := os.WriteFile(filepath.Join(ws, "progress.md"), []byte(launch), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	run := slices.Clone(argv)
-	run[1] = filepath.Join(skills, "super-code", "scripts", "dispatch-text")
-	for i, a := range run { // dispatch-text wants real commit ids
-		switch a {
-		case "basesha":
-			run[i] = base
-		case "headsha":
-			run[i] = head
-		}
-	}
-	if out, err := exec.Command(run[0], run[1:]...).CombinedOutput(); err != nil {
-		t.Fatalf("dispatch-text %v: %v\n%s", run, err, out)
-	}
-	brief, err := os.ReadFile(filepath.Join("records", roastTestSlug+"-roast-pr-2-assemble.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, legacy := range []string{"legacy coordinator fields", "PERMISSION REFUSALS:", "NARROW COMMANDS ONLY", "FINAL ANSWER:", "Return dir,", "RESULT SHAPE (JSON Schema"} {
-		if strings.Contains(string(brief), legacy) {
-			t.Errorf("engine assembly brief contains legacy text %q", legacy)
-		}
-	}
 	schemas := filepath.Join(skills, AgentSchemaDirectory)
 	indexData, err := os.ReadFile(filepath.Join(schemas, agentSchemaIndex))
 	if err != nil {
@@ -2055,27 +2021,14 @@ func TestRoastAssembleBriefBindsRecordsWorkspace(t *testing.T) {
 	if outDir != r.assemblyDir {
 		t.Fatalf("the brief's OUT_DIR %s is not the dir the round's readiness reads %s", outDir, r.assemblyDir)
 	}
-	mustContain(t, "assemble brief", string(brief),
-		"[OUT_DIR] = "+outDir+";", "[LEDGER] = "+ws+"/progress.md;", "[WORKSPACE] = "+ws+";",
-		"review-inputs --ledger '"+ws+"/progress.md'", "--out-dir '"+outDir+"'", "[WORKTREE] = "+wt+";")
-	if strings.Contains(string(brief), wt+"/.superpowers") {
-		t.Errorf("the assemble brief names the worktree's own plan workspace:\n%s", brief)
-	}
+	mustContain(t, "RoastAssembler prompt", assembler[0].Prompt,
+		"records/sdd/-plan/assembled/roast-code-tag1-r2", "records/sdd/-plan/progress.md", "records/sdd/-plan",
+		"super-code/scripts/review-inputs", "--out-dir records/sdd/-plan/assembled/roast-code-tag1-r2", "super-code/scripts/assembled-size")
 }
 
-// A failed dispatch-text, or an assembler agent that dies, leaves the round
-// running with unavailable readiness.
+// An assembler agent that dies leaves the round running with unavailable
+// readiness.
 func TestAssemblyFailureLeavesReadinessUnavailable(t *testing.T) {
-	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
-	wftest.Exit(r.world, 4, "bash", r.skills+"/super-code/scripts/dispatch-text")
-	r.noAssembler = true // dispatch-text failed, so no assembler instruction is issued
-	r.run(wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}))
-	got := readinessArg(t, r)
-	want := RoastReadiness{Coverage: "unknown", Provenance: "unavailable", Basis: "assembler: unavailable — the assembly did not run"}
-	if got != want {
-		t.Errorf("readiness %+v, want %+v", got, want)
-	}
-
 	dead := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
 	dead.assembled = RoastAssembled{} // names no fits outcome: refused, and the one retry is spent
 	tr := dead.run(wftest.SubmitAt("RoastTriage", RoastTriageResult{Lanes: []string{}, Domains: []string{}}))
@@ -2410,7 +2363,13 @@ func TestHandAssembleArgsPathIsWhatFactsReads(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(r.skills, "super-roast"), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.MkdirAll(filepath.Join(r.skills, "super-code"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(filepath.Join(r.skills, "super-roast", "hand-assemble-prompt.md"), []byte("hand assemble [ARGS_PATH] [ROAST_SKILL_DIR]"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(r.skills, "super-code", "assembler-prompt.md"), []byte("assembler [OUT_DIR]"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	wftest.Exit(r.world, 4, "bash", r.skills+"/super-roast/scripts/assemble-args")
@@ -2477,16 +2436,13 @@ func TestRoastStandalonePRSkipsAssembleText(t *testing.T) {
 	r := newRoastRun(t, standaloneInput(), []string{"correctness"}, readyOK, false)
 	r.noAssembler = true
 	tr := r.run(prRound(panelSteps(true, false, false), okReport)...)
-	if routed(tr, "super-roast/RoastAssembleText") || routed(tr, "super-roast/RoastAssembler") {
+	if routed(tr, "super-roast/RoastAssembler") {
 		t.Fatalf("standalone route %v visited the assembly", tr.Route())
 	}
 	for _, want := range []string{"super-roast/RoastStandaloneRange", "super-roast/RoastStandaloneReadiness", "super-roast/RoastConverged"} {
 		if !routed(tr, want) {
 			t.Errorf("route %v lacks %s", tr.Route(), want)
 		}
-	}
-	if argv := shellArgv(r.world, "dispatch-text"); argv != nil {
-		t.Errorf("dispatch-text ran: %v", argv)
 	}
 	// The readiness handed to assemble-args is the standalone derivation.
 	mustContain(t, "assemble-args stdin", shellStdin(r.world, "assemble-args"),
@@ -2497,7 +2453,7 @@ func TestRoastStandalonePRSkipsAssembleText(t *testing.T) {
 func TestSuperAutoCodeRoastStillAssembles(t *testing.T) {
 	r := newRoastRun(t, prInput(2), []string{"correctness"}, readyOK, false)
 	tr := r.run(prRound(panelSteps(true, false, true), okReport)...)
-	if !routed(tr, "super-roast/RoastAssembleText") || routed(tr, "super-roast/RoastStandaloneRange") {
+	if !routed(tr, "super-roast/RoastAssembler") || routed(tr, "super-roast/RoastStandaloneRange") {
 		t.Fatalf("run-backed route %v", tr.Route())
 	}
 }

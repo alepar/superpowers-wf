@@ -183,6 +183,9 @@ func withoutRetiredFeedback(shape map[string]string) map[string]string {
 	for _, k := range RetiredFeedbackStates {
 		delete(out, k)
 	}
+	// sw-m0jk step 1 retired super-roast/RoastAssembleText (replaced by
+	// binding assembler-prompt.md directly on RoastAssembler).
+	delete(out, "super-roast/RoastAssembleText")
 	return out
 }
 

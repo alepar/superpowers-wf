@@ -250,13 +250,10 @@ func TestPromptBodiesSelfContained(t *testing.T) {
 	}
 }
 
-func TestInlinePromptStatesOnlyRoastAssembler(t *testing.T) {
+func TestInlinePromptStatesEmpty(t *testing.T) {
 	t.Parallel()
-	want := map[string]string{
-		"super-roast/RoastAssembler": "a pointer to the generated assembly brief whose procedure is super-code/assembler-prompt.md",
-	}
-	if !reflect.DeepEqual(inlinePromptStates, want) {
-		t.Errorf("inlinePromptStates = %v, want only %v", inlinePromptStates, want)
+	if len(inlinePromptStates) != 0 {
+		t.Errorf("inlinePromptStates = %v, want empty", inlinePromptStates)
 	}
 }
 

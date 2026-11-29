@@ -1281,10 +1281,10 @@ var runFiles = []runFile{
 	{path: runDir + "baseline-source-v1/accepted.json", producer: design + "RootBrainstorm", via: "effect"},
 	{path: runDir + "{slug}-roast-{mode}-{round}-args.json", producer: roast + "RoastAssembleArgs", via: "argv"},
 	{path: runDir + "epic-task-coverage-{run}-{mode}-{round}.txt", producer: roast + "RoastRunFacts", via: "effect"},
-	{path: runDir + "{slug}-roast-{mode}-{round}-assemble.md", producer: roast + "RoastAssembleText", via: "argv"},
 	{path: runDir + "{slug}-roast-{mode}-{round}/findings", producer: roast + "RoastWriteFindings", via: "argv"},
 	{path: runDir + "{slug}-roast-{mode}-{round}/findings/{name}", producer: roast + "RoastWriteFindings", via: "argv", evidence: "{slug}-roast-{mode}-{round}/findings"},
-	{path: sddDir + "assembled/roast-code-{runTag}-r{round}/review-inputs.json", producer: roast + "RoastAssembler", via: "agent", evidence: "-assemble.md"},
+	{path: sddDir + "assembled/roast-code-{runTag}-r{round}", producer: roast + "RoastAssembler", via: "agent", evidence: "assembler-prompt.md"},
+	{path: sddDir + "assembled/roast-code-{runTag}-r{round}/review-inputs.json", producer: roast + "RoastAssembler", via: "agent", evidence: "assembler-prompt.md"},
 	{path: runDir + superauto.RoastReportPath, producer: roast + "RoastWriteReport", via: "argv", artifact: "roast-report"},
 	{path: runDir + superauto.RoastReportJSONPath, producer: roast + "RoastWriteReport", via: "argv"},
 	// Each rendered report's reader view, written before the markdown (sw-y7pu 6d).
