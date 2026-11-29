@@ -26,6 +26,8 @@ import os from 'node:os'
 import { execFileSync, spawnSync, spawn } from 'node:child_process'
 import * as progressLedger from '../../skills/super-code/scripts/progress-ledger.mjs'
 
+// Taken before any fixture process starts; RUN_START below passes it to the cleanup scripts.
+const HARNESS_START_MS = Date.now()
 const here = path.dirname(fileURLToPath(import.meta.url))
 const skillDir = path.join(here, '..', '..', 'skills', 'super-code')
 const docPath = path.join(skillDir, 'coordinator-workflow.md')
@@ -4732,6 +4734,9 @@ async function main() {
   // an out-of-tree bead whose id FAKES the prefix convention, and OE > OE.1 (closed).
   {
     const scriptsDir = path.join(skillDir, 'scripts')
+    // The run start a cleanup caller passes from the engine's record: this harness's own start,
+    // before any fixture process (sw-qexo). Processes the host started earlier are not the run's.
+    const RUN_START = ['--run-start', String(Math.floor(HARNESS_START_MS / 1000))]
     const hasJq = (() => { try { execFileSync('bash', ['-c', 'command -v jq'], { stdio: 'ignore' }); return true } catch { return false } })()
     const bashPath = execFileSync('bash', ['-c', 'command -v bash'], { encoding: 'utf8' }).trim()
     const pc = p => ({ issue_id: 'x', depends_on_id: p, type: 'parent-child' })
@@ -5104,7 +5109,7 @@ esac
             const args = mode === 'survivor' ? ['--discard', '--tmp', tmp, wt, mode]
               : mode === 'status-denied' ? ['--sweep', '--tmp', tmp, path.join(d, 'tasks'), 'main']
               : ['--tmp', tmp, wt, mode, 'main']
-            const r = spawnSync(bashPath, [path.join(scriptsDir, 'remove-task-worktree'), ...args], { cwd: d, env, encoding: 'utf8' })
+            const r = spawnSync(bashPath, [path.join(scriptsDir, 'remove-task-worktree'), ...RUN_START, ...args], { cwd: d, env, encoding: 'utf8' })
             const out = r.stdout ?? '', verified = ['vanished', 'empty'].includes(mode)
             const unknown = ['ancestry-discovery-denied', 'ancestry-denied', 'discovery-denied', 'env-denied', 'tty-denied', 'status-denied', 'status-listed'].includes(mode)
             check(r.status === (verified ? 0 : unknown ? 4 : 3), `${mode}: truthful exit distinguishes verified, unknown and retained outcomes`, JSON.stringify({ code: r.status, out, err: r.stderr }))
@@ -5154,7 +5159,7 @@ esac
         const wt = t => path.join(integ, '.worktrees', t)
         const sleeper = own(spawn('sleep', ['300'], { cwd: wt('t1'), detached: true, stdio: 'ignore' }))
         execFileSync('sleep', ['0.3'])
-        const rtw = (...a) => { const r = spawnSync(bashPath, [path.join(scriptsDir, 'remove-task-worktree'), ...a], { cwd: integ, encoding: 'utf8', env: genv }); return { code: r.status, out: r.stdout ?? '', err: r.stderr ?? '' } }
+        const rtw = (...a) => { const r = spawnSync(bashPath, [path.join(scriptsDir, 'remove-task-worktree'), ...RUN_START, ...a], { cwd: integ, encoding: 'utf8', env: genv }); return { code: r.status, out: r.stdout ?? '', err: r.stderr ?? '' } }
         let r = rtw(wt('t1'), 't1', 'integ')
         const alive = fixtureProcessAlive(sleeper.pid)  // a killed child stays a zombie until reaped
         check(r.code === 0 && /^stopped: \d+ sleep/m.test(r.out) && /^removed: .*\/t1$/m.test(r.out) && /^deleted: t1$/m.test(r.out) && !alive && !existsSync(wt('t1')), 'a clean merged worktree: its process is stopped, then worktree and branch are removed', JSON.stringify(r))
@@ -5209,7 +5214,7 @@ esac
         for (const c of Object.values(procs)) c.unref()
         execFileSync('sleep', ['0.8'])
         const isAlive = fixtureProcessAlive
-        const srp = (...a) => { const r = spawnSync(bashPath, [path.join(scriptsDir, 'stop-run-processes'), ...a], { encoding: 'utf8' }); return { code: r.status, out: r.stdout ?? '', err: r.stderr ?? '' } }
+        const srp = (...a) => { const r = spawnSync(bashPath, [path.join(scriptsDir, 'stop-run-processes'), ...RUN_START, ...a], { encoding: 'utf8' }); return { code: r.status, out: r.stdout ?? '', err: r.stderr ?? '' } }
         let r = srp('--check', wt, rundir)
         const listed = pid => new RegExp(`^match: ${pid} `, 'm').test(r.out)
         check(r.code === 3 && listed(procs.argsOnly.pid) && listed(procs.homeEnv.pid) && listed(procs.exe.pid) && listed(procs.tailf.pid) && !listed(procs.unrelated.pid) && !listed(procs.argsChild.pid), '--check lists the orphan argument, HOME, executable and orphan tail -f matches; not the unrelated process, nor a non-orphan whose only reference is an argument (a user editor or command naming a worktree file)', JSON.stringify(r))
@@ -5221,8 +5226,27 @@ esac
         check(!/child of/.test(r.out) && isAlive(procs.argsChild.pid), 'no kinship expansion: nothing is matched for being a child or parent of a match, and a non-orphan argument-only process survives', JSON.stringify(r))
         check(isAlive(procs.unrelated.pid), 'a process that references no root survives, whatever it is named', JSON.stringify(r))
         check(srp('relative/path').code === 2 && srp('/').code === 2 && srp().code === 2, 'a relative root, the root directory, or no root exits 2')
-        { const rc = spawnSync(bashPath, [path.join(scriptsDir, 'stop-run-processes'), '--check', wt], { cwd: wt, encoding: 'utf8' })
+        { const rc = spawnSync(bashPath, [path.join(scriptsDir, 'stop-run-processes'), ...RUN_START, '--check', wt], { cwd: wt, encoding: 'utf8' })
           check(rc.status === 2 && /working directory/.test(rc.stderr ?? ''), 'a root containing the caller\'s working directory is refused (a coordinating session stands there)', JSON.stringify({ code: rc.status, err: rc.stderr })) }
+
+        // sw-qexo, on /proc hosts. A zombie (exited, not yet reaped) is gone, never unknown. A process
+        // the kernel withholds (non-dumpable) that started before --run-start is not the run's, but its
+        // readable arguments still match; one that started during the run stays unknown.
+        if (existsSync('/proc/self/stat') && spawnSync('python3', ['-c', 'import ctypes'], { stdio: 'ignore' }).status === 0) {
+          const q = path.join(d, 'qexo'); mkdirSync(q)
+          const zparent = own(spawn('sh', ['-c', 'sleep 0 & exec sleep 300'], { cwd: other, detached: true, stdio: 'ignore' })); zparent.unref()
+          const nondump = orphan(`python3 -c 'import ctypes,time; ctypes.CDLL(None).prctl(4,0,0,0,0); time.sleep(300)' '${path.join(q, 'arg')}'`)
+          execFileSync('sleep', ['0.8'])
+          const zombie = execFileSync('ps', ['-o', 'pid=,stat=', '--ppid', String(zparent.pid)], { encoding: 'utf8' }).trim().split(/\s+/)
+          const unknownFor = (out, pid) => new RegExp(`^unknown: .* process ${pid} `, 'm').test(out)
+          const run = start => { const r = spawnSync(bashPath, [path.join(scriptsDir, 'stop-run-processes'), '--run-start', String(start), '--check', q], { encoding: 'utf8' }); return { code: r.status, out: r.stdout ?? '', err: r.stderr ?? '' } }
+          const after = run(Math.floor(Date.now() / 1000) + 3), during = run(Math.floor(HARNESS_START_MS / 1000))
+          check(/^Z/.test(zombie[1] ?? '') && !unknownFor(after.out, zombie[0]) && !unknownFor(during.out, zombie[0]), 'a zombie (exited, not yet reaped) is gone, never an unknown inspection', JSON.stringify({ zombie, after, during }))
+          check(after.code === 3 && !unknownFor(after.out, nondump) && new RegExp(`^match: ${nondump} .*orphan arg`, 'm').test(after.out), 'a non-dumpable process that started before --run-start is not unknown, and its readable arguments still match', JSON.stringify(after))
+          check(during.code === 4 && unknownFor(during.out, nondump), 'a non-dumpable process that started during the run is unknown', JSON.stringify(during))
+          for (const pid of [nondump, zparent.pid]) try { process.kill(pid, 'SIGKILL') } catch {}
+        }
+        check(spawnSync(bashPath, [path.join(scriptsDir, 'stop-run-processes'), '--run-start', 'yesterday', wt]).status === 2 && spawnSync(bashPath, [path.join(scriptsDir, 'remove-task-worktree'), '--run-start', '-1', wt, 't', 'main']).status === 2, '--run-start that is not integer epoch seconds exits 2')
 
         // .tmp/ never reads as uncommitted work: a merged worktree holding only .tmp/ state is removed.
         const genv = { ...process.env, GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@x', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@x' }
@@ -5233,7 +5257,7 @@ esac
         const tw = path.join(repo, '.worktrees/t')
         writeFileSync(path.join(tw, 'f'), 'f'); g(tw, 'add', '.'); g(tw, 'commit', '-q', '-m', 't'); g(repo, 'merge', '-q', '--no-ff', '-m', 'm', 't')
         mkdirSync(path.join(tw, '.tmp', 'home'), { recursive: true }); writeFileSync(path.join(tw, '.tmp', 'home', 'state'), 's')
-        const rr = spawnSync(bashPath, [path.join(scriptsDir, 'remove-task-worktree'), tw, 't', 'main'], { cwd: repo, encoding: 'utf8', env: genv })
+        const rr = spawnSync(bashPath, [path.join(scriptsDir, 'remove-task-worktree'), ...RUN_START, tw, 't', 'main'], { cwd: repo, encoding: 'utf8', env: genv })
         check(rr.status === 0 && /^removed: /m.test(rr.stdout ?? '') && !existsSync(tw), 'a merged worktree whose only extra state is in .tmp/ is removed (.tmp/ is git-excluded)', JSON.stringify({ code: rr.status, out: rr.stdout, err: rr.stderr }))
         g(repo, 'worktree', 'add', '-q', '.worktrees/t2', '-b', 't2')
         { const rp = srp('--check', repo); const rd = srp('--check', path.join(repo, '.worktrees'))

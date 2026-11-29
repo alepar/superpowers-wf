@@ -3,6 +3,9 @@
 # This checks the caller contract and Git consequences, not fresh-agent instruction compliance.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+# The run start a cleanup caller passes from the engine record: this fixture's own start, before
+# any fixture process. Processes the host started earlier are not the run's (sw-qexo).
+run_start=$(date +%s)
 fixture_tmp=${TMPDIR:-/tmp}
 T=$(mktemp -d "${fixture_tmp%/}/outer-cleanup-r1.XXXXXX")
 T=$(cd "$T" && pwd -P)
@@ -10,7 +13,7 @@ owned_process_root=
 cleanup() {
   local result=0
   if [ -n "$owned_process_root" ]; then
-    (cd "$repo" && bash "$ROOT/skills/super-code/scripts/stop-run-processes" "$owned_process_root") || result=$?
+    (cd "$repo" && bash "$ROOT/skills/super-code/scripts/stop-run-processes" --run-start "$run_start" "$owned_process_root") || result=$?
     if [ "$result" != 0 ]; then
       echo "Fixture process cleanup unverified; retained $T" >&2
       return "$result"
@@ -89,7 +92,7 @@ assert_retained() {
 # Real cleanup helper results, including process-discovery failure before the dirty check.
 fixture task3 nested
 status=0
-(cd "$repo" && bash "$ROOT/skills/super-code/scripts/remove-task-worktree" "$child" child outer) > "$T/task3.log" 2>&1 || status=$?
+(cd "$repo" && bash "$ROOT/skills/super-code/scripts/remove-task-worktree" --run-start "$run_start" "$child" child outer) > "$T/task3.log" 2>&1 || status=$?
 [ "$status" = 3 ]
 finish_fixture task-retained
 assert_retained
@@ -100,7 +103,7 @@ mkdir -p "$T/no-inspection"
 printf '#!/bin/sh\nexit 1\n' > "$T/no-inspection/ps"
 chmod +x "$T/no-inspection/ps"
 status=0
-(cd "$repo" && PATH="$T/no-inspection:$PATH" bash "$ROOT/skills/super-code/scripts/remove-task-worktree" --sweep "$outer/.worktrees" outer) > "$T/task4.log" 2>&1 || status=$?
+(cd "$repo" && PATH="$T/no-inspection:$PATH" bash "$ROOT/skills/super-code/scripts/remove-task-worktree" --run-start "$run_start" --sweep "$outer/.worktrees" outer) > "$T/task4.log" 2>&1 || status=$?
 [ "$status" = 4 ]
 grep -q '^unknown:' "$T/task4.log"
 finish_fixture task-retained
@@ -109,7 +112,7 @@ echo 'PASS task cleanup exit 4 retains parent, dirty child and temporary resourc
 
 # An actual parent-root refusal cannot be bypassed with a broader process match.
 status=0
-(cd "$repo" && bash "$ROOT/skills/super-code/scripts/stop-run-processes" "$outer") > "$T/refused.log" 2>&1 || status=$?
+(cd "$repo" && bash "$ROOT/skills/super-code/scripts/stop-run-processes" --run-start "$run_start" "$outer") > "$T/refused.log" 2>&1 || status=$?
 [ "$status" = 2 ]
 grep -q 'worktrees nested under it' "$T/refused.log"
 finish_fixture process-unknown
@@ -129,7 +132,7 @@ done
 fixture verified-clear nested
 git -C "$child" restore file
 status=0
-(cd "$repo" && bash "$ROOT/skills/super-code/scripts/remove-task-worktree" --sweep "$outer/.worktrees" outer) > "$T/leaf-sweep.log" 2>&1 || status=$?
+(cd "$repo" && bash "$ROOT/skills/super-code/scripts/remove-task-worktree" --run-start "$run_start" --sweep "$outer/.worktrees" outer) > "$T/leaf-sweep.log" 2>&1 || status=$?
 [ "$status" = 0 ]
 [ ! -d "$child" ]
 grep -F "removed: $child" "$T/leaf-sweep.log" >/dev/null
@@ -143,7 +146,7 @@ owned_pid=$!
 timeout --foreground 5 bash -c 'until [ -f "$1" ]; do sleep 0.02; done' _ "$temp/process-ready" ||
   { echo "the fixture process never wrote $temp/process-ready within 5s" >&2; exit 1; }
 status=0
-(cd "$repo" && bash "$ROOT/skills/super-code/scripts/stop-run-processes" "$outer" "$temp") > "$T/parent-verification.log" 2>&1 || status=$?
+(cd "$repo" && bash "$ROOT/skills/super-code/scripts/stop-run-processes" --run-start "$run_start" "$outer" "$temp") > "$T/parent-verification.log" 2>&1 || status=$?
 [ "$status" = 0 ]
 grep -F "stopped: $owned_pid " "$T/parent-verification.log" >/dev/null
 if grep -Eq '^(unknown:|survived:|kept:)' "$T/parent-verification.log"; then exit 1; fi

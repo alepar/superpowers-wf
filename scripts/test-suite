@@ -114,67 +114,24 @@ fi
 # Probes: exit 0 when the host precondition holds.
 have_shasum() { command -v shasum >/dev/null 2>&1; }
 have_unzip() { command -v unzip >/dev/null 2>&1; }
-# The scripts that sweep processes read cwd, exe and environ of every process of this
-# user; a sandbox that denies any of them makes those scripts exit 4.
-proc_inspectable() {
-  (
-    uid=$(id -u)
-    for d in /proc/[0-9]*; do
-      [ "$(stat -c %u "$d" 2>/dev/null)" = "$uid" ] || continue
-      for f in cwd exe; do
-        readlink "$d/$f" >/dev/null 2>&1 || { [ -d "$d" ] && exit 1; }
-      done
-      tr '\0' '\n' <"$d/environ" >/dev/null 2>&1 || { [ -d "$d" ] && exit 1; }
-    done
-    exit 0
-  )
-}
 
 # name|probe|reason: the suite cannot run on a host where the probe fails.
 NEEDS=(
   'review-continuity-e2e.sh|have_shasum|needs shasum, which is not installed'
   'test-package-codex-plugin.sh|have_unzip|needs unzip, which is not installed'
-  'outer-cleanup-r1.sh|proc_inspectable|its verified-clear case needs remove-task-worktree --sweep to inspect other processes via /proc (cwd, exe, environ), which this host denies'
 )
 
 # name|probe|check: a check the suite fails by exact `[FAIL]` name while the probe fails.
-TOLERATED=(
-  # Ten of these (the truthful-exit, survive-together, deliberate-preservation, authoritative-
-  # enumeration and caller-root checks) also fail on a heavily loaded host (load ~40), with or without
-  # an inspectable /proc: they race process exit and ps polling, and stay tolerated until sw-qexo
-  # makes them load-independent. 70ea874d had dropped them on three passing runs at lower load.
-  'replay-harness.mjs|proc_inspectable|--check lists the orphan argument, HOME, executable and orphan tail -f matches; not the unrelated process, nor a non-orphan whose only reference is an argument (a user editor or command naming a worktree file)'
-  'replay-harness.mjs|proc_inspectable|--discard removes an abandoned worktree and branch'
-  'replay-harness.mjs|proc_inspectable|--keep-branch removes the worktree and keeps the branch'
-  'replay-harness.mjs|proc_inspectable|--sweep --tmp keeps the run temp root while anything was kept'
-  'replay-harness.mjs|proc_inspectable|--sweep --tmp removes the run temp root once nothing was kept'
-  'replay-harness.mjs|proc_inspectable|--tmp: the temp root goes with its worktree'
-  'replay-harness.mjs|proc_inspectable|a clean merged worktree: its process is stopped, then worktree and branch are removed'
-  'replay-harness.mjs|proc_inspectable|a merged worktree whose only extra state is in .tmp/ is removed (.tmp/ is git-excluded)'
-  "replay-harness.mjs|proc_inspectable|a root containing the caller's working directory is refused (a coordinating session stands there)"
-  'replay-harness.mjs|proc_inspectable|empty: truthful exit distinguishes verified, unknown and retained outcomes'
-  'replay-harness.mjs|proc_inspectable|empty: worktree and temp resources survive together until verified cleanup'
-  'replay-harness.mjs|proc_inspectable|interactive: deliberate preservation sends no signal'
-  'replay-harness.mjs|proc_inspectable|interactive: truthful exit distinguishes verified, unknown and retained outcomes'
-  'replay-harness.mjs|proc_inspectable|signal-failed: truthful exit distinguishes verified, unknown and retained outcomes'
-  'replay-harness.mjs|proc_inspectable|stop mode stops every match (orphan with an argument under the root; HOME under .tmp; executable under the root; orphan tail -f on a run-dir file)'
-  'replay-harness.mjs|proc_inspectable|successful authoritative enumeration verifies disappearance after ps -p exits 1'
-  'replay-harness.mjs|proc_inspectable|survivor: truthful exit distinguishes verified, unknown and retained outcomes'
-  'replay-harness.mjs|proc_inspectable|the sweep deletes the kept merged branch and keeps the unmerged and the dirty worktrees'
-  'replay-harness.mjs|proc_inspectable|vanished: truthful exit distinguishes verified, unknown and retained outcomes'
-  'replay-harness.mjs|proc_inspectable|vanished: worktree and temp resources survive together until verified cleanup'
-)
+TOLERATED=()
 
 # name|ERE with one group: the failure count. The pattern matches the suite's own final
 # summary line; one row per suite that has TOLERATED rows (no row: red on any failure).
-SUMMARY=(
-  'replay-harness.mjs|^[0-9]+ passed, ([0-9]+) failed$'
-)
+SUMMARY=()
 
 # tolerated <suite> <check>: true when the check is tolerated for the suite on this host.
 tolerated() {
   local row rest probe
-  for row in "${TOLERATED[@]}"; do
+  for row in ${TOLERATED[@]+"${TOLERATED[@]}"}; do
     [ "${row%%|*}" = "$1" ] || continue
     rest=${row#*|}
     probe=${rest%%|*}
@@ -190,7 +147,7 @@ tolerated() {
 summary_count() {
   local row line
   line=$(sed -n '/[^[:space:]]/h; ${x;p}' "$2")
-  for row in "${SUMMARY[@]}"; do
+  for row in ${SUMMARY[@]+"${SUMMARY[@]}"}; do
     [ "${row%%|*}" = "$1" ] || continue
     if [[ $line =~ ${row#*|} ]]; then
       printf '%s\n' "${BASH_REMATCH[1]}"
@@ -218,7 +175,7 @@ verdict() {
 # needs_skip <suite>: prints the reason and returns 0 when a NEEDS probe of the suite fails.
 needs_skip() {
   local need rest
-  for need in "${NEEDS[@]}"; do
+  for need in ${NEEDS[@]+"${NEEDS[@]}"}; do
     [ "${need%%|*}" = "$1" ] || continue
     rest=${need#*|}
     if ! probe "${rest%%|*}"; then
@@ -302,7 +259,7 @@ main() {
   local jobs=${TEST_SUITE_JOBS:-4} n=${#SUITES[@]} i next=0 running=0 shown=0 red=0 stopped=0
   [ "$jobs" -ge 1 ] 2>/dev/null || jobs=1
   # Take every probe now, before any suite runs.
-  for row in "${NEEDS[@]}" "${TOLERATED[@]}"; do
+  for row in ${NEEDS[@]+"${NEEDS[@]}"} ${TOLERATED[@]+"${TOLERATED[@]}"}; do
     rest=${row#*|}
     probe "${rest%%|*}" || true
   done

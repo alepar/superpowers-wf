@@ -14,7 +14,14 @@
 # candidates.
 #
 # Usage:
-#   bash stop-run-processes [--check] ROOT [ROOT...]
+#   bash stop-run-processes [--check] [--run-start EPOCH] ROOT [ROOT...]
+#
+# --run-start EPOCH (integer seconds) is when the run started, from the engine's record. The kernel
+# withholds the working directory, executable and environment of a process that holds privilege
+# this user lacks (non-dumpable, or with capabilities beyond ours: a user's systemd manager, its
+# sd-pam, an ssh login session). Such a process that started before the run cannot be one the run
+# launched, so it is not a candidate. One that started during the run is still matched by its
+# arguments and otherwise reported unknown. Without --run-start, every such process is unknown.
 #
 # --check lists matches without signalling anything: `match: <pid> <command> — <why>`, exit 3 when
 # anything matched or was kept, 0 only after verified discovery found nothing. Default mode stops
@@ -26,8 +33,17 @@
 set -euo pipefail
 
 check=
-if [ "${1:-}" = --check ]; then check=1; shift; fi
-[ $# -ge 1 ] || { echo "usage: stop-run-processes [--check] ROOT [ROOT...]" >&2; exit 2; }
+run_start=
+usage() { echo "usage: stop-run-processes [--check] [--run-start EPOCH] ROOT [ROOT...]" >&2; exit 2; }
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --check) check=1; shift ;;
+    --run-start) [ $# -ge 2 ] || usage; run_start=$2; shift 2
+                 [[ "$run_start" =~ ^[0-9]+$ ]] || { echo "--run-start is integer epoch seconds: $run_start" >&2; exit 2; } ;;
+    *) break ;;
+  esac
+done
+[ $# -ge 1 ] || usage
 
 # Each root in both spellings: as given and physically resolved (/tmp vs /private/tmp on macOS).
 roots=()
@@ -103,6 +119,58 @@ absent() {
   all=$(ps -A -o pid= 2>/dev/null) || return 1
   ! awk -v p="$1" '$1==p{found=1} END{exit !found}' <<<"$all"
 }
+# proc_stat <pid>: sets stat_fields to /proc/<pid>/stat's fields after the command name (which
+# may hold spaces): index 0 is the state (field 3), 1 the parent (field 4), 19 the start time
+# in clock ticks since boot (field 22).
+proc_stat() {
+  local s
+  read -r s 2>/dev/null <"/proc/$1/stat" || return 1
+  # shellcheck disable=SC2206 # the fields are numbers and one-letter states
+  stat_fields=(${s##*) })
+}
+# exited <pid>: true when the process is verifiably gone. On /proc, an exited process whose
+# parent has not reaped it yet (a zombie, state Z or X) holds no working directory,
+# executable or environment and runs nothing: it is gone too, though ps still lists it.
+exited() {
+  if [ -d /proc/self ]; then
+    [ -d "/proc/$1" ] || return 0
+    if proc_stat "$1"; then
+      case "${stat_fields[0]}" in Z|X) return 0 ;; esac
+    elif [ ! -d "/proc/$1" ]; then return 0; fi
+  fi
+  absent "$1"
+}
+# With --run-start, the facts pre_run_privileged needs: boot time, clock ticks, our capabilities.
+# Any of them unreadable leaves run_start unset: those processes are unknown, as without it.
+caps_of() {  # $1 pid: its permitted capability mask (hex)
+  local k v
+  while read -r k v; do [ "$k" = CapPrm: ] && { echo "$v"; return 0; }; done <"/proc/$1/status"
+  return 1
+}
+if [ -n "$run_start" ]; then
+  boot= ticks= our_caps=
+  if [ -d /proc/self ]; then
+    while read -r k v; do [ "$k" = btime ] && boot=$v; done </proc/stat 2>/dev/null || true
+    ticks=$(getconf CLK_TCK 2>/dev/null) || ticks=
+    our_caps=$(caps_of $$ 2>/dev/null) || our_caps=
+  fi
+  [[ "$boot" =~ ^[0-9]+$ && "$ticks" =~ ^[1-9][0-9]*$ && "$our_caps" =~ ^[0-9a-f]+$ ]] || run_start=
+fi
+# pre_run_privileged <pid>: true when the kernel withholds the process's details because it holds
+# privilege this user lacks, and it certainly started before --run-start.
+pre_run_privileged() {
+  [ -n "$run_start" ] || return 1
+  local owner caps started
+  owner=$(stat -c %u "/proc/$1/environ" 2>/dev/null) || return 1
+  if [ "$owner" = "$uid" ]; then  # dumpable: privileged only by capabilities beyond ours
+    caps=$(caps_of "$1" 2>/dev/null) || return 1
+    [[ "$caps" =~ ^[0-9a-f]+$ ]] && (( (0x$caps & ~0x$our_caps) != 0 )) || return 1
+  fi
+  proc_stat "$1" && [[ "${stat_fields[19]:-}" =~ ^[0-9]+$ ]] || return 1
+  # Both clocks round down, so the latest it can have started is a second past each.
+  started=$(( boot + 1 + (stat_fields[19] + ticks - 1) / ticks ))
+  [ "$started" -le "$run_start" ]
+}
 uid=$(id -u)
 # Never this process, its ancestors, its own children (subshells and the ps/lsof it runs carry
 # the roots in their arguments), or PID 1.
@@ -154,42 +222,54 @@ add() {  # $1 pid $2 reason
   is_ours "$1" || ancestry=$?
   [ "$ancestry" != 0 ] || return 0
   if [ "$ancestry" = 4 ]; then
-    absent "$1" || unknown_roots "process $1 ancestry inspection failed"
+    exited "$1" || unknown_roots "process $1 ancestry inspection failed"
     return 0
   fi
   matches="$matches $1"
   eval "why_$1=\$2"
 }
 
+# withheld <what>: for the process $pid of the /proc walk, whose <what> inspection failed: true
+# when it is gone or excused (pre_run_privileged, asked at most once per process); otherwise it
+# is reported unknown.
+withheld() {
+  exited "$pid" && return 0
+  [ -n "$excused" ] || { excused=0; pre_run_privileged "$pid" && excused=1; }
+  [ "$excused" = 1 ] && return 0
+  unknown_roots "process $pid $1 inspection failed"; return 1
+}
 if [ -d /proc/self ] && [ -r /proc/self/environ ]; then
   for d in /proc/[0-9]*; do
     pid=${d#/proc/}
     if ! owner=$(stat -c %u "$d" 2>/dev/null); then
-      absent "$pid" || unknown_roots "process $pid ownership inspection failed"
+      exited "$pid" || unknown_roots "process $pid ownership inspection failed"
       continue
     fi
     [ "$owner" = "$uid" ] || continue
+    excused=  # pre_run_privileged, asked once and only after an inspection is withheld
     if path=$(readlink "$d/cwd" 2>/dev/null); then
       [ -n "$path" ] && under "$path" && { add "$pid" "cwd $path"; continue; }
-    else absent "$pid" || unknown_roots "process $pid cwd inspection failed"; fi
+    else withheld cwd || true; fi
     if path=$(readlink "$d/exe" 2>/dev/null); then
       [ -n "$path" ] && under "$path" && { add "$pid" "exe $path"; continue; }
-    else absent "$pid" || unknown_roots "process $pid executable inspection failed"; fi
-    if ! env=$(tr '\0' '\n' 2>/dev/null < "$d/environ"); then
-      absent "$pid" || unknown_roots "process $pid environment inspection failed"
-      continue
+    else withheld executable || true; fi
+    if env=$(tr '\0' '\n' 2>/dev/null < "$d/environ"); then
+      env=$(grep -E '^(HOME|TMPDIR)=' <<<"$env" || true)
+      envhit=""
+      while IFS= read -r kv; do [ -n "$kv" ] && under "${kv#*=}" && envhit="$envhit $kv"; done <<<"$env"
+      [ -n "$envhit" ] && { add "$pid" "env$envhit"; continue; }
+    else
+      # An excused process still has its readable arguments checked below.
+      withheld environment && [ "$excused" = 1 ] || continue
     fi
-    env=$(grep -E '^(HOME|TMPDIR)=' <<<"$env" || true)
-    envhit=""
-    while IFS= read -r kv; do [ -n "$kv" ] && under "${kv#*=}" && envhit="$envhit $kv"; done <<<"$env"
-    [ -n "$envhit" ] && { add "$pid" "env$envhit"; continue; }
-    if ! parent=$(awk '{print $4}' "$d/stat" 2>/dev/null); then
-      absent "$pid" || unknown_roots "process $pid parent inspection failed"
+    if proc_stat "$pid"; then parent=${stat_fields[1]}
+    else
+      exited "$pid" || unknown_roots "process $pid parent inspection failed"
       continue
     fi
     if [ "$parent" = 1 ]; then
       if ! args=$(tr '\0' '\n' 2>/dev/null < "$d/cmdline"); then
-        absent "$pid" || unknown_roots "process $pid argument inspection failed"
+        exited "$pid" || unknown_roots "process $pid argument inspection failed"
         continue
       fi
       while IFS= read -r a; do [ -n "$a" ] && under "${a#*=}" && { add "$pid" "orphan arg $a"; break; }; done <<<"$args"
@@ -302,7 +382,14 @@ for _ in 1 2 3 4 5 6; do
   sleep 0.5
 done
 for pid in $live; do alive "$pid" && kill -KILL "$pid" 2>/dev/null || true; done
-sleep 0.3
+# KILL is not caught, but a loaded host may take a while to schedule its delivery: wait for
+# the processes to go (bounded), not for a fixed interval.
+for _ in $(seq 1 40); do
+  any=""
+  for pid in $live; do alive "$pid" && any=1; done
+  [ -n "$any" ] || break
+  sleep 0.25
+done
 rc=0
 [ -z "$kept" ] || rc=3
 for pid in $matches; do

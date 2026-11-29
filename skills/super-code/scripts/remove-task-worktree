@@ -2,9 +2,9 @@
 # Remove a finished task's worktree and branch, after stopping the processes started from it.
 #
 # Usage:
-#   bash remove-task-worktree [--keep-branch] [--tmp DIR] WORKTREE BRANCH INTEGRATION_BRANCH
-#   bash remove-task-worktree --discard [--tmp DIR] WORKTREE BRANCH
-#   bash remove-task-worktree --sweep [--tmp DIR] ROOT INTEGRATION_BRANCH [BRANCH...]
+#   bash remove-task-worktree [--keep-branch] [--tmp DIR] [--run-start EPOCH] WORKTREE BRANCH INTEGRATION_BRANCH
+#   bash remove-task-worktree --discard [--tmp DIR] [--run-start EPOCH] WORKTREE BRANCH
+#   bash remove-task-worktree --sweep [--tmp DIR] [--run-start EPOCH] ROOT INTEGRATION_BRANCH [BRANCH...]
 #
 # Default mode keeps the worktree (exit 3, nothing changed) when it has uncommitted or untracked
 # non-ignored files (its .tmp/ is excluded), or when BRANCH is not an ancestor of INTEGRATION_BRANCH.
@@ -18,18 +18,19 @@
 # --tmp DIR names the task's temp root (or, with --sweep, the run's), which must be /tmp/sp-<hex>[/<name>]:
 # worktree and temp processes are verified stopped before any resource is removed. Survivors,
 # unknown inspection or interactive preservation retain all resources checked in that cleanup.
+# --run-start EPOCH is passed to stop-run-processes (the run's start, from the engine's record).
 #
 # Output, one fact per line: `stopped:` / `survived: <pid> <command> — <why>`, `removed: <worktree>`,
 # `deleted: <branch>`, `kept: <worktree-or-branch> — <reason>`.
 # Exit 0 verified done, 2 bad input, 3 something was kept, 4 process inspection unverified.
 set -euo pipefail
 
-usage() { echo "usage: remove-task-worktree [--keep-branch|--discard] [--tmp DIR] WORKTREE BRANCH [INTEGRATION_BRANCH] | --sweep [--tmp DIR] ROOT INTEGRATION_BRANCH [BRANCH...]" >&2; exit 2; }
+usage() { echo "usage: remove-task-worktree [--keep-branch|--discard] [--tmp DIR] [--run-start EPOCH] WORKTREE BRANCH [INTEGRATION_BRANCH] | --sweep [--tmp DIR] [--run-start EPOCH] ROOT INTEGRATION_BRANCH [BRANCH...]" >&2; exit 2; }
 
 here=$(cd "$(dirname "$0")" && pwd)
 stop_processes() {  # Check all resources together before deleting any of them.
   local status=0 resource
-  bash "$here/stop-run-processes" "$@" || status=$?
+  bash "$here/stop-run-processes" ${run_start:+--run-start "$run_start"} "$@" || status=$?
   [ "$status" = 0 ] && return 0
   for resource in "$@"; do echo "kept: $resource — process cleanup incomplete (exit $status)"; done
   return "$status"
@@ -119,7 +120,7 @@ clean_tmp() {  # $1 = the --tmp DIR (validated); stop what runs under it, then d
   rm -rf "$1" && echo "removed: $1"
 }
 
-mode=default tmp=
+mode=default tmp= run_start=
 while [ $# -gt 0 ]; do
   case "$1" in
     --keep-branch) mode=keep-branch; shift ;;
@@ -127,6 +128,8 @@ while [ $# -gt 0 ]; do
     --sweep) mode=sweep; shift ;;
     --tmp) [ $# -ge 2 ] || usage; tmp=$2; shift 2
            [[ "$tmp" =~ ^(/private)?/tmp/sp-[0-9a-f]+(/[^/]+)?$ ]] || { echo "--tmp must be /tmp/sp-<hex>[/<name>]: $tmp" >&2; exit 2; } ;;
+    --run-start) [ $# -ge 2 ] || usage; run_start=$2; shift 2
+                 [[ "$run_start" =~ ^[0-9]+$ ]] || { echo "--run-start is integer epoch seconds: $run_start" >&2; exit 2; } ;;
     -*) usage ;;
     *) break ;;
   esac

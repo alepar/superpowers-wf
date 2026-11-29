@@ -668,7 +668,7 @@ func (e StopExit) String() string {
 var StopRunProcesses = Script[StopExit]{
 	Name: "stop-run-processes", Source: code + "stop-run-processes", Exit: "StopExit",
 	Argv:  argv("super-code", "stop-run-processes"),
-	Usage: "[--check] ROOT [ROOT...]",
+	Usage: "[--check] [--run-start EPOCH] ROOT [ROOT...]",
 	Codes: []StopExit{StopOK, StopBadInput, StopSurvived, StopUnknown},
 }
 
@@ -693,7 +693,7 @@ func (e RemoveExit) String() string {
 var RemoveTaskWorktree = Script[RemoveExit]{
 	Name: "remove-task-worktree", Source: code + "remove-task-worktree", Exit: "RemoveExit",
 	Argv:  argv("super-code", "remove-task-worktree"),
-	Usage: "[--keep-branch] [--tmp DIR] WORKTREE BRANCH INTEGRATION_BRANCH",
+	Usage: "[--keep-branch] [--tmp DIR] [--run-start EPOCH] WORKTREE BRANCH INTEGRATION_BRANCH",
 	Codes: []RemoveExit{RemoveDone, RemoveBadInput, RemoveKept, RemoveUnverified},
 }
 
