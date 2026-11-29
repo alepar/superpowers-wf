@@ -128,7 +128,7 @@ function loadBuilders(cfg) {
   // Keep the whole source for hoisted real builders; no public startup bypass or fake identity.
   const cut = src.search(/^\/\/ Resume from the ledger, read once before the round loop:/m)
   if (cut < 0) { console.error('dispatch-text: coordinator.js has no operational Resume boundary'); process.exit(3) }
-  const ret = `return { SWEEP_DEFERRED, planPrompt, implementPrompt, taskReviewPrompt, fixPrompt, seamReviewPrompt, checkFixReviewPrompt, finalReviewPrompt, finalClusterReviewPrompt, finalSeamReviewPrompt, finalReviewStubPrompt, mergePrompt, triagePrompt, assemblePrompt, assembleOutDir, reviewBeadOf, mergeCheckCommand, recordCheckEvidence, classifyCheckEvidence, verificationClosePrompt, verificationProblem }\n`
+  const ret = `return { SWEEP_DEFERRED, CHECK_EVIDENCE_VIEW, REVIEW_RESULT_VIEW, planPrompt, implementPrompt, taskReviewPrompt, fixPrompt, seamReviewPrompt, checkFixReviewPrompt, finalReviewPrompt, finalClusterReviewPrompt, finalSeamReviewPrompt, finalReviewStubPrompt, mergePrompt, triagePrompt, assemblePrompt, assembleOutDir, reviewBeadOf, mergeCheckCommand, recordCheckEvidence, classifyCheckEvidence, verificationClosePrompt, verificationProblem }\n`
   const body = (src.slice(0, cut) + ret + src.slice(cut)).replace(/^export const meta/m, 'const meta')
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
   const fn = new AsyncFunction('args', 'agent', 'log', 'phase', 'pipeline', 'parallel', 'budget', 'workflow', body)
@@ -679,6 +679,14 @@ const task = () => ({ id: o.id, n: Number(o.n), branch: taskWorktree(o.id), base
 const readLines = k => readArg(k).split('\n').map(l => l.trim()).filter(Boolean)
 const readArg = k => { try { return readFileSync(o[k], 'utf8').trim() } catch (e) { fail(`cannot read --${k} ${o[k]}: ${e.message}`) } }
 
+// The two file readers project the fields they consume. Evidence values reach
+// the existing evidence classifier, which reports bad entries as gaps.
+function resultView(result, schema) {
+  return Object.fromEntries(Object.keys(schema.properties)
+    .filter(name => Object.hasOwn(result, name))
+    .map(name => [name, result[name]]))
+}
+
 let text, label
 switch (kind) {
   case 'check-evidence': {
@@ -686,7 +694,7 @@ switch (kind) {
     let replies
     try { replies = JSON.parse(readArg('results-file')) } catch (e) { fail(`invalid --results-file JSON: ${e.message}`) }
     if (!Array.isArray(replies) || !replies.every(r => r && typeof r.dispatch === 'string' && /^[^:]+:[^:]+/.test(r.dispatch) && r.result && typeof r.result === 'object' && !Array.isArray(r.result))) fail('--results-file must be an array of {dispatch, result} replies')
-    for (const r of replies) B.recordCheckEvidence(r.result, r.dispatch)
+    for (const r of replies) B.recordCheckEvidence(resultView(r.result, B.CHECK_EVIDENCE_VIEW), r.dispatch)
     text = JSON.stringify(B.classifyCheckEvidence(), null, 2)
     label = 'check-evidence'
     break
@@ -713,6 +721,7 @@ switch (kind) {
     if (o['result-file']) {
       try { outcome = JSON.parse(readArg('result-file')) } catch (e) { fail('invalid --result-file JSON: ' + e.message) }
       if (!outcome || typeof outcome !== 'object' || Array.isArray(outcome)) fail('--result-file must hold a RESULT object')
+      outcome = resultView(outcome, B.REVIEW_RESULT_VIEW)
     }
     text = B.taskReviewPrompt({ ...outcome, ...task() }, planPath, art(o.n))
     label = `review-${o.id}`

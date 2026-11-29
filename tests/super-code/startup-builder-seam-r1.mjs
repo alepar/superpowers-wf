@@ -16,6 +16,16 @@ const data = (name, value) => { const p = join(tmp, name); writeFileSync(p, valu
 const finding = data('finding', 'confirmed failure'), errors = data('errors', 'compiler error')
 const empty = data('replies', '[]'), unreviewed = data('unreviewed', 'missing cluster')
 const basis = data('basis', JSON.stringify({ id: 'ep.2', completionKind: 'verification-only', base, head: base, files: [], sourceTree: 'c'.repeat(40), status: 'CLEAN', reviewStatus: 'CLEAN', reportPath: '/retained/report', reviewPath: '/retained/review', acceptance: ['verified'], evidence: [{ sourceTree: 'c'.repeat(40), command: 'true', configuration: 'isolated', outcome: 'pass', location: '/retained/evidence', kind: 'live' }] }))
+const evidenceIdentity = { sourceTree: 'd'.repeat(64), command: 'test suite', configuration: 'isolated' }
+const evidence = { ...evidenceIdentity, outcome: 'pass', kind: 'live', location: '/retained/check' }
+const partialReview = data('partial-review', JSON.stringify({
+  id: 'ignored-file-identity', completionKind: 'verification-only',
+  sourceTree: evidence.sourceTree, evidence: [evidence], requiredLiveChecks: [evidenceIdentity],
+}))
+const partialEvidence = data('partial-evidence', JSON.stringify([
+  { dispatch: 'review:ep.2', result: { evidence: [evidence], requiredLiveChecks: [evidenceIdentity] } },
+  { dispatch: 'fix:ep.3', result: { evidence: 'malformed', requiredLiveChecks: [null] } },
+]))
 const common = ['--id','ep.2','--n','2']
 const ordinary = [
   [['implement', ...common], 'implementer for task ep.2'],
@@ -89,6 +99,23 @@ try {
  for (const args of sensitive) { const r = run(bad.ledger,args,undefined);assert.notEqual(r.status,0);assert.match(r.stderr,/persisted filesystem-safe Launch invocationId/);assert.equal(r.stdout,'');checks++ }
  const mismatch = fixture('json','selected-id','mismatch')
  for (const args of sensitive) { const r = run(mismatch.ledger,args,'selected-id',['--invocation-id','different']);assert.notEqual(r.status,0);assert.match(r.stderr,/must match/);checks++ }
+ // File callers supply partial RESULTs. Their evidence paths retain the
+ // existing source classification and diagnostics for malformed rows.
+ const review = run(f.ledger,['review',...common,'--base',base,'--head',head,'--result-file',partialReview],undefined,overrides)
+ assert.equal(review.status,0,review.stderr)
+ assert.ok(review.stdout.includes('task ep.2') && !review.stdout.includes('ignored-file-identity'))
+ assert.ok(review.stdout.includes('EVIDENCE REVIEW') && review.stdout.includes(evidence.sourceTree))
+ assert.ok(review.stdout.includes(evidence.location));checks++
+
+ const inspected = run(f.ledger,['check-evidence','--results-file',partialEvidence],undefined,overrides)
+ assert.equal(inspected.status,0,inspected.stderr)
+ const classified = JSON.parse(inspected.stdout)
+ assert.deepEqual(classified.records,[{id:'ep.2',dispatch:'review:ep.2',...evidence}])
+ assert.deepEqual(classified.requiredLiveChecks,[{id:'ep.2',dispatch:'review:ep.2',...evidenceIdentity,outcome:'pass',matches:[0]}])
+ assert.deepEqual(classified.gaps.map(({ id, field, reason }) => [id, field, reason]),[
+  ['ep.3','evidence','expected an array'],
+  ['ep.3','requiredLiveChecks','invalid source-bound check record'],
+ ]);checks++
  const out = run(f.ledger,['implement',...common],undefined,overrides,false);assert.equal(out.status,0,out.stderr)
  assert.ok(out.stdout.trim().endsWith('/dispatch/impl-ep.2.md'));assert.match(readFileSync(out.stdout.trim(),'utf8'),/implementer for task ep.2/);checks++
  console.log('PASS: '+checks+' startup/builder seam checks; real CLI, both Launch forms, all ordinary modes, strict review gates, no startup or ledger/artifact mutation')

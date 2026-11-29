@@ -1,0 +1,78 @@
+{
+  "properties": {
+    "evidence": {
+      "items": {
+        "properties": {
+          "command": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "configuration": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "live",
+              "simulated",
+              "fallback"
+            ],
+            "type": "string"
+          },
+          "location": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "pass",
+              "fail",
+              "unavailable"
+            ],
+            "type": "string"
+          },
+          "sourceTree": {
+            "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceTree",
+          "command",
+          "configuration",
+          "outcome",
+          "location",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "requiredLiveChecks": {
+      "items": {
+        "properties": {
+          "command": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "configuration": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sourceTree": {
+            "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceTree",
+          "command",
+          "configuration"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    }
+  },
+  "type": "object"
+}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/superpowers-wf/go/superauto/legacy"
 )
 
 //go:generate go run ./schemagen
@@ -23,7 +24,7 @@ func registerAgentStringEnum[T ~string](d *wf.Def, name string, values ...string
 	wf.NewEnum(d, name, options...)
 }
 
-// AgentSchemaFiles renders the agent schemas for every registered workflow.
+// AgentSchemaFiles renders the registered workflow and legacy agent schemas.
 // Keys are slash-separated paths relative to AgentSchemaDirectory.
 // The index maps full state paths to schema filenames. States that expose
 // identical schemas share a file, including across registered workflows.
@@ -36,6 +37,9 @@ func AgentSchemaFiles() map[string][]byte {
 			index[agent.Path] = name
 			files[name] = append(agent.Schema, '\n')
 		}
+	}
+	for name, schema := range legacy.Schemas() {
+		files["legacy/"+name+".json"] = append(schema, '\n')
 	}
 	data, err := json.MarshalIndent(index, "", "  ")
 	if err != nil {

@@ -2718,9 +2718,13 @@ async function main() {
     assertNoThrow(out)
     const merge = promptOf(out.trace, 'merge:bd-101') ?? ''
     check(!/LEDGER, last/.test(merge) && !/<RANGE>|<REBASE>|ledgerAppended/.test(merge) && /Write nothing to the ledger/.test(merge), 'the merge prompt carries no ledger step and no placeholders', merge.slice(-600))
-    check(merge.includes('RESULT SHAPE (JSON Schema, checked at submission): {') && merge.includes('"rebaseConflictFiles":{"type":"array"') && merge.includes('"pattern":"^[0-9a-f]{40}$"'), 'the merge prompt shows the generated result shape')
     const mergeCall = out.trace.find(t => t.opts?.label === 'merge:bd-101')
-    check(mergeCall?.opts.schema?.properties?.cleanup?.required?.join() === 'exit,lines' && mergeCall.opts.schema.properties.head.pattern === '^[0-9a-f]{40}$', 'the shape is the schema the dispatch checks', JSON.stringify(mergeCall?.opts.schema?.properties?.cleanup))
+    const mergeSchema = mergeCall?.opts.schema
+    check(mergeSchema && merge.includes('RESULT SHAPE (JSON Schema, checked at submission): ' + JSON.stringify(mergeSchema)), 'the merge prompt shows the generated result shape')
+    const mergeProperties = mergeSchema?.properties
+    check(mergeProperties?.cleanup?.required?.join() === 'exit,lines' && mergeProperties.head.pattern === '^[0-9a-f]{40}$' &&
+      mergeProperties.rebaseConflictFiles.type === 'array' && mergeProperties.rebaseConflictFiles.items.type === 'string',
+      'the shape is the schema the dispatch checks', JSON.stringify(mergeProperties))
     const lines = taskLedgerLines(out.trace, 'bd-101')
     const want = [
       'Merge: bd-101 — rebase conflict: 2 files · seam-review none · check none',

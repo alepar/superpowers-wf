@@ -1,0 +1,25 @@
+{
+  "properties": {
+    "cause": {
+      "type": "string"
+    },
+    "decision": {
+      "enum": [
+        "RESOLVE",
+        "ESCALATE"
+      ],
+      "type": "string"
+    },
+    "detail": {
+      "type": "string"
+    },
+    "waitFor": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "decision",
+    "detail"
+  ],
+  "type": "object"
+}
