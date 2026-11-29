@@ -4,17 +4,15 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { harnessDriver } from './harness-driver.mjs'
 const here = path.dirname(fileURLToPath(import.meta.url))
-const harness = fs.readFileSync(path.join(here, 'replay-harness.mjs'), 'utf8')
-const prefix = harness.slice(0, harness.indexOf('// ---------- template-literal span scan'))
-  .replace('const here = path.dirname(fileURLToPath(import.meta.url))', 'const here = ' + JSON.stringify(here))
 async function driver(inject = false) {
-  let source = prefix
+  const edits = []
   if (inject) {
     // Boundary fault injection only: a real scheduler reservation is queued before
     // the existing Recovery producer records a new hold. Scheduling/admission and
     // blocker/triage/ledger consumers are the unchanged production implementation.
-    source = source.replace('const scriptBody = extractScript()', `const scriptBody = extractScript().replace('  const withSlot =', ${JSON.stringify(`  const originalAcquire = sched.acquire
+    edits.push(['const scriptBody = extractScript()', `const scriptBody = extractScript().replace('  const withSlot =', ${JSON.stringify(`  const originalAcquire = sched.acquire
   sched.acquire = async id => {
     const pending = originalAcquire(id)
     if (id === 'bd-106') {
@@ -24,9 +22,9 @@ async function driver(inject = false) {
     if (id === 'bd-106') log('fixture new hold while capacity queued: ' + waited)
     return waited
   }
-  const withSlot =`)})`)
+  const withSlot =`)})`])
   }
-  return import('data:text/javascript;base64,' + Buffer.from(source + '\nexport {run,liveArgs,oneTaskCanned}').toString('base64'))
+  return harnessDriver(['run', 'liveArgs', 'oneTaskCanned'], edits)
 }
 function noRoute(out, id) {
   for (const label of ['unplanned-blocker:', 'triage:', 'notify:']) assert.equal(out.counts[label + id] || 0, 0, 'held reservation must not route ' + label + id)

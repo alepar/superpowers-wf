@@ -232,3 +232,5 @@ for (const [name,sourceByte,copyByte] of [
  assert.deepEqual(selection.data.collectionOrigins,[]);
 });
 console.log(JSON.stringify({passed,failed,tmp}));process.exitCode=failed?1:0;
+// Keep the fixture for a failure's diagnosis; a pass leaves nothing behind.
+if(!failed&&!process.env.KEEP_FIXTURES)fs.rmSync(tmp,{recursive:true,force:true});

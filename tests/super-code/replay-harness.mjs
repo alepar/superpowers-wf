@@ -5343,5 +5343,4 @@ esac
   process.exit(failures ? 1 : 0)
 }
 
-export { run, liveArgs, oneTaskCanned, extractLedgerLines }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch(e => { console.error(e); process.exit(1) })

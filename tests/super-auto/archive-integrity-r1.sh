@@ -29,7 +29,7 @@ const acceptance={version:1,owner:'super-auto',sourceTree:tree,requirements:[
  decisions:[{id:'finish',authority:'human',decision:'accept',evidence:['human-choice']}],
  recovery:{obligations:[],gaps:[]},checkEvidence:{records:[],requiredLiveChecks:[],gaps:[]},runFailures:[]};
 fs.writeFileSync(run,'flags: skipPlanRoast=false skipCodeRoast=false\nphase: report\ncodeBuckets:\n  escalated: none\n  pendingRetry: none\n  parked: none\n  stalled: false\n  review: ready\n  sweep: 1 — 1 passed, 0 failed, 0 errors; command: suite @ aaaaaaa\napprovals:\n- root-acceptance · '+JSON.stringify(acceptance)+'\n');
-function cli(args,want){const p=cp.spawnSync('bash',[script,...args],{encoding:'utf8'});assert.equal(p.status,want,p.stdout+p.stderr);assert.equal(p.stderr,'');return p.stdout}
+function cli(args,want){const p=cp.spawnSync('bash',[script,...args],{encoding:'utf8'});assert.equal(p.status,want,p.stdout+p.stderr);assert.equal(p.stderr.split('\n').filter(l=>l&&!/^run-record: text-path: .* has no record; the caller edits it as before$/.test(l)).join('\n'),'');return p.stdout}
 cli(['--collect',run,'--invocation',id,'--workspace',workspace,'--review',path.join(workspace,prefix+'.md'),'--verdict','ready','--required','required-input.diff'],0);
 const collection=fs.readFileSync(run,'utf8').split('\n').filter(l=>l.startsWith('- review-collection · ')).map(l=>JSON.parse(l.slice('- review-collection · '.length))).at(-1);
 assert.equal(collection.complete,true);

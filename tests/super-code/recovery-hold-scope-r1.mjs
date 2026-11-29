@@ -8,13 +8,11 @@ import { execFileSync } from 'node:child_process'
 import { dirname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import os from 'node:os'
+import { harnessDriver } from './harness-driver.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../..')
-const harness = readFileSync(join(here, 'replay-harness.mjs'), 'utf8')
-const driver = harness.slice(0, harness.indexOf('// ---------- template-literal span scan'))
-  .replace('const here = path.dirname(fileURLToPath(import.meta.url))', 'const here = ' + JSON.stringify(here))
-const { run, liveArgs, oneTaskCanned } = await import('data:text/javascript;base64,' + Buffer.from(driver + '\nexport { run, liveArgs, oneTaskCanned }').toString('base64'))
+const { run, liveArgs, oneTaskCanned } = await harnessDriver(['run', 'liveArgs', 'oneTaskCanned'])
 const temp = mkdtempSync(join(os.tmpdir(), 'hold-scope-'))
 const digestHelper = join(root, 'skills/super-code/scripts/ledger-digest')
 const hold = n => ({ version: 1, id: 'bd-101', kind: 'hold', operation: 'record', reason: 'human gate pending', evidence: ['hold-receipt.md'], data: { taskId: 'bd-101', context: 'x'.repeat(n) } })

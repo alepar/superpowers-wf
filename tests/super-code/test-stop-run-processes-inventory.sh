@@ -24,7 +24,7 @@ class Inventory(unittest.TestCase):
         self.write('ps', '#!/bin/bash\ncase "$*" in\n "-A -o pid=,ppid="|"-A -o pid=,ppid=,tty=") echo "$PPID 1 ??";;\n "-o ppid= -p "*) echo 1;;\n "-Eww -U "*) :;;\n *) exit 9;;\nesac\n')
         self.write('lsof', '#!/bin/bash\ncase "$*" in *"-u "*) :;; *) echo n/fixture-outside;; esac\n')
         bash_env = self.path / 'bash-env'
-        bash_env.write_text('function [ { if [[ "$*" == "-d /proc/self" ]]; then return 1; fi; builtin [ "$@"; }\nkill() { echo "$*" >> "$SIGNAL_LOG"; return 99; }\n')
+        bash_env.write_text('function [ { if [[ "$*" == "-d /proc/self ]" ]]; then return 1; fi; builtin [ "$@"; }\nkill() { echo "$*" >> "$SIGNAL_LOG"; return 99; }\n')
         self.env['BASH_ENV'] = str(bash_env)
 
     def write(self, name, value):

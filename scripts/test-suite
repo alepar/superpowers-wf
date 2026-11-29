@@ -29,13 +29,8 @@
 # TEST_SUITE_CHECKER_MUTATION=1 appends the fork's checker mutation measurement.
 # Its report records survivors and inconclusive cases; it sets no kill-rate gate.
 #
-# Every shipped tests/ directory is a SUITES row or named here with its reason:
-#   - tests/explicit-skill-requests and tests/opencode drive a live harness CLI or a model
-#     (claude, opencode); they are not offline. tests/claude-code is listed by its two
-#     offline files; its other scripts drive the claude CLI.
-#   - tests/version-bump needs yq, tests/writing-skills needs graphviz (dot) and tests/hermes
-#     needs pytest; none is installed on the reference host, so none was confirmed to pass
-#     here. Unlisted until the gate can run them (follow-up: NEEDS rows for the tools).
+# Every test file under tests/ (.sh .mjs .js .cjs .ts .py) is named by a SUITES command or
+# matches an EXCLUDED row with its reason; tests/test-suite/test-inventory.sh checks both ways.
 #
 # Not a command, so not listed: the release step "if a Workflow engine changed
 # (skills/super-code/coordinator.js),
@@ -52,6 +47,7 @@ export FULL="${FULL:-1}"
 SUITES=(
   'go|bash go/scripts/test'
   'test-gate.sh|bash tests/test-suite/test-gate.sh'
+  'test-inventory.sh|bash tests/test-suite/test-inventory.sh'
   'replay-harness.mjs|node tests/super-code/replay-harness.mjs'
   'progress-ledger.mjs|node tests/super-code/progress-ledger.mjs'
   'records-review-binding.mjs|node tests/super-code/records-review-binding.mjs'
@@ -60,6 +56,16 @@ SUITES=(
   'test-run-profile.sh|bash tests/super-code/test-run-profile.sh'
   'test-dispatch-text.sh|bash tests/super-code/test-dispatch-text.sh'
   'startup-builder-seam-r1.mjs|node tests/super-code/startup-builder-seam-r1.mjs'
+  'fixture-liveness-final-wave.mjs|node tests/super-code/fixture-liveness-final-wave.mjs'
+  'invocation-source-binding-r1.mjs|node tests/super-code/invocation-source-binding-r1.mjs'
+  'invocation-start-r1.mjs|node tests/super-code/invocation-start-r1.mjs'
+  'recovery-hold-scope-r1.mjs|node tests/super-code/recovery-hold-scope-r1.mjs'
+  'unplanned-admission-final-wave.mjs|node tests/super-code/unplanned-admission-final-wave.mjs'
+  'test-codex-policy-refusal.sh|bash tests/super-code/test-codex-policy-refusal.sh'
+  'test-setup-cleanup.sh|bash tests/super-code/test-setup-cleanup.sh'
+  'test-stop-run-processes-inventory.sh|bash tests/super-code/test-stop-run-processes-inventory.sh'
+  'test-verification-completion-metrics.sh|bash tests/super-code/test-verification-completion-metrics.sh'
+  'test-verification-settlement-profile.mjs|node tests/super-code/test-verification-settlement-profile.mjs'
   'super-design/test-scripts.sh|bash tests/super-design/test-scripts.sh'
   'test-findings-ledger.sh|bash tests/super-design/test-findings-ledger.sh'
   'test-step-back-check.sh|bash tests/super-design/test-step-back-check.sh'
@@ -97,6 +103,13 @@ SUITES=(
   'current-review-selection.mjs|node tests/super-auto/current-review-selection.mjs'
   'failed-assembly-archive.mjs|node tests/super-auto/failed-assembly-archive.mjs'
   'acceptance-population-correction.mjs|node tests/super-auto/acceptance-population-correction.mjs'
+  'archive-integrity-r1.sh|bash tests/super-auto/archive-integrity-r1.sh'
+  'collection-origin-selection.mjs|node tests/super-auto/collection-origin-selection.mjs'
+  'collection-recovery-correction.sh|bash tests/super-auto/collection-recovery-correction.sh'
+  'collection-symlinks-r1.sh|bash tests/super-auto/collection-symlinks-r1.sh'
+  'generated-review-inputs-r1.sh|bash tests/super-auto/generated-review-inputs-r1.sh'
+  'projection-output-r1.sh|bash tests/super-auto/projection-output-r1.sh'
+  'selection-recovery-correction.mjs|node tests/super-auto/selection-recovery-correction.mjs'
   'kimi/run-tests.sh|bash tests/kimi/run-tests.sh'
   'test-devin-plugin.sh|bash tests/devin/test-devin-plugin.sh'
   'test-lint-shell.sh|bash tests/shell-lint/test-lint-shell.sh'
@@ -105,6 +118,34 @@ SUITES=(
   'antigravity/run-tests.sh|bash tests/antigravity/run-tests.sh'
   'test-sdd-workspace.sh|bash tests/claude-code/test-sdd-workspace.sh'
   'test-worktree-path-policy.sh|bash tests/claude-code/test-worktree-path-policy.sh'
+)
+
+# pattern|reason: test files no SUITES command names. A pattern is a bash glob over the path
+# from the repository root (* also matches /). test-inventory.sh refuses an unlisted file, a
+# row that matches no file, and a file that is both run and excluded.
+EXCLUDED=(
+  'tests/super-code/harness-driver.mjs|helper: loads the replay harness driver for the tests that drive its runtime'
+  'tests/super-code/context-pass-unit.mjs|run by test-run-profile.sh'
+  'tests/super-code/run-profile-fixture.mjs|helper: builds run directories for test-run-profile.sh and test-verification-completion-metrics.sh'
+  'tests/super-code/run-profile-ordinary-fixture.mjs|helper: builds ordinary-mode run directories for test-run-profile.sh and test-verification-completion-metrics.sh'
+  'tests/super-code/test-coordinator-replay.sh|a wrapper that runs replay-harness.mjs, which is its own row'
+  'tests/kimi/test-plugin-manifest.sh|run by tests/kimi/run-tests.sh'
+  'tests/antigravity/test-*.sh|run by tests/antigravity/run-tests.sh (its test-*.sh glob)'
+  'tests/antigravity/install-eval-home.sh|helper of test-install-eval-home.sh'
+  'tests/claude-code/analyze-token-usage.py|helper of test-subagent-driven-development-integration.sh, which drives the claude CLI'
+  'tests/claude-code/run-skill-tests.sh|drives the claude CLI (a live harness), not offline'
+  'tests/claude-code/test-helpers.sh|helper of the claude CLI tests'
+  'tests/claude-code/test-subagent-driven-development*.sh|drives the claude CLI (a live harness), not offline'
+  'tests/claude-code/test-worktree-native-preference.sh|drives the claude CLI (a live harness), not offline'
+  'tests/explicit-skill-requests/*|drives the claude CLI and a model, not offline'
+  'tests/opencode/*|drives the opencode CLI, not offline'
+  'tests/hermes/*|needs pytest, which the reference host does not have'
+  'tests/version-bump/*|needs yq, which the reference host does not have'
+  'tests/writing-skills/*|needs graphviz (dot), which the reference host does not have'
+  'tests/super-design/*-eval/*/repo/*|eval fixture repository: data an eval reads, not a test'
+  'tests/super-design/*-eval/*/landed/*|eval fixture repository: data an eval reads, not a test'
+  'tests/super-design/key-abstractions-eval/fixture/*|eval fixture repository: data an eval reads, not a test'
+  'tests/super-design/requirement-baseline-eval/render.py|eval tooling: renders the eval report by hand'
 )
 
 if [ "${TEST_SUITE_CHECKER_MUTATION:-0}" = 1 ]; then

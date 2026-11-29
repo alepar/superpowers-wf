@@ -6,9 +6,12 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync, mkdirSync } from 'nod
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
-import { run, liveArgs, oneTaskCanned, extractLedgerLines } from './replay-harness.mjs'
+import os from 'node:os'
+import { harnessDriver } from './harness-driver.mjs'
+// The driver only: importing replay-harness.mjs itself would run every harness scenario first.
+const { run, liveArgs, oneTaskCanned, extractLedgerLines } = await harnessDriver(['run', 'liveArgs', 'oneTaskCanned', 'extractLedgerLines'])
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const tmp = mkdtempSync('/private/tmp/verification-settlement-')
+const tmp = mkdtempSync(join(os.tmpdir(), 'verification-settlement-'))
 const sha = x => x.repeat(40)
 const identity = { sourceTree:sha('d'), command:'node smoke.mjs', configuration:'target=fixture' }
 const basis = { completionKind:'verification-only', base:sha('a'), head:sha('a'), files:[],

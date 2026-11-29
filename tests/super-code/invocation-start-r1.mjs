@@ -5,7 +5,11 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import vm from 'node:vm'
+import { decodeRecords } from '../../skills/super-code/scripts/progress-ledger.mjs'
 
+// The invocationId of the launch-args record an append prompt carries, read with the writer's decoder.
+const launchedId = prompt => [...String(prompt ?? '').matchAll(/ --records ([A-Za-z0-9+/=]+) --sha256 ([0-9a-f]{64})/g)]
+  .flatMap(m => decodeRecords(m[1], m[2])).find(r => r.kind === 'launch-args')?.args?.invocationId
 const source = readFileSync(new URL('../../skills/super-code/coordinator.js', import.meta.url), 'utf8')
 const cut = source.search(/^while \(true\) \{$/m)
 assert.ok(cut > 0, 'real coordinator round-loop boundary exists')
@@ -48,7 +52,7 @@ assert.equal(first.error, undefined, 'omitted-ID startup survives forbidden cloc
 assert.ok(first.logs.some(m => m.startsWith('coordinator:')), 'startup reaches logging')
 assert.deepEqual(first.trace.map(t => t.label), ['read-ledger', 'ledger-append:launch'], 'identity acquisition uses existing startup dispatches only')
 assert.ok(first.result.invocationPersisted, 'launch persistence is confirmed before artifact builders')
-assert.ok(first.trace[1].prompt.includes('"invocationId":"' + first.result.invocationId + '"'), 'Launch persists the minted token')
+assert.equal(launchedId(first.trace[1].prompt), first.result.invocationId, 'Launch persists the minted token')
 assert.ok(first.result.review.includes('/final-review-' + first.result.invocationId + '.md'), 'review destination uses minted identity')
 assert.ok(first.result.assembly.includes('/assembled/final-review-' + first.result.invocationId + '-final'), 'assembly destination uses minted identity')
 
@@ -90,7 +94,7 @@ assert.equal(repaired.error, undefined)
 assert.equal(repaired.result.invocationId, 'inv-selected', 'retry reconstruction preserves selected identity')
 assert.deepEqual(repaired.trace.map(t => t.label), ['read-ledger', 'read-ledger:retry', 'ledger-append:launch'])
 assert.ok(!repaired.trace[1].prompt.includes('uuidgen'), 'transport retry does not mint over a valid selected token')
-assert.ok(repaired.trace[2].prompt.includes('"invocationId":"inv-selected"'), 'Launch uses the selected token after retry')
+assert.equal(launchedId(repaired.trace[2].prompt), 'inv-selected', 'Launch uses the selected token after retry')
 const retryUnavailable = await start({ replies: [{ text: 'broken transport', invocationId: 'inv-before-null' }, null] })
 assert.equal(retryUnavailable.error, undefined)
 assert.equal(retryUnavailable.result.invocationId, 'inv-before-null', 'a failed transport retry retains the first valid identity')
