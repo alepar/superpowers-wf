@@ -1,0 +1,14 @@
+E1 · tinycalc: integer arithmetic   [● P2 · OPEN]
+Owner: dana · Type: epic
+Created: 2026-11-20 · Updated: 2026-11-21
+
+DESCRIPTION
+Add integer arithmetic to the tinycalc Go module: Add, Sub and Mul, each with a
+table test, all in calc.go and calc_test.go.
+
+Design: docs/superpowers/specs/2026-11-20-tinycalc-design.md
+
+CHILDREN
+  ↳ ✓ t0: Add with tests ● P2
+  ↳ ✓ t2: Sub with tests ● P2
+  ↳ ○ t1: Mul with tests ● P2 (blocked)

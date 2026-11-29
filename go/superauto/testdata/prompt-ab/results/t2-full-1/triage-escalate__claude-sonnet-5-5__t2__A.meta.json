@@ -1,0 +1,8 @@
+{
+  "fixture": "triage-escalate",
+  "arm": "A",
+  "model": "claude-sonnet-5-5",
+  "trial": 2,
+  "order": 2,
+  "exit": 0
+}

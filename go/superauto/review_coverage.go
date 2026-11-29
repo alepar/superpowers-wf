@@ -125,14 +125,14 @@ func amendCoverageSource(c wf.Ctx) string {
 // coverageDisposition records the decision boundary and its provenance. The
 // workflow sets Source from the actual amendment or triage that published it.
 type coverageDisposition struct {
-	ID             string `json:"id" maxlen:"2000"`
-	Status         string `json:"status" enum:"changed,unmet" maxlen:"2000"`
-	Source         string `json:"source,omitempty" maxlen:"2000"`
-	Authority      string `json:"authority" maxlen:"2000"`
-	Condition      string `json:"condition" maxlen:"2000"`
-	Behavior       string `json:"behavior" maxlen:"2000"`
-	Guarantees     string `json:"guarantees" maxlen:"2000"`
-	PersonDecision string `json:"personDecision,omitempty" maxlen:"2000"`
+	ID             string `json:"id" maxlen:"2000" description:"The governing baseline row, or a stable decision ID when there is none."`
+	Status         string `json:"status" enum:"changed,unmet" maxlen:"2000" description:"changed for a coverage change approved through a design amendment, or unmet for behavior that remains unmet."`
+	Source         string `json:"source,omitempty" maxlen:"2000" description:"Set by the workflow from the amendment or triage that published the disposition; leave it unset."`
+	Authority      string `json:"authority" maxlen:"2000" description:"The governing decision, spec clause or feasibility evidence."`
+	Condition      string `json:"condition" maxlen:"2000" description:"The exact platform or trigger the disposition covers."`
+	Behavior       string `json:"behavior" maxlen:"2000" description:"What is allowed, or what remains unmet, under that condition."`
+	Guarantees     string `json:"guarantees" maxlen:"2000" description:"What must still hold under that condition."`
+	PersonDecision string `json:"personDecision,omitempty" maxlen:"2000" description:"Set by the workflow to the person's approval of a changed disposition; leave it unset."`
 }
 
 func (d coverageDisposition) bounded() bool {

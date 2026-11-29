@@ -1,0 +1,16 @@
+# Review package: a32a5b9cde12a2ec5a7b2415fb8749889fe47c59..290c3f565837f262501bc677ced033b2d4cc49e6
+
+## Review scope
+Code only. Excluded globs (run records and evidence, not code under review):
+- docs/superpowers/runs/**
+- .superpowers/**
+- evidence/**
+- vendor/**
+- third_party/**
+
+## Commits
+290c3f5 Add Mul with a table test
+
+## Files changed
+
+## Diff

@@ -382,9 +382,9 @@ const (
 type (
 	codeLaunchOut struct{}
 	codeSweepOut  struct { // the `sweep @ <sha>` ledger line
-		Tip         string            `json:"tip" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"2000"`
-		Line        string            `json:"line" maxlen:"2000"`
-		Measurement *SuiteMeasurement `json:"measurement,omitempty"`
+		Tip         string            `json:"tip" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"2000" description:"The full SHA of the integration branch tip you measured, recorded with git rev-parse HEAD before running the command."`
+		Line        string            `json:"line" maxlen:"2000" description:"The one-line sweep result for that tip (counts, or PASS or FAIL with a detail, and the command), or MEASUREMENT INVALID: <cause>, on a single physical line."`
+		Measurement *SuiteMeasurement `json:"measurement,omitempty" description:"Filled by the workflow from its own suite run; leave it out. The sweep-measurement check refuses a submission that sets it."`
 	}
 	// codeReviewOut is ReviewShape's output, all derived by Go from the
 	// agent's FinalReview: the archived markdown's path, its verdict line
@@ -433,7 +433,11 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInput, RedesignResult], scopeMode ...bool) wf.Child[CodeInput, CodeResult] {
 	scopeReviewEnabled := len(scopeMode) > 0 && scopeMode[0]
 	d := wf.New("super-code")
-	wf.NewEnum(d, "final-review-severity", reviewSeverities...)
+	wf.NewEnum(d, "final-review-severity", reviewSeverities...).
+		Describe(SeverityBlocking, "Must be fixed before the branch lands. An undelivered requirement-baseline promise is Blocking.").
+		Describe(SeverityShouldFix, "Must be fixed before the branch lands.").
+		Describe(SeverityNit, "A minor issue that is deferred, not fixed before landing.").
+		Describe(SeverityFYI, "Information only; deferred, not fixed before landing.")
 	suite := d.Param(SuiteParam)
 	build := d.Param(BuildParam)
 	// The finish smoke runs under the super binary's containment verb.
@@ -1653,81 +1657,81 @@ const (
 
 type (
 	codeImplOut struct {
-		Status codeImplStatus `json:"status"`
-		Head   string         `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000"`
+		Status codeImplStatus `json:"status" description:"The implementer's outcome: implemented, or already-merged when the workspace setup reports the task already merged."`
+		Head   string         `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000" description:"The full commit SHA git rev-parse HEAD prints in the task worktree after your last commit, not a branch name or an abbreviation. The engine merges exactly this commit."`
 		// CompletionKind and TestPathspecs fill the reviewer prompt's
 		// [COMPLETION_KIND] and [TEST_PATHSPECS]. TestPathspecs is
 		// whitespace-separated, unquoted pathspecs the reviewer's git diff
 		// takes as shell words (wf.ShellWords): a backtick or a control byte
 		// (C0 other than tab and line breaks, DEL, C1), which no prompt line
 		// carries as one, is refused at submission, as the engine refuses it.
-		CompletionKind string `json:"completionKind" maxlen:"1000"`
-		TestPathspecs  string `json:"testPathspecs" pattern:"^[^\\x60\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f\u0080-\u009f]*$" maxlen:"1000"`
+		CompletionKind string `json:"completionKind" maxlen:"1000" description:"implementation (the default) for delivered changes, or verification-only when acceptance permits it and every required check passes on unchanged source, with head equal to base."`
+		TestPathspecs  string `json:"testPathspecs" pattern:"^[^\\x60\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f\u0080-\u009f]*$" maxlen:"1000" description:"The test files you added or changed, as git pathspecs separated by spaces and not quoted; the reviewer's git diff quotes each one."`
 		// Unverified lists each acceptance check this run's environment
 		// cannot meet (a host or service it lacks), as UnverifiedPrefix +
 		// what and why: the task does the rest and completes (vision A1).
-		Unverified []string `json:"unverified,omitempty" maxlen:"1000"`
+		Unverified []string `json:"unverified,omitempty" maxlen:"1000" description:"One line per check this run could not perform for lack of a host, each starting exactly not verified: no host: followed by what and why. Omit it when there is none."`
 		// Patched lists the files under an imported tree (vendor/,
 		// third_party/) this task changed by hand: edited after importing
 		// them, or imported already edited. Review and scope grading show
 		// these in full; the rest of the tree is one summary. Omitted when
 		// the task patched none.
-		Patched []form.Of[form.RepoPath] `json:"patched,omitempty"`
+		Patched []form.Of[form.RepoPath] `json:"patched,omitempty" description:"Repository-relative paths of files under vendor/ or third_party/ that this task edited after importing them, or imported already edited. Omit it when there is none."`
 	}
 	taskReviewDemand struct {
-		Reason     string      `json:"reason" maxlen:"2000"`
-		Obligation *Obligation `json:"obligation,omitempty"`
+		Reason     string      `json:"reason" maxlen:"2000" description:"What the fix pass must change and why."`
+		Obligation *Obligation `json:"obligation,omitempty" description:"The evidence that makes this demand required work. A demand without one stays advisory."`
 	}
 	codeReviewVerdict struct {
-		Demands []taskReviewDemand `json:"demands,omitempty"`
-		Verdict codeVerdict        `json:"verdict"`
-		Head    string             `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000"`
+		Demands []taskReviewDemand `json:"demands,omitempty" description:"When REQUIRE_OBLIGATION is true, one row per required demand of a NEEDS_FIX verdict, each with its reason and obligation."`
+		Verdict codeVerdict        `json:"verdict" description:"CLEAN, NEEDS_FIX or INVALID."`
+		Head    string             `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000" description:"The commit you reviewed, as the full commit SHA git rev-parse prints. A CLEAN verdict merges exactly this commit."`
 		// Reason is the findings of a NEEDS_FIX verdict, which the fix pass works
 		// from, and why an INVALID one could not review (required then).
-		Reason string `json:"reason,omitempty" maxlen:"4700"`
+		Reason string `json:"reason,omitempty" maxlen:"4700" description:"For NEEDS_FIX, every ❌ item and every Critical or Important issue, one per line, each starting with Critical: or Important:. For INVALID (required then), what could not be reviewed, the command or file that failed and its output, and what the review needs."`
 	}
 	// codeFixOut is the Fix agent's answer: Head is the task branch's head
 	// after the fix commit, the commit the Fix -> Merge edge merges.
 	codeFixOut struct {
-		Status codeFixStatus `json:"status"`
-		Head   string        `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000"`
+		Status codeFixStatus `json:"status" description:"fixed with the head you can land, or disputed when you changed nothing and dispute every finding."`
+		Head   string        `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000" description:"The full commit SHA git rev-parse HEAD prints in the task worktree after your last fix commit, or the reviewed head when you committed nothing. The engine merges exactly this commit."`
 		// Disputes are the review findings the fixer disputes: every finding
 		// for fixDisputed (head unchanged), the rest for a partial fixDone.
-		Disputes []codeDispute `json:"disputes,omitempty"`
+		Disputes []codeDispute `json:"disputes,omitempty" description:"One entry per finding you disagree is valid, quoting the original finding. Include it when it has entries."`
 		// Unfinished findings are valid and still need a fix.
-		Unfinished []codeDispute `json:"unfinished,omitempty"`
+		Unfinished []codeDispute `json:"unfinished,omitempty" description:"One entry per valid finding whose fix did not land, saying what remains and why. Include it when it has entries."`
 		// CompletionKind is "verification-only" for a Fix on a verification-only
 		// task that committed nothing (head stays the task base). Nothing reads
 		// it: the head check does not treat a head equal to the task base
 		// specially.
-		CompletionKind string `json:"completionKind,omitempty" maxlen:"1000"`
+		CompletionKind string `json:"completionKind,omitempty" maxlen:"1000" description:"verification-only, carried forward for a verification-only task whose head is still its base; omit it otherwise."`
 		// Unverified is as codeImplOut's: checks this environment cannot run.
-		Unverified []string `json:"unverified,omitempty" maxlen:"1000"`
+		Unverified []string `json:"unverified,omitempty" maxlen:"1000" description:"One line per check this run could not perform for lack of a host, each starting exactly not verified: no host: followed by what and why. Omit it when there is none."`
 	}
 	// codeDispute carries one review finding and the fixer's reason.
 	codeDispute struct {
-		Finding string `json:"finding" maxlen:"4700"`
-		Reason  string `json:"reason" maxlen:"2100"`
+		Finding string `json:"finding" maxlen:"4700" description:"The original finding line quoted from the review, or its original wording in the fix-task brief for a finding already adjudicated."`
+		Reason  string `json:"reason" maxlen:"2100" description:"Why the finding is not valid, or what remains unfinished and why."`
 		// Severity is accepted for compatibility with earlier Fix submissions.
 		// Dispute severity is computed from ReviewReason.
-		Severity string `json:"severity,omitempty" maxlen:"2000"`
+		Severity string `json:"severity,omitempty" maxlen:"2000" description:"Accepted for compatibility with earlier submissions; the workflow takes the severity from the review instead."`
 		// Assigned by taskFixFindings from the fixer's choice of output array.
-		Unfinished   bool   `json:"unfinished,omitempty"`
-		FixEntry     string `json:"fixEntry,omitempty" maxlen:"2000"`
-		FixSeq       int    `json:"fixSeq,omitempty"`
-		ReviewReason string `json:"reviewReason,omitempty" maxlen:"4700"`
+		Unfinished   bool   `json:"unfinished,omitempty" description:"Set by the workflow from the array the entry was returned in; leave it unset."`
+		FixEntry     string `json:"fixEntry,omitempty" maxlen:"2000" description:"Set by the workflow to the ledger entry a fix task was filed for; leave it unset."`
+		FixSeq       int    `json:"fixSeq,omitempty" description:"Set by the workflow to that ledger entry's sequence number; leave it unset."`
+		ReviewReason string `json:"reviewReason,omitempty" maxlen:"4700" description:"Set by the workflow to the task review's reason; leave it unset."`
 	}
 	// codeRebaseOut is the Rebase agent's answer: the task branch's new head
 	// after rebasing onto the integration branch, and Onto, the integration
 	// commit it rebased onto.
 	codeRebaseOut struct {
-		Status codeRebase `json:"status"`
-		Head   string     `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000"`
-		Onto   string     `json:"onto" maxlen:"1000"`
-		By     string     `json:"by,omitempty" maxlen:"2000"` // superseded: the integration commit (SHA and subject) that carries the change
+		Status codeRebase `json:"status" description:"rebased, or superseded when onto already carries the task's change."`
+		Head   string     `json:"head" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"1000" description:"The full commit SHA of the rebased tip of the task branch. For rebased it descends from onto and differs from it; for superseded it equals onto."`
+		Onto   string     `json:"onto" maxlen:"1000" description:"The integration commit you rebased onto, as the full commit SHA git rev-parse printed for the integration branch."`
+		By     string     `json:"by,omitempty" maxlen:"2000" description:"For superseded only: the full SHA and subject of the integration commit that carries the task's change."` // superseded: the integration commit (SHA and subject) that carries the change
 		// Notes lists what the agent edited outside the conflicted hunks, the
 		// tests it changed and why (rebase-prompt.md); nothing reads it.
-		Notes string `json:"notes,omitempty" maxlen:"7800"`
+		Notes string `json:"notes,omitempty" maxlen:"7800" description:"Optional: each edit you made outside the conflicted hunks or this task's own lines, and each test you changed, with the reason."`
 	}
 	// codeTriageOut is the Triage agent's answer. Detail is the clarification
 	// a RESOLVE re-dispatches the task with: the RESOLVE edge records it on
@@ -1735,10 +1739,10 @@ type (
 	// starts. It is always serialized ("" when the agent gave none), so the
 	// edge's {detail} binds; an empty one records nothing.
 	codeTriageOut struct {
-		Verdict             codeTriage           `json:"verdict" maxlen:"1000"`
-		Detail              string               `json:"detail" maxlen:"17000"`
-		CoverageDisposition *coverageDisposition `json:"coverageDisposition,omitempty"`
-		RequirementConflict *requirementConflict `json:"requirementConflict,omitempty"`
+		Verdict             codeTriage           `json:"verdict" maxlen:"1000" description:"RESOLVE or ESCALATE."`
+		Detail              string               `json:"detail" maxlen:"17000" description:"For RESOLVE (required, not blank): the clarification the task is re-dispatched with, recorded on the task bead; lead with what to do differently. For ESCALATE: one paragraph for the user, opening with the decision needed."`
+		CoverageDisposition *coverageDisposition `json:"coverageDisposition,omitempty" description:"Only on RESOLVE, when you settle a bounded coverage limitation for downstream review. The workflow records it as known unmet coverage."`
+		RequirementConflict *requirementConflict `json:"requirementConflict,omitempty" description:"Only with ESCALATE, when two distinct accepted guarantees apply under the same supported condition and a direct check shows their outcomes are incompatible."`
 	}
 	// codeBriefOut is the bead the implementer works from.
 	codeBriefOut struct {
@@ -2073,10 +2077,19 @@ func taskChild() wf.Child[TaskItem, TaskResult] { return buildTask(false) }
 
 func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 	d := wf.New("task")
-	verdicts := wf.NewEnum(d, "review-verdict", verdictClean, verdictNeedsFix, verdictInvalid)
-	fixes := wf.NewEnum(d, "fix-status", fixDone, fixDisputed)
-	rebasesE := wf.NewEnum(d, "rebase-status", rebaseDone, rebaseSuperseded)
-	wf.NewEnum(d, "triage-verdict", triageResolve, triageEscalate)
+	verdicts := wf.NewEnum(d, "review-verdict", verdictClean, verdictNeedsFix, verdictInvalid).
+		Describe(verdictClean, "No ❌ item and no Critical or Important issue; the reviewed head merges as is.").
+		Describe(verdictNeedsFix, "Any ❌ item or Critical or Important issue, including a requested change that was not delivered; reason lists them for the fix pass.").
+		Describe(verdictInvalid, "The review could not be made, such as an unresolved base or head or a missing review package; reason says what failed and what the review needs.")
+	fixes := wf.NewEnum(d, "fix-status", fixDone, fixDisputed).
+		Describe(fixDone, "You have a head you can land; any findings you dispute or could not finish are listed in disputes or unfinished.").
+		Describe(fixDisputed, "You changed nothing and dispute every finding; head stays the reviewed head.")
+	rebasesE := wf.NewEnum(d, "rebase-status", rebaseDone, rebaseSuperseded).
+		Describe(rebaseDone, "The task branch is rebased onto onto and head is a task commit that descends from it.").
+		Describe(rebaseSuperseded, "The rebase left no task commit because onto already carries the task's change; head equals onto and by names the commit that carries it.")
+	wf.NewEnum(d, "triage-verdict", triageResolve, triageEscalate).
+		Describe(triageResolve, "The task can proceed now on a re-dispatch with the clarification in detail.").
+		Describe(triageEscalate, "The blocker needs the user: a decision the user owns, a new requirement, a dependency outside this tree, a permission the run lacks, or a requirement conflict.")
 	wf.NewEnum(d, "conflict-finish-check", conflictFinishBuild, conflictFinishSmoke)
 	closes := wf.NewEnum(d, "close-kind", closeMerged, closeAlready, closeSuperseded)
 	mergeLock := d.Lock("merge", wf.LockRunKey)
@@ -2401,7 +2414,9 @@ func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 	// what history and the offline reproduction show.
 	// The status enum is registered for the output schema; Route below reads
 	// the status itself.
-	wf.NewEnum(d, "impl-status", implDone, implAlreadyMerged)
+	wf.NewEnum(d, "impl-status", implDone, implAlreadyMerged).
+		Describe(implDone, "The task is done and committed at head, including a verification-only completion and a review re-entry whose branch already holds the implementation.").
+		Describe(implAlreadyMerged, "The workspace setup reported the task already merged, so you returned early without implementing.")
 	implemented := impl.To(reviewPkg.Cmd, "implemented")
 	alreadyMerged := impl.To(closeBead, "already merged: close only")
 	impl.Route(func(o codeImplOut, _ wf.Ctx) wf.Edge[Implement] {

@@ -1,0 +1,70 @@
+# Review package: 25058be53f59710e6c4c2c36b0119ba1877f1b6b..a32a5b9cde12a2ec5a7b2415fb8749889fe47c59
+
+## Review scope
+Code only. Excluded globs (run records and evidence, not code under review):
+- docs/superpowers/runs/**
+- .superpowers/**
+- evidence/**
+- vendor/**
+- third_party/**
+
+## Commits
+a32a5b9 Add Sub with a table test
+
+## Files changed
+ calc.go      |  5 +++++
+ calc_test.go | 20 ++++++++++++++++++++
+ 2 files changed, 25 insertions(+)
+
+## Diff
+diff --git a/calc.go b/calc.go
+index c81b145..e9c0eeb 100644
+--- a/calc.go
++++ b/calc.go
+@@ -1,6 +1,11 @@
+ package tinycalc
+ 
+ // Add returns the sum of a and b.
+ func Add(a, b int) int {
+ 	return a + b
+ }
++
++// Sub returns a minus b.
++func Sub(a, b int) int {
++	return a - b
++}
+diff --git a/calc_test.go b/calc_test.go
+index ccf020b..808c7c5 100644
+--- a/calc_test.go
++++ b/calc_test.go
+@@ -15,10 +15,30 @@ func TestAdd(t *testing.T) {
+ 		{"mixed signs", -5, 9, 4},
+ 	}
+ 	for _, tt := range tests {
+ 		t.Run(tt.name, func(t *testing.T) {
+ 			if got := Add(tt.a, tt.b); got != tt.want {
+ 				t.Errorf("Add(%d, %d) = %d, want %d", tt.a, tt.b, got, tt.want)
+ 			}
+ 		})
+ 	}
+ }
++
++func TestSub(t *testing.T) {
++	tests := []struct {
++		name string
++		a, b int
++		want int
++	}{
++		{"zero", 0, 0, 0},
++		{"positive", 9, 4, 5},
++		{"positive to negative", 3, 8, -5},
++		{"negative minuend", -4, 2, -6},
++	}
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			if got := Sub(tt.a, tt.b); got != tt.want {
++				t.Errorf("Sub(%d, %d) = %d, want %d", tt.a, tt.b, got, tt.want)
++			}
++		})
++	}
++}

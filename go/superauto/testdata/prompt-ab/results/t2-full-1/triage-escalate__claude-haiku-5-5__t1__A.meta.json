@@ -1,0 +1,8 @@
+{
+  "fixture": "triage-escalate",
+  "arm": "A",
+  "model": "claude-haiku-5-5",
+  "trial": 1,
+  "order": 2,
+  "exit": 0
+}

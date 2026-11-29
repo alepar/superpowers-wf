@@ -1,0 +1,138 @@
+{
+  "properties": {
+    "completionKind": {
+      "description": "verification-only, carried forward for a verification-only task whose head is still its base; omit it otherwise.",
+      "maxLength": 1000,
+      "type": "string"
+    },
+    "disputes": {
+      "description": "One entry per finding you disagree is valid, quoting the original finding. Include it when it has entries.",
+      "items": {
+        "properties": {
+          "finding": {
+            "description": "The original finding line quoted from the review, or its original wording in the fix-task brief for a finding already adjudicated.",
+            "maxLength": 4700,
+            "type": "string"
+          },
+          "fixEntry": {
+            "description": "Set by the workflow to the ledger entry a fix task was filed for; leave it unset.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "fixSeq": {
+            "description": "Set by the workflow to that ledger entry's sequence number; leave it unset.",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "Why the finding is not valid, or what remains unfinished and why.",
+            "maxLength": 2100,
+            "type": "string"
+          },
+          "reviewReason": {
+            "description": "Set by the workflow to the task review's reason; leave it unset.",
+            "maxLength": 4700,
+            "type": "string"
+          },
+          "severity": {
+            "description": "Accepted for compatibility with earlier submissions; the workflow takes the severity from the review instead.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "unfinished": {
+            "description": "Set by the workflow from the array the entry was returned in; leave it unset.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "finding",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "head": {
+      "description": "The full commit SHA git rev-parse HEAD prints in the task worktree after your last fix commit, or the reviewed head when you committed nothing. The engine merges exactly this commit.",
+      "maxLength": 1000,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$",
+      "type": "string"
+    },
+    "status": {
+      "anyOf": [
+        {
+          "const": "fixed",
+          "description": "You have a head you can land; any findings you dispute or could not finish are listed in disputes or unfinished."
+        },
+        {
+          "const": "disputed",
+          "description": "You changed nothing and dispute every finding; head stays the reviewed head."
+        }
+      ],
+      "description": "fixed with the head you can land, or disputed when you changed nothing and dispute every finding.",
+      "enum": [
+        "fixed",
+        "disputed"
+      ],
+      "type": "string"
+    },
+    "unfinished": {
+      "description": "One entry per valid finding whose fix did not land, saying what remains and why. Include it when it has entries.",
+      "items": {
+        "properties": {
+          "finding": {
+            "description": "The original finding line quoted from the review, or its original wording in the fix-task brief for a finding already adjudicated.",
+            "maxLength": 4700,
+            "type": "string"
+          },
+          "fixEntry": {
+            "description": "Set by the workflow to the ledger entry a fix task was filed for; leave it unset.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "fixSeq": {
+            "description": "Set by the workflow to that ledger entry's sequence number; leave it unset.",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "Why the finding is not valid, or what remains unfinished and why.",
+            "maxLength": 2100,
+            "type": "string"
+          },
+          "reviewReason": {
+            "description": "Set by the workflow to the task review's reason; leave it unset.",
+            "maxLength": 4700,
+            "type": "string"
+          },
+          "severity": {
+            "description": "Accepted for compatibility with earlier submissions; the workflow takes the severity from the review instead.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "unfinished": {
+            "description": "Set by the workflow from the array the entry was returned in; leave it unset.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "finding",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "unverified": {
+      "description": "One line per check this run could not perform for lack of a host, each starting exactly not verified: no host: followed by what and why. Omit it when there is none.",
+      "items": {
+        "maxLength": 1000,
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "status",
+    "head"
+  ],
+  "type": "object"
+}

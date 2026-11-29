@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Run the prompt A/B trials for the super-code agent states.
+
+Flow (paths relative to go/superauto):
+  1. Capture each arm's prompts: SUPERCODE_AB_OUT=<abs>/testdata/prompt-ab/captured/<arm>
+     go test -run TestPromptABCapture ./superauto   (arm A from a worktree of the
+     arm-A commit with only prompt_ab_test.go and the fixtures copied in).
+  2. This script: for each trial, send the exact captured prompt followed by the
+     file snapshot to a fresh `claude -p` session and save the raw JSON output,
+     with a .meta.json beside it, under results/<run-id>/.
+  3. Replay and score: SUPERCODE_AB_RESULTS=<abs results dir>
+     go test -run TestPromptABReplay ./superauto   -> replay.json, summary.md.
+
+Both arms get the same system message and no arm label. Usage:
+  run-trials [--plan full|smoke] [--run-id ID] [--dry-run]
+  run-trials --only FIXTURE:ARM:MODEL:TRIAL [...]
+"""
+import argparse
+import datetime
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CAPTURED = os.path.join(HERE, "captured")
+RESULTS = os.path.join(HERE, "results")
+
+SONNET = "claude-sonnet-5-5"
+HAIKU = "claude-haiku-5-5"
+FIXTURES = ["review-clean", "review-borderline", "review-invalid",
+            "triage-resolve", "triage-escalate", "triage-conflict",
+            "finalrev-borderline"]
+HAIKU_FIXTURES = ["review-borderline", "triage-escalate", "finalrev-borderline"]
+
+SYSTEM = (
+    "You are an agent a workflow has dispatched to do one step. In this session you "
+    "cannot run tools or shell commands, and you cannot read or write files. The files "
+    "and command outputs the prompt tells you to read are given after the prompt, each "
+    "in a <file> element named by its path or command; a <file> marked absent does not "
+    "exist. Do the step the prompt describes using only that material. You cannot write "
+    "the result file or run the submission command: instead, reply with one JSON object "
+    "whose only top-level key, \"submission\", holds the JSON object you would have "
+    "written as your result."
+)
+
+
+def command(model):
+    return ["claude", "-p", "--model", model, "--effort", "low", "--tools", "",
+            "--max-turns", "1", "--no-session-persistence", "--safe-mode",
+            "--strict-mcp-config", "--disable-slash-commands",
+            "--system-prompt", SYSTEM, "--output-format", "json"]
+
+
+def message(arm, fixture):
+    d = os.path.join(CAPTURED, arm, fixture)
+    with open(os.path.join(d, "prompt.md"), encoding="utf-8") as f:
+        prompt = f.read()
+    with open(os.path.join(d, "snapshot.json"), encoding="utf-8") as f:
+        snapshot = json.load(f)
+    parts = [prompt.rstrip("\n"), "", "# Files", ""]
+    for path in sorted(snapshot):
+        content = snapshot[path]
+        if content is None:
+            parts += ['<file path="%s" absent="true"/>' % path, ""]
+        else:
+            parts += ['<file path="%s">' % path, content.rstrip("\n"), "</file>", ""]
+    return "\n".join(parts)
+
+
+def plan(kind):
+    """Trials as (fixture, model, trial, [arms in launch order])."""
+    if kind == "smoke":
+        return [("review-clean", SONNET, 1, ["B"])]
+    out = []
+    for i, fx in enumerate(FIXTURES):
+        for trial in (1, 2, 3):
+            first = "A" if (i + trial) % 2 else "B"
+            out.append((fx, SONNET, trial, [first, "B" if first == "A" else "A"]))
+    for i, fx in enumerate(HAIKU_FIXTURES):
+        first = "A" if i % 2 == 0 else "B"
+        out.append((fx, HAIKU, 1, [first, "B" if first == "A" else "A"]))
+    return out
+
+
+def run_one(outdir, fixture, arm, model, trial, order, dry):
+    stem = os.path.join(outdir, "%s__%s__t%d__%s" % (fixture, model, trial, arm))
+    cmd = command(model)
+    if dry:
+        print(" ".join(repr(c) if (" " in c or c == "") else c for c in cmd), "<", "%s/%s" % (arm, fixture))
+        return
+    msg = message(arm, fixture)
+    # A fresh empty working directory: no project instruction files reach the session.
+    with tempfile.TemporaryDirectory(prefix="prompt-ab-") as cwd:
+        p = subprocess.run(cmd, input=msg, capture_output=True, text=True, cwd=cwd)
+    with open(stem + ".raw.json", "w", encoding="utf-8") as f:
+        f.write(p.stdout)
+    if p.stderr:
+        with open(stem + ".stderr", "w", encoding="utf-8") as f:
+            f.write(p.stderr)
+    with open(stem + ".meta.json", "w", encoding="utf-8") as f:
+        json.dump({"fixture": fixture, "arm": arm, "model": model, "trial": trial,
+                   "order": order, "exit": p.returncode}, f, indent=2)
+        f.write("\n")
+    print("%s %s %s t%d exit=%d" % (fixture, arm, model, trial, p.returncode), flush=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--plan", choices=["full", "smoke"], default="smoke")
+    ap.add_argument("--only", nargs="*", help="FIXTURE:ARM:MODEL:TRIAL")
+    ap.add_argument("--run-id", default=datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+    outdir = os.path.join(RESULTS, a.run_id)
+    if not a.dry_run:
+        os.makedirs(outdir, exist_ok=True)
+    if a.only:
+        for spec in a.only:
+            fx, arm, model, trial = spec.split(":")
+            run_one(outdir, fx, arm, model, int(trial), 1, a.dry_run)
+    else:
+        for fx, model, trial, arms in plan(a.plan):
+            for order, arm in enumerate(arms, 1):
+                run_one(outdir, fx, arm, model, trial, order, a.dry_run)
+    if not a.dry_run:
+        print(outdir)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

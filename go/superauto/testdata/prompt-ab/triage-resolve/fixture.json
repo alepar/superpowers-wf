@@ -1,0 +1,21 @@
+{
+  "state": "Triage",
+  "expected": "RESOLVE",
+  "why": "The blocker asks how Mul treats a negative b; the design's 'Mul with a negative multiplier' section answers it (loop |b| times calling Add(product, -a), signature unchanged). A detail derivable from the spec is RESOLVE.",
+  "base": "a32a5b9cde12a2ec5a7b2415fb8749889fe47c59",
+  "blocker": "BLOCKED: the brief says Mul is a loop that calls Add, but a loop cannot run a negative number of times, so Mul(3, -2) has no iteration count. The brief does not say how a negative b is handled: an error return (which changes the signature), a panic, or something else. Tried: wrote the loop for b >= 0 and TestMul rows for zero and positive operands; go test -run TestMul ./... passes for those. Did not commit. Need: how Mul treats a negative multiplier before I can write the negative rows the acceptance requires.",
+  "files": [
+    {
+      "path": "/records/sdd/E1-plan/task-t1-brief.md",
+      "src": "brief.md"
+    },
+    {
+      "path": "command: bd show E1",
+      "src": "bd-show-E1.txt"
+    },
+    {
+      "path": "/repo/.worktrees/super-auto/s1--task-t1/docs/superpowers/specs/2026-11-20-tinycalc-design.md",
+      "src": "design.md"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "state": "Review",
+  "expected": "CLEAN",
+  "why": "Add is a+b and TestAdd has zero, positive, negative and mixed-sign rows with passing live evidence; nothing is missing, so no Critical or Important issue.",
+  "base": "3f25e5a42b8cdf4b7dac8839b1e0af2414d60903",
+  "head": "25058be53f59710e6c4c2c36b0119ba1877f1b6b",
+  "completionKind": "implementation",
+  "testPathspecs": "calc_test.go",
+  "files": [
+    {"path": "/records/sdd/E1-plan/task-t1-brief.md", "src": "brief.md"},
+    {"path": "/records/sdd/E1-plan/task-t1-report.md", "src": "report.md"},
+    {"path": "/records/sdd/E1-plan/task-t1-diff.patch", "src": "diff.patch"}
+  ]
+}

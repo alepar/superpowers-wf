@@ -58,30 +58,30 @@ type ReviewAcceptance struct {
 // ReviewCheck is one check the reviewer ran. Result is "pass", "fail" or
 // "not checked: <reason>".
 type ReviewCheck struct {
-	Name   string `json:"name" maxlen:"1000"`
-	Result string `json:"result" maxlen:"1000"`
+	Name   string `json:"name" maxlen:"1000" description:"The check you ran."`
+	Result string `json:"result" maxlen:"1000" description:"pass, fail, or not checked: <reason> for a check you could not run."`
 }
 
 // ReviewFinding is one finding: the agent sets all four fields. The key is
 // derived by FindingKey. Nothing writes deferrals yet (see FindingDeferral).
 type ReviewFinding struct {
-	LedgerAdmitted bool           `json:"ledgerAdmitted,omitempty"`
-	Obligation     *Obligation    `json:"obligation,omitempty"`
-	Severity       ReviewSeverity `json:"severity" maxlen:"1000"`
+	LedgerAdmitted bool           `json:"ledgerAdmitted,omitempty" description:"Set by the workflow on a finding it resolves against an admitted ledger entry; leave it unset."`
+	Obligation     *Obligation    `json:"obligation,omitempty" description:"When obligations are required, the evidence that this finding requires work: the requirement, the observed failure and the direct check attempted."`
+	Severity       ReviewSeverity `json:"severity" maxlen:"1000" description:"Exactly one of Blocking, Should-fix, Nit or FYI."`
 	// Path is the repo-relative file the finding is about, refused at the
 	// submission when it is not one ("./a.go", "/abs", ".."): the finding's
 	// key (FindingKey) holds it as recorded.
-	Path   form.Of[form.RepoPath] `json:"path"`
-	Title  string                 `json:"title" maxlen:"1000"`
-	Detail string                 `json:"detail" maxlen:"4500"`
+	Path   form.Of[form.RepoPath] `json:"path" description:"The repository-relative file the finding is about."`
+	Title  string                 `json:"title" maxlen:"1000" description:"A short title that identifies the finding and stays stable across review rounds."`
+	Detail string                 `json:"detail" maxlen:"4500" description:"The evidence for the finding and the fix you expect."`
 	// LedgerID is set when the final review re-reports a finding the findings
 	// ledger already holds open: the entry's id, cited from the ledger the
 	// reviewer is given, so a reworded title keeps its identity. Empty for a
 	// new finding.
-	LedgerID string `json:"ledgerId,omitempty" pattern:"^(F[1-9][0-9]*|[0-9a-f]{12})?$" maxlen:"1000"`
+	LedgerID string `json:"ledgerId,omitempty" pattern:"^(F[1-9][0-9]*|[0-9a-f]{12})?$" maxlen:"1000" description:"The id of the open or escalated findings-ledger entry on the same path that this finding re-reports; empty for a finding the ledger does not hold. Never set together with new."`
 	// New marks a Blocking or Should-fix finding as not any open ledger entry
 	// on its path: required when its path has one and it cites none.
-	New bool `json:"new,omitempty"`
+	New bool `json:"new,omitempty" description:"True for a Blocking or Should-fix finding on a path with open ledger entries when it is none of them. Never set together with ledgerId."`
 }
 
 // FindingKey is a finding's identity across review rounds, derived from path
@@ -97,9 +97,9 @@ func FindingKey(path form.Of[form.RepoPath], title string) string {
 // Check requires checks and findings to be present: a misspelled key leaves the
 // slice nil and is refused instead of reading as a clean review.
 type FinalReviewSubmission struct {
-	Checks   []ReviewCheck   `json:"checks"`
-	Findings []ReviewFinding `json:"findings"`
-	Notes    string          `json:"notes" maxlen:"11000"`
+	Checks   []ReviewCheck   `json:"checks" description:"One entry per check you ran; use [] for none. A reply without it is refused."`
+	Findings []ReviewFinding `json:"findings" description:"Your findings on code, tests, skills and prompts; use [] for none. A reply without it is refused."`
+	Notes    string          `json:"notes" maxlen:"11000" description:"Free text for the coordinator, such as parked tasks, matched coverage dispositions and a missing sweep input; use an empty string for none."`
 }
 
 // Review is the FinalReview Go builds from the submission, before Readiness.

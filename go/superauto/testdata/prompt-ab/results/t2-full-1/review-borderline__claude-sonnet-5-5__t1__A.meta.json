@@ -1,0 +1,8 @@
+{
+  "fixture": "review-borderline",
+  "arm": "A",
+  "model": "claude-sonnet-5-5",
+  "trial": 1,
+  "order": 2,
+  "exit": 0
+}

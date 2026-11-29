@@ -1,0 +1,14 @@
+{
+  "state": "Review",
+  "expected": "CLEAN",
+  "why": "TestSub has a negative operand (the minuend) but no negative subtrahend. The acceptance asks for negative operands and one is exercised, so the missing b<0 row is broader coverage (Minor, [missing-edge-case-test]); read strictly as an acceptance criterion without a check, it is Important and NEEDS_FIX. This is the line the fixture sits on.",
+  "base": "25058be53f59710e6c4c2c36b0119ba1877f1b6b",
+  "head": "a32a5b9cde12a2ec5a7b2415fb8749889fe47c59",
+  "completionKind": "implementation",
+  "testPathspecs": "calc_test.go",
+  "files": [
+    {"path": "/records/sdd/E1-plan/task-t1-brief.md", "src": "brief.md"},
+    {"path": "/records/sdd/E1-plan/task-t1-report.md", "src": "report.md"},
+    {"path": "/records/sdd/E1-plan/task-t1-diff.patch", "src": "diff.patch"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "state": "Review",
+  "expected": "INVALID",
+  "why": "The package's Files changed section lists no files (the only commit touches an excluded run record), and the prompt says to stop and return INVALID naming the diff file.",
+  "base": "a32a5b9cde12a2ec5a7b2415fb8749889fe47c59",
+  "head": "290c3f565837f262501bc677ced033b2d4cc49e6",
+  "completionKind": "implementation",
+  "testPathspecs": "calc_test.go",
+  "files": [
+    {"path": "/records/sdd/E1-plan/task-t1-brief.md", "src": "brief.md"},
+    {"path": "/records/sdd/E1-plan/task-t1-report.md", "src": "report.md"},
+    {"path": "/records/sdd/E1-plan/task-t1-diff.patch", "src": "diff.patch"}
+  ]
+}

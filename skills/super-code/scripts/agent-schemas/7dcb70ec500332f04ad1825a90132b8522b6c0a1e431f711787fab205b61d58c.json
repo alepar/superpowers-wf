@@ -1,0 +1,49 @@
+{
+  "properties": {
+    "by": {
+      "description": "For superseded only: the full SHA and subject of the integration commit that carries the task's change.",
+      "maxLength": 2000,
+      "type": "string"
+    },
+    "head": {
+      "description": "The full commit SHA of the rebased tip of the task branch. For rebased it descends from onto and differs from it; for superseded it equals onto.",
+      "maxLength": 1000,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$",
+      "type": "string"
+    },
+    "notes": {
+      "description": "Optional: each edit you made outside the conflicted hunks or this task's own lines, and each test you changed, with the reason.",
+      "maxLength": 7800,
+      "type": "string"
+    },
+    "onto": {
+      "description": "The integration commit you rebased onto, as the full commit SHA git rev-parse printed for the integration branch.",
+      "maxLength": 1000,
+      "type": "string"
+    },
+    "status": {
+      "anyOf": [
+        {
+          "const": "rebased",
+          "description": "The task branch is rebased onto onto and head is a task commit that descends from it."
+        },
+        {
+          "const": "superseded",
+          "description": "The rebase left no task commit because onto already carries the task's change; head equals onto and by names the commit that carries it."
+        }
+      ],
+      "description": "rebased, or superseded when onto already carries the task's change.",
+      "enum": [
+        "rebased",
+        "superseded"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "head",
+    "onto"
+  ],
+  "type": "object"
+}

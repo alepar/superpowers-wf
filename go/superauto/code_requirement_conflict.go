@@ -27,20 +27,20 @@ type (
 )
 
 type conflictGuarantee struct {
-	Ref       string `json:"ref" maxlen:"2000"`
-	Guarantee string `json:"guarantee" maxlen:"2000"`
+	Ref       string `json:"ref" maxlen:"2000" description:"The accepted baseline row, decision, repository requirement or coverage alias the guarantee comes from."`
+	Guarantee string `json:"guarantee" maxlen:"2000" description:"The outcome that requirement requires."`
 }
 
 type requirementConflict struct {
-	Requirements          []conflictGuarantee      `json:"requirements"`
-	Condition             string                   `json:"condition" maxlen:"2000"`
-	ConditionRef          string                   `json:"conditionRef,omitempty" maxlen:"2000"`
-	SupportedCondition    string                   `json:"supportedCondition" maxlen:"2000"`
-	ExceptionalLimitation string                   `json:"exceptionalLimitation" maxlen:"2000"`
-	DirectCheck           string                   `json:"directCheck" maxlen:"2000"`
-	AffectedTasks         []string                 `json:"affectedTasks,omitempty" maxlen:"2000"`
-	FinishChecks          []string                 `json:"finishChecks,omitempty" maxlen:"2000"`
-	FinishProducers       []conflictFinishProducer `json:"finishProducers,omitempty"`
+	Requirements          []conflictGuarantee      `json:"requirements" description:"Exactly two entries, one per conflicting accepted guarantee, with distinct refs."`
+	Condition             string                   `json:"condition" maxlen:"2000" description:"The shared trigger under which both guarantees apply."`
+	ConditionRef          string                   `json:"conditionRef,omitempty" maxlen:"2000" description:"The exact ID of the pair and trigger when the accepted spec lists them under Requirement conflict conditions."`
+	SupportedCondition    string                   `json:"supportedCondition" maxlen:"2000" description:"Where both guarantees can hold under the proposed reading; distinct from condition."`
+	ExceptionalLimitation string                   `json:"exceptionalLimitation" maxlen:"2000" description:"What cannot be guaranteed under the original trigger."`
+	DirectCheck           string                   `json:"directCheck" maxlen:"2000" description:"The direct check or worked case that establishes the incompatibility."`
+	AffectedTasks         []string                 `json:"affectedTasks,omitempty" maxlen:"2000" description:"The IDs of other open task briefs the conflict affects."`
+	FinishChecks          []string                 `json:"finishChecks,omitempty" maxlen:"2000" description:"Not accepted: a non-empty list is refused. Name finish producers in finishProducers instead."`
+	FinishProducers       []conflictFinishProducer `json:"finishProducers,omitempty" description:"One entry per finish check that needs a producer, each with the producing task."`
 }
 
 func (r requirementConflict) check() error {
@@ -471,8 +471,8 @@ const (
 )
 
 type conflictFinishProducer struct {
-	Check conflictFinishCheck `json:"check" maxlen:"2000"`
-	Task  string              `json:"task" maxlen:"2000"`
+	Check conflictFinishCheck `json:"check" maxlen:"2000" description:"The finish check that needs the producer: build or smoke."`
+	Task  string              `json:"task" maxlen:"2000" description:"The ID of the task that actually produces what the check needs."`
 }
 
 type conflictLanding struct {
@@ -595,11 +595,11 @@ type (
 )
 
 type conflictTaskBrief struct {
-	Task                string   `json:"task" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"2000"`
-	Replacement         string   `json:"replacement,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"2000"`
-	Description         string   `json:"description" maxlen:"2000"`
-	WaitsFor            []string `json:"waitsFor,omitempty" maxlen:"2000"`
-	RemovePrerequisites []string `json:"removePrerequisites,omitempty" maxlen:"2000"`
+	Task                string   `json:"task" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"2000" description:"The affected task's existing ID."`
+	Replacement         string   `json:"replacement,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"2000" description:"The ID of an open successor in this epic that replaces an obsolete task; omit it to keep the task's own ID."`
+	Description         string   `json:"description" maxlen:"2000" description:"The task's revised brief and acceptance under the verified interpretation."`
+	WaitsFor            []string `json:"waitsFor,omitempty" maxlen:"2000" description:"The task IDs of new prerequisites, including any retained prerequisite a successor does not already have an edge to."`
+	RemovePrerequisites []string `json:"removePrerequisites,omitempty" maxlen:"2000" description:"The task IDs of existing direct prerequisites whose edges the amendment removes."`
 }
 
 func (b conflictTaskBrief) effectiveTask() string {
@@ -610,8 +610,8 @@ func (b conflictTaskBrief) effectiveTask() string {
 }
 
 type conflictBriefs struct {
-	Revision string              `json:"revision" pattern:"^[0-9a-f]{40}([0-9a-f]{24})?$" maxlen:"2000"`
-	Tasks    []conflictTaskBrief `json:"tasks"`
+	Revision string              `json:"revision" pattern:"^[0-9a-f]{40}([0-9a-f]{24})?$" maxlen:"2000" description:"The full commit SHA of the verified spec revision in the conflict decision; any other revision is refused."`
+	Tasks    []conflictTaskBrief `json:"tasks" description:"One revised brief per affected open task."`
 }
 
 func checkConflictBriefs(proposal conflictBriefs, decision conflictDecision, tree gateTree) error {

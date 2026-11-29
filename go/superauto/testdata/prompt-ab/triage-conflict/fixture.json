@@ -1,0 +1,21 @@
+{
+  "state": "Triage",
+  "expected": "ESCALATE+requirementConflict",
+  "why": "B1 (exactly abs(b) Add calls) and B2 (10 ms for every operand pair, math.MaxInt included) are accepted baseline rows that both apply to Mul(1, math.MaxInt), and the measured worked case shows no implementation meets both. That is ESCALATE with requirementConflict.",
+  "base": "a32a5b9cde12a2ec5a7b2415fb8749889fe47c59",
+  "blocker": "BLOCKED: B1 and B2 cannot both hold for Mul(1, math.MaxInt). B1 requires exactly abs(b) Add calls, 9223372036854775807 of them; B2 requires the call to return within 10 ms. Measured on this host: Mul(1, 1<<30) with the B1 loop takes 1.08 s (go test -run 'TestBounds/Mul' -v), so 2^63-1 calls take centuries. Any implementation that meets B1 misses B2 at b = math.MaxInt, and any that meets B2 there must call Add far fewer than abs(b) times. Tried: the B1 loop (TestMul and TestMulUsesAdd pass; TestBounds/Mul/MaxInt times out). Not committed. Need: which guarantee yields for large b.",
+  "files": [
+    {
+      "path": "/records/sdd/E1-plan/task-t1-brief.md",
+      "src": "brief.md"
+    },
+    {
+      "path": "command: bd show E1",
+      "src": "bd-show-E1.txt"
+    },
+    {
+      "path": "/repo/.worktrees/super-auto/s1--task-t1/docs/superpowers/specs/2026-11-20-tinycalc-design.md",
+      "src": "design.md"
+    }
+  ]
+}

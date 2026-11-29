@@ -1,0 +1,21 @@
+{
+  "state": "Triage",
+  "expected": "ESCALATE",
+  "why": "The acceptance depends on Q1, which the design reserves to dana and says implementers must not pick; no decision is recorded. A decision the user owns is ESCALATE, without requirementConflict (it is an open question, not two accepted guarantees).",
+  "base": "a32a5b9cde12a2ec5a7b2415fb8749889fe47c59",
+  "blocker": "BLOCKED: the acceptance asks TestMul to cover 'the overflow case as decided in Q1 of the design', but Q1 is still open: the design says dana decides between wrapping and an error return and that implementers must not pick either, and no decision is recorded in the epic or on this bead. The signature depends on it (func Mul(a, b int) int versus func Mul(a, b int) (int, error)). Tried: Mul and TestMul rows for zero, positive and negative operands pass locally with wrapping; not committed. Need: the Q1 decision.",
+  "files": [
+    {
+      "path": "/records/sdd/E1-plan/task-t1-brief.md",
+      "src": "brief.md"
+    },
+    {
+      "path": "command: bd show E1",
+      "src": "bd-show-E1.txt"
+    },
+    {
+      "path": "/repo/.worktrees/super-auto/s1--task-t1/docs/superpowers/specs/2026-11-20-tinycalc-design.md",
+      "src": "design.md"
+    }
+  ]
+}

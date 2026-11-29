@@ -1,0 +1,8 @@
+{
+  "fixture": "review-clean",
+  "arm": "A",
+  "model": "claude-sonnet-5-5",
+  "trial": 3,
+  "order": 1,
+  "exit": 0
+}

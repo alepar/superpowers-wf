@@ -1,0 +1,180 @@
+{
+  "properties": {
+    "demands": {
+      "items": {
+        "properties": {
+          "obligation": {
+            "description": "The evidence that makes this demand required work. A demand without one stays advisory.",
+            "properties": {
+              "directCheck": {
+                "description": "The direct check already attempted.",
+                "maxLength": 1300,
+                "type": "string"
+              },
+              "failure": {
+                "description": "The failure observed under supported conditions.",
+                "maxLength": 1100,
+                "type": "string"
+              },
+              "requirement": {
+                "description": "The accepted requirement the work serves: its ID and name, or the quoted requirement.",
+                "maxLength": 1000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "requirement",
+              "failure",
+              "directCheck"
+            ],
+            "type": "object"
+          },
+          "reason": {
+            "description": "What the fix pass must change and why.",
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "issues": {
+      "items": {
+        "maxLength": 3100,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "rows": {
+      "items": {
+        "properties": {
+          "artifact": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 1000,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "type": "string"
+          },
+          "obligation": {
+            "properties": {
+              "directCheck": {
+                "description": "The direct check already attempted.",
+                "maxLength": 1300,
+                "type": "string"
+              },
+              "failure": {
+                "description": "The failure observed under supported conditions.",
+                "maxLength": 1100,
+                "type": "string"
+              },
+              "requirement": {
+                "description": "The accepted requirement the work serves: its ID and name, or the quoted requirement.",
+                "maxLength": 1000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "requirement",
+              "failure",
+              "directCheck"
+            ],
+            "type": "object"
+          },
+          "reason": {
+            "maxLength": 1400,
+            "type": "string"
+          },
+          "remainder": {
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "size": {
+            "properties": {
+              "criteria": {
+                "type": "integer"
+              },
+              "files": {
+                "items": {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "imports": {
+                "items": {
+                  "examples": [
+                    "vendor"
+                  ],
+                  "pattern": "^[A-Za-z0-9_@+~\\[\\]-][A-Za-z0-9_.@+~/\\[\\]-]*$",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "interfaces": {
+                "items": {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "open_questions": {
+                "items": {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "files",
+              "criteria",
+              "interfaces",
+              "open_questions"
+            ],
+            "type": "object"
+          },
+          "test": {
+            "enum": [
+              "none",
+              "size",
+              "open-questions",
+              "bottleneck"
+            ],
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "leaf",
+              "promote",
+              "split"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "verdict",
+          "test",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "status": {
+      "maxLength": 1000,
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "rows"
+  ],
+  "type": "object"
+}

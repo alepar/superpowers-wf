@@ -1,0 +1,86 @@
+{
+  "properties": {
+    "demands": {
+      "description": "When REQUIRE_OBLIGATION is true, one row per required demand of a NEEDS_FIX verdict, each with its reason and obligation.",
+      "items": {
+        "properties": {
+          "obligation": {
+            "description": "The evidence that makes this demand required work. A demand without one stays advisory.",
+            "properties": {
+              "directCheck": {
+                "description": "The direct check already attempted.",
+                "maxLength": 1300,
+                "type": "string"
+              },
+              "failure": {
+                "description": "The failure observed under supported conditions.",
+                "maxLength": 1100,
+                "type": "string"
+              },
+              "requirement": {
+                "description": "The accepted requirement the work serves: its ID and name, or the quoted requirement.",
+                "maxLength": 1000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "requirement",
+              "failure",
+              "directCheck"
+            ],
+            "type": "object"
+          },
+          "reason": {
+            "description": "What the fix pass must change and why.",
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "head": {
+      "description": "The commit you reviewed, as the full commit SHA git rev-parse prints. A CLEAN verdict merges exactly this commit.",
+      "maxLength": 1000,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$",
+      "type": "string"
+    },
+    "reason": {
+      "description": "For NEEDS_FIX, every ❌ item and every Critical or Important issue, one per line, each starting with Critical: or Important:. For INVALID (required then), what could not be reviewed, the command or file that failed and its output, and what the review needs.",
+      "maxLength": 4700,
+      "type": "string"
+    },
+    "verdict": {
+      "anyOf": [
+        {
+          "const": "CLEAN",
+          "description": "No ❌ item and no Critical or Important issue; the reviewed head merges as is."
+        },
+        {
+          "const": "NEEDS_FIX",
+          "description": "Any ❌ item or Critical or Important issue, including a requested change that was not delivered; reason lists them for the fix pass."
+        },
+        {
+          "const": "INVALID",
+          "description": "The review could not be made, such as an unresolved base or head or a missing review package; reason says what failed and what the review needs."
+        }
+      ],
+      "description": "CLEAN, NEEDS_FIX or INVALID.",
+      "enum": [
+        "CLEAN",
+        "NEEDS_FIX",
+        "INVALID"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "verdict",
+    "head"
+  ],
+  "type": "object"
+}

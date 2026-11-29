@@ -1,0 +1,102 @@
+diff --git a/calc.go b/calc.go
+index d091900..8407033 100644
+--- a/calc.go
++++ b/calc.go
+@@ -1 +1,24 @@
+ package tinycalc
++
++// Add returns the sum of a and b.
++func Add(a, b int) int {
++	return a + b
++}
++
++// Sub returns a minus b.
++func Sub(a, b int) int {
++	return a - b
++}
++
++// Mul returns the product of a and b, computed by repeated Add.
++// b must be non-negative.
++func Mul(a, b int) int {
++	product := 0
++	for i := 0; i < b; i++ {
++		product = Add(product, a)
++	}
++	for i := 0; i > b; i-- {
++		product = Add(product, -a)
++	}
++	return product
++}
+diff --git a/calc_test.go b/calc_test.go
+new file mode 100644
+index 0000000..f32e84d
+--- /dev/null
++++ b/calc_test.go
+@@ -0,0 +1,67 @@
++package tinycalc
++
++import "testing"
++
++func TestAdd(t *testing.T) {
++	tests := []struct {
++		name string
++		a, b int
++		want int
++	}{
++		{"zero", 0, 0, 0},
++		{"zero and positive", 0, 7, 7},
++		{"positive", 2, 3, 5},
++		{"negative", -4, -6, -10},
++		{"mixed signs", -5, 9, 4},
++	}
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			if got := Add(tt.a, tt.b); got != tt.want {
++				t.Errorf("Add(%d, %d) = %d, want %d", tt.a, tt.b, got, tt.want)
++			}
++		})
++	}
++}
++
++func TestSub(t *testing.T) {
++	tests := []struct {
++		name string
++		a, b int
++		want int
++	}{
++		{"zero", 0, 0, 0},
++		{"positive", 9, 4, 5},
++		{"positive to negative", 3, 8, -5},
++		{"negative minuend", -4, 2, -6},
++		{"negative subtrahend", 4, -2, 6},
++	}
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			if got := Sub(tt.a, tt.b); got != tt.want {
++				t.Errorf("Sub(%d, %d) = %d, want %d", tt.a, tt.b, got, tt.want)
++			}
++		})
++	}
++}
++
++func TestMul(t *testing.T) {
++	tests := []struct {
++		name string
++		a, b int
++		want int
++	}{
++		{"zero", 0, 5, 0},
++		{"zero multiplier", 7, 0, 0},
++		{"positive", 3, 4, 12},
++		{"negative multiplicand", -3, 4, -12},
++		{"negative multiplier", 3, -4, -12},
++		{"both negative", -3, -4, 12},
++	}
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			if got := Mul(tt.a, tt.b); got != tt.want {
++				t.Errorf("Mul(%d, %d) = %d, want %d", tt.a, tt.b, got, tt.want)
++			}
++		})
++	}
++}

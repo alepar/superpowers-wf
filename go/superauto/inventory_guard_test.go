@@ -252,6 +252,7 @@ var literalPathAllowlist = []literalPathAllowance{
 	{"go/superauto/sweep_repair_test.go", "", "excluded path in a sweep repair fixture"},
 	{"go/superauto/testdata/checker/*/*.json", "", "harvested outputs preserve original run paths"},
 	{"go/superauto/testdata/spw-tc4/**", "", "recorded report input naming excluded paths"},
+	{"go/superauto/testdata/prompt-ab/**", "", "prompt A/B fixtures, captures and recorded replies keep the fixture run's record paths"},
 	{"tests/**/test-*.sh", "", "shell tests of the legacy SDD and super-code scripts"},
 	{"tests/**/*.mjs", "", "script tests of the legacy SDD and super-code scripts"},
 	{"tests/super-code/fixtures/**", "", "recorded fixtures of the legacy scripts"},

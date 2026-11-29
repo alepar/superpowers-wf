@@ -1,0 +1,65 @@
+{
+  "properties": {
+    "completionKind": {
+      "description": "implementation (the default) for delivered changes, or verification-only when acceptance permits it and every required check passes on unchanged source, with head equal to base.",
+      "maxLength": 1000,
+      "type": "string"
+    },
+    "head": {
+      "description": "The full commit SHA git rev-parse HEAD prints in the task worktree after your last commit, not a branch name or an abbreviation. The engine merges exactly this commit.",
+      "maxLength": 1000,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$",
+      "type": "string"
+    },
+    "patched": {
+      "description": "Repository-relative paths of files under vendor/ or third_party/ that this task edited after importing them, or imported already edited. Omit it when there is none.",
+      "items": {
+        "examples": [
+          "vendor"
+        ],
+        "pattern": "^[A-Za-z0-9_@+~\\[\\]-][A-Za-z0-9_.@+~/\\[\\]-]*$",
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "status": {
+      "anyOf": [
+        {
+          "const": "implemented",
+          "description": "The task is done and committed at head, including a verification-only completion and a review re-entry whose branch already holds the implementation."
+        },
+        {
+          "const": "already-merged",
+          "description": "The workspace setup reported the task already merged, so you returned early without implementing."
+        }
+      ],
+      "description": "The implementer's outcome: implemented, or already-merged when the workspace setup reports the task already merged.",
+      "enum": [
+        "implemented",
+        "already-merged"
+      ],
+      "type": "string"
+    },
+    "testPathspecs": {
+      "description": "The test files you added or changed, as git pathspecs separated by spaces and not quoted; the reviewer's git diff quotes each one.",
+      "maxLength": 1000,
+      "pattern": "^[^\\x60\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-]*$",
+      "type": "string"
+    },
+    "unverified": {
+      "description": "One line per check this run could not perform for lack of a host, each starting exactly not verified: no host: followed by what and why. Omit it when there is none.",
+      "items": {
+        "maxLength": 1000,
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "status",
+    "head",
+    "completionKind",
+    "testPathspecs"
+  ],
+  "type": "object"
+}

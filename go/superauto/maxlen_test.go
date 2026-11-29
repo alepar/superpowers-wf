@@ -86,7 +86,9 @@ func uncappedStrings(s any, path string) []string {
 		return nil
 	}
 	var out []string
-	if m["type"] == nil && m["enum"] == nil {
+	// A const branch (Enum.Describe's anyOf of described values) is one fixed
+	// value, bounded by itself.
+	if m["type"] == nil && m["enum"] == nil && m["const"] == nil {
 		out = append(out, path+" (untyped)")
 	}
 	// A string a form grammar checks (its schema states the pattern) is

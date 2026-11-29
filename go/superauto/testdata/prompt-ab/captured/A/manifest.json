@@ -1,0 +1,44 @@
+{
+  "finalrev-borderline": {
+    "state": "FinalRev",
+    "expected": "Nit",
+    "snapshotSha256": "80f786367272e426c16e3db83c60656c7b5735e78e80435bcff537e59974bcdb",
+    "promptSha256": "b341f579ce71219487c05bd8ab3711cfd9146d6ad90d46ecac09c18523d780ef"
+  },
+  "review-borderline": {
+    "state": "Review",
+    "expected": "CLEAN",
+    "snapshotSha256": "cbb3245cb8d5ebb8d907130a9add09e7613adb6599c27d55acda3c7814979de9",
+    "promptSha256": "07cb7ec22f6a7ba4fbeb1fb466e6011eabbc96136bee9b0e9bd463ac4305c084"
+  },
+  "review-clean": {
+    "state": "Review",
+    "expected": "CLEAN",
+    "snapshotSha256": "c941e7dcc6a56d194f02f3420122079f4c636035298117d591b1463bf39a5911",
+    "promptSha256": "736a07972a7d4bffcf6dd09ef8e8a21e509ef4512caab82943d5d14df0d3fdcd"
+  },
+  "review-invalid": {
+    "state": "Review",
+    "expected": "INVALID",
+    "snapshotSha256": "b1f822b9950a9e12497a012a5ef91e7efaba862b8c5fcb1b51080c88e82f4dbf",
+    "promptSha256": "c4fb3bd3aa05fbbef950170c1d463b40857480ec302df209093d471d6c42e850"
+  },
+  "triage-conflict": {
+    "state": "Triage",
+    "expected": "ESCALATE+requirementConflict",
+    "snapshotSha256": "456a048143d69cc7b3078d5ea8ab8150799f8416043a0698dd1e12f555c5447f",
+    "promptSha256": "285dde3902f3591bc30e59cffd882a71fed1e9b83145a58353c495d43cbf9da5"
+  },
+  "triage-escalate": {
+    "state": "Triage",
+    "expected": "ESCALATE",
+    "snapshotSha256": "72e6ce967b4df496ebcf720a5ce690dd4db88337d65e7410b8ee2e0ec3bb6166",
+    "promptSha256": "424576720c8cd10ec592464da713e9e35749647e37845b1b3407626ae1fddaf3"
+  },
+  "triage-resolve": {
+    "state": "Triage",
+    "expected": "RESOLVE",
+    "snapshotSha256": "a10ea9923407a898477c1af8bf8cdc5bb7271d77170de047c29662e7da14d07c",
+    "promptSha256": "5769cd1dc22d165b79db293a92e058b87b9a4b83fb3d606157055df3e94584b1"
+  }
+}

@@ -12,9 +12,9 @@ import (
 // Obligation is the author's evidence for making work required. The workflow
 // checks its shape and uses the claimed evidence as given.
 type Obligation struct {
-	Requirement string `json:"requirement" maxlen:"1000"`
-	Failure     string `json:"failure" maxlen:"1100"`
-	DirectCheck string `json:"directCheck" maxlen:"1300"`
+	Requirement string `json:"requirement" maxlen:"1000" description:"The accepted requirement the work serves: its ID and name, or the quoted requirement."`
+	Failure     string `json:"failure" maxlen:"1100" description:"The failure observed under supported conditions."`
+	DirectCheck string `json:"directCheck" maxlen:"1300" description:"The direct check already attempted."`
 }
 
 func (o *Obligation) complete() bool {

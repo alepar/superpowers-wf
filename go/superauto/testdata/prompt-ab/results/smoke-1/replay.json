@@ -1,0 +1,43 @@
+[
+  {
+    "fixture": "review-clean",
+    "arm": "B",
+    "model": "claude-sonnet-5-5",
+    "trial": 1,
+    "order": 1,
+    "file": "review-clean__claude-sonnet-5-5__t1__B.raw.json",
+    "envelope": "fenced+prose",
+    "submitted": true,
+    "accepted": true,
+    "label": "CLEAN",
+    "next": "MergeGuard",
+    "routeTail": [
+      "super-code/task/MergeGuard",
+      "super-code/task/Merge",
+      "super-code/task/Close",
+      "super-code/task/TaskDone",
+      "super-code/RoundEnd",
+      "super-code/RoundSnapshotWritten",
+      "super-code/RoundSuiteGate",
+      "super-code/RoundSuite",
+      "super-code/ExternalRepair",
+      "super-code/CloseReady",
+      "super-code/RootState",
+      "super-code/ReadyProbe",
+      "super-code/Round",
+      "super-code/RoundEnd",
+      "super-code/RoundSnapshotWritten",
+      "super-code/FinishBuildGate",
+      "super-code/FinishSmokeGate",
+      "super-code/Finish",
+      "super-code/ReviewSnapshot",
+      "super-code/codeSnapshotWritten[ReviewSnapshot]",
+      "super-code/FinalRev"
+    ],
+    "usage": {
+      "input": 10574,
+      "output": 567,
+      "total": 11141
+    }
+  }
+]

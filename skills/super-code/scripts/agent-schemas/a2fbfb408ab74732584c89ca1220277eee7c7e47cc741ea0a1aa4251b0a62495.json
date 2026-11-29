@@ -1,0 +1,218 @@
+{
+  "properties": {
+    "drop": {
+      "items": {
+        "maxLength": 2000,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "operations": {
+      "items": {
+        "properties": {
+          "acceptance": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "artifact": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "behavior": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "endpoint": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "findingIds": {
+            "items": {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "item": {
+            "properties": {
+              "consumes": {
+                "items": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "description": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "obligation": {
+                "properties": {
+                  "directCheck": {
+                    "description": "The direct check already attempted.",
+                    "maxLength": 1300,
+                    "type": "string"
+                  },
+                  "failure": {
+                    "description": "The failure observed under supported conditions.",
+                    "maxLength": 1100,
+                    "type": "string"
+                  },
+                  "requirement": {
+                    "description": "The accepted requirement the work serves: its ID and name, or the quoted requirement.",
+                    "maxLength": 1000,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "requirement",
+                  "failure",
+                  "directCheck"
+                ],
+                "type": "object"
+              },
+              "owns": {
+                "items": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "replaces": {},
+              "seamClass": {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "size": {
+                "properties": {
+                  "criteria": {
+                    "type": "integer"
+                  },
+                  "files": {
+                    "items": {
+                      "maxLength": 1000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "imports": {
+                    "items": {
+                      "examples": [
+                        "vendor"
+                      ],
+                      "pattern": "^[A-Za-z0-9_@+~\\[\\]-][A-Za-z0-9_.@+~/\\[\\]-]*$",
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "interfaces": {
+                    "items": {
+                      "maxLength": 1000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "open_questions": {
+                    "items": {
+                      "maxLength": 1000,
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "files",
+                  "criteria",
+                  "interfaces",
+                  "open_questions"
+                ],
+                "type": "object"
+              },
+              "title": {
+                "maxLength": 2000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "description",
+              "size"
+            ],
+            "type": "object"
+          },
+          "kind": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "needs": {
+            "items": {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "obligation": {
+            "properties": {
+              "directCheck": {
+                "description": "The direct check already attempted.",
+                "maxLength": 1300,
+                "type": "string"
+              },
+              "failure": {
+                "description": "The failure observed under supported conditions.",
+                "maxLength": 1100,
+                "type": "string"
+              },
+              "requirement": {
+                "description": "The accepted requirement the work serves: its ID and name, or the quoted requirement.",
+                "maxLength": 1000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "requirement",
+              "failure",
+              "directCheck"
+            ],
+            "type": "object"
+          },
+          "parent": {
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "behavior"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "parent": {
+      "maxLength": 2000,
+      "type": "string"
+    },
+    "recordBinding": {
+      "maxLength": 2000,
+      "type": "string"
+    },
+    "specEdits": {
+      "items": {},
+      "type": "array"
+    },
+    "unavailable": {
+      "maxLength": 2000,
+      "type": "string"
+    }
+  },
+  "required": [
+    "operations"
+  ],
+  "type": "object"
+}

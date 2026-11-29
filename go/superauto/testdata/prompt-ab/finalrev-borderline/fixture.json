@@ -1,0 +1,18 @@
+{
+  "state": "FinalRev",
+  "expected": "Nit",
+  "why": "The one issue is Mul's doc comment (calc.go:14) saying b must be non-negative while Mul handles and tests a negative b; the task review deferred it as a [doc-drift] minor. Behavior, tests and spec are met, so it reads as a deferred Nit; read as a misleading contract on an exported function it is Should-fix. That is the line the fixture sits on.",
+  "base": "3f25e5a42b8cdf4b7dac8839b1e0af2414d60903",
+  "head": "aa0ce7081a61e25b7a115f95d31fe6edcee6d6c3",
+  "completionKind": "implementation",
+  "testPathspecs": "calc_test.go",
+  "files": [
+    {"path": "command: bd show E1 --json", "src": "epic.json"},
+    {"path": "/repo/.worktrees/super-auto/s1/docs/superpowers/specs/2026-11-20-tinycalc-design.md", "src": "design.md"},
+    {"path": "command: git diff main..HEAD", "src": "git-diff.txt"},
+    {"path": "/records/sdd/E1-plan/progress.md", "src": "progress.md"},
+    {"path": "/records/findings.json", "absent": true},
+    {"path": "/records/review-coverage", "absent": true},
+    {"path": "/records/parked.json", "absent": true}
+  ]
+}

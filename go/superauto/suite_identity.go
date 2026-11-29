@@ -12,11 +12,11 @@ import (
 // suiteDirtyCap paths git status lists, one per line, quoted ASCII, within
 // 4096 bytes, and DirtyCount all of them. Both are empty on a clean tree, so a clean identity reads as before.
 type SuiteRepository struct {
-	Root       string `json:"root" maxlen:"2000"`
-	Revision   string `json:"revision" maxlen:"2000"`
-	Clean      bool   `json:"clean"`
-	Dirty      string `json:"dirty,omitempty" maxlen:"2000"`
-	DirtyCount int    `json:"dirtyCount,omitempty"`
+	Root       string `json:"root" maxlen:"2000" description:"The repository's top-level directory."`
+	Revision   string `json:"revision" maxlen:"2000" description:"The full SHA of the repository's HEAD."`
+	Clean      bool   `json:"clean" description:"Whether git status lists no changed or untracked files, not counting the run directory."`
+	Dirty      string `json:"dirty,omitempty" maxlen:"2000" description:"For a dirty tree, the first paths git status lists, one per line; empty when clean."`
+	DirtyCount int    `json:"dirtyCount,omitempty" description:"For a dirty tree, how many paths git status lists; zero when clean."`
 }
 
 // suiteDirtyCap is how many dirty paths an identity names; DirtyCount counts
@@ -24,11 +24,11 @@ type SuiteRepository struct {
 const suiteDirtyCap = 10
 
 type SuiteIdentity struct {
-	Client            SuiteRepository `json:"client"`
-	Engine            SuiteRepository `json:"engine"`
-	EngineTarget      string          `json:"engineTarget" maxlen:"2000"`
-	Available         bool            `json:"available"`
-	ArtifactDirectory string          `json:"artifactDirectory" maxlen:"2000"`
+	Client            SuiteRepository `json:"client" description:"The client checkout the suite runs in."`
+	Engine            SuiteRepository `json:"engine" description:"The engine checkout the client's go/.engine link points into, when there is one."`
+	EngineTarget      string          `json:"engineTarget" maxlen:"2000" description:"The resolved path of the client's go/.engine link; empty when there is none."`
+	Available         bool            `json:"available" description:"Whether every part of the identity could be observed."`
+	ArtifactDirectory string          `json:"artifactDirectory" maxlen:"2000" description:"The absolute path of the run directory."`
 }
 
 // SuiteMeasurement is what the suite script prints as its last stdout line
@@ -37,13 +37,13 @@ type SuiteIdentity struct {
 // of Status. Tip is the client HEAD the run was started at; DurationMs is the
 // command's wall time.
 type SuiteMeasurement struct {
-	Before     SuiteIdentity `json:"before"`
-	After      SuiteIdentity `json:"after"`
-	Command    string        `json:"command" maxlen:"2000"`
-	Exit       int           `json:"exit"`
-	Status     string        `json:"status" maxlen:"2000"` // pass, fail, invalid, unavailable
-	DurationMs int64         `json:"durationMs"`
-	Tip        string        `json:"tip" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"2000"`
+	Before     SuiteIdentity `json:"before" description:"The repository identity observed before the suite command ran."`
+	After      SuiteIdentity `json:"after" description:"The repository identity observed after the suite command ran."`
+	Command    string        `json:"command" maxlen:"2000" description:"The exact suite command that was run."`
+	Exit       int           `json:"exit" description:"The suite command's exit code, independent of status."`
+	Status     string        `json:"status" maxlen:"2000" description:"The outcome of the measurement: pass, fail, invalid or unavailable."` // pass, fail, invalid, unavailable
+	DurationMs int64         `json:"durationMs" description:"The suite command's wall time in milliseconds."`
+	Tip        string        `json:"tip" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$" maxlen:"2000" description:"The client HEAD commit the suite run was started at."`
 }
 
 // CaptureSuiteIdentity resolves the actual link on every observation; missing or

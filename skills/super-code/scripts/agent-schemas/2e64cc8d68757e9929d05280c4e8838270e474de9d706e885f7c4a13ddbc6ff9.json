@@ -1,0 +1,191 @@
+{
+  "properties": {
+    "coverageDisposition": {
+      "description": "Only on RESOLVE, when you settle a bounded coverage limitation for downstream review. The workflow records it as known unmet coverage.",
+      "properties": {
+        "authority": {
+          "description": "The governing decision, spec clause or feasibility evidence.",
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "behavior": {
+          "description": "What is allowed, or what remains unmet, under that condition.",
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "condition": {
+          "description": "The exact platform or trigger the disposition covers.",
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "guarantees": {
+          "description": "What must still hold under that condition.",
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "id": {
+          "description": "The governing baseline row, or a stable decision ID when there is none.",
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "personDecision": {
+          "description": "Set by the workflow to the person's approval of a changed disposition; leave it unset.",
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "source": {
+          "description": "Set by the workflow from the amendment or triage that published the disposition; leave it unset.",
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "status": {
+          "description": "changed for a coverage change approved through a design amendment, or unmet for behavior that remains unmet.",
+          "maxLength": 2000,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "authority",
+        "condition",
+        "behavior",
+        "guarantees"
+      ],
+      "type": "object"
+    },
+    "detail": {
+      "description": "For RESOLVE (required, not blank): the clarification the task is re-dispatched with, recorded on the task bead; lead with what to do differently. For ESCALATE: one paragraph for the user, opening with the decision needed.",
+      "maxLength": 17000,
+      "type": "string"
+    },
+    "requirementConflict": {
+      "description": "Only with ESCALATE, when two distinct accepted guarantees apply under the same supported condition and a direct check shows their outcomes are incompatible.",
+      "properties": {
+        "affectedTasks": {
+          "description": "The IDs of other open task briefs the conflict affects.",
+          "items": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "condition": {
+          "description": "The shared trigger under which both guarantees apply.",
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "conditionRef": {
+          "description": "The exact ID of the pair and trigger when the accepted spec lists them under Requirement conflict conditions.",
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "directCheck": {
+          "description": "The direct check or worked case that establishes the incompatibility.",
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "exceptionalLimitation": {
+          "description": "What cannot be guaranteed under the original trigger.",
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "finishChecks": {
+          "description": "Not accepted: a non-empty list is refused. Name finish producers in finishProducers instead.",
+          "items": {
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "finishProducers": {
+          "description": "One entry per finish check that needs a producer, each with the producing task.",
+          "items": {
+            "properties": {
+              "check": {
+                "description": "The finish check that needs the producer: build or smoke.",
+                "enum": [
+                  "build",
+                  "smoke"
+                ],
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "task": {
+                "description": "The ID of the task that actually produces what the check needs.",
+                "maxLength": 2000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "check",
+              "task"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "requirements": {
+          "description": "Exactly two entries, one per conflicting accepted guarantee, with distinct refs.",
+          "items": {
+            "properties": {
+              "guarantee": {
+                "description": "The outcome that requirement requires.",
+                "maxLength": 2000,
+                "type": "string"
+              },
+              "ref": {
+                "description": "The accepted baseline row, decision, repository requirement or coverage alias the guarantee comes from.",
+                "maxLength": 2000,
+                "type": "string"
+              }
+            },
+            "required": [
+              "ref",
+              "guarantee"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "supportedCondition": {
+          "description": "Where both guarantees can hold under the proposed reading; distinct from condition.",
+          "maxLength": 2000,
+          "type": "string"
+        }
+      },
+      "required": [
+        "requirements",
+        "condition",
+        "supportedCondition",
+        "exceptionalLimitation",
+        "directCheck"
+      ],
+      "type": "object"
+    },
+    "verdict": {
+      "anyOf": [
+        {
+          "const": "RESOLVE",
+          "description": "The task can proceed now on a re-dispatch with the clarification in detail."
+        },
+        {
+          "const": "ESCALATE",
+          "description": "The blocker needs the user: a decision the user owns, a new requirement, a dependency outside this tree, a permission the run lacks, or a requirement conflict."
+        }
+      ],
+      "description": "RESOLVE or ESCALATE.",
+      "enum": [
+        "RESOLVE",
+        "ESCALATE"
+      ],
+      "maxLength": 1000,
+      "type": "string"
+    }
+  },
+  "required": [
+    "verdict",
+    "detail"
+  ],
+  "type": "object"
+}
