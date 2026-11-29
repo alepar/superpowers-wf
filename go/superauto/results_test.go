@@ -150,6 +150,32 @@ func TestRoastReportRejectsDuplicateKeys(t *testing.T) {
 	}
 }
 
+// An entry of a roast report's string lists that folds to nothing is refused at
+// submission: it would render as an empty list item, which report-verdict
+// --complete refuses for the whole report (sw-gkzb).
+func TestRoastReportRefusesEmptyListEntries(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name string
+		set  func(*RoastReportResult, []string)
+	}{
+		{"rejected", func(r *RoastReportResult, v []string) { r.Rejected = v }},
+		{"nits", func(r *RoastReportResult, v []string) { r.Nits = v }},
+		{"escalations", func(r *RoastReportResult, v []string) { r.Escalations = v }},
+		{"priorHistory", func(r *RoastReportResult, v []string) { r.PriorHistory = v }},
+	} {
+		r := roastResult("clean", nil)
+		c.set(&r, []string{"kept", " \n\t "})
+		if err := checkRoastReport(r); err == nil || !strings.Contains(err.Error(), c.name+" 1 is empty") {
+			t.Errorf("%s: err %v, want a refusal naming %s 1", c.name, err, c.name)
+		}
+		c.set(&r, []string{"kept", "\x00"})
+		if err := checkRoastReport(r); err != nil {
+			t.Errorf("%s: a NUL entry renders as U+FFFD, not empty: %v", c.name, err)
+		}
+	}
+}
+
 func gapReview(findings ...CoverageFinding) CoverageReviewResult {
 	return CoverageReviewResult{
 		Requirements: []CoverageMapping{{ID: "R2", Tasks: []string{}}},

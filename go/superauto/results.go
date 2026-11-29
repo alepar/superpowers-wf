@@ -160,6 +160,18 @@ func checkRoastReport(r RoastReportResult) error {
 	case strings.TrimSpace(r.SeatAgreement) == "":
 		return fmt.Errorf("seatAgreement is required")
 	}
+	// Each entry is one list item; an entry that folds to nothing would render
+	// as an empty item, which the report's readers refuse.
+	for _, l := range []struct {
+		name    string
+		entries []string
+	}{{"rejected", r.Rejected}, {"nits", r.Nits}, {"escalations", r.Escalations}, {"priorHistory", r.PriorHistory}} {
+		for i, e := range l.entries {
+			if oneLine(e) == "" {
+				return fmt.Errorf("%s %d is empty; drop it or give its text", l.name, i)
+			}
+		}
+	}
 	seen := map[string]int{}
 	for i, f := range r.Confirmed {
 		switch {
