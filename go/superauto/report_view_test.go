@@ -166,22 +166,22 @@ func TestReportViewReadsEqualMarkdownReads(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(withView, strings.TrimSuffix(c.base, ".md")+".view.json"), []byte(viewJSON(c.view)+"\n"), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			run := func(d string, name string, args ...string) (string, int) {
+			// run returns a command's stdout, exit code and stderr. Stderr is reported only with a
+			// failure: a refusal both sides share (an empty item, sw-gkzb) is expected and not noise
+			// to read as a cause (sw-bk47).
+			run := func(d string, name string, args ...string) (string, int, string) {
 				cmd := exec.Command("bash", append([]string{name}, args...)...)
 				cmd.Dir = d
 				var out, stderr bytes.Buffer
 				cmd.Stdout, cmd.Stderr = &out, &stderr
 				err := cmd.Run()
-				if stderr.Len() > 0 {
-					t.Logf("%s %v: %s", filepath.Base(name), args, stderr.String())
-				}
 				code := 0
 				if e, ok := err.(*exec.ExitError); ok {
 					code = e.ExitCode()
 				} else if err != nil {
 					t.Fatal(err)
 				}
-				return out.String(), code
+				return out.String(), code, stderr.String()
 			}
 			// Beside the view, the markdown is junk: an output equal to the
 			// markdown's read proves the view was read.
@@ -189,22 +189,22 @@ func TestReportViewReadsEqualMarkdownReads(t *testing.T) {
 				t.Fatal(err)
 			}
 			for _, mode := range [][]string{{c.base}, {"--keys", c.base}, {"--complete", "--source", "s1", c.base}} {
-				want, wc := run(mdOnly, rv, mode...)
-				got, gc := run(withView, rv, mode...)
+				want, wc, werr := run(mdOnly, rv, mode...)
+				got, gc, gerr := run(withView, rv, mode...)
 				// A refusal is a read too: the view refuses what the markdown does,
 				// with the same exit (an entry that folds to nothing renders `- `,
 				// an empty finding item; see the branch notes).
 				if got != want || gc != wc {
-					t.Errorf("report-verdict %v: the view reads\n%s(exit %d)\nthe markdown reads\n%s(exit %d)", mode, got, gc, want, wc)
+					t.Errorf("report-verdict %v: the view reads\n%s(exit %d, stderr %q)\nthe markdown reads\n%s(exit %d, stderr %q)", mode, got, gc, gerr, want, wc, werr)
 				}
 			}
 			if c.view.Kind != "roast" {
 				return
 			}
 			ledger := func(d string) string {
-				out, code := run(d, fl, "--loop", "design", "--out", filepath.Join(d, "ledger.md"), "--report", "1="+c.base)
+				out, code, stderr := run(d, fl, "--loop", "design", "--out", filepath.Join(d, "ledger.md"), "--report", "1="+c.base)
 				if code != 0 {
-					t.Fatalf("findings-ledger exited %d: %s", code, out)
+					t.Fatalf("findings-ledger in %s exited %d: %s%s", filepath.Base(d), code, out, stderr)
 				}
 				b, err := os.ReadFile(filepath.Join(d, "ledger.md"))
 				if err != nil {

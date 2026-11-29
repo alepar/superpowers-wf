@@ -1431,14 +1431,20 @@ while (true) {
     // `seamOutcome` feeds the `Merge:` ledger line's `seam-review` field — `none` unless the seam
     // branch below runs, `cleared` if the scoped review came back CLEAN, `fixed` if its one fix ran.
     let seamOutcome = 'none'
+    // Every file a rebase of this task conflicted on, over all its merge dispatches: a re-merge after
+    // the seam review (or a check retry) has rebased already and reports none, but the conflict was
+    // real and the record keeps it (sw-s9eu); the seam field records how it was resolved.
+    const rebaseConflicts = []
+    const seenMerge = mm => { for (const f of conflictFiles(mm)) if (!rebaseConflicts.includes(f)) rebaseConflicts.push(f); return mm }
+    const conflictsSeen = mm => (seenMerge(mm), [...rebaseConflicts])
     if (integrationBlocked) { log(`merge:${r.id} not attempted — the merge lane is held: ${integrationBlocked}; ${r.id} stays unsettled for the relaunch`); return }
     // Composed review: an in-tree blocker this task consumes that landed after the task branched (not
     // a stack parent, whose code it was cut on) gets the seam review even with no shared file — the
     // composition defects per-task review misses sit in consumers of an interface, not in its file.
     const composedWith = (rowOf(r.id) ? effDeps(rowOf(r.id)) : []).filter(d => !(r.att?.parents ?? []).includes(d) && (landedAt.get(d) ?? -1) > (r.att?.startedAt ?? Infinity))
     if (composedWith.length) r = { ...r, composedWith }
-    let m = await dispatch(() => mergePrompt(r, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand), `merge:${r.id}`,
-      { label: `merge:${r.id}`, phase: 'Integrate', ...tier('reviewer'), schema: MERGE })
+    let m = seenMerge(await dispatch(() => mergePrompt(r, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand), `merge:${r.id}`,
+      { label: `merge:${r.id}`, phase: 'Integrate', ...tier('reviewer'), schema: MERGE }))
     // Post-rebase seam check: a rebase onto sibling changes in the same files gets one scoped seam
     // review (and at most one fix) before merging, then the merge re-dispatches with `seamCleared`.
     if (m && !m.merged && Array.isArray(m.seamOverlap) && m.seamOverlap.length) {
@@ -1460,8 +1466,8 @@ while (true) {
       } else {
         seamOutcome = 'cleared'
       }
-      m = await dispatch(() => mergePrompt({ ...r, seamCleared: true }, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand), `merge:${r.id}:seam-cleared`,
-        { label: `merge:${r.id}:seam-cleared`, phase: 'Integrate', ...tier('reviewer'), schema: MERGE })
+      m = seenMerge(await dispatch(() => mergePrompt({ ...r, seamCleared: true }, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand), `merge:${r.id}:seam-cleared`,
+        { label: `merge:${r.id}:seam-cleared`, phase: 'Integrate', ...tier('reviewer'), schema: MERGE }))
       if (!m) { log(`merge for ${r.id} after its seam review unavailable (null dispatch) — no merge happened; leaving ${r.id} unsettled this round`); return }
     }
     // Null merge: no merge happened and it is not the blocker path; the bead stays open and re-enters
@@ -1474,7 +1480,7 @@ while (true) {
     // neither a failed merge nor blocker-worthy. Log, quarantine, continue; see handleAuthRefusal.
     // A refused merge still gets its `Merge:` line (an unresolved rebase conflict counts), ending
     // `→ auth-refused`, so Metrics see every attempt.
-    const authMerge = mm => { noteLedger(r.id, record('merge-line', { task:r.id, rebaseConflictFiles:conflictFiles(mm), seam:seamOutcome, check:'none', outcome:'auth-refused' })); return () => handleAuthRefusal(r, mm.authRefused) }
+    const authMerge = mm => { noteLedger(r.id, record('merge-line', { task:r.id, rebaseConflictFiles:conflictsSeen(mm), seam:seamOutcome, check:'none', outcome:'auth-refused' })); return () => handleAuthRefusal(r, mm.authRefused) }
     if (!m.merged && m.authRefused) return authMerge(m)
     const holdLane = mm => {
       const held = typeof mm.detachedHead === 'string' && mm.detachedHead.trim() ? `integration worktree ${integrationWorktree} not on ${integrationBranch} (${mm.detachedHead.trim()})`
@@ -1486,7 +1492,7 @@ while (true) {
           ...(mm.dirty?.length ? { dirty: mm.dirty.slice(0, 5), dirtyCount: mm.dirty.length } : {}), ...(mm.detachedHead ? { detachedHead: mm.detachedHead } : {}) }, r.id)
       log(`INTEGRATION BLOCKED at merge:${r.id} — ${held}. No merge was attempted and no bead closed; the merge lane is held for the rest of this run (no per-task blocker beads), no new task starts, and the run stops at the round boundary with stopReason 'integration-blocked'`)
       noteSlowness(`integration blocked: ${held} → merge lane held; clear it and relaunch`)
-      noteLedger(r.id, record('merge-line', { task:r.id, rebaseConflictFiles:conflictFiles(mm), seam:seamOutcome, check:'none', outcome:{ held:flat(held) } }))
+      noteLedger(r.id, record('merge-line', { task:r.id, rebaseConflictFiles:conflictsSeen(mm), seam:seamOutcome, check:'none', outcome:{ held:flat(held) } }))
       return true
     }
     if (holdLane(m)) return
@@ -1494,8 +1500,8 @@ while (true) {
     // triage or blocker; a second abort leaves the task unsettled for the next round.
     if (!m.merged && m.check === 'aborted') {
       log(`merge check for ${r.id} was killed before its verdict (${String(m.checkOutput || 'no detail').replace(/\s+/g, ' ').slice(0, 200)}) — no result, not a failure; re-dispatching the merge once`)
-      m = await dispatch(() => mergePrompt({ ...r, seamCleared: true }, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand), `merge:${r.id}:check-retry`,
-        { label: `merge:${r.id}:check-retry`, phase: 'Integrate', ...tier('reviewer'), schema: MERGE })
+      m = seenMerge(await dispatch(() => mergePrompt({ ...r, seamCleared: true }, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand), `merge:${r.id}:check-retry`,
+        { label: `merge:${r.id}:check-retry`, phase: 'Integrate', ...tier('reviewer'), schema: MERGE }))
       if (!m) { log(`merge for ${r.id} after an aborted check unavailable (null dispatch) — leaving ${r.id} unsettled this round`); return }
       if (!m.merged && m.authRefused) return authMerge(m)
       if (holdLane(m)) return
@@ -1546,8 +1552,8 @@ while (true) {
           if (rv.status !== 'CLEAN') {
             blockerFinding = `${failFinding} — the merge-check fix was rejected by its review: ${rv.finding || 'no finding text'}`
           } else {
-            m = await dispatch(() => mergePrompt({ ...r, seamCleared: true }, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand), `merge:${r.id}:check-fixed`,
-              { label: `merge:${r.id}:check-fixed`, phase: 'Integrate', ...tier('reviewer'), schema: MERGE })
+            m = seenMerge(await dispatch(() => mergePrompt({ ...r, seamCleared: true }, integrationBranch, integrationWorktree, blockerBeadOf.get(r.id), mergeCheckCommand), `merge:${r.id}:check-fixed`,
+              { label: `merge:${r.id}:check-fixed`, phase: 'Integrate', ...tier('reviewer'), schema: MERGE }))
             if (!m) { log(`merge for ${r.id} after its merge-check fix unavailable (null dispatch) — no merge happened; leaving ${r.id} unsettled this round`); return }
             if (!m.merged && m.authRefused) return authMerge(m)
             if (holdLane(m)) return
@@ -1581,7 +1587,7 @@ while (true) {
       const range = { base:m.mergeBase, head:m.head }
       const removed = Array.isArray(m.removedIdentical) ? m.removedIdentical.map(flat).filter(Boolean) : []
       const cleanupLines = (m.cleanup?.lines ?? []).map(flat).filter(Boolean)
-      noteLedger(r.id, [record('merge-line', { task:r.id, rebaseConflictFiles:conflictFiles(m), seam:seamOutcome, check:checkText }),
+      noteLedger(r.id, [record('merge-line', { task:r.id, rebaseConflictFiles:conflictsSeen(m), seam:seamOutcome, check:checkText }),
         ...(removed.length ? [record('merge-cleanup', { task:r.id, removed })] : []),
         ...(cleanupLines.length && Number.isInteger(m.cleanup?.exit) ? [record('cleanup', { task:r.id, exit:m.cleanup.exit, lines:cleanupLines })] : []),
         ...(closureOkay && !r.parkReason ? [entry(r.n, r.id, 'merged', { range, fixPass:!!r.fixPass })] : [])])
@@ -1609,7 +1615,7 @@ while (true) {
     }
     // `Merge:` ledger line, failure path, noted before the blocker path's own lines. `n: r.n` is
     // carried so the blocker's ledger line can cite the plan ordinal.
-    noteLedger(r.id, record('merge-line', { task:r.id, rebaseConflictFiles:conflictFiles(m), seam:seamOutcome, check:checkText, outcome:'blocker' }))
+    noteLedger(r.id, record('merge-line', { task:r.id, rebaseConflictFiles:conflictsSeen(m), seam:seamOutcome, check:checkText, outcome:'blocker' }))
     return () => handleBlocker({ id: r.id, n: r.n, blockerBead: m.blockerBead, finding: blockerFinding }, planned.planPath, onResolve)
   }
   // Already-merged re-entry: close the task bead (and its RESOLVEd blocker bead), settle completed,

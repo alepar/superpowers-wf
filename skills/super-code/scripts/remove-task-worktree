@@ -167,7 +167,7 @@ if [ "$mode" = sweep ]; then
   fi
   for br in "$@"; do
     git rev-parse --verify -q "refs/heads/$br" >/dev/null || continue
-    if git worktree list --porcelain | grep -qxF -- "branch refs/heads/$br"; then continue; fi
+    if grep -qxF -- "branch refs/heads/$br" < <(git worktree list --porcelain); then continue; fi
     if ! git merge-base --is-ancestor "$br" "$integ"; then echo "kept: $br — not merged into $integ"; rc=3; continue; fi
     idir=$(integ_dir "$integ")
     if [ -n "$idir" ] && git -C "$idir" branch -d "$br" >/dev/null 2>&1; then echo "deleted: $br"; else echo "kept: $br — git branch -d refused"; rc=3; fi

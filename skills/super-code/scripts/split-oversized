@@ -63,7 +63,7 @@ child_items=$(jq -r '.children[].acceptance' "$prop" | items || true)
 orig_items=$(o '.acceptance_criteria // ""' | items || true)
 while IFS= read -r item; do
   [ -n "$item" ] || continue
-  if ! printf '%s\n' "$child_items" | grep -qFx -- "$item"; then
+  if ! grep -qFx -- "$item" <<<"$child_items"; then
     echo "refused: no child carries checklist item \"$item\""
     exit 3
   fi

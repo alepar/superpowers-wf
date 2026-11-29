@@ -3609,6 +3609,20 @@ async function main() {
     assertBucketsDisjoint(out.result)
   }
 
+  scenario('post-rebase seam: a rebase conflict the seam review clears stays on the Merge: record, which Metrics count (sw-s9eu)')
+  {
+    const canned = oneTaskCanned({
+      'merge:bd-101': { id: 'bd-101', merged: false, rebaseConflictFiles: ['calc.go'], seamOverlap: ['calc.go'], head: SHA('c'), mergeBase: SHA('b') },
+      'seam-review:bd-101': { id: 'bd-101', status: 'CLEAN' },
+      // The re-merge has rebased already: it reports no conflict of its own.
+      'merge:bd-101:seam-cleared': { id: 'bd-101', merged: true, mergeExit: 0, mergeHead: true, rebaseConflictFiles: [], head: SHA('c'), mergeBase: SHA('b') },
+    })
+    const out = await run({ args: liveArgs(), canned })
+    assertNoThrow(out)
+    check(out.counts['merge:bd-101:seam-cleared'] === 1 && JSON.stringify(out.result?.completed) === '["bd-101"]', 'seam-cleared merge lands the task')
+    check(/^Merge: bd-101 — rebase conflict: 1 files · seam-review cleared · check none$/.test(taskLedgerLine(out.trace, 'bd-101', /^Merge: /) ?? ''), 'the Merge: record keeps the initial rebase conflict and how the seam review resolved it', taskLedgerLine(out.trace, 'bd-101', /^Merge: /))
+  }
+
   scenario('post-rebase seam: NEEDS_FIX gets exactly one seam fix, then the merge — never a second seam round')
   {
     const canned = oneTaskCanned({

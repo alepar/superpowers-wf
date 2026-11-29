@@ -11,9 +11,14 @@
 //   ["prompt", s, text] · ["meta", s, text] (isMeta) · ["result", s, text] (a tool_result) ·
 //   ["skill", s, name] (a Skill tool use) · ["usage", s, ctx] · ["compact", s, trigger, pre, post].
 //   sideAgents: [{ id, label, start, end, context?, compact? }] ordinary subagents of that session.
-// The `ledger-append:launch` agent's prompt carries `Launch: args <launch>`, as the coordinator's does.
+// The `ledger-append:launch` agent's prompt carries `Launch: args <launch>`, as the coordinator's did
+// before the progress records. With FIXTURE_LEDGER=<absolute progress.md> it carries what it carries
+// today instead: the writer's append command, naming that ledger, with the records as base64; and
+// the launch-args record is written to that ledger by the real writer.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { join, dirname, resolve } from 'node:path'
+import { createHash } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 
 const [scenarioPath, out] = process.argv.slice(2)
 const sc = JSON.parse(readFileSync(scenarioPath, 'utf8'))
@@ -40,12 +45,22 @@ if (sc.journal !== false) {
   for (const a of [...agents].sort((x, y) => x.end - y.end)) rows.push(a.failed ? { type: 'failed', key: `v2:${a.id}`, agentId: a.id } : { type: 'result', key: `v2:${a.id}`, agentId: a.id, result: a.result ?? {} })
   writeFileSync(join(out, 'journal.jsonl'), rows.map(r => JSON.stringify(r)).join('\n') + '\n')
 }
+let launchPrompt = sc.launch ? `In /w, append to /w/progress.md:\n<ledger-line>Launch: args ${JSON.stringify(sc.launch)}</ledger-line>` : null
+if (sc.launch && process.env.FIXTURE_LEDGER) {
+  const ledger = process.env.FIXTURE_LEDGER
+  const writer = resolve(dirname(fileURLToPath(import.meta.url)), '../../skills/super-code/scripts/progress-ledger.mjs')
+  const L = await import(writer)
+  const records = [{ v: 1, kind: 'launch-args', args: sc.launch }]
+  L.appendRecords(ledger, L.markerOf(ledger), 'ep-plan.md', records)
+  const bytes = Buffer.from(JSON.stringify(records))
+  launchPrompt = `Working directory: /w. Run each command below exactly as given:\n<command>node '${writer}' append --ledger '${ledger}' --plan 'ep-plan.md' --records ${bytes.toString('base64')} --sha256 ${createHash('sha256').update(bytes).digest('hex')}</command>`
+}
 for (const a of agents) {
   writeFileSync(join(out, `agent-${a.id}.meta.json`), JSON.stringify({ agentType: 'workflow-subagent', description: a.label, workflowPhase: a.phase ?? 'Implement', model: 'sonnet' }))
   if (sc.transcripts === false) continue
   const row = (t, type, content) => ({ type, timestamp: at(t), agentId: a.id, isSidechain: true, message: { role: type, content } })
   const rows = [row(a.start, 'user', '[Workflow harness — user request] fixture run')]
-  if (a.label === 'ledger-append:launch' && sc.launch) rows.push(row(a.start, 'user', `In /w, append to /w/progress.md:\n<ledger-line>Launch: args ${JSON.stringify(sc.launch)}</ledger-line>`))
+  if (a.label === 'ledger-append:launch' && sc.launch) rows.push(row(a.start, 'user', launchPrompt))
   ;(a.tools ?? []).forEach((x, k) => {
     rows.push(row(x.start, 'assistant', [{ type: 'tool_use', id: `tu${k}`, name: x.name, input: x.name === 'Bash' ? { command: x.command, ...(x.description ? { description: x.description } : {}) } : { file_path: '/w/src/a.ts' } }]))
     rows.push(row(x.end, 'user', [{ type: 'tool_result', tool_use_id: `tu${k}`, content: 'ok' }]))

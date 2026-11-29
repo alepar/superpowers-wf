@@ -192,7 +192,11 @@ func declareEntryParams(d *wf.Def) entryParams {
 func SuperDesign() *wf.Def {
 	// sw-kxdv: the declared enums keep the journal's JSON strings.
 	return buildSuperDesign(Design()).Migrations(wf.Migration{
-		FromHash: "sha256:d70684b486f2f9d4", ToHash: "sha256:5151ed4cbe6d00db",
+		FromHash: "sha256:d70684b486f2f9d4", ToHash: "sha256:b8322f8b91eb98f5",
+	}, wf.Migration{
+		// sw-bk47: the grep -q pipelines in its scripts became redirections;
+		// outputs and recorded state are unchanged.
+		FromHash: "sha256:5151ed4cbe6d00db", ToHash: "sha256:b8322f8b91eb98f5",
 	})
 }
 
@@ -346,7 +350,11 @@ func designEpicRecord(outcome string) []wf.Effect {
 func SuperCode() *wf.Def {
 	// sw-kxdv: the declared enums keep the journal's JSON strings.
 	return buildSuperCode(Code(), Finish()).Migrations(wf.Migration{
-		FromHash: "sha256:1032b0080440a74c", ToHash: "sha256:eb6784fa559c5e0b",
+		FromHash: "sha256:1032b0080440a74c", ToHash: "sha256:42a587c4adbca653",
+	}, wf.Migration{
+		// sw-bk47: the grep -q pipelines in its scripts became redirections;
+		// outputs and recorded state are unchanged.
+		FromHash: "sha256:eb6784fa559c5e0b", ToHash: "sha256:42a587c4adbca653",
 	})
 }
 

@@ -55,6 +55,22 @@ for h in "## Per bead" "## Critical path, step by step" "## Schedule model" '```
   if grep -qF -- "$h" "$T/chain-p.md"; then pass "markdown has: $h"; else fail "markdown has: $h"; fi
 done
 
+echo "run-profile: a Workflow run's launch comes from its ledger's launch-args record, not its append prompt (sw-bo52)"
+# Today's launch append prompt is the writer's command with base64 records: no Launch: text to read.
+REC="$T/rec/.superpowers/sdd/ep-plan/progress.md"
+FIXTURE_LEDGER="$REC" build chain "$T/chain-rec"
+assert_eq "$(grep -c 'Launch: args' "$T/chain-rec"/agent-*.jsonl | awk -F: '{ n += $2 } END { print n }')" "0" "the launch prompt carries no Launch: line"
+run bash "$P" --workflow "$T/chain-rec" --out "$T/chain-rec-p"
+assert_eq "$code" 0 "a records-ledger run: exits 0"
+assert_eq "$(q "$T/chain-rec-p.json" "[d.cap, d.earlyUnblock].join(' ')")" "$(q "$T/chain-p.json" "[d.cap, d.earlyUnblock].join(' ')")" "the cap and early unblock come from the ledger the append command names"
+assert_eq "$(q "$T/chain-rec-p.json" "d.unmeasured.some(u => /no Launch: line/.test(u))")" "false" "and no Launch: line is reported missing"
+# A ledger the prompt names relative to the worktree, or one moved since: --ledger names it.
+mv "$T/rec" "$T/rec-moved"
+run bash "$P" --workflow "$T/chain-rec" --out "$T/chain-rec-q"
+assert_eq "$(q "$T/chain-rec-q.json" "d.unmeasured.some(u => /no Launch: line/.test(u))")" "true" "without its ledger the launch is unmeasured, never guessed"
+run bash "$P" --workflow "$T/chain-rec" --ledger "$T/rec-moved/.superpowers/sdd/ep-plan/progress.md" --out "$T/chain-rec-r"
+assert_eq "$(q "$T/chain-rec-r.json" "[d.cap, d.earlyUnblock].join(' ')")" "$(q "$T/chain-p.json" "[d.cap, d.earlyUnblock].join(' ')")" "--ledger supplies it"
+
 echo "run-profile: stack conflict and seam work holding the merge lane (cap 3)"
 # Q (kp.4) holds the lane 230–890 (seam review 300s + seam fix 300s); P1 and P2 queue behind it. K's
 # first attempt (402) bounces on a stack conflict; it re-cuts after both parents merged (952).

@@ -43,8 +43,9 @@ const USAGE = `usage: run-profile (--workflow <dir>... | --codex <thread>... | -
                       \`in-flight: unknown — <reason>\`
   --projects <dir>    where --discover looks for Claude Code sessions (default: ~/.claude/projects)
   --codex-home <dir>  where Codex keeps sessions/ (default: ~/.codex)
-  --ledger <file>     the run's progress.md, for ordinary-subagent runs (default: the one the
-                      coordinator's commands name): merge and task outcomes
+  --ledger <file>     the run's progress.md (default: the one the coordinator's commands name, by an
+                      absolute path): for ordinary-subagent runs, merge and task outcomes; for
+                      Workflow runs, the launch (its last launch-args record)
   --beads <file>      a saved \`bd list --all --json --limit 0\` dump: creation evidence, and for
                       ordinary-subagent runs the observed residual dependency graph
                       (default for ordinary runs: run bd in the coordinator's directory)
@@ -280,6 +281,28 @@ function launchArgs(rows) {
   return null
 }
 
+// The ledger a Workflow run's ledger appends name: the first existing absolute
+// `…/sdd/<epic>-plan/progress.md` path in an append agent's prompt (the writer's --ledger).
+function ledgerNamedBy(dir, agents) {
+  for (const a of agents.values()) {
+    if (!/^(ledger-append|ledger)(:|$)/.test(a.label ?? '')) continue
+    for (const r of readJsonl(join(dir, `agent-${a.id}.jsonl`)) ?? []) {
+      if (r.type !== 'user') continue
+      for (const m of textOf(r.message?.content).matchAll(LEDGER_RE)) if (existsSync(m[1])) return m[1]
+    }
+  }
+  return null
+}
+// A ledger's last launch arguments: a launch-args record when the ledger keeps records, else the
+// last `Launch: args {…}` line of a ledger written before them; null when it has neither.
+function ledgerLaunch(file) {
+  let progress
+  try { progress = readProgress(file, markerOf(file)) } catch { return null }
+  if (progress.marker) return progress.records.filter(r => r.kind === 'launch-args').at(-1)?.args ?? null
+  const lines = (progress.legacy ?? '').split('\n').filter(l => l.startsWith('Launch: args {'))
+  return lines.length ? leadingJson(lines.at(-1).slice('Launch: args '.length)) : null
+}
+
 // ---- labels: `<kind>:<bead>[:<suffix>]` for per-task dispatches, `<kind>[:<suffix>]` for run-level ----
 const BEAD_KINDS = new Set(['brief', 'impl', 'commit-nudge', 'review', 'fix', 'seam-review', 'merge', 'review-bead', 'triage',
   'clarify', 'notify', 'missing-blocker', 'unplanned-blocker', 'close-only', 'close-check', 'reopen', 'discard', 'ledger'])
@@ -435,8 +458,14 @@ function readRunMeta(dir) {
     a.phase ??= meta.workflowPhase
     a.model ??= meta.model
   }
+  // The run's launch arguments come from its ledger (sw-bo52): --ledger, else the ledger the run's
+  // append commands name by an absolute path; there, the last launch-args record, or a text-path
+  // view's last `Launch: args` line. Only a run from before the records, whose launch append
+  // carried that line in its prompt, is read from the prompt.
   let launch = null
-  for (const a of agents.values()) {
+  const ledgerFile = opt.ledger ?? ledgerNamedBy(dir, agents)
+  if (ledgerFile) launch = ledgerLaunch(ledgerFile)
+  if (!launch) for (const a of agents.values()) {
     if (a.label === 'ledger-append:launch') { launch = launchArgs(readJsonl(join(dir, `agent-${a.id}.jsonl`))); if (launch) break }
   }
   // A coordinator run reads its ledger, queries ready work or plans; other workflows that reuse

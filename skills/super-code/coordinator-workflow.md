@@ -1690,8 +1690,10 @@ timestamps, so per-bead timing is measured after the fact from the Workflow runt
 files. The invoking session generates one profile after each settled invocation, including a
 qualified or unavailable result; `coordinator.js` and Finish do not generate it. When the Workflow
 returns with a `stopReason` (not a budget-cap or first-outage return you
-relaunch), run `bash <this skill's dir>/scripts/run-profile --workflow <dir> … --out
-<workspace>/profile-<runId>` with one `--workflow` per run of this invocation, relaunches included
+relaunch), run `bash <this skill's dir>/scripts/run-profile --workflow <dir> … --ledger
+<workspace>/progress.md --out <workspace>/profile-<runId>` with one `--workflow` per run of this
+invocation, relaunches included (the launch's cap and early unblock come from the ledger's
+launch-args record)
 (each launch result prints its `Transcript dir:`; after a compaction, `--discover --epic <epicId>
 --latest` finds them), and append its whole stdout once to the ledger for that invocation. Those
 `Profile:` lines describe the observed invocation/residual graph, evidenced waits, planning-aware
