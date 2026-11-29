@@ -1,6 +1,7 @@
 {
   "properties": {
     "domains": {
+      "description": "Design-mode domain labels (1 to 3, most relevant first); empty array in PR mode, generic design, or scoped amendment.",
       "items": {
         "maxLength": 1000,
         "type": "string"
@@ -8,6 +9,7 @@
       "type": "array"
     },
     "lanes": {
+      "description": "PR-mode conditional lanes to activate; empty array in design mode or scoped amendment.",
       "items": {
         "maxLength": 1000,
         "type": "string"
@@ -15,6 +17,7 @@
       "type": "array"
     },
     "notes": {
+      "description": "Optional free prose; nothing reads it.",
       "maxLength": 3500,
       "type": "string"
     }

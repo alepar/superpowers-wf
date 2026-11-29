@@ -60,9 +60,9 @@ func pathStrings(paths []form.Of[form.RepoPath]) []string {
 // FindingLines is a line range a finding cites in one file: start through
 // end, 1-based and inclusive (end is start for one line).
 type FindingLines struct {
-	Path  form.Of[form.RepoPath] `json:"path"`
-	Start int                    `json:"start"`
-	End   int                    `json:"end"`
+	Path  form.Of[form.RepoPath] `json:"path" description:"Repository-relative file path cited by the finding (a path from paths)."`
+	Start int                    `json:"start" description:"First cited line number, 1-based and inclusive."`
+	End   int                    `json:"end" description:"Last cited line number, 1-based and inclusive (equals start for one line)."`
 }
 
 // covers reports whether the range holds line n of path p.

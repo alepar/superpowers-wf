@@ -267,31 +267,31 @@ type RoastSeat struct {
 type RoastScoutKind string
 
 type RoastScoutFinding struct {
-	Claim    string `json:"claim" maxlen:"2500"`
-	Location string `json:"location" maxlen:"2300"`
+	Claim    string `json:"claim" maxlen:"2500" description:"The specific problem in one sentence, scoped to exactly what the evidence supports."`
+	Location string `json:"location" maxlen:"2300" description:"Where the finding is for the reader (file:line in PR mode; section/quote or absent in design mode)."`
 	// Paths are the repository files the finding is about (sw-tagk): the
 	// location is for the reader, the paths for every decision about where
 	// the finding is (review excludes, scope work). None for a finding on no
 	// file.
-	Paths []form.Of[form.RepoPath] `json:"paths,omitempty"`
+	Paths []form.Of[form.RepoPath] `json:"paths,omitempty" description:"Repository-relative path of every file the finding is about, without line numbers; omit when the finding is on no file."`
 	// Lines are the line ranges the finding cites in its files (a design
 	// scout's spec lines): what the amend matcher reads (sw-xjwn).
-	Lines              []FindingLines `json:"lines,omitempty"`
-	Category           string         `json:"category" maxlen:"1000"`
-	External           bool           `json:"external"`
-	Evidence           string         `json:"evidence" maxlen:"8100"`
-	Kind               RoastScoutKind `json:"kind,omitempty" maxlen:"1000"`
-	Spike              string         `json:"spike,omitempty" maxlen:"2000"`
-	PreviouslyRejected bool           `json:"previouslyRejected,omitempty"`
+	Lines              []FindingLines `json:"lines,omitempty" description:"1-based inclusive line ranges cited in those files; omit when the finding cites no particular lines."`
+	Category           string         `json:"category" maxlen:"1000" description:"The lane or lens name for this scout dispatch."`
+	External           bool           `json:"external" description:"True if the claim depends on an external fact a judge must research; false if verifiable from the artifact or repo alone."`
+	Evidence           string         `json:"evidence" maxlen:"8100" description:"The diff/file or spec quote, cited URL and quote, or reasoning chain that backs the claim."`
+	Kind               RoastScoutKind `json:"kind,omitempty" maxlen:"1000" description:"Finding kind: ISSUE for every PR-mode finding; GAP or UNVERIFIED-ASSUMPTION (or omitted) in design mode."`
+	Spike              string         `json:"spike,omitempty" maxlen:"2000" description:"Optional Question / Cheapest test / Kill criteria when the finding rests on a load-bearing, high-uncertainty external assumption."`
+	PreviouslyRejected bool           `json:"previouslyRejected,omitempty" description:"True if the prior report rejected the same lead; omit otherwise."`
 	// ChangedSincePrior describes the cited text, not the claim's novelty or importance.
-	ChangedSincePrior *bool           `json:"changedSincePrior,omitempty"`
-	FailedFix         *RoastFailedFix `json:"failedFix,omitempty"`
+	ChangedSincePrior *bool           `json:"changedSincePrior,omitempty" description:"For a late-round lead, true if the cited text changed since the prior round, false if unchanged; omit when unknown."`
+	FailedFix         *RoastFailedFix `json:"failedFix,omitempty" description:"Present when current evidence shows an attempted fix regressed or left a previously confirmed defect in place; omit otherwise."`
 }
 
 // RoastFailedFix marks evidence that a previously confirmed defect survived an
 // attempted fix. ID names the requested fix in a scoped regression review.
 type RoastFailedFix struct {
-	ID string `json:"id,omitempty" maxlen:"1000"`
+	ID string `json:"id,omitempty" maxlen:"1000" description:"Exact matching ID from reviewFixes.items in a scoped regression lens; empty outside that lens."`
 }
 
 // RoastRawFinding is one pooled scout finding: its raw id is its position in
@@ -309,27 +309,27 @@ type RoastRawFinding struct {
 // deduper never rewrites a finding; mergeGroups assembles each merged
 // finding from its members, so no claim, location or evidence is lost.
 type RoastDedupeGroups struct {
-	Groups  []RoastDedupeGroup `json:"groups"`
-	Dropped []RoastDedupeDrop  `json:"dropped,omitempty"`
-	Notes   string             `json:"notes,omitempty" maxlen:"4100"`
+	Groups  []RoastDedupeGroup `json:"groups" description:"One entry per distinct retained finding; empty array when late-round policy excludes every raw lead."`
+	Dropped []RoastDedupeDrop  `json:"dropped,omitempty" description:"Raw finding IDs excluded by the late-round materiality policy; each ID appears once and in no group."`
+	Notes   string             `json:"notes,omitempty" maxlen:"4100" description:"Optional free prose; nothing reads it."`
 }
 
 // RoastDedupeDrop assigns a reason to a raw finding excluded by the late-round bar.
 type RoastDedupeDrop struct {
-	ID       *int    `json:"id"`
-	Reason   string  `json:"reason" maxlen:"1000"`
-	LedgerID *string `json:"ledgerId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"1000"`
+	ID       *int    `json:"id" description:"Raw integer finding ID excluded by the late-round bar."`
+	Reason   string  `json:"reason" maxlen:"1000" description:"Concrete reason the finding falls below the late-round materiality bar."`
+	LedgerID *string `json:"ledgerId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"1000" description:"Optional prior ledger candidate ID when this excluded lead matches a prior candidate."`
 }
 
 // RoastDedupeGroup is one group: its raw ids, the severity the deduper
 // suggests (it routes verification depth; judges never see it), its rank
 // (1 = most important), an optional shared claim, and an optional ledger match.
 type RoastDedupeGroup struct {
-	IDs               []int         `json:"ids"`
-	SuggestedSeverity RoastSeverity `json:"suggestedSeverity" maxlen:"1000"`
-	Rank              int           `json:"rank"`
-	MergedClaim       string        `json:"mergedClaim,omitempty" maxlen:"1300"`
-	LedgerID          *string       `json:"ledgerId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"1000"`
+	IDs               []int         `json:"ids" description:"Raw integer finding IDs belonging to this group (at least one)."`
+	SuggestedSeverity RoastSeverity `json:"suggestedSeverity" maxlen:"1000" description:"Suggested severity used to route verification depth; judges do not see it."`
+	Rank              int           `json:"rank" description:"Importance rank, 1 = most important (Blocking/Should-fix groups before Nit/FYI)."`
+	MergedClaim       string        `json:"mergedClaim,omitempty" maxlen:"1300" description:"Optional one-sentence shared root claim when members word the claim differently."`
+	LedgerID          *string       `json:"ledgerId,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"1000" description:"Optional prior ledger candidate ID when this group describes the same underlying defect."`
 }
 
 // RoastLedgerCandidate is an unresolved ledger entry on a file in the raw pool.
@@ -354,7 +354,7 @@ const (
 )
 
 type RoastIdentityVote struct {
-	SameDefect RoastIdentityAnswer `json:"sameDefect" maxlen:"1000"`
+	SameDefect RoastIdentityAnswer `json:"sameDefect" maxlen:"1000" description:"Whether the current finding and prior ledger entry describe the same underlying defect."`
 }
 
 // RoastFinding is one finding after dedupe, assembled from its group's raw
@@ -425,9 +425,9 @@ type RoastScoutResult struct {
 // Lanes, design-mode domain labels in Domains. Both are required; the
 // prompt leaves the other one empty.
 type RoastTriageResult struct {
-	Lanes   []string `json:"lanes" maxlen:"1000"`
-	Domains []string `json:"domains" maxlen:"1000"`
-	Notes   string   `json:"notes,omitempty" maxlen:"3500"`
+	Lanes   []string `json:"lanes" maxlen:"1000" description:"PR-mode conditional lanes to activate; empty array in design mode or scoped amendment."`
+	Domains []string `json:"domains" maxlen:"1000" description:"Design-mode domain labels (1 to 3, most relevant first); empty array in PR mode, generic design, or scoped amendment."`
+	Notes   string   `json:"notes,omitempty" maxlen:"3500" description:"Optional free prose; nothing reads it."`
 }
 
 // activated is the extra lanes the triage answer asks for: each named lane,
@@ -526,9 +526,9 @@ func assemblyFailed(r RoastAssembled) bool {
 // assembly: the size script's exit code and fits line,
 // and a cause when a step could not finish.
 type RoastAssembled struct {
-	Exit  int    `json:"exit"`
-	Fits  string `json:"fits" maxlen:"1000"`
-	Cause string `json:"cause" maxlen:"1300"`
+	Exit  int    `json:"exit" description:"Exit code of the last assembled-size run, or 2 when review-inputs failed."`
+	Fits  string `json:"fits" maxlen:"1000" description:"The fits line from the last assembled-size run verbatim, or unavailable when review-inputs failed."`
+	Cause string `json:"cause" maxlen:"1300" description:"Empty on success; otherwise the failed operation and evidence gap, prefixed with 'review input selection:' on review-inputs failure."`
 }
 
 // RoastSelection is the part of the assembler's review-inputs.json that decides
@@ -652,11 +652,11 @@ func (v RoastSeatVote) answer() RoastSeatAnswer {
 type RoastSeatVerdict string
 
 type RoastSeatAnswer struct {
-	Obligation  *Obligation      `json:"obligation,omitempty"`
-	Verdict     RoastSeatVerdict `json:"verdict" maxlen:"1000"`
-	Severity    RoastSeverity    `json:"severity" maxlen:"1000"`
-	Evidence    string           `json:"evidence" maxlen:"1500"`
-	PreExisting bool             `json:"preExisting,omitempty"`
+	Obligation  *Obligation      `json:"obligation,omitempty" description:"Optional obligation evidence for a reproduce CONFIRM in an obligation-enabled run."`
+	Verdict     RoastSeatVerdict `json:"verdict" maxlen:"1000" description:"Seat judgment on whether the finding is real and material."`
+	Severity    RoastSeverity    `json:"severity" maxlen:"1000" description:"Severity judgment for CONFIRM; set to FYI for REJECT or UNVERIFIED."`
+	Evidence    string           `json:"evidence" maxlen:"1500" description:"Short summary leading with the deciding fact and key citation; full detail goes in vote.md."`
+	PreExisting bool             `json:"preExisting,omitempty" description:"True when the defect was already present on the base branch (PR mode)."`
 }
 
 // RoastPanelVerdict carries agreement or the refute tiebreak decision.
@@ -719,13 +719,13 @@ type RoastProvenanceRequest struct {
 }
 
 type RoastProvenanceRow struct {
-	Group      string            `json:"group,omitempty" maxlen:"1000"`
-	Provenance FindingProvenance `json:"provenance,omitempty" maxlen:"1000"`
-	Evidence   string            `json:"evidence,omitempty" maxlen:"2700"`
+	Group      string            `json:"group,omitempty" maxlen:"1000" description:"Exact group ID from the provenance request."`
+	Provenance FindingProvenance `json:"provenance,omitempty" maxlen:"1000" description:"How this cycle's changes relate to the confirmed defect: 'regression' (landed fix brought back defective behavior), 'introduced-or-modified-this-cycle' (landed fix changed the mechanism), or 'earlier' (already present before this cycle)."`
+	Evidence   string            `json:"evidence,omitempty" maxlen:"2700" description:"Short citation (fix commit, blame, or before-and-after comparison) backing the attribution."`
 }
 
 type RoastProvenanceResult struct {
-	Rows []RoastProvenanceRow `json:"rows"`
+	Rows []RoastProvenanceRow `json:"rows" description:"One attribution row per group that the available evidence can attribute; omit unattributable groups."`
 }
 
 // RoastReadiness is the caller's source-readiness evidence, as
@@ -1150,7 +1150,11 @@ func checkScoutFindings(fs []RoastScoutFinding) error {
 func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 	d := wf.New(name)
 	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
-	registerAgentStringEnum[RoastScoutKind](d, "roast-scout-kind", append(slices.Clone(roastKinds), "")...)
+	registerAgentStringEnum[RoastScoutKind](d, "roast-scout-kind", append(slices.Clone(roastKinds), "")...).
+		Describe("ISSUE", "PR-mode finding.").
+		Describe("GAP", "Design-mode finding: unaddressed by the spec.").
+		Describe("UNVERIFIED-ASSUMPTION", "Design-mode finding: the design leans on something unverified.").
+		Describe("", "Omit for an ordinary design-mode finding that is neither a gap nor an unverified assumption.")
 	// A lane that carries reviewFixes (the scoped amendment's regression
 	// lens) runs on a fix-review state, whose answer alone has
 	// reviewedFixIds; every other scout's answer has no such field, so it
@@ -1251,7 +1255,7 @@ func (p *roastScoutPick) UnmarshalJSON(raw []byte) error {
 
 // RoastScoutAnswer is an ordinary scout's answer: its findings only.
 type RoastScoutAnswer struct {
-	Findings []RoastScoutFinding `json:"findings"`
+	Findings []RoastScoutFinding `json:"findings" description:"Raw findings raised by this scout lane (empty array when none)."`
 }
 
 func (a RoastScoutAnswer) result() RoastScoutResult { return RoastScoutResult{Findings: a.Findings} }
@@ -1259,8 +1263,8 @@ func (a RoastScoutAnswer) result() RoastScoutResult { return RoastScoutResult{Fi
 // RoastScoutReviewAnswer is the fix-review scout's answer: its findings and
 // the IDs of the requested fixes it checked, each one of its request's.
 type RoastScoutReviewAnswer struct {
-	Findings       []RoastScoutFinding `json:"findings"`
-	ReviewedFixIDs []FindingID         `json:"reviewedFixIds"`
+	Findings       []RoastScoutFinding `json:"findings" description:"Raw findings raised by this fix-review scout lane (empty array when none)."`
+	ReviewedFixIDs []FindingID         `json:"reviewedFixIds" description:"Exact IDs from reviewFixes.items whose named claims were checked against the amendment, whether the fix held or regressed; omit any unchecked ID."`
 }
 
 func (a RoastScoutReviewAnswer) result() RoastScoutResult {
@@ -1308,8 +1312,15 @@ func scoutReviewChecks() []wf.Check[RoastScoutReviewAnswer] {
 func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 	d := wf.New("super-roast-judge-seat")
 	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
-	registerAgentStringEnum[RoastSeatVerdict](d, "roast-seat-verdict", roastVerdicts...)
-	registerAgentStringEnum[RoastSeverity](d, "roast-severity", roastSeverities...)
+	registerAgentStringEnum[RoastSeatVerdict](d, "roast-seat-verdict", roastVerdicts...).
+		Describe("CONFIRM", "The finding is real and material.").
+		Describe("REJECT", "The finding is not real or not material; set severity to FYI.").
+		Describe("UNVERIFIED", "The evidence is inconclusive, including when reproduce cannot build or run a fair case or complete a worked design scenario; set severity to FYI.")
+	registerAgentStringEnum[RoastSeverity](d, "roast-severity", roastSeverities...).
+		Describe("Blocking", "If unaddressed, the change or design is likely to be wrong, lose data, or fail its core purpose; must fix before proceeding.").
+		Describe("Should-fix", "Significant risk or rework; address before or soon after merge.").
+		Describe("Nit", "Real but low-impact.").
+		Describe("FYI", "Context or observation, no action required (also used with REJECT or UNVERIFIED seat verdicts).")
 	judge := wf.NewAgent[RoastSeatJudge, RoastSeatAnswer](d)
 	// The seat's full evidence: long prose stays out of the vote's JSON.
 	voteDoc := wf.NewArtifact[string](judge, "vote.md")
@@ -1416,7 +1427,10 @@ func judgePanelChild() wf.Child[fsx.File, RoastPanelVerdict] {
 func identityChild() wf.Child[RoastIdentityPair, RoastIdentityVote] {
 	d := wf.New("super-roast-identity")
 	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
-	answers := wf.NewEnum(d, "same-defect", sameDefectYes, sameDefectNo, sameDefectUncertain)
+	answers := wf.NewEnum(d, "same-defect", sameDefectYes, sameDefectNo, sameDefectUncertain).
+		Describe(sameDefectYes, "The evidence supports that the current finding and prior ledger entry describe the same underlying defect.").
+		Describe(sameDefectNo, "The claims describe different defects.").
+		Describe(sameDefectUncertain, "The evidence leaves the identity unresolved.")
 	judge := wf.NewAgent[RoastIdentityJudge, RoastIdentityVote](d)
 	settled := wf.NewTerminal[RoastIdentitySettled](d, wf.Success)
 	lost := wf.NewTerminal[RoastIdentityLost](d, wf.Stopped)
@@ -1787,8 +1801,17 @@ func roastSeatAgreement(items []RoastFinding, j wf.MapResult[string, RoastPanelV
 func Roast() wf.Child[RoastInput, RoastResult] {
 	d := wf.New("super-roast")
 	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
-	registerAgentStringEnum[RoastSeverity](d, "roast-severity", roastSeverities...)
-	registerAgentStringEnum[RoastHeadlineVerdict](d, "roast-headline-verdict", roastReportVerdicts...)
+	registerAgentStringEnum[RoastSeverity](d, "roast-severity", roastSeverities...).
+		Describe("Blocking", "If unaddressed, the change or design is likely to be wrong, lose data, or fail its core purpose; must fix before proceeding.").
+		Describe("Should-fix", "Significant risk or rework; address before or soon after merge.").
+		Describe("Nit", "Real but low-impact.").
+		Describe("FYI", "Context or observation, no action required.")
+	registerAgentStringEnum[RoastHeadlineVerdict](d, "roast-headline-verdict", roastReportVerdicts...).
+		Describe("Blocking", "Highest confirmed severity is Blocking.").
+		Describe("Should-fix", "Highest confirmed severity is Should-fix.").
+		Describe("Nit", "Highest confirmed severity is Nit.").
+		Describe("FYI", "Highest confirmed severity is FYI.").
+		Describe("clean", "No findings were confirmed.")
 	verdicts := roastOutcomes(d)
 	routes := wf.NewEnum(d, "roast-route", RouteDesign, RoutePRRun, RoutePRStandalone)
 	lowCoverage := d.Counter("lowCoverage")             // any stage loss => [low coverage]

@@ -92,18 +92,18 @@ type RoastSeverity string
 type RoastHeadlineVerdict string
 
 type ReportFinding struct {
-	Obligation *Obligation   `json:"obligation,omitempty"`
-	FindingID  string        `json:"findingId,omitempty" maxlen:"2000"`
-	Severity   RoastSeverity `json:"severity" maxlen:"1000"`
-	Location   string        `json:"location" maxlen:"5000"`
+	Obligation *Obligation   `json:"obligation,omitempty" description:"Workflow-filled panel obligation evidence when present; leave to the workflow."`
+	FindingID  string        `json:"findingId,omitempty" maxlen:"2000" description:"Workflow-filled canonical finding ID; leave to the workflow."`
+	Severity   RoastSeverity `json:"severity" maxlen:"1000" description:"Final severity after seat evidence, severity floors, and environment profile."`
+	Location   string        `json:"location" maxlen:"5000" description:"Location copied from the confirmed panel finding."`
 	// Paths are the files the finding is about, from its panel's finding:
 	// the workflow fills them; a reporter's value is replaced (sw-tagk).
-	Paths    []form.Of[form.RepoPath] `json:"paths,omitempty"`
-	Lines    []FindingLines           `json:"lines,omitempty"`
-	Claim    string                   `json:"claim" maxlen:"2600"`
-	Evidence string                   `json:"evidence" maxlen:"6700"`
-	Votes    string                   `json:"votes,omitempty" maxlen:"1000"`
-	FixShape string                   `json:"fixShape,omitempty" maxlen:"1300"`
+	Paths    []form.Of[form.RepoPath] `json:"paths,omitempty" description:"Workflow-filled repository-relative paths; leave to the workflow."`
+	Lines    []FindingLines           `json:"lines,omitempty" description:"Workflow-filled line ranges; leave to the workflow."`
+	Claim    string                   `json:"claim" maxlen:"2600" description:"Confirmed panel claim with any [fix-regression] tag or prior-report status suffix preserved."`
+	Evidence string                   `json:"evidence" maxlen:"6700" description:"Strongest seat evidence (file:line, URL+quote, or 'not checked: <reason>'), including any profile demotion fact."`
+	Votes    string                   `json:"votes,omitempty" maxlen:"1000" description:"Optional one-line seat tally from the packet's votes."`
+	FixShape string                   `json:"fixShape,omitempty" maxlen:"1300" description:"Optional one-line advisory hint on the shape of the fix."`
 	ledgerID string                   // judge-stage ledger match, omitted from the report contract
 }
 
@@ -112,31 +112,31 @@ type ReportFinding struct {
 // a human and the seat agreement line. The report markdown is rendered from it
 // and written by the engine, never parsed and never written by the agent.
 type RoastReportResult struct {
-	ObligationMode bool `json:"obligationMode,omitempty"`
-	BelowBar       int  `json:"belowBar,omitempty"` // engine-owned count of late-round drops
-	// Verdict is the headline severity of the report: a severity label, or
-	// "clean" when nothing was confirmed above Nit.
-	Verdict    RoastHeadlineVerdict `json:"verdict" maxlen:"1000"`
-	Qualifiers []string             `json:"qualifiers" maxlen:"1000"` // e.g. "low coverage", "converged"; the engine sets them
-	Confirmed  []ReportFinding      `json:"confirmed"`
+	ObligationMode bool `json:"obligationMode,omitempty" description:"Workflow-filled flag indicating obligation-enabled mode; leave to the workflow."`
+	BelowBar       int  `json:"belowBar,omitempty" description:"Workflow-filled count of late-round materiality drops; leave to the workflow."` // engine-owned count of late-round drops
+	// Verdict is the headline severity of the report: the highest confirmed
+	// severity when any finding is confirmed, or "clean" when none were confirmed.
+	Verdict    RoastHeadlineVerdict `json:"verdict" maxlen:"1000" description:"Highest confirmed severity when any finding is confirmed, else clean."`
+	Qualifiers []string             `json:"qualifiers" maxlen:"1000" description:"coverage.qualifiers copied verbatim (empty array when none); the engine overwrites it."` // e.g. "low coverage", "converged"; the engine sets them
+	Confirmed  []ReportFinding      `json:"confirmed" description:"Confirmed findings from settled current packets (empty array when none)."`
 	// Rejected is one `<location> — <claim>: <reason>` line per rejected
 	// finding, so a later round does not re-litigate it. Nits is one
 	// `[suggested Nit|FYI] <location> — <claim> (unjudged)` line per unjudged
 	// candidate.
-	Rejected      []string `json:"rejected" maxlen:"7000"`
-	Nits          []string `json:"nits" maxlen:"6500"`
-	Escalations   []string `json:"escalations" maxlen:"4400"`
-	SeatAgreement string   `json:"seatAgreement" maxlen:"20000"`
+	Rejected      []string `json:"rejected" maxlen:"7000" description:"One '<location> — <claim>: <reason>' line per rejected finding (empty array when none)."`
+	Nits          []string `json:"nits" maxlen:"6500" description:"One '[suggested Nit|FYI] <location> — <claim> (unjudged)' line per unjudged packet (empty array when none)."`
+	Escalations   []string `json:"escalations" maxlen:"4400" description:"One line per unverified packet, overflowed candidate, or material dissent (empty array when none)."`
+	SeatAgreement string   `json:"seatAgreement" maxlen:"20000" description:"SEAT_AGREEMENT copied verbatim, or 'not available' when empty."`
 	// Delta is the `delta vs prior` line's text: omitted on round 1.
-	Delta string `json:"delta,omitempty" maxlen:"1000"`
+	Delta string `json:"delta,omitempty" maxlen:"1000" description:"Iteration 2+ delta counts line; omit on iteration 1."`
 	// PriorHistory records statuses of earlier claims without current confirmation.
-	PriorHistory []string `json:"priorHistory,omitempty" maxlen:"1000"`
-	Notes        string   `json:"notes,omitempty" maxlen:"7800"`
+	PriorHistory []string `json:"priorHistory,omitempty" maxlen:"1000" description:"Optional one-line statuses for earlier findings without a current confirmation."`
+	Notes        string   `json:"notes,omitempty" maxlen:"7800" description:"Optional free prose."`
 	// Profile is the environment profile the header shows: the reporter's
 	// inference, or the caller's supplied text. ProfileSource is set by the
 	// engine from RoastInput.Profile, never by the reporter.
-	Profile       string        `json:"profile,omitempty" maxlen:"1900"`
-	ProfileSource ProfileSource `json:"profileSource,omitempty" maxlen:"1000"`
+	Profile       string        `json:"profile,omitempty" maxlen:"1900" description:"Environment profile judged against, one line (copied verbatim when supplied, inferred from repo otherwise)."`
+	ProfileSource ProfileSource `json:"profileSource,omitempty" maxlen:"1000" description:"Engine-set origin of profile (supplied or inferred); omit it."`
 }
 
 // roastReportVerdicts is the headline verdicts of a roast report.

@@ -1,0 +1,154 @@
+{
+  "properties": {
+    "findings": {
+      "description": "Raw findings raised by this fix-review scout lane (empty array when none).",
+      "items": {
+        "properties": {
+          "category": {
+            "description": "The lane or lens name for this scout dispatch.",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "changedSincePrior": {
+            "description": "For a late-round lead, true if the cited text changed since the prior round, false if unchanged; omit when unknown.",
+            "type": "boolean"
+          },
+          "claim": {
+            "description": "The specific problem in one sentence, scoped to exactly what the evidence supports.",
+            "maxLength": 2500,
+            "type": "string"
+          },
+          "evidence": {
+            "description": "The diff/file or spec quote, cited URL and quote, or reasoning chain that backs the claim.",
+            "maxLength": 8100,
+            "type": "string"
+          },
+          "external": {
+            "description": "True if the claim depends on an external fact a judge must research; false if verifiable from the artifact or repo alone.",
+            "type": "boolean"
+          },
+          "failedFix": {
+            "description": "Present when current evidence shows an attempted fix regressed or left a previously confirmed defect in place; omit otherwise.",
+            "properties": {
+              "id": {
+                "description": "Exact matching ID from reviewFixes.items in a scoped regression lens; empty outside that lens.",
+                "maxLength": 1000,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "const": "GAP",
+                "description": "Design-mode finding: unaddressed by the spec."
+              },
+              {
+                "const": "UNVERIFIED-ASSUMPTION",
+                "description": "Design-mode finding: the design leans on something unverified."
+              },
+              {
+                "const": "ISSUE",
+                "description": "PR-mode finding."
+              },
+              {
+                "const": "",
+                "description": "Omit for an ordinary design-mode finding that is neither a gap nor an unverified assumption."
+              }
+            ],
+            "description": "Finding kind: ISSUE for every PR-mode finding; GAP or UNVERIFIED-ASSUMPTION (or omitted) in design mode.",
+            "enum": [
+              "GAP",
+              "UNVERIFIED-ASSUMPTION",
+              "ISSUE",
+              ""
+            ],
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "lines": {
+            "description": "1-based inclusive line ranges cited in those files; omit when the finding cites no particular lines.",
+            "items": {
+              "properties": {
+                "end": {
+                  "description": "Last cited line number, 1-based and inclusive (equals start for one line).",
+                  "type": "integer"
+                },
+                "path": {
+                  "description": "Repository-relative file path cited by the finding (a path from paths).",
+                  "examples": [
+                    "vendor"
+                  ],
+                  "pattern": "^[A-Za-z0-9_@+~\\[\\]-][A-Za-z0-9_.@+~/\\[\\]-]*$",
+                  "type": "string"
+                },
+                "start": {
+                  "description": "First cited line number, 1-based and inclusive.",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "path",
+                "start",
+                "end"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "location": {
+            "description": "Where the finding is for the reader (file:line in PR mode; section/quote or absent in design mode).",
+            "maxLength": 2300,
+            "type": "string"
+          },
+          "paths": {
+            "description": "Repository-relative path of every file the finding is about, without line numbers; omit when the finding is on no file.",
+            "items": {
+              "examples": [
+                "vendor"
+              ],
+              "pattern": "^[A-Za-z0-9_@+~\\[\\]-][A-Za-z0-9_.@+~/\\[\\]-]*$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "previouslyRejected": {
+            "description": "True if the prior report rejected the same lead; omit otherwise.",
+            "type": "boolean"
+          },
+          "spike": {
+            "description": "Optional Question / Cheapest test / Kill criteria when the finding rests on a load-bearing, high-uncertainty external assumption.",
+            "maxLength": 2000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim",
+          "location",
+          "category",
+          "external",
+          "evidence"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "reviewedFixIds": {
+      "description": "Exact IDs from reviewFixes.items whose named claims were checked against the amendment, whether the fix held or regressed; omit any unchecked ID.",
+      "items": {
+        "examples": [
+          "F1"
+        ],
+        "pattern": "^(F[1-9][0-9]*|[0-9a-f]{12})$",
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "findings",
+    "reviewedFixIds"
+  ],
+  "type": "object"
+}

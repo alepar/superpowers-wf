@@ -1,0 +1,24 @@
+{
+  "properties": {
+    "cause": {
+      "description": "Empty on success; otherwise the failed operation and evidence gap, prefixed with 'review input selection:' on review-inputs failure.",
+      "maxLength": 1300,
+      "type": "string"
+    },
+    "exit": {
+      "description": "Exit code of the last assembled-size run, or 2 when review-inputs failed.",
+      "type": "integer"
+    },
+    "fits": {
+      "description": "The fits line from the last assembled-size run verbatim, or unavailable when review-inputs failed.",
+      "maxLength": 1000,
+      "type": "string"
+    }
+  },
+  "required": [
+    "exit",
+    "fits",
+    "cause"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,32 @@
+{
+  "properties": {
+    "sameDefect": {
+      "anyOf": [
+        {
+          "const": "yes",
+          "description": "The evidence supports that the current finding and prior ledger entry describe the same underlying defect."
+        },
+        {
+          "const": "no",
+          "description": "The claims describe different defects."
+        },
+        {
+          "const": "uncertain",
+          "description": "The evidence leaves the identity unresolved."
+        }
+      ],
+      "description": "Whether the current finding and prior ledger entry describe the same underlying defect.",
+      "enum": [
+        "yes",
+        "no",
+        "uncertain"
+      ],
+      "maxLength": 1000,
+      "type": "string"
+    }
+  },
+  "required": [
+    "sameDefect"
+  ],
+  "type": "object"
+}

@@ -15,12 +15,12 @@ const AgentSchemaDirectory = "super-code/scripts/agent-schemas"
 
 const agentSchemaIndex = "index.json"
 
-func registerAgentStringEnum[T ~string](d *wf.Def, name string, values ...string) {
+func registerAgentStringEnum[T ~string](d *wf.Def, name string, values ...string) wf.Enum[T] {
 	options := make([]T, len(values))
 	for i, value := range values {
 		options[i] = T(value)
 	}
-	wf.NewEnum(d, name, options...)
+	return wf.NewEnum(d, name, options...)
 }
 
 // AgentSchemaFiles renders the registered workflow agent schemas.

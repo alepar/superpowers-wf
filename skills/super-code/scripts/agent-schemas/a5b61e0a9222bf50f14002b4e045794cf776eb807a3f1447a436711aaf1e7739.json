@@ -1,0 +1,106 @@
+{
+  "properties": {
+    "dropped": {
+      "description": "Raw finding IDs excluded by the late-round materiality policy; each ID appears once and in no group.",
+      "items": {
+        "properties": {
+          "id": {
+            "description": "Raw integer finding ID excluded by the late-round bar.",
+            "type": "integer"
+          },
+          "ledgerId": {
+            "description": "Optional prior ledger candidate ID when this excluded lead matches a prior candidate.",
+            "maxLength": 1000,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Concrete reason the finding falls below the late-round materiality bar.",
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "groups": {
+      "description": "One entry per distinct retained finding; empty array when late-round policy excludes every raw lead.",
+      "items": {
+        "properties": {
+          "ids": {
+            "description": "Raw integer finding IDs belonging to this group (at least one).",
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "ledgerId": {
+            "description": "Optional prior ledger candidate ID when this group describes the same underlying defect.",
+            "maxLength": 1000,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "type": "string"
+          },
+          "mergedClaim": {
+            "description": "Optional one-sentence shared root claim when members word the claim differently.",
+            "maxLength": 1300,
+            "type": "string"
+          },
+          "rank": {
+            "description": "Importance rank, 1 = most important (Blocking/Should-fix groups before Nit/FYI).",
+            "type": "integer"
+          },
+          "suggestedSeverity": {
+            "anyOf": [
+              {
+                "const": "Blocking",
+                "description": "If unaddressed, the change or design is likely to be wrong, lose data, or fail its core purpose; must fix before proceeding."
+              },
+              {
+                "const": "Should-fix",
+                "description": "Significant risk or rework; address before or soon after merge."
+              },
+              {
+                "const": "Nit",
+                "description": "Real but low-impact."
+              },
+              {
+                "const": "FYI",
+                "description": "Context or observation, no action required."
+              }
+            ],
+            "description": "Suggested severity used to route verification depth; judges do not see it.",
+            "enum": [
+              "Blocking",
+              "Should-fix",
+              "Nit",
+              "FYI"
+            ],
+            "maxLength": 1000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "ids",
+          "suggestedSeverity",
+          "rank"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "notes": {
+      "description": "Optional free prose; nothing reads it.",
+      "maxLength": 4100,
+      "type": "string"
+    }
+  },
+  "required": [
+    "groups"
+  ],
+  "type": "object"
+}
