@@ -815,6 +815,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	stepBackRecords := d.Counter("stepBackRecords")
 	stepBackRedispatches := d.Counter("stepBackRedispatches", wf.ScopedTo(roastDesignRound))
 	stepBackValid := d.Counter("stepBackValid", wf.ScopedTo(roastDesignRound))
+	// A round with nothing open above Nit writes its record without the
+	// seat (step_skip.go): stepBackSkipped counts that edge and
+	// stepBackAgentWrites the seat's, so roundStepBack reads the round's own.
+	stepBackSkipped := d.Counter("stepBackSkipped", wf.ScopedTo(roastDesignRound))
+	stepBackAgentWrites := d.Counter("stepBackAgentWrites", wf.ScopedTo(roastDesignRound))
 
 	// Marker types are local so the state names (Launch, Fix, Sweep, ...) do
 	// not collide with package-level identifiers of the other sub-definitions.
@@ -885,6 +890,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		StepKeys               struct{}
 		StepLedger             struct{}
 		StepTriggers           struct{}
+		StepSelect             struct{}
 		Step1                  struct{}
 		Step1File              struct{}
 		StepCheck              struct{}
@@ -1344,15 +1350,38 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	triggers := wf.NewCompute[StepTriggers](d, func(c wf.Ctx) (ledgerTriggers, error) {
 		return observedLedgerTriggers(c, triggersRead, c.Count(roastDesignRound)+1)
 	}).Observes(triggersRead)
+	// StepSelect: a round with no live Blocking or Should-fix design
+	// entry skips the seat (step_skip.go); a round with one dispatches it.
+	selectLedger := ledgerObservation()
+	stepSelect := wf.NewCompute[StepSelect](d, func(c wf.Ctx) (stepSelection, error) {
+		in := wf.InputOf[DesignInput](c)
+		round := in.RoundBase + c.Count(roastDesignRound)
+		r, err := wf.Observed(c, roastJSON)
+		if err != nil || r.Exit != 0 {
+			return stepSelection{Round: round, Skip: stepSkipNone}, nil
+		}
+		rep, err := parseRoastReportJSON(r.Stdout)
+		if err != nil || roastDegraded(rep) {
+			return stepSelection{Round: round, Skip: stepSkipNone}, nil
+		}
+		l, err := knownLedger(c, selectLedger)
+		if err != nil {
+			return stepSelection{}, err
+		}
+		if l != nil {
+			l.requireObligation = in.Options.RequireObligation
+		}
+		return selectStepBack(round, reportAboveNit(rep), l, OwnerDesign), nil
+	}).Observes(roastJSON, selectLedger)
 	stepDoneHead := git.Head("{integrationWorktree}")
 	designDone := func(c wf.Ctx, result StepBackResult) bool {
 		return wf.InputOf[DesignInput](c).Options.RequireObligation && observedProductDone(c, result, stepDoneLedger, scopeSpec, stepDoneHead, OwnerDesign)
 	}
 	branch := wf.NewCompute[StepBranch](d, func(c wf.Ctx) (stepBranchKind, error) {
-		if c.Count(stepBackValid) == c.Count(stepBackRecords) && c.Count(stepBackValid) > 0 && designDone(c, wf.OutputOf(c, step1)) {
+		if c.Count(stepBackValid) == c.Count(stepBackRecords) && c.Count(stepBackValid) > 0 && designDone(c, roundStepBack(c, step1, stepBackSkipped, stepBackAgentWrites)) {
 			return branchProductDone, nil
 		}
-		out := freshStepBack(stepBackOutOf(wf.OutputOf(c, step1), wf.ComputedOf(c, triggers).in(c.Count(roastDesignRound)+1)), c.Count(stepBackValid))
+		out := freshStepBack(stepBackOutOf(roundStepBack(c, step1, stepBackSkipped, stepBackAgentWrites), wf.ComputedOf(c, triggers).in(c.Count(roastDesignRound)+1)), c.Count(stepBackValid))
 		switch {
 		case out.Thrash:
 			return branchThrash, nil
@@ -2770,7 +2799,7 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	// design loop's other ledger reads do: never read as "no triggers".
 	triggers.Retry(wf.Attempts(1, triggers.To(tStopped, "StepTriggers failed x1: ledger triggers unreadable")).
 		OnClass(wf.Unavailable, triggers.To(tStopped, "ledger unavailable: stop")))
-	triggers.ThenTo(step1, "ledger triggers read")
+	triggers.ThenTo(stepSelect, "ledger triggers read")
 	// One arrival per design round, so cap = roastDesignRound + 1 leaves one
 	// repair of a bad input per run (growing with rounds, as the code loop's
 	// StepLedger); the arrival past it stops.
@@ -2795,8 +2824,19 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	// The file rides Step1File's edge, not the agent's: a failed write goes to
 	// the branch (local without a record), where the agent's own Blocked route
 	// stops the design.
-	step1Filed := wf.NewCompute[Step1File](d, func(c wf.Ctx) (StepBackResult, error) { return wf.OutputOf(c, step1), nil })
-	step1.ThenTo(step1Filed, "step-back returned")
+	step1Filed := wf.NewCompute[Step1File](d, func(c wf.Ctx) (StepBackResult, error) {
+		return roundStepBack(c, step1, stepBackSkipped, stepBackAgentWrites), nil
+	})
+	step1.Then(step1.To(step1Filed, "step-back returned").With(stepBackAgentWrites.Inc()))
+	// A skipped round's record takes the seat's path (Step1File, then
+	// step-back-check), so the branch and the depth schedule read it as a
+	// dispatched local.
+	stepDispatch := stepSelect.To(step1, "step-back dispatched")
+	stepSkipped := stepSelect.To(step1Filed, "nothing open above Nit: local without a dispatch").With(stepBackSkipped.Inc())
+	routeStepSelect(stepSelect, stepSkipReasons(d), stepDispatch, stepSkipped)
+	// An unreadable ledger never skips: the seat is dispatched, as before.
+	stepSelect.Retry(wf.Attempts(1, stepSelect.To(step1, "ledger unreadable: step-back dispatched")).
+		OnClass(wf.Unavailable, stepSelect.To(step1, "ledger unavailable: step-back dispatched")))
 	step1Filed.Retry(wf.Attempts(1, step1Filed.To(branch, "step-back file failed x1: local without a record")).
 		OnClass(wf.Blocked, step1Filed.To(branch, "step-back file not written: local without a record")))
 	step1Next := step1Filed.To(stepCheck.Cmd, "step-back written").With(stepBackRecords.Inc())

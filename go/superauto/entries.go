@@ -192,24 +192,29 @@ func declareEntryParams(d *wf.Def) entryParams {
 func SuperDesign() *wf.Def {
 	// sw-kxdv: the declared enums keep the journal's JSON strings.
 	return buildSuperDesign(Design()).Migrations(wf.Migration{
-		FromHash: "sha256:d70684b486f2f9d4", ToHash: "sha256:7fbad077e087ecd5",
+		FromHash: "sha256:d70684b486f2f9d4", ToHash: "sha256:d0717f05ba05a0ae",
 	}, wf.Migration{
 		// sw-bk47: the grep -q pipelines in its scripts became redirections;
 		// outputs and recorded state are unchanged.
-		FromHash: "sha256:5151ed4cbe6d00db", ToHash: "sha256:7fbad077e087ecd5",
+		FromHash: "sha256:5151ed4cbe6d00db", ToHash: "sha256:d0717f05ba05a0ae",
 	}, wf.Migration{
 		// sw-y7pu 6c2a: report-status reads the run's facts through the run
 		// record; a legacy run.md that writes a field twice now reads its
 		// first line. No journaled shape changes.
-		FromHash: "sha256:b8322f8b91eb98f5", ToHash: "sha256:7fbad077e087ecd5",
+		FromHash: "sha256:b8322f8b91eb98f5", ToHash: "sha256:d0717f05ba05a0ae",
 	}, wf.Migration{
 		// sw-y7pu 6c3: run.json types roastCodeExit, roastCodeCapped and the
 		// buckets' review and sweep. No journaled shape changes.
-		FromHash: "sha256:17f2694d1215cdf3", ToHash: "sha256:7fbad077e087ecd5",
+		FromHash: "sha256:17f2694d1215cdf3", ToHash: "sha256:d0717f05ba05a0ae",
 	}, wf.Migration{
 		// sw-y1sf: an Uncertain route for each idempotent command, with typed
 		// re-check states. No journaled shape changes.
-		FromHash: "sha256:710099ec800b69b7", ToHash: "sha256:7fbad077e087ecd5",
+		FromHash: "sha256:710099ec800b69b7", ToHash: "sha256:d0717f05ba05a0ae",
+	}, wf.Migration{
+		// sw-0owe: a step-back round with nothing open above Nit writes the
+		// plain local record without dispatching the seat (StepSelect). No
+		// journaled shape changes.
+		FromHash: "sha256:7fbad077e087ecd5", ToHash: "sha256:d0717f05ba05a0ae",
 	})
 }
 

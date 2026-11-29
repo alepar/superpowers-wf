@@ -186,7 +186,7 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[ScopeGradeResult](), reflect.TypeFor[RoastScoutAnswer](), reflect.TypeFor[RoastScoutReviewAnswer](), reflect.TypeFor[roastScoutPick](),
 	reflect.TypeFor[buildReadiness](), reflect.TypeFor[conflictBriefs](), reflect.TypeFor[conflictDecision](), reflect.TypeFor[conflictVerificationMark](),
 	reflect.TypeOf(trackerBaseline{}),
-	reflect.TypeFor[handoffPlan](), reflect.TypeFor[ledgerTriggers](),
+	reflect.TypeFor[handoffPlan](), reflect.TypeFor[ledgerTriggers](), reflect.TypeFor[stepSelection](),
 	reflect.TypeFor[amendCoverageProposal](), reflect.TypeFor[coverageDisposition](), reflect.TypeFor[amendWireCorrection](), reflect.TypeFor[scopeCorrectionGateOut](), reflect.TypeFor[scopeHeldNote](), reflect.TypeFor[scopeAmendmentHold](), reflect.TypeFor[amendUnfiledOut](), reflect.TypeFor[amendFileCorrection](), reflect.TypeFor[amendWireNarrowing](),
 	reflect.TypeFor[gateOut](), reflect.TypeFor[gateRepairOut](), reflect.TypeFor[gateSpentOut](), reflect.TypeFor[stepSpentOut](), reflect.TypeFor[scopeSizeDefaultOut](), reflect.TypeFor[identityRepairOut](), reflect.TypeFor[cursorExclusion](), reflect.TypeFor[roundSuiteRedOut](), reflect.TypeFor[promoStopOut](), reflect.TypeFor[promoRoundOut](), reflect.TypeFor[fixPlan](), reflect.TypeFor[crossCheckOut](), reflect.TypeFor[fixDisputeVerdict](), reflect.TypeFor[conflictRoute](), reflect.TypeFor[fixImpasseOut](),
 	reflect.TypeFor[RootGate](), reflect.TypeFor[rootPendingOut](), reflect.TypeFor[keptBriefFailed](), reflect.TypeFor[keptBriefParkOut](), reflect.TypeFor[keptBriefCloseOut](), reflect.TypeFor[codeKeptCheck](),

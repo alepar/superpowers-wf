@@ -522,6 +522,8 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 	// outcome from the world.
 	wantAdded = append(wantAdded, "scope-grade-unit/scopeGradeUnitRecheck", "super-roast/RoastWriteFindingsRecheck",
 		"super-roast/RoastWriteReportRecheck", "superauto/SweepRepairIntentRecheck")
+	// sw-0owe: the step-back seat is skipped when nothing is open above Nit.
+	wantAdded = append(wantAdded, "super-design/StepSelect", "superauto/StepSelect")
 	slices.Sort(wantAdded)
 	if !slices.Equal(added, wantAdded) {
 		var extra, missing []string

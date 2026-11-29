@@ -436,6 +436,7 @@ var wantFailureRoutes = []string{
 	"superauto/ScopeSettleReplacement: report exact original and deferred findings => ReportInputs | blocked -> ReportInputs",
 	"superauto/StepBackAgent: step-back written => StepBack | blocked -> CapThrashTest",
 	"superauto/StepKeys: keys file written => StepLedger | blocked -> StopRestart",
+	"superauto/StepSelect: nothing open above Nit: local without a dispatch => StepBack | blocked -> CapThrashTest",
 	"superauto/SweepDiagnosis: no eligible repair or regression: report it not ready => ReportStatusSnapshot | blocked -> ReportStalled",
 	"superauto/SweepMeasurementRead: green measured pair revalidated => ReportStatusSnapshot | blocked -> ReportStalled",
 	"superauto/SweepMeasurementRead: invalid, stale or exhausted measurement: report it not ready => ReportStatusSnapshot | blocked -> ReportStalled",

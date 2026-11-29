@@ -1333,7 +1333,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1251",
-      "source": "go/superauto/entries.go:761",
+      "source": "go/superauto/entries.go:766",
       "step": {
        "op": "compute",
        "state": "supercode/ReportEntry",
@@ -3984,7 +3984,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1265",
-      "source": "go/superauto/entries.go:777",
+      "source": "go/superauto/entries.go:782",
       "step": {
        "op": "compute",
        "state": "supercode/ReportInputs",
@@ -4343,7 +4343,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1285",
-      "source": "go/superauto/entries.go:790",
+      "source": "go/superauto/entries.go:795",
       "step": {
        "op": "compute",
        "state": "supercode/ReportRender",
@@ -4401,7 +4401,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/entries.go:791",
+      "source": "go/superauto/entries.go:796",
       "step": {
        "op": "compute",
        "state": "supercode/ReportRender",

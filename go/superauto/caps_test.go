@@ -100,6 +100,9 @@ func capWalk(t *testing.T, states []wf.StateView, start string, over map[string]
 		if at == "StepTriggers" {
 			label = "ledger triggers read" // a deterministic read: this walk models a readable ledger
 		}
+		if at == "StepSelect" {
+			label = "step-back dispatched" // this walk's rounds keep a finding open above Nit
+		}
 		if label == "" {
 			return entries, at
 		}
