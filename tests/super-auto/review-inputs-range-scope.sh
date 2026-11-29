@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Breaks caught: review-inputs blocking a product-only range on an untouched old run's incomplete
 # collection; or, conversely, waiving problems in runs the range touches, the current run, or the
-# origin of a touched mirror. Real git fixtures; the real dispatch-text script.
+# origin of a touched mirror. Real git fixtures; the real review-inputs script.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-DT="$REPO_ROOT/skills/super-code/scripts/dispatch-text.mjs"
+RI="$REPO_ROOT/skills/super-code/scripts/review-inputs.mjs"
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 FAILURES=0
@@ -28,7 +28,7 @@ sel() { # base head [extra review-inputs args]; fixture repo is the cwd
   local base=$1 head=$2; shift 2
   n=$((n + 1))
   set +e
-  node "$DT" --ledger "$T/ledger.md" review-inputs --base "$base" --head "$head" --out-dir "$T/out-$n" "$@" >"$T/stdout-$n" 2>&1
+  node "$RI" --ledger "$T/ledger.md" --base "$base" --head "$head" --out-dir "$T/out-$n" "$@" >"$T/stdout-$n" 2>&1
   code=$?
   set -e
   json="$T/out-$n/review-inputs.json"
@@ -162,7 +162,7 @@ mkdir -p "$T/nogit"; : >"$T/nogit/git"; chmod -x "$T/nogit/git"
 NODE=$(command -v node)
 n=$((n + 1))
 set +e
-PATH="$T/nogit" "$NODE" "$DT" --ledger "$T/ledger.md" review-inputs --base "$PRIOR" --head "$P" --out-dir "$T/out-$n" >"$T/stdout-$n" 2>&1
+PATH="$T/nogit" "$NODE" "$RI" --ledger "$T/ledger.md" --base "$PRIOR" --head "$P" --out-dir "$T/out-$n" >"$T/stdout-$n" 2>&1
 code=$?
 set -e
 expect "O review-inputs with an unspawnable git" 2

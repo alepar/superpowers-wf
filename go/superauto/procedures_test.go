@@ -551,13 +551,7 @@ func TestRefusalRulesInCoordinatorText(t *testing.T) {
 	t.Parallel()
 	skills, _ := promptLintFiles(t)
 	for file, wants := range map[string][]string{
-		"super-code/coordinator-workflow.md": {"Refused is not ran-and-failed.", "requests escalation",
-			"Each escalation is recorded in the run report (command, reason, outcome)", "each sandbox escalation an agent or the coordinator reports (command, reason, outcome)",
-			"If escalation is refused, that is still a blocked failure",
-			"A child checks its output with `validate` before `done`; a refused `done`\n   spends that attempt. Never re-run a command that was accepted. A failed attempt is the\n   engine's to retry, and the coordinator never reruns `done` for a child.",
-			"One task's failure belongs to that task: never\n   hold or pause sibling tasks over it."},
 		"super-code/task-reviewer-prompt.md": {"When the sandbox, the harness or an approvals reviewer blocks a check you need, request escalation", "refused is a permission refusal, not INVALID", "pass `--escalated '<command>: <reason>: <outcome>'` to your `wf done` for each one", "If escalation is refused, or no escalation is offered, the review cannot happen", "that is a blocked failure, not INVALID", "`wf failed --class blocked --reason \"BLOCKED_AUTH: <the refused escalation, verbatim>\"`", "run the same command with `wf validate` in place of `wf done`"},
-		"super-code/coordinator.js":          {"REQUEST ESCALATION", "list each escalation (command, reason, outcome) in your report", "if escalation is refused, that is still a refusal"},
 	} {
 		raw, err := os.ReadFile(filepath.Join(skills, file))
 		if err != nil {
@@ -601,7 +595,7 @@ func TestRefusalRulesInCoordinatorText(t *testing.T) {
 	// The fix-and-rerun rule covers only a refusal that leaves the attempt
 	// open: an exit 5 without the still-open line stands as final, so no wf
 	// text offers a rerun of every refused wf command.
-	for _, file := range []string{"super-code/coordinator-card.md", "super-code/coordinator-workflow.md", "super-code/task-reviewer-prompt.md", "super-code/implementer-prompt.md", "super-code/rebase-prompt.md"} {
+	for _, file := range []string{"super-code/coordinator-card.md", "super-code/task-reviewer-prompt.md", "super-code/implementer-prompt.md", "super-code/rebase-prompt.md"} {
 		raw, err := os.ReadFile(filepath.Join(skills, file))
 		if err != nil {
 			t.Fatal(err)

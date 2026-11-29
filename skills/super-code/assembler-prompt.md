@@ -1,7 +1,7 @@
 # Brief assembler (super-code)
 
-super-code's coordinator dispatches the assembler with this file's absolute path and the values of
-the bracketed parameters (the `assemblePrompt` builder in coordinator.js).
+The workflow dispatches the assembler with this prompt and the values of
+the bracketed parameters.
 Everything below the line is addressed to the dispatched agent.
 
 ---
@@ -16,7 +16,7 @@ Parameters: [CONSUMER], [INSTANCE], [OUT_DIR], [WORKTREE], [BASE], [HEAD], [SECT
 
 ## Result contract
 
-With an engine output schema, the result is exactly `exit`, `fits`, and `cause`. The engine records the assembly location. With a legacy coordinator and no engine schema, also return `clusterFits`, `clusters`, and `dir` equal to `[OUT_DIR]`. Apply this contract on both success and early failure.
+The result is `exit`, `fits`, and `cause` matching the engine output schema. The engine records the assembly location. Apply this contract on both success and early failure.
 
 Describe a failure by the failed operation and evidence gap, using repository-relative file names or artifact names in `cause`.
 
@@ -62,7 +62,5 @@ Describe a failure by the failed operation and evidence gap, using repository-re
    (update `clusters.json`), then run
    `[ASSEMBLED_SIZE] [OUT_DIR] --threshold [THRESHOLD] --clusters-required`.
 7. Return the result contract above using the LAST run of the size script: `exit` is its exit code (any exit code, including
-   3 and 4, is relayed, not fixed), `fits` its `fits:` line verbatim. For the legacy coordinator, `clusterFits` is its
-   `cluster-fits:` lines verbatim (an empty list when none), and `clusters` is the number in
-   `clusters.json` (0 when none). On an early selection failure, these are `[]` and `0`.
+   3 and 4, is relayed, not fixed), `fits` its `fits:` line verbatim.
    Set `cause` only when you could not finish a step, naming it.

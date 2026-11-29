@@ -140,7 +140,7 @@ var treeWriterPrompt = regexp.MustCompile(`bd (create|dep add|dep remove|dep rm|
 // tree, each with why.
 var notTreeWriters = map[string]string{
 	"super-code/implementer-prompt.md": "it forbids filing a bead (the run files the blocker)",
-	"super-code/planner-prompt.md":     "it names bd create only as an identity rule",
+	// Exemptions for prompt files that mention bd create without writing the tracker.
 	// The promotion reviewer names `-t epic` as what promotion does; ApplyPromo
 	// runs it, and its own check refuses a one-file promotion.
 	"super-design/promotion-reviewer-prompt.md": "ApplyPromo promotes, behind PromoGated",

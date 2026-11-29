@@ -257,8 +257,7 @@ inside its existing `assembled/final-review-ID-final/` directory so normal bundl
 preserves them without changing the launch required-input list. Retain the original failed
 selection sidecar and provenance in place. The final report carries full base/head, hash-bound sidecar/draft/coverage references,
 the complete changed-path inventory, actual inspected hunk headers, remaining paths/hunks and
-all original gaps. `dispatch-text bounded-review` validates source and writes the expected final
-report exclusively with forced `not ready` and whole-epic untested scope. Collection completion
+all original gaps, with forced `not ready` and whole-epic untested scope. Collection completion
 means those bytes were preserved; whole-range acceptance remains pending.
 
 `report-status --collect RUN_MD` replays all retained collections. It verifies complete archive hashes even after source cleanup. Exit 0 confirms preservation; exit 3 leaves pending/gaps and requires preserving the source workspace plus archive before later invocation or cleanup; exit 2/4 establishes no collection. Unsettled intents require ledger/result confirmation, not inference from artifact presence. A missing source extraction retains known inline occurrences and exposes unavailable coverage. Ordinary `report-status RUN_MD` is read-only: with new records it adds `outstanding findings: N`, `review collections pending: N`, `review collection gaps: N` and/or `finding evidence gaps: N` qualifiers as applicable, derived from this collection history and the shared outstanding projection. Unavailable tooling/projection is qualified explicitly. Without new records legacy status output is unchanged.

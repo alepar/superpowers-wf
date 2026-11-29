@@ -15,7 +15,7 @@ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'collection-origin-selection-'));
 const repo=path.join(tmp,'repo'), workspace=path.join(tmp,'workspace');
 const run='docs/source/run.md', copy='fixtures/proposal/run.md', sidecar=copy+'.collection-origin.json';
 const ledger=path.join(tmp,'progress.md');
-const dt=path.join(root,'skills/super-code/scripts/dispatch-text');
+const ri=path.join(root,'skills/super-code/scripts/review-inputs');
 const collector=path.join(root,'skills/super-auto/scripts/report-status');
 const write=(relative,text)=>{const file=path.join(repo,relative);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,text)};
 const sha=text=>createHash('sha256').update(text).digest('hex');
@@ -26,7 +26,7 @@ function test(name,body){if(process.env.TEST_FILTER&&!name.includes(process.env.
 function launch(invocationId='reviewer',reviewRunFile){fs.writeFileSync(ledger,'Launch: args '+JSON.stringify({epicId:'fixture',integrationBranch:'fixture',integrationWorktree:repo,invocationId,reviewRunFile})+'\n')}
 function select(base,head,extra=[]){
  const out=path.join(tmp,'selection-'+serial++);
- const result=cp.spawnSync('bash',[dt,'review-inputs','--ledger',ledger,'--base',base,'--head',head,'--out-dir',out,...extra],{cwd:repo,encoding:'utf8'});
+ const result=cp.spawnSync('bash',[ri,'--ledger',ledger,'--base',base,'--head',head,'--out-dir',out,...extra],{cwd:repo,encoding:'utf8'});
  assert(fs.existsSync(path.join(out,'review-inputs.json')),result.stdout+result.stderr);
  return {result,data:JSON.parse(fs.readFileSync(path.join(out,'review-inputs.json'),'utf8'))};
 }

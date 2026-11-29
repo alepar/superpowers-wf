@@ -112,16 +112,6 @@ assert_eq "$(printf '%s\n' "$out" | grep -c '^untested: ')" 11 "ten items plus t
 assert_has "$out" "untested: +2 more" "overflow counted"
 assert_eq "$(lines "$out")" 14 "verdict, kind, 11 untested, path"
 
-echo "report-verdict: producer/parser contract"
-printf '%s\n' '# SDD ledger — plan: ep-plan.md' \
-  'Launch: mechanism ordinary-subagents · epic ep · invocationId ep-parser-contract · branch b · integrationWorktree /r/w · mergeCheck none' > "$T/ledger.md"
-run bash "$REPO_ROOT/skills/super-code/scripts/dispatch-text" --ledger "$T/ledger.md" --stdout final-review --mode single \
-  --base 1111111111111111111111111111111111111111 --head 2222222222222222222222222222222222222222
-assert_eq "$code" 0 "dispatch-text builds the single-mode final-review prompt"
-for needle in '"## Verdict"' '"## Must fix before landing"' '"## Untested scope"' 'no numbered lists'; do
-  if grep -qF -- "$needle" <<<"$out"; then pass "prompt fixes $needle"; else fail "prompt fixes $needle"; fi
-done
-
 echo "report-verdict: review-file whole-file rule"
 run bash "$R" --complete --source format-check "$FX/narrative-findings-subheadings.md"
 assert_eq "$code" 4 "narrative Findings under sub-headings is a grammar failure"
@@ -134,15 +124,6 @@ assert_eq "$code" 0 "a file written to the whole-file rule extracts"
 want=$(grep '^- ' "$FX/whole-file-rule.md" | grep -vc '^- none$')
 got=$(printf '%s' "$out" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).occurrences.length))')
 assert_eq "$got" "$want" "every list item of the rule-shaped file is an occurrence"
-for mode in single cluster seam; do
-  extra=(--dir /review/inputs)
-  case "$mode" in cluster) extra=(--dir /review/inputs --cluster 1 --name source);; seam) extra=(--dir /review/inputs --reviewed none);; esac
-  run bash "$REPO_ROOT/skills/super-code/scripts/dispatch-text" --ledger "$T/ledger.md" --stdout final-review --mode "$mode" \
-    --base 1111111111111111111111111111111111111111 --head 2222222222222222222222222222222222222222 "${extra[@]}"
-  for needle in 'mark extractable sections anywhere' '"- none"' 'no sub-headings, bold labels or prose preamble' 'report-verdict --complete --source format-check' 'only on exit 4' 'formatting only'; do
-    if grep -qF -- "$needle" <<<"$out"; then pass "$mode prompt carries: $needle"; else fail "$mode prompt carries: $needle"; fi
-  done
-done
 
 echo "report-verdict: step-back records are not a kind (the step-back agent returns a typed result)"
 for k in step-back step-back-local step-back-redesign step-back-near-miss; do

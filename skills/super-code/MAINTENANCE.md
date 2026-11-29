@@ -2,9 +2,10 @@
 
 Maintenance-only; nothing here is read at run time. These notes hold the history and long-form
 rationale behind the coordinator's design choices: incidents, measured numbers and superseded
-designs. They were moved out of the runtime script (`coordinator.js`) and the procedure doc
-(`coordinator-workflow.md`), which keep only one-line, present-tense reasons. The git history
-has the original text in place.
+designs. The legacy JS/ordinary-subagents coordinator (`coordinator.js`, `coordinator-workflow.md`,
+`coordinator-subagents.md`, `dispatch-text`, `run-profile`, `stamp-cluster-state`, and friends)
+was retired under `sw-m0jk` in favor of the Go `super-code` engine; the notes below are kept as
+historical guardrails. The git history has the original files in place.
 
 ## Resolved defects (kept as guardrails)
 

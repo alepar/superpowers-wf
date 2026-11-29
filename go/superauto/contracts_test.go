@@ -559,54 +559,8 @@ func TestReviewPathspecDropsRunArtifactsInGitDiff(t *testing.T) {
 	}
 }
 
-// TestCoordinatorReviewExcludesInSync fails when the generated copy of
-// ReviewExcludes in skills/super-code/coordinator.js (the Workflow VM has no
-// file access) drifts from the Go list. It evaluates the marked block with
-// node and compares the shell rendering the JS dispatch binds to
-// [REVIEW_EXCLUDES] with reviewExcludeShell().
-func TestCoordinatorReviewExcludesInSync(t *testing.T) {
+func TestScopeSummaryRootsInReviewExcludes(t *testing.T) {
 	t.Parallel()
-	src, err := os.ReadFile("../../skills/super-code/coordinator.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	text := string(src)
-	_, rest, ok := strings.Cut(text, "// review-excludes: begin\n")
-	if !ok {
-		t.Fatal("coordinator.js lacks the '// review-excludes: begin' marker")
-	}
-	block, tail, ok := strings.Cut(rest, "// review-excludes: end\n")
-	if !ok {
-		t.Fatal("coordinator.js lacks the '// review-excludes: end' marker")
-	}
-	// The line after the end marker renders the list; evaluate both.
-	render, _, _ := strings.Cut(tail, "\n")
-	if !strings.HasPrefix(render, "const reviewExcludeShell = ") {
-		t.Fatalf("line after the end marker = %q, want the reviewExcludeShell rendering", render)
-	}
-	out, err := exec.Command("node", "-e", block+render+"\nprocess.stdout.write(reviewExcludeShell)").CombinedOutput()
-	if err != nil {
-		t.Fatalf("node: %v\n%s", err, out)
-	}
-	// The two renderings may quote differently; the shell words must agree.
-	words := func(line string) string {
-		w, err := exec.Command("bash", "-c", "printf '%s\\n' "+line).Output()
-		if err != nil {
-			t.Fatalf("bash: %v", err)
-		}
-		return string(w)
-	}
-	if got, want := string(out), reviewExcludeShell(); words(got) != words(want) {
-		t.Errorf("coordinator.js binds [REVIEW_EXCLUDES] = %s, Go ReviewExcludes renders %s; mirror the Go list between the markers", got, want)
-	}
-	// The trees the review-input selection leaves unsliced are ScopeSummaryRoots.
-	trees, err := exec.Command("node", "-e", block+"\nprocess.stdout.write(JSON.stringify(excludedTrees))").CombinedOutput()
-	if err != nil {
-		t.Fatalf("node: %v\n%s", err, trees)
-	}
-	if want, _ := json.Marshal(ScopeSummaryRoots); string(trees) != string(want) {
-		t.Errorf("coordinator.js excludedTrees = %s, Go ScopeSummaryRoots = %s; mirror the Go list between the markers", trees, want)
-	}
 	for _, root := range ScopeSummaryRoots {
 		if !slices.Contains(ReviewExcludes, root+"/**") {
 			t.Errorf("summarized root %s is not a ReviewExcludes root", root)

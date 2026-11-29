@@ -202,11 +202,9 @@ try{
   f.records.push({type:'source-correspondence',data:{...correspondence(keys,source),lines:[]}});f.gate(0);
   f.records[0].data.lines=[{line:1,refs:[]}];f.gate(3,/correspondence/);
  });
- test('actual immutable reviewSource producer is metadata, not a measurement',()=>{
-  const f=fixture('source-binding'),progress=path.join(f.dir,'progress.md');
-  fs.writeFileSync(progress,`Launch: mechanism ordinary-subagents · epic fixture · branch fixture · integrationWorktree ${f.dir} · invocationId inv-fixture\n`);
-  cli('node',[path.join(code,'scripts/dispatch-text.mjs'),'--ledger',progress,'bind-review-source','--base',tree,'--head',other]);
-  const record=JSON.parse(fs.readFileSync(progress,'utf8').split('\n').find(l=>l.startsWith('Recovery: ')).slice(10));
+ test('immutable reviewSource obligation is metadata, not a measurement',()=>{
+  const f=fixture('source-binding');
+  const record={version:1,id:'review-source:inv-fixture',kind:'deferred',operation:'record',reason:'immutable captured review source',evidence:['Launch:inv-fixture'],data:{reviewSource:{invocationId:'inv-fixture',base:tree,head:other}}};
   f.snapshot.recovery.obligations=[record];f.gate(0);
   for(const mutate of [r=>delete r.data.reviewSource,r=>r.data.reviewSource=null,r=>r.id='wrong',r=>r.data.reviewSource.invocationId='other',r=>r.data.reviewSource.base='x',r=>r.kind='hold',r=>r.data.command='native']){
    const malformed=structuredClone(record);mutate(malformed);f.snapshot.recovery.obligations=[malformed];f.gate(3,/review.source|provenance/i);
@@ -217,29 +215,14 @@ try{
   const result=JSON.parse(cli('bash',[path.join(scripts,'report-status'),'--acceptance',f.run],f.dir,3));assert.match(JSON.stringify(result),/conflict.*review.source|review.source.*conflict/i);assert(fs.readFileSync(f.run,'utf8').startsWith(earlier));
  });
  test('genuine deferred live check still requires matching live evidence',()=>{
-  const f=fixture('live-check'),progress=path.join(f.dir,'progress.md'),results=path.join(f.dir,'results.json');
-  fs.writeFileSync(progress,`Launch: mechanism ordinary-subagents · epic fixture · branch fixture · integrationWorktree ${f.dir} · invocationId inv-live\n`);
+  const f=fixture('live-check');
   const identity={id:'leaf',sourceTree:tree,command:'native',configuration:'hardware'};
   const obligation={version:1,id:'native-deferred',kind:'deferred',operation:'record',reason:'required hardware check',evidence:['review.md'],data:identity};
   f.snapshot.recovery.obligations=[obligation];
   for(const kind of ['fallback','live']){
-   fs.writeFileSync(results,JSON.stringify([{dispatch:'review:leaf',result:{id:'leaf',evidence:[{...identity,kind,outcome:'pass',location:'native.log'}],requiredLiveChecks:[identity]}}]));
-   f.snapshot.checkEvidence=JSON.parse(cli('node',[path.join(code,'scripts/dispatch-text.mjs'),'--ledger',progress,'--stdout','check-evidence','--results-file',results]));
+   f.snapshot.checkEvidence={records:[{...identity,kind,outcome:'pass',location:'native.log'}],requiredLiveChecks:[{...identity,satisfied:kind==='live'}],gaps:[]};
    f.gate(kind==='live'?0:3,kind==='fallback'?/native/:undefined);
   }
- });
- test('actual pre-run attribution retains earlier same-tree contradiction gaps',()=>{
-  // Load the unchanged real attribution producer, without dispatching a Workflow session.
-  const source=fs.readFileSync(path.join(code,'coordinator.js'),'utf8');
-  const classify=new Function(source.slice(source.indexOf('function classifyRunFailure('),source.indexOf('\nfunction runFailures('))+'\nreturn classifyRunFailure;')();
-  const identity={failure:'F',command:'smoke',configuration:'local'};
-  const record=(sourceTree,outcome)=>({sourceTree,outcome,command:'smoke',configuration:'local',location:outcome+'.log',kind:'live'});
-  const history=[{task:'leaf',dispatch:'review:leaf',claim:{...identity,observed:0,runBaseline:1},evidence:[record(tree,'fail'),record(tree,'pass')]},
-   {task:'later',dispatch:'review:later',claim:{...identity,observed:0,runBaseline:1},evidence:[record(other,'fail'),record(tree,'fail')]}];
-  const f=fixture('pre-run');const failure={id:'F',...classify({...identity,history})};
-  assert.equal(failure.classification,'pre-run');assert.match(failure.gaps.join('\n'),/opposite outcomes at the same source tree/);
-  f.snapshot.runFailures=[failure];f.gate(3,/opposite outcomes at the same source tree/);
-  f.snapshot.runFailures=[{id:'F',...classify({...identity,history:history.slice(1)})}];f.gate(0);
  });
 }finally{
  console.log(`${passed} passed, ${failed} failed; fixture artifacts: ${tmp}`);

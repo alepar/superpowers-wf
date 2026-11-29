@@ -120,4 +120,4 @@ func fixtureAssets(t *testing.T) string {
 // realFixtureAssets are the asset files a fixture tree holds for real: they
 // run in effects (progress-ledger.mjs with its imports, format-marker.mjs,
 // run-record.mjs).
-var realFixtureAssets = []string{"super-code/scripts/progress-ledger.mjs", "super-code/scripts/progress-kinds.mjs", "super-code/scripts/format-marker.mjs", "super-auto/scripts/run-record.mjs", VocabularyJSONPath}
+var realFixtureAssets = []string{"super-code/scripts/progress-ledger.mjs", "super-code/scripts/format-marker.mjs", "super-auto/scripts/run-record.mjs", VocabularyJSONPath}

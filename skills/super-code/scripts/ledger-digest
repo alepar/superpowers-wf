@@ -41,21 +41,6 @@ if [ $# -ne 1 ]; then
   echo "usage: ledger-digest [--recovery-line N] LEDGER_PATH" >&2
   exit 2
 fi
-# A ledger that keeps progress records (its marker beside it, as progress-ledger.mjs derives it:
-# markerOf) is read from its records: one JSON record per line after a
-# `# ledger-records: K of T records` header. Exit 7 from the writer means the ledger keeps none,
-# and the view is reduced below as it always was; a marked ledger whose records are missing
-# prints `# ledger-status: records-missing`, never its view. A tree without the writer reads views.
-here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-if [ "$recovery_line" = 0 ] && [ -e "$1" ] && [ -f "$here/progress-ledger.mjs" ]; then
-  set +e
-  records=$(node "$here/progress-ledger.mjs" digest --ledger "$1" 2>/dev/null)
-  rc=$?
-  set -e
-  if [ "$rc" = 0 ]; then printf '%s\n' "$records"; exit 0; fi
-  if [ "$rc" = 3 ]; then echo '# ledger-status: records-missing'; exit 0; fi
-  if [ "$rc" != 7 ]; then echo '# ledger-status: unreadable'; exit 0; fi
-fi
 if [ ! -e "$1" ]; then echo '# ledger-status: missing'; exit 0; fi
 if [ ! -f "$1" ] || [ ! -r "$1" ]; then echo '# ledger-status: unreadable'; exit 0; fi
 

@@ -58,7 +58,6 @@ import (
 //
 //	report-status extract (requires kind final-review)       FinalReview, not here (still reads the rendered review; see report-verdict)
 //	findings-ledger --keys (super-design/scripts)            RoastReportResult.Confirmed (still reads the rendered report)
-//	skills/super-code/coordinator-subagents.md (report-verdict)   RoastReportResult.Verdict and .Confirmed (legacy rendered-report reader)
 //	go/evals/oracle/tinycalc.go (offline agent answers)      one sample per struct, built from the schema
 //	go/evals/testdata/skills/** (script mirrors)             the same results the mirrored scripts read
 //	go/evals/skillsroot_test.go (stub-contract tests)        the same results the stubbed scripts read

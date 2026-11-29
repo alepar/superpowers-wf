@@ -31,11 +31,6 @@
 #
 # Every test file under tests/ (.sh .mjs .js .cjs .ts .py) is named by a SUITES command or
 # matches an EXCLUDED row with its reason; tests/test-suite/test-inventory.sh checks both ways.
-#
-# Not a command, so not listed: the release step "if a Workflow engine changed
-# (skills/super-code/coordinator.js),
-# also run its documented dryRun scenarios and compare agent counts" stays a
-# conditional manual step in COORDINATOR.md.
 set -uo pipefail
 
 # The suite is the pin gate: the go suite runs every package and the long scenarios
@@ -48,25 +43,13 @@ SUITES=(
   'go|bash go/scripts/test'
   'test-gate.sh|bash tests/test-suite/test-gate.sh'
   'test-inventory.sh|bash tests/test-suite/test-inventory.sh'
-  'replay-harness.mjs|node tests/super-code/replay-harness.mjs'
   'progress-ledger.mjs|node tests/super-code/progress-ledger.mjs'
-  'records-review-binding.mjs|node tests/super-code/records-review-binding.mjs'
   'report-views.mjs|node tests/super-code/report-views.mjs'
   'grep-q-pipes.mjs|node tests/super-code/grep-q-pipes.mjs'
-  'test-run-profile.sh|bash tests/super-code/test-run-profile.sh'
-  'test-dispatch-text.sh|bash tests/super-code/test-dispatch-text.sh'
   'test-review-inputs.sh|bash tests/super-code/test-review-inputs.sh'
-  'startup-builder-seam-r1.mjs|node tests/super-code/startup-builder-seam-r1.mjs'
-  'fixture-liveness-final-wave.mjs|node tests/super-code/fixture-liveness-final-wave.mjs'
-  'invocation-source-binding-r1.mjs|node tests/super-code/invocation-source-binding-r1.mjs'
-  'invocation-start-r1.mjs|node tests/super-code/invocation-start-r1.mjs'
-  'recovery-hold-scope-r1.mjs|node tests/super-code/recovery-hold-scope-r1.mjs'
-  'unplanned-admission-final-wave.mjs|node tests/super-code/unplanned-admission-final-wave.mjs'
   'test-codex-policy-refusal.sh|bash tests/super-code/test-codex-policy-refusal.sh'
   'test-setup-cleanup.sh|bash tests/super-code/test-setup-cleanup.sh'
   'test-stop-run-processes-inventory.sh|bash tests/super-code/test-stop-run-processes-inventory.sh'
-  'test-verification-completion-metrics.sh|bash tests/super-code/test-verification-completion-metrics.sh'
-  'test-verification-settlement-profile.mjs|node tests/super-code/test-verification-settlement-profile.mjs'
   'super-design/test-scripts.sh|bash tests/super-design/test-scripts.sh'
   'test-findings-ledger.sh|bash tests/super-design/test-findings-ledger.sh'
   'test-step-back-check.sh|bash tests/super-design/test-step-back-check.sh'
@@ -83,11 +66,8 @@ SUITES=(
   'test-bash-invocation.sh|bash tests/skill-scripts/test-bash-invocation.sh'
   'test-marketplace-manifest.sh|bash tests/codex/test-marketplace-manifest.sh'
   'test-run-marker.sh|bash tests/super-code/test-run-marker.sh'
-  'test-run-profile-in-flight.sh|bash tests/super-code/test-run-profile-in-flight.sh'
   'test-report-verdict.sh|bash tests/super-code/test-report-verdict.sh'
-  'test-setup-reuse.sh|bash tests/super-code/test-setup-reuse.sh'
   'test-run-digest.sh|bash tests/super-code/test-run-digest.sh'
-  'test-task-surface.sh|bash tests/super-code/test-task-surface.sh'
   'test-split-oversized.sh|bash tests/super-code/test-split-oversized.sh'
   'test-bd-hostile.sh|bash tests/super-code/test-bd-hostile.sh'
   'test-context-preflight.sh|bash tests/super-code/test-context-preflight.sh'
@@ -97,7 +77,6 @@ SUITES=(
   'test-reinject-smoke.sh|bash tests/hooks/test-reinject-smoke.sh'
   'test-package-codex-plugin.sh|bash tests/codex/test-package-codex-plugin.sh'
   'test-sync-to-codex-plugin.sh|bash tests/codex-plugin-sync/test-sync-to-codex-plugin.sh'
-  'test-prompt-text-fresh-rounds.sh|bash tests/skill-scripts/test-prompt-text-fresh-rounds.sh'
   'test-prompt-text-hermes-brief.sh|bash tests/skill-scripts/test-prompt-text-hermes-brief.sh'
   'outer-cleanup-r1.sh|bash tests/super-auto/outer-cleanup-r1.sh'
   'resume-sync-contract.mjs|node tests/super-auto/resume-sync-contract.mjs'
@@ -125,11 +104,6 @@ SUITES=(
 # from the repository root (* also matches /). test-inventory.sh refuses an unlisted file, a
 # row that matches no file, and a file that is both run and excluded.
 EXCLUDED=(
-  'tests/super-code/harness-driver.mjs|helper: loads the replay harness driver for the tests that drive its runtime'
-  'tests/super-code/context-pass-unit.mjs|run by test-run-profile.sh'
-  'tests/super-code/run-profile-fixture.mjs|helper: builds run directories for test-run-profile.sh and test-verification-completion-metrics.sh'
-  'tests/super-code/run-profile-ordinary-fixture.mjs|helper: builds ordinary-mode run directories for test-run-profile.sh and test-verification-completion-metrics.sh'
-  'tests/super-code/test-coordinator-replay.sh|a wrapper that runs replay-harness.mjs, which is its own row'
   'tests/kimi/test-plugin-manifest.sh|run by tests/kimi/run-tests.sh'
   'tests/antigravity/test-*.sh|run by tests/antigravity/run-tests.sh (its test-*.sh glob)'
   'tests/antigravity/install-eval-home.sh|helper of test-install-eval-home.sh'

@@ -9,31 +9,34 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 const root=process.cwd(),tmp=fs.mkdtempSync(path.join(os.tmpdir(),'failed-assembly-archive-')),repo=path.join(tmp,'repo');
 const runRel='docs/run/run.md',run=path.join(repo,runRel),ws=path.join(repo,'.superpowers/sdd/fixture-plan'),ledger=path.join(ws,'progress.md');
-const dt=path.join(root,'skills/super-code/scripts/dispatch-text'),rs=path.join(root,'skills/super-auto/scripts/report-status');
+const ri=path.join(root,'skills/super-code/scripts/review-inputs'),rs=path.join(root,'skills/super-auto/scripts/report-status');
+const {validateFailedAssembly,boundedReport,TYPE,VERDICT}=await import('../../skills/super-code/scripts/assembly-archive.cjs');
+const {collectionHistory}=await import('../../skills/super-auto/scripts/collection-records.cjs');
 const write=(p,t)=>{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,t)};
 const git=(...a)=>cp.execFileSync('git',['-c','maintenance.auto=false','-c','gc.auto=0',...a],{cwd:repo,encoding:'utf8'}).trim();
-const cli=(...a)=>cp.spawnSync('bash',[dt,'--ledger',ledger,...a],{cwd:repo,encoding:'utf8'});
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const record=r=>'- review-collection · '+JSON.stringify(r)+'\n';
 const intent=id=>({invocationId:id,workspace:ws,reviewPath:path.join(ws,'final-review-'+id+'.md'),review:'pending',required:[],settled:false});
 const launch=id=>write(ledger,'Launch: args '+JSON.stringify({epicId:'fixture',integrationBranch:'fixture',integrationWorktree:repo,invocationId:id,reviewRunFile:runRel})+'\n');
 let seq=0,passed=0,failed=0;
 const commit=()=>{git('add','.');git('commit','--allow-empty','-qm','snapshot '+seq++);return git('rev-parse','HEAD')};
-const select=(base,head,out=path.join(ws,'select-'+seq++))=>{const r=cli('review-inputs','--base',base,'--head',head,'--out-dir',out,'--review-run-file',runRel);return {...r,out,data:JSON.parse(fs.readFileSync(path.join(out,'review-inputs.json')))}};
+const select=(base,head,out=path.join(ws,'select-'+seq++))=>{const r=cp.spawnSync('bash',[ri,'--ledger',ledger,'--base',base,'--head',head,'--out-dir',out,'--review-run-file',runRel],{cwd:repo,encoding:'utf8'});return {...r,out,data:JSON.parse(fs.readFileSync(path.join(out,'review-inputs.json')))}};
 const check=(name,fn)=>{try{fn();passed++;console.log('PASS '+name)}catch(e){failed++;console.error('FAIL '+name+': '+e.stack)}};
 fs.mkdirSync(repo,{recursive:true});git('init','-q');git('config','user.email','fixture@example.test');git('config','user.name','Fixture');
 write(path.join(repo,'.gitignore'),'.superpowers/\n');write(run,'phase: code\napprovals:\n');write(path.join(repo,'product.txt'),'before\n');const base=commit();
 // Failed source is an authentic captured pending intent with no current run authority.
 write(run,'phase: code\napprovals:\n'+record(intent('bounded')));write(path.join(repo,'product.txt'),'after\n');const sourceHead=commit();
 write(ledger,'Launch: args '+JSON.stringify({epicId:'fixture',integrationBranch:'fixture',integrationWorktree:repo,invocationId:'bounded'})+'\n');
-assert.equal(cli('bind-review-source','--base',base,'--head',sourceHead).status,0);
 const partial=select(base,sourceHead,path.join(ws,'assembled/final-review-bounded-final'));
 assert.equal(partial.status,3);assert.equal(partial.data.sourceAvailable,true);assert.equal(partial.data.omitted.length,0);
 const draft='## Verdict\nready\n## Must fix before landing\n- product.txt:1 — retained finding\n## Untested scope\nnone\n';
-write(path.join(partial.out,'bounded-draft.md'),draft);write(path.join(partial.out,'bounded-coverage.json'),JSON.stringify({inspected:[{path:'product.txt',hunks:['@@ -1 +1 @@']}]}));
+const draftPath=path.join(partial.out,'bounded-draft.md'),coveragePath=path.join(partial.out,'bounded-coverage.json'),selPath=path.join(partial.out,'review-inputs.json');
+const inspected=[{path:'product.txt',hunks:['@@ -1 +1 @@']}];
+write(draftPath,draft);write(coveragePath,JSON.stringify({inspected}));
 const report=intent('bounded').reviewPath;
-const bounded=cli('bounded-review','--base',base,'--head',sourceHead,'--selection',path.join(partial.out,'review-inputs.json'),'--draft',path.join(partial.out,'bounded-draft.md'),'--coverage',path.join(partial.out,'bounded-coverage.json'),'--out',report);
-assert.equal(bounded.status,0,bounded.stderr);const verdict=JSON.parse(bounded.stdout).verdict,reportBytes=fs.readFileSync(report);
+const evidenceObj={version:1,invocationId:'bounded',workspace:ws,base,head:sourceHead,wholeRangeReady:false,changed:partial.data.changed,inspected,unreviewedPaths:partial.data.changed.filter(p=>p!=='product.txt'),gaps:partial.data.gaps,selection:selPath,selectionSha256:hash(fs.readFileSync(selPath)),draft:draftPath,draftSha256:hash(fs.readFileSync(draftPath)),coverage:coveragePath,coverageSha256:hash(fs.readFileSync(coveragePath))};
+write(report,boundedReport(draft,evidenceObj));
+const verdict=VERDICT,reportBytes=fs.readFileSync(report);
 const collected=cp.spawnSync('bash',[rs,'--collect',run,'--invocation','bounded','--workspace',ws,'--review',report,'--verdict',verdict],{cwd:repo,encoding:'utf8'});
 assert.equal(collected.status,0,collected.stdout+collected.stderr);
 const collectionText=fs.readFileSync(run,'utf8'),collection=JSON.parse(collectionText.split('\n').filter(l=>l.startsWith('- review-collection · ')).at(-1).split(' · ')[1]);
@@ -45,39 +48,9 @@ check('fresh invocation selects every preserved partial sidecar and keeps forced
  for(const f of collection.files){assert(s.data.changed.includes(archiveRel+f.path),f.path+' remains selected');assert(s.data.slices.some(v=>v.path===archiveRel+f.path));assert.equal(hash(fs.readFileSync(path.join(archive,f.path))),f.sha256)}
  assert.deepEqual(fs.readFileSync(path.join(archive,'final-review-bounded.md')),reportBytes);assert.equal(collection.review,verdict);
 });
-// Execute the actual prompt builders' REVIEW_INPUTS commands after collection.
-// Final review has a fresh pending intent; roast-code captures settled history and
-// a later product change, since it has no current-final-review intent exemption.
-for(const consumer of ['final-review','roast-code'])for(const mode of ['ordinary','Workflow'])check(mode+' '+consumer+' builder selects retained bounded archive without omission',()=>{
- try{
-  let head=freshHead;
-  if(consumer==='roast-code'){
-   write(run,collectionText);write(path.join(repo,'product.txt'),'new code after bounded review\n');head=commit();
-  }
-  const instance='post-bounded-'+mode.toLowerCase();let prompt;
-  if(mode==='ordinary'){
-   const p=cli('assemble','--consumer',consumer,'--instance',instance,'--base',base,'--head',head,'--stdout');assert.equal(p.status,0,p.stderr);prompt=p.stdout;
-  }else{
-   const script=fs.readFileSync(path.join(root,'skills/super-code/coordinator.js'),'utf8'),cut=script.search(/^\/\/ Resume from the ledger, read once before the round loop:/m);assert(cut>0,'real Workflow operational boundary');
-   const body=(script.slice(0,cut)+'return assemblePrompt(args.builderConsumer,args.builderInstance,{base:args.reviewBase,head:args.reviewHead});\n'+script.slice(cut)).replace(/^export const meta/m,'const meta');
-   const file=path.join(tmp,'workflow-'+consumer+'.cjs');
-   write(file,'const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;new AsyncFunction("args","log",'+JSON.stringify(body)+')('+JSON.stringify({epicId:'fixture',integrationBranch:'fixture',integrationWorktree:repo,invocationId:'fresh',reviewRunFile:runRel,skillsRoot:path.join(root,'skills'),config:{},reviewBase:base,reviewHead:head,builderConsumer:consumer,builderInstance:instance})+',()=>{}).then(t=>process.stdout.write(t));');
-   prompt=cp.execFileSync('node',[file],{encoding:'utf8'});
-  }
-  const command=prompt.match(/\[REVIEW_INPUTS\] = (.*?); \[LEDGER\]/);assert(command,'actual builder selection command');
-  const selected=cp.spawnSync('sh',['-c',command[1]],{cwd:repo,encoding:'utf8'});assert.equal(selected.status,0,selected.stdout+selected.stderr);
-  const receipt=JSON.parse(selected.stdout),data=JSON.parse(fs.readFileSync(path.join(receipt.dir,'review-inputs.json')));
-  assert.deepEqual(data.gaps,[]);assert.deepEqual(data.omitted,[]);assert.equal(data.wholeRangeReady,false);
-  for(const f of collection.files){assert(data.changed.includes(archiveRel+f.path));assert(data.slices.some(s=>s.path===archiveRel+f.path));assert.equal(hash(fs.readFileSync(path.join(archive,f.path))),f.sha256)}
-  assert.deepEqual(fs.readFileSync(path.join(archive,'final-review-bounded.md')),reportBytes);
-  console.log('builder receipt '+JSON.stringify({mode,consumer,base,head,exit:selected.status,selected:receipt.selected,omitted:data.omitted.length,wholeRangeReady:data.wholeRangeReady}));
- }finally{write(run,freshText);write(path.join(repo,'product.txt'),'after\n')}
-});
 
 // Exercise the same contract independently of selector history, using retained real
 // archived bytes and Git objects. Re-signing a forged manifest must not authorize it.
-const {validateFailedAssembly,TYPE}=await import('../../skills/super-code/scripts/assembly-archive.cjs');
-const {collectionHistory}=await import('../../skills/super-auto/scripts/collection-records.cjs');
 const original=new Map(collection.files.map(f=>[f.path,fs.readFileSync(path.join(archive,f.path))]));
 const assembled='assembled/final-review-bounded-final/',reportRel='final-review-bounded.md';
 const capturedSource=(b,h)=>{assert.equal(git('rev-parse',b+'^{commit}'),b);assert.equal(git('rev-parse',h+'^{commit}'),h);return {changed:cp.execFileSync('git',['diff','--no-renames','--name-only','-z',b+'..'+h],{cwd:repo,encoding:'utf8'}).split('\0').filter(Boolean),diff:p=>cp.execFileSync('git',['diff','--no-renames',b+'..'+h,'--',p],{cwd:repo,encoding:'utf8'})}};

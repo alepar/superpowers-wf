@@ -256,15 +256,12 @@ var literalPathAllowlist = []literalPathAllowance{
 	{"tests/**/test-*.sh", "", "shell tests of the legacy SDD and super-code scripts"},
 	{"tests/**/*.mjs", "", "script tests of the legacy SDD and super-code scripts"},
 	{"tests/super-code/fixtures/**", "", "recorded fixtures of the legacy scripts"},
-	{"tests/super-code/replay-harness.mjs", "", "replay harness of the legacy coordinator"},
 	{"tests/super-design/key-abstractions-eval/README.md", "", "eval notes on a recorded run"},
 	{"tests/super-design/requirement-baseline-eval/**", "", "recorded eval runs and their renderer"},
 
 	// Skill text and scripts that describe or implement the legacy SDD
 	// workspace and the committed run directory, which are not re-rooted.
 	{"skills/subagent-driven-development/**", "", "the SDD workspace itself: .superpowers/sdd is its location"},
-	{"skills/super-code/coordinator.js", "", "the legacy coordinator's SDD workspace"},
-	{"skills/super-code/coordinator-workflow.md", "", "the legacy coordinator's SDD workspace"},
 	{"skills/super-code/MAINTENANCE.md", "", "maintenance history of the legacy coordinator"},
 	{"skills/super-code/final-review-prompt.md", "", "states the review scope exclusion"},
 	{"skills/super-design/MAINTENANCE.md", "", "maintenance history naming past run directories"},
@@ -527,7 +524,6 @@ func TestInventoryGuardNoReportVerdictForConvertedKinds(t *testing.T) {
 		"skills/super-auto/scripts/report-status",
 		"skills/super-design/scripts/findings-ledger",
 		"skills/super-code/coordinator-card.md",
-		"skills/super-code/coordinator-legacy-card.md",
 		"go/evals/testdata/skills/super-code/scripts/report-verdict",
 	} {
 		if !seen[want] {

@@ -13,7 +13,7 @@ const exec=(cmd,args,cwd=repo)=>cp.execFileSync(cmd,args,{cwd,env,encoding:'utf8
 const git=(...a)=>exec('git',a).trim();
 const write=(p,t)=>{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,t)};
 const sha=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
-const rs=path.join(root,'skills/super-auto/scripts/report-status'),dt=path.join(root,'skills/super-code/scripts/dispatch-text');
+const rs=path.join(root,'skills/super-auto/scripts/report-status'),ri=path.join(root,'skills/super-code/scripts/review-inputs');
 write(ledger,'Launch: args '+JSON.stringify({epicId:'fixture',integrationBranch:'fixture',integrationWorktree:repo,invocationId:'fixture'})+'\n');
 git('init','-q');git('config','user.email','fixture@example.test');git('config','user.name','Fixture');
 write(path.join(repo,run),'flags: skipPlanRoast false, skipCodeRoast false\nphase: code\napprovals:\n');
@@ -32,7 +32,7 @@ function assemble(head,out,from=base,unavailable=false){
   for(const f of changed)write(path.join(out,'slices',f.replaceAll('/','__')+'.diff'),exec('git',['--literal-pathspecs','diff',from+'..'+head,'--',f]));
   return {base:from,head,changed,archives:[]};
  }
- const args=[dt,'review-inputs','--ledger',ledger,'--base',from,'--head',head,'--out-dir',out];
+ const args=[ri,'--ledger',ledger,'--base',from,'--head',head,'--out-dir',out];
  const r=cp.spawnSync('bash',args,{cwd:repo,env,encoding:'utf8'});
  assert.equal(r.status,unavailable?3:0,r.stderr+'\n'+r.stdout);
  const result=JSON.parse(fs.readFileSync(path.join(out,'review-inputs.json'),'utf8'));
@@ -86,9 +86,9 @@ write(path.join(repo,'advanced.txt'),'not captured\n');write(path.join(repo,run)
 write(path.join(repo,'docs/run/reviews/untracked/assembled/input.diff'),'untracked archive\n');
 const frozen=assemble(captured,capturedOut);
 const partial=path.join(tmp,'partial');write(path.join(partial,'retain.txt'),'partial evidence\n');
-const partialResult=cp.spawnSync('bash',[dt,'review-inputs','--ledger',ledger,'--base',base,'--head',captured,'--out-dir',partial],{cwd:repo,env,encoding:'utf8'});
+const partialResult=cp.spawnSync('bash',[ri,'--ledger',ledger,'--base',base,'--head',captured,'--out-dir',partial],{cwd:repo,env,encoding:'utf8'});
 assert.equal(partialResult.status,2);assert.equal(fs.readFileSync(path.join(partial,'retain.txt'),'utf8'),'partial evidence\n');
-const invalid=cp.spawnSync('bash',[dt,'review-inputs','--ledger',ledger,'--base','f'.repeat(40),'--head',captured,'--out-dir',path.join(tmp,'invalid')],{cwd:repo,env,encoding:'utf8'});
+const invalid=cp.spawnSync('bash',[ri,'--ledger',ledger,'--base','f'.repeat(40),'--head',captured,'--out-dir',path.join(tmp,'invalid')],{cwd:repo,env,encoding:'utf8'});
 assert.equal(invalid.status,2,'unknown commit objects are refused');
 assert.equal(frozen.archives.length,6,'records come from captured Git, not mutated run.md');assert(!frozen.changed.includes('advanced.txt'));assert(!frozen.changed.some(f=>f.includes('/untracked/')));
 // Adding ordinary content inside a recognized archive does not grant it an exemption.

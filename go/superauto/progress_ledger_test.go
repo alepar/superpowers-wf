@@ -108,7 +108,7 @@ func TestProgressLedgerReadDecides(t *testing.T) {
 // the snapshot and launch effects): its copy is the real file.
 func TestStubProgressLedgerIsTheReal(t *testing.T) {
 	dir := filepath.Dir(progressLedgerTool(t))
-	for _, name := range []string{"progress-ledger.mjs", "progress-kinds.mjs", "format-marker.mjs"} {
+	for _, name := range []string{"progress-ledger.mjs", "format-marker.mjs"} {
 		real, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil {
 			t.Fatal(err)

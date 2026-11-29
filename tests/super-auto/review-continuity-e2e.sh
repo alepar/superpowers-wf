@@ -13,7 +13,7 @@ SKILLS="$REPO_ROOT/skills"
 RV="$SKILLS/super-code/scripts/report-verdict"
 RS="$SKILLS/super-auto/scripts/report-status"
 SD="$SKILLS/super-auto/scripts/scope-dispositions"
-DT="$SKILLS/super-code/scripts/dispatch-text.mjs"
+RI="$SKILLS/super-code/scripts/review-inputs.mjs"
 AA="$SKILLS/super-roast/scripts/assemble-args"
 FIX="$REPO_ROOT/tests/super-code/fixtures/report-verdict"
 T=$(mktemp -d)
@@ -34,21 +34,7 @@ q() { node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1],"ut
 rec() { printf -- '- %s · %s\n' "$1" "$2"; } # rec TYPE JSON-or-text
 
 # ---------------------------------------------------------------------------------------------
-echo "S1 final-review shape (live reviewFileFormat() text) and collection"
-# Load the live rule from coordinator.js so the test never holds a copy of it.
-node - "$SKILLS/super-code/coordinator.js" >"$T/format.txt" <<'NODE'
-const fs = require('node:fs');
-const src = fs.readFileSync(process.argv[2], 'utf8');
-const start = src.indexOf('function reviewFileFormat(');
-const end = src.indexOf('\n}\n', start);
-if (start < 0 || end < 0) { console.error('reviewFileFormat() not found'); process.exit(1); }
-const body = src.slice(start, end + 3);
-process.stdout.write(new Function('codeSkill', body + '\nreturn reviewFileFormat("FILE");')('SKILL'));
-NODE
-for h in '## Verdict' '## Must fix before landing' '## Untested scope' '## Deferred OK'; do
-  grep -qF "\"$h\"" "$T/format.txt" && pass "live rule names heading $h" || fail "live rule names heading $h"
-done
-
+echo "S1 final-review shape and collection"
 WS="$T/s1/workspace"; RUN1="$T/s1/run.md"; REVIEW1="$WS/final-review-inv-e2e.md"
 mkdir -p "$WS/inputs"
 echo 'required source bytes' >"$WS/inputs/required.txt"
@@ -136,7 +122,7 @@ printf '# Prior run\napprovals:\n%s\n' "$REC" >docs/prior/run.md
 echo old >docs/prior/reviews/old-inv/final-review-old-inv.md
 echo one >product.txt; g add -A; g commit -qm prior; B=$(g rev-parse HEAD)
 echo two >product.txt; g commit -qam product; H=$(g rev-parse HEAD)
-run node "$DT" --ledger "$T/ledger.md" review-inputs --base "$B" --head "$H" --out-dir "$T/s3out"
+run node "$RI" --ledger "$T/ledger.md" --base "$B" --head "$H" --out-dir "$T/s3out"
 assert_eq "$code" 0 "S3 product-only range exits 0 despite the untouched incomplete run"
 J="$T/s3out/review-inputs.json"
 cd "$REPO_ROOT"
@@ -218,13 +204,12 @@ assert_eq "$(sha "$ORIG")" "$ORIG_SHA" "S5 original report is byte-unchanged"
 # ---------------------------------------------------------------------------------------------
 # The reporter returns structured data. Go's TestRenderedRoastReportSatisfiesTheRecogniser
 # exercises the resulting Markdown against report-verdict --complete.
-echo "S6 reporter JSON and final review Markdown contracts"
-node - "$SKILLS/super-roast/reporter-prompt.md" "$T/format.txt" <<'NODE' || FAILURES=$((FAILURES + 1))
+echo "S6 reporter JSON contract"
+node - "$SKILLS/super-roast/reporter-prompt.md" <<'NODE' || FAILURES=$((FAILURES + 1))
 const fs = require('node:fs');
-const [reporterFile, formatFile] = process.argv.slice(2);
+const [reporterFile] = process.argv.slice(2);
 const reporter = fs.readFileSync(reporterFile, 'utf8');
 const contract = reporter.slice(reporter.indexOf('## Output contract'));
-const format = fs.readFileSync(formatFile, 'utf8').replace(/\s+/g, ' ');
 let failed = 0;
 const check = (name, ok) => { console.log(`  [${ok ? 'PASS' : 'FAIL'}] ${name}`); if (!ok) failed++; };
 check('S6 reporter declares one JSON object', contract.includes('return one JSON object matching this schema, no prose outside it'));
@@ -234,12 +219,6 @@ for (const key of ['confirmed', 'rejected', 'nits', 'escalations']) {
 }
 for (const key of ['severity', 'location', 'claim', 'evidence'])
   check(`S6 reporter declares the confirmed finding field ${key}`, contract.includes('  - `' + key + '`:'));
-for (const word of ['## Verdict', '## Must fix before landing', '## Untested scope', '## Deferred OK'])
-  check(`S6 reviewFileFormat() names heading "${word}"`, format.includes(word));
-check('S6 reviewFileFormat() states "- " items', format.includes('"- " items') || format.includes('`- ` items'));
-check('S6 reviewFileFormat() states the single item "- none"', /- none/.test(format));
-for (const word of ['sub-heading', 'bold label', 'preamble'])
-  check(`S6 reviewFileFormat() forbids ${word}`, new RegExp(word, 'i').test(format));
 process.exit(failed ? 1 : 0);
 NODE
 

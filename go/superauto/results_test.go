@@ -126,7 +126,7 @@ func TestResultsInventoryComment(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := string(raw)
-	for _, want := range []string{"never scrape agent", "one struct here", "findings-ledger --keys", "coordinator-subagents.md", "tinycalc.go", "testdata/skills", "skillsroot_test.go", "report-status extract",
+	for _, want := range []string{"never scrape agent", "one struct here", "findings-ledger --keys", "tinycalc.go", "testdata/skills", "skillsroot_test.go", "report-status extract",
 		"RoastReportResult", "RoastTriageResult", "RoastDedupeGroups", "StepBackResult", "ScopeFilterResult", "CoverageCanonResult", "CoverageReviewResult", "CoverageUnionResult"} {
 		if !strings.Contains(b, want) {
 			t.Errorf("inventory comment lacks %q", want)

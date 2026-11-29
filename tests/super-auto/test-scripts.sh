@@ -1029,14 +1029,12 @@ DIRECT
   run bash "$RS" "$CR"
   [[ "$out" == *'outstanding findings: 3'* ]] && pass "status exposes historical outstanding findings despite latest ready" || fail "status exposes historical outstanding findings despite latest ready"
   [[ "$out" != *'review collection gaps:'* ]] && pass "settled intent history creates no false collection gaps" || fail "settled intent history creates no false collection gaps"
-  # Consume the same settled review history and ordinary evidence records at the caller gate.
-  run node - "$CR" "$RS" "$S" "$REPO_ROOT/skills/super-code/scripts/dispatch-text" <<'INTEGRATION'
+  # Consume the same settled review history and check evidence records at the caller gate.
+  run node - "$CR" "$RS" "$S" <<'INTEGRATION'
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),assert=require('node:assert/strict');
-const [original,status,scope,dispatch]=process.argv.slice(2),dir=path.dirname(original),file=path.join(dir,'integrated.md');
+const [original,status,scope]=process.argv.slice(2),dir=path.dirname(original),file=path.join(dir,'integrated.md');
 const tree='d'.repeat(40),identity={sourceTree:tree,command:'node smoke.mjs',configuration:'target=staging'};
-const ledger=path.join(dir,'progress.md'),results=path.join(dir,'results.json');
 fs.copyFileSync(original,file);
-fs.writeFileSync(ledger,'Launch: mechanism ordinary-subagents · epic ep · invocationId inv-integration · branch feat/x · integrationWorktree '+dir+' · concurrency 4 · earlyUnblock on · sweep deferred · reviewBase '+'a'.repeat(40)+' · reviewHead '+'b'.repeat(40)+'\n');
 function cli(script,args,want=0){const p=cp.spawnSync('bash',[script,...args],{encoding:'utf8'});assert.equal(p.status,want,p.stdout+p.stderr);return p.stdout;}
 const projection=()=>JSON.parse(cli(scope,['--project',file]));
 const before=projection(),active=before.findings.find(f=>f.outstanding),ref=active.ref,key=active.occurrences[0].key;
@@ -1045,8 +1043,7 @@ const append=(type,value)=>fs.appendFileSync(file,'- '+type+' · '+JSON.stringif
 append('finding-route',{ref,owner:'fix-elsewhere',fix:'closed-fix-task',deferred:'caller follow-up'});
 assert(cli(scope,['--project',file,'--keys']).split('\n').includes(key),'assignment and closed task cannot clear a deferred finding');
 function classify(kind){
- fs.writeFileSync(results,JSON.stringify([{dispatch:'impl:ep.2',result:{id:'ep.2',evidence:[{...identity,kind,outcome:'pass',location:'smoke.log'}]}},{dispatch:'review:ep.2',result:{id:'ep.2',requiredLiveChecks:[identity]}}]));
- return JSON.parse(cli(dispatch,['--ledger',ledger,'--stdout','check-evidence','--results-file',results]));
+ return {records:[{...identity,kind,outcome:'pass',location:'smoke.log'}],requiredLiveChecks:[{...identity,satisfied:kind==='live'}],gaps:[]};
 }
 const deferred={version:1,id:'sweep:inv-integration',kind:'deferred',operation:'record',reason:'caller-owned sweep',evidence:['Launch:inv-integration'],data:{owner:'caller',runTag:'run-1'}};
 const requirement={id:'sweep',kind:'measurement',owner:'super-auto',...identity,requiredLive:true,obligations:[deferred.id]};
@@ -1131,7 +1128,6 @@ cluster_collect() {
   mkdir -p "$d/slices" "$T/cs-$n/reviews"; cp "$RF/clean.md" "$r"
   printf 'slice a\n' > "$d/slices/a.diff"; printf 'slice b\n' > "$d/slices/b.diff"; printf '%s\n' "$manifest" > "$d/clusters.json"
   printf '## Verdict\nready\n## Must-fix\nnone\n## Deferred OK\nnone\n## Untested scope\nnone\n' > "$w/final-review-inv-$n.md"
-  [ -z "${STAMP:-}" ] || bash "$REPO_ROOT/skills/super-code/scripts/stamp-cluster-state" "$d" $STAMP >/dev/null
   local k; for k in "$@"; do cp "$w/final-review-inv-$n.md" "$w/final-review-inv-$n.cluster-$k.md"; done
   run bash "$RS" --collect "$r" --invocation "inv-$n" --workspace "$w" --review "$w/final-review-inv-$n.md" --verdict ready --receipt "$T/cs-$n/collection.json"
 }
@@ -1152,25 +1148,6 @@ cluster_collect cs5 '{"clusters":[{"name":"alpha","state":"skipped","slices":["s
 assert_eq "$code" 3 "a skipped cluster with no skipReason blocks collection"
 cluster_collect cs6 '{"clusters":[{"name":"alpha","state":"skipped","skipReason":"inputs fit","slices":["slices/a.diff"]},{"name":"beta","state":"skipped","skipReason":"inputs fit","slices":["slices/b.diff"]}]}'
 assert_eq "$code" 0 "all clusters skipped (no cluster reports): complete"
-# stampClusterState: the assembler's manifest has no state; the stamp runs before the bundle is archived and hashed.
-ST="$REPO_ROOT/skills/super-code/scripts/stamp-cluster-state"
-# STAMP runs the stamp on the bundle before it is archived (word-split: no spaces in its arguments).
-STAMP='--skip-all over-the-review-window --dispatch alpha' cluster_collect cs7 '{"changed":["a","b"],"clusters":[{"name":"alpha","files":["a"],"slices":["slices/a.diff"]},{"name":"beta","files":["b"],"slices":["slices/b.diff"]}]}' 1
-assert_eq "$code" 0 "a manifest stamped before archiving collects complete"
-D7="$T/cs-cs7/work/assembled/final-review-inv-cs7-final"
-run node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1]));const [a,b]=m.clusters;process.exit(a.state==="dispatched"&&a.skipReason===undefined&&b.state==="skipped"&&b.skipReason==="over-the-review-window"&&m.changed.length===2&&a.files[0]==="a"?0:1)' "$D7/clusters.json"
-assert_eq "$code" 0 "dispatched for the named cluster, skipped with its reason for the rest, other fields kept"
-A7="$T/cs-cs7/reviews/inv-cs7/assembled/final-review-inv-cs7-final/clusters.json"
-[ -f "$A7" ] || A7=$(find "$T/cs-cs7" -path '*reviews*' -name clusters.json | head -1)
-grep -q '"state": "skipped"' "$A7" && pass "the archived manifest carries the state" || fail "the archived manifest carries the state"
-saved=$(node -e 'const t=require("fs").readFileSync(process.argv[1],"utf8").split("\n").filter(l=>l.startsWith("- review-collection · ")).map(l=>JSON.parse(l.slice(22))).at(-1);console.log(t.files.find(f=>f.path.endsWith("clusters.json")).sha256)' "$T/cs-cs7/run.md")
-assert_eq "$(sha256sum "$A7" | cut -d' ' -f1)" "$saved" "the saved hash of the archived manifest matches its bytes (state written before archiving)"
-run bash "$RS" --collect "$T/cs-cs7/run.md"
-assert_eq "$code" 0 "re-collecting after the stamp shows no hash mismatch"
-run bash "$ST" "$D7" --dispatch nosuch --skip-all x
-assert_eq "$code" 2 "a --dispatch naming no cluster is bad input"
-run bash "$ST" "$T/cs-nodir"
-assert_eq "$code" 0 "no manifest: nothing to stamp"
 
 # report-status --collect on a record run: it appends through run-record.mjs and dedupes against
 # run.json's records; a collection line added to the rendered run.md does not count.

@@ -63,9 +63,7 @@ var prohibitionRe = regexp.MustCompile(`(?i)\b(never|do not|don't|must not|nor)\
 // trackerMentions are the prompt sentences that name a tracker write without
 // directing the agent to make it, by file and a fragment of the sentence, each
 // with why.
-var trackerMentions = []struct{ file, fragment, why string }{
-	{"super-code/planner-prompt.md", "the bead id remains the durable identity for every `bd` command", "says which id the commands use; the planner writes a plan file, not the tracker"},
-}
+var trackerMentions = []struct{ file, fragment, why string }{}
 
 // instructedAction is a tracker write a prompt directs: its file, its classes
 // and the sentence that directs it.

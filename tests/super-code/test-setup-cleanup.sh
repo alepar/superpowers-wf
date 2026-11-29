@@ -106,27 +106,5 @@ exec "$REAL_GIT" "$@"
                 self.helper(status,stop=status)
                 self.assertTrue(self.wt.exists()); self.assertTrue(self.branch_exists())
 
-    def test_generated_setup_uses_guarded_cleanup(self):
-        for mode in (['--recut'],['--parents','ep.0']):
-            with self.subTest(mode=mode):
-                p=subprocess.run(['bash',str(ROOT/'skills/super-code/scripts/dispatch-text'),'--ledger',str(self.ledger),
-                                  '--stdout','implement','--id','ep.1','--n','1',*mode],capture_output=True,text=True,check=True)
-                setup=re.search(r'<workspace-setup>(.*?)</workspace-setup>',p.stdout,re.S).group(1)
-                commands=re.findall(r'`(bash [^`]*remove-task-worktree --discard[^`]*)`',setup)
-                self.assertEqual(len(commands),1,setup)
-                self.assertNotIn('git worktree remove --force',setup)
-                self.assertNotIn('git branch -D',setup)
-                self.assertIn('nonzero',setup)
-                self.assertIn('SETUP_FAILED',setup)
-                # Execute the actual emitted command with only the helper location and
-                # absent task temp root changed to this fixture's private namespace.
-                import shlex
-                command=shlex.split(commands[0]); command[1]=str(self.scripts/'remove-task-worktree')
-                ti=command.index('--tmp'); command[ti+1]='/tmp/sp-'+self.d.name.encode().hex()+'/absent-fixture'
-                self.assertEqual(command[-2:],[str(self.wt),'task-ep.1'])
-                for status in (3,4):
-                    self.helper(status,stop=status,command=command)
-                    self.assertTrue(self.wt.exists()); self.assertTrue(self.branch_exists())
-
 unittest.main(verbosity=2)
 TEST

@@ -8,7 +8,6 @@ import (
 	"io"
 	"path"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
@@ -196,10 +195,6 @@ func parseProgressRecords(text string) ([]ProgressRecord, error) {
 		}
 		if head.V != 1 {
 			return nil, fmt.Errorf("%s record %d: version %d", progressSidecarName, n, head.V)
-		}
-		if slices.Contains(ScriptVocabulary().OrdinaryRecordKinds, head.Kind) {
-			out = append(out, ProgressRecord{V: 1, Kind: head.Kind})
-			continue
 		}
 		strict := json.NewDecoder(bytes.NewReader(raw))
 		strict.DisallowUnknownFields()

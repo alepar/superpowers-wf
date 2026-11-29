@@ -14,7 +14,7 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const {cases}=JSON.parse(fs.readFileSync(path.join(root,'tests/super-auto/cluster-state-fixtures.json'),'utf8'));
 const {clusterStateGaps}=createRequire(import.meta.url)(path.join(root,'skills/super-auto/scripts/collection-records.cjs'));
 const reportStatus=path.join(root,'skills/super-auto/scripts/report-status');
-const dispatchText=path.join(root,'skills/super-code/scripts/dispatch-text');
+const reviewInputs=path.join(root,'skills/super-code/scripts/review-inputs');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'cluster-state-fixtures-'));
 process.on('exit',()=>fs.rmSync(tmp,{recursive:true,force:true}));
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -51,8 +51,8 @@ for(const [i,c] of cases.entries()){
   assert.deepEqual(clusterGaps(p.stdout+p.stderr),rendered(c));
   assert.equal(JSON.parse(fs.readFileSync(receipt,'utf8')).complete,c.gaps.length===0);
  });
- // 3. dispatch-text review-inputs, the read-only reviewer's check of a committed archive.
- check('dispatch-text',c,()=>{
+ // 3. review-inputs, the read-only reviewer's check of a committed archive.
+ check('review-inputs',c,()=>{
   const id='cs'+i,repo=path.join(tmp,'dt'+i);
   const git=(...a)=>cp.execFileSync('git',['-c','maintenance.auto=false','-c','gc.auto=0',...a],{cwd:repo,encoding:'utf8'}).trim();
   fs.mkdirSync(repo,{recursive:true});git('init','-q');git('config','user.email','fixture@example.test');git('config','user.name','Fixture');
@@ -64,7 +64,7 @@ for(const [i,c] of cases.entries()){
   git('add','.');git('commit','-qm','archive');const head=git('rev-parse','HEAD');
   const ledger=path.join(tmp,'ledger-'+i+'.md'),out=path.join(tmp,'sel-'+i);
   fs.writeFileSync(ledger,'Launch: args '+JSON.stringify({epicId:'fixture',integrationBranch:'fixture',integrationWorktree:repo,invocationId:'reviewer'})+'\n');
-  const p=cp.spawnSync('bash',[dispatchText,'review-inputs','--ledger',ledger,'--base',base,'--head',head,'--out-dir',out],{cwd:repo,encoding:'utf8'});
+  const p=cp.spawnSync('bash',[reviewInputs,'--ledger',ledger,'--base',base,'--head',head,'--out-dir',out],{cwd:repo,encoding:'utf8'});
   const data=JSON.parse(fs.readFileSync(path.join(out,'review-inputs.json'),'utf8'));
   assert.equal(p.status,c.gaps.length?3:0,p.stdout+p.stderr+JSON.stringify(data.gaps));
   assert.deepEqual(clusterGaps(data.gaps.join('\n')),rendered(c),JSON.stringify(data.gaps));

@@ -34,12 +34,6 @@ type Vocabulary struct {
 	// EngineTaskStates are the states the code snapshot records for a task
 	// (snapshotCode), longest first where one begins another.
 	EngineTaskStates []string `json:"engineTaskStates"`
-	// OrdinaryTaskStates are the states an ordinary-path ledger entry
-	// records (progress-kinds.mjs), longest first where one begins another.
-	OrdinaryTaskStates []string `json:"ordinaryTaskStates"`
-	// OrdinaryRecordKinds are the record kinds the ordinary path writes
-	// (progress-kinds.mjs). The engine reads them as known and acts on none.
-	OrdinaryRecordKinds []string `json:"ordinaryRecordKinds"`
 	// RoastCodeExits are the kinds of run.md's roastCodeExit value, which
 	// super-auto writes when the code-roast loop ends: a value is a kind, a
 	// kind and " (<cause>)", or degraded-<step>. report-status refuses a
@@ -80,14 +74,12 @@ func ScriptVocabulary() Vocabulary {
 	run = append(run, string(DesignCappedBlockingOutcome))
 	live = append(live, string(DesignCappedBlockingOutcome))
 	return Vocabulary{
-		Version:             1,
-		RunPhases:           run,
-		LivePhases:          live,
-		TaskReportStatuses:  []string{"DONE_WITH_CONCERNS", "DONE", "NEEDS_CONTEXT", "BLOCKED_AUTH", "BLOCKED", "IMPLEMENTED", "FIXED", "CLEAN", "NEEDS_FIX", "INVALID"},
-		PassStatuses:        []string{"DONE", "IMPLEMENTED", "FIXED", "CLEAN"},
-		EngineTaskStates:    []string{EngineTaskParked, EngineTaskComplete, EngineTaskBlocked, EngineTaskPendingRetry},
-		OrdinaryRecordKinds: []string{"header", "entry", "merge-line", "merge-cleanup", "cleanup", "recovery", "edge-add", "human-action", "launch-args", "sweep-baseline", "split-unconfirmed", "split-refused", "split-partial", "split", "process-sweep", "sweep-result", "metrics", "final-review", "text"},
-		OrdinaryTaskStates:  []string{"complete", "parked finding", "landed", "released", "minor (deferred)", "cancelled", "stacked on", "fix pass", "BLOCKED-AUTH", "BLOCKED", "waiting on", "pending retry"},
+		Version:            1,
+		RunPhases:          run,
+		LivePhases:         live,
+		TaskReportStatuses: []string{"DONE_WITH_CONCERNS", "DONE", "NEEDS_CONTEXT", "BLOCKED_AUTH", "BLOCKED", "IMPLEMENTED", "FIXED", "CLEAN", "NEEDS_FIX", "INVALID"},
+		PassStatuses:       []string{"DONE", "IMPLEMENTED", "FIXED", "CLEAN"},
+		EngineTaskStates:   []string{EngineTaskParked, EngineTaskComplete, EngineTaskBlocked, EngineTaskPendingRetry},
 		RoastCodeExits: []string{topRoastCodeExitConverged, "thrash", "capped", "operator-skipped", "degraded", "unavailable", "no-in-scope",
 			"collection-gap", "redesign-unfiled", topRoastCodeExitReentryBlocked, "product-done", "fix-verification-unavailable", "baseline-fix-unverified"},
 	}
@@ -107,8 +99,6 @@ func (v Vocabulary) vocabularySets() []struct {
 		{"VOCAB_TASK_REPORT_STATUSES", v.TaskReportStatuses},
 		{"VOCAB_PASS_STATUSES", v.PassStatuses},
 		{"VOCAB_ENGINE_TASK_STATES", v.EngineTaskStates},
-		{"VOCAB_ORDINARY_TASK_STATES", v.OrdinaryTaskStates},
-		{"VOCAB_ORDINARY_RECORD_KINDS", v.OrdinaryRecordKinds},
 		{"VOCAB_ROAST_CODE_EXITS", v.RoastCodeExits},
 	}
 }

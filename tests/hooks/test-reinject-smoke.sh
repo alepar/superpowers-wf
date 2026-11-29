@@ -26,32 +26,13 @@ for tool in node jq; do
 done
 
 CARD_HEADING=$(head -1 "$REPO_ROOT/skills/super-code/coordinator-card.md")
-FALLBACK="Run state unavailable — recover the existing run.md or ledger from the launch."
+FALLBACK="Run state unavailable — recover this run's identity from the launch or last wf next command."
 
 # --- Fixture run -------------------------------------------------------------------------------
 W="$T/W"
-mkdir -p "$W/.worktrees/t1" "$T/claude/projects" "$T/codexhome/sessions" "$T/home" "$T/bin" "$T/state"
-printf 'phase: code\nstatus: running\n' >"$W/run.md"
-{
-  printf '# Progress\nLaunch: E 2026-10-15\n'
-  i=1
-  while [ "$i" -le 9 ]; do
-    printf 'Task %s (E.%s): complete, commits aaa%s..bbb%s\n' "$i" "$i" "$i" "$i"
-    i=$((i + 1))
-  done
-  printf 'Task 10 (E.10): complete, note \001ctl\033[31m end\n'
-  printf 'Merge: E.1 into run\n'
-} >"$W/progress.md"
-cat >"$T/bd-dump.json" <<'EOF'
-[{"id":"E","status":"open","title":"t"},
- {"id":"E.1","status":"closed","title":"t","parent":"E"},
- {"id":"E.2","status":"open","title":"t","parent":"E"},
- {"id":"E.3","status":"open","title":"t","parent":"E"},
- {"id":"E.4","status":"open","title":"t","parent":"E"},
- {"id":"E.5","status":"closed","title":"t","parent":"E"}]
-EOF
-printf '#!/usr/bin/env bash\ncat "%s/bd-dump.json"\n' "$T" >"$T/bin/bd"
-chmod +x "$T/bin/bd"
+RUN_DIR="$T/runstate/runs/r1/records"
+mkdir -p "$W/.worktrees/t1" "$RUN_DIR" "$T/claude/projects" "$T/codexhome/sessions" "$T/home" "$T/bin" "$T/state"
+printf 'phase: code\nstatus: running\n' >"$RUN_DIR/run.md"
 
 export PATH="$T/bin:$PATH"
 export HOME="$T/home"
@@ -60,8 +41,8 @@ export CODEX_HOME="$T/codexhome"
 export XDG_STATE_HOME="$T/state"
 unset CLAUDE_CODE_SESSION_ID CODEX_THREAD_ID CURSOR_PLUGIN_ROOT COPILOT_CLI CLAUDE_PLUGIN_ROOT PLUGIN_ROOT
 
-bash "$REPO_ROOT/skills/super-code/scripts/run-marker" register --session S1 --skill super-auto --worktree "$W" \
-  --run-md "$W/run.md" --ledger "$W/progress.md" --epic E --run-tag E-20261015T120000 >/dev/null
+bash "$REPO_ROOT/skills/super-code/scripts/run-marker" register --session S1 --skill super-auto --workspace "$W" --worktree "$W" \
+  --run-md "$RUN_DIR/run.md" --epic E --run-tag E-20261015T120000 >/dev/null
 
 now_ms() { node -e 'console.log(Date.now())'; }
 
@@ -188,11 +169,11 @@ if card_text=$(decoded "$card_f" 2>/dev/null) && state_text=$(decoded "$state_f"
   assert_hasp "$state_text" "## Run state" "state entry has the Run state heading"
   assert_hasp "$state_text" "epic E" "state names the epic"
   assert_hasp "$state_text" "runTag E-20261015T120000" "state names the runTag"
-  assert_hasp "$state_text" "ledger: landed" "state carries the ledger counts"
+  assert_hasp "$state_text" "run: r1" "state carries the engine run id"
+  assert_hasp "$state_text" "state dir: $T/runstate" "state carries the engine state dir"
   assert_lt "$(charlen "$card_f")" 10000 "card additionalContext length"
   assert_lt "$(charlen "$state_f")" 10000 "state additionalContext length"
   assert_eq "$(printf '%s' "$state_text" | tr -d '\n\t' | LC_ALL=C grep -c '[[:cntrl:]]' || true)" 0 "control characters were sanitised out of the state"
-  assert_hasp "$state_text" "E.10" "the ledger line with control characters still reaches the state"
 else
   fail "both entries print valid JSON"
 fi
@@ -273,7 +254,7 @@ else
       "$CARD_HEADING"*"## Run state"*) pass "card comes before state" ;;
       *) fail "card comes before state" ;;
     esac
-    assert_hasp "$text" "ledger: landed" "state carries the ledger counts"
+    assert_hasp "$text" "run: r1" "state carries the engine run id"
     assert_lt "$(charlen "$f")" 18000 "additionalContext length"
     assert_lacks "$text" "using-superpowers" "the bootstrap text never appears"
     assert_eq "$(printf '%s' "$text" | tr -d '\n\t' | LC_ALL=C grep -c '[[:cntrl:]]' || true)" 0 "control characters were sanitised out"

@@ -141,23 +141,6 @@ assert_eq "$out" "{}" "bare aliases with no readable settings stay unknown"
 run CLAUDE_CONFIG_DIR="$T/nope" CLAUDE_CODE_SUBAGENT_MODEL=claude-opus-5-5 CLAUDE_CODE_AUTO_COMPACT_WINDOW=500000 -- --harness claude
 assert_has "$out" "planner=1M/500K · implementer=1M/500K" "auto-compact window still applies to a 1M id"
 
-# Parity with claudeWindow() in context-pass.mjs. Two ids per CLAUDE_WINDOWS row: one that matches
-# and one that fails only at the boundary.
-CP="$REPO_ROOT/skills/super-code/scripts/context-pass.mjs"
-PARITY_IDS=(claude-opus-4-7 claude-opus-4-6 claude-opus-4-10 claude-opus-5 claude-opus-5-5 claude-opus-50
-  claude-sonnet-5 claude-sonnet-50 claude-haiku-5-5 claude-haiku-5-50 claude-fable-1 claude-sonnet-4-6
-  'claude-sonnet-4-6[1M]' 'claude-sonnet-4-6[1m]' some-vendor-model)
-for id in "${PARITY_IDS[@]}"; do
-  run CLAUDE_CONFIG_DIR="$T/nope" CLAUDE_CODE_SUBAGENT_MODEL="$id" -- --harness claude --json
-  got=$(printf '%s' "$out" | sed 's/.*"planner":\([0-9]*\).*/\1/')
-  want=$(node --input-type=module -e "import {claudeWindow} from '$CP'; console.log(claudeWindow(process.argv[1]).window)" "$id")
-  assert_eq "$got" "$want" "window parity with claudeWindow(): $id"
-done
-js_rows=$(awk '/^const CLAUDE_WINDOWS/{on=1;next} on&&/^\]\)/{on=0} on&&/^[[:space:]]*\[\//{n++} END{print n+0}' "$CP")
-sh_rows=$(awk '/^claude_window\(\)/{on=1;next} on&&/^\}/{on=0} on&&/^[[:space:]]*'"'"'.*'"'"'/{n++} END{print n+0}' "$P")
-assert_eq "$sh_rows" "$js_rows" "claude_window patterns equal CLAUDE_WINDOWS rows"
-[ "$js_rows" -gt 0 ] && pass "CLAUDE_WINDOWS rows counted ($js_rows)" || fail "CLAUDE_WINDOWS rows counted"
-
 echo "context-preflight: undetected"
 run -- 
 expect_clean "no harness"

@@ -31,9 +31,7 @@ var commandShapeDirs = []string{
 // commandShapeExempt are files in those directories that no run hands to an
 // agent, with the reason.
 var commandShapeExempt = map[string]string{
-	"skills/super-code/MAINTENANCE.md":           "maintainer history, never handed to an agent",
-	"skills/super-code/coordinator-workflow.md":  "the legacy script coordinator; the binary drives runs",
-	"skills/super-code/coordinator-subagents.md": "the legacy script coordinator; the binary drives runs",
+	"skills/super-code/MAINTENANCE.md": "maintainer history, never handed to an agent",
 }
 
 // commandShapes are the refused shapes, matched inside command text only.
@@ -137,7 +135,7 @@ func TestCommandShapeGuardPlanted(t *testing.T) {
 		"skills/super-design/ok-prompt.md": "Run `jq -r --arg id '<id>' 'select(.id == $id)' \"[FILE]\"`; do not loop.\n" +
 			"Check with `kill -0 <pid>`, then wait for the notification. Costs $5 while it runs.\n\n" +
 			"- a list item\n    continued; do not sleep 5 minutes here\n",
-		"skills/super-code/coordinator-workflow.md": "`for i in $(seq 3); do sleep 1; done`\n",
+		"skills/super-code/MAINTENANCE.md": "`for i in $(seq 3); do sleep 1; done`\n",
 	})
 	got := guardCommandShapes(t, root)
 	want := []string{
