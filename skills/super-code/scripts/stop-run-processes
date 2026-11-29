@@ -19,9 +19,14 @@
 # --run-start EPOCH (integer seconds) is when the run started, from the engine's record. The kernel
 # withholds the working directory, executable and environment of a process that holds privilege
 # this user lacks (non-dumpable, or with capabilities beyond ours: a user's systemd manager, its
-# sd-pam, an ssh login session). Such a process that started before the run cannot be one the run
-# launched, so it is not a candidate. One that started during the run is still matched by its
-# arguments and otherwise reported unknown. Without --run-start, every such process is unknown.
+# sd-pam, an ssh login session). Such a process is not a candidate when it cannot be one the run
+# launched: it started before the run, or it started during it under a parent of another user (not
+# PID 1) and no ancestor up to PID 1 belongs to the run (an ssh login: root's sshd started it). An
+# ancestor belongs to the run when it is one of this script's own ancestors (the run's session) or
+# a process of this user that did not certainly start before the run, so a privileged child of the
+# run's work (sudo, a setuid helper) stays a candidate, and so does an orphan (a daemon the run left,
+# reparented to PID 1 or the user's manager). A candidate is matched by its arguments and otherwise
+# reported unknown. Without --run-start, every such process is unknown.
 #
 # --check lists matches without signalling anything: `match: <pid> <command> — <why>`, exit 3 when
 # anything matched or was kept, 0 only after verified discovery found nothing. Default mode stops
@@ -156,20 +161,51 @@ if [ -n "$run_start" ]; then
   fi
   [[ "$boot" =~ ^[0-9]+$ && "$ticks" =~ ^[1-9][0-9]*$ && "$our_caps" =~ ^[0-9a-f]+$ ]] || run_start=
 fi
+# certainly_before <ticks>: true when a process that started <ticks> clock ticks after boot
+# certainly started before --run-start. Both clocks round down, so the latest it can have started
+# is a second past each.
+certainly_before() {
+  [[ "$1" =~ ^[0-9]+$ ]] || return 1
+  [ $(( boot + 1 + ($1 + ticks - 1) / ticks )) -le "$run_start" ]
+}
+real_uid() {  # $1 pid: its real uid, from /proc (readable for any process)
+  local k a rest
+  while read -r k a rest; do [ "$k" = Uid: ] && { echo "$a"; return 0; }; done <"/proc/$1/status"
+  return 1
+}
+# outside_run <pid>: true when the process's parent is a live process of another user, not PID 1,
+# and no ancestor up to PID 1 belongs to the run. Anything unreadable on the way answers false.
+outside_run() {
+  local p n=0 owner
+  proc_stat "$1" || return 1
+  p=${stat_fields[1]}
+  [ "$p" != 0 ] && [ "$p" != 1 ] || return 1  # an orphan has lost the process that started it
+  owner=$(real_uid "$p" 2>/dev/null) || return 1
+  [ "$owner" != "$uid" ] || return 1
+  while [ "$p" != 1 ] && [ "$p" != 0 ]; do
+    [ $n -lt 64 ] || return 1
+    case "$skip" in *" $p "*) return 1 ;; esac  # the run's own session
+    proc_stat "$p" || return 1
+    owner=$(real_uid "$p" 2>/dev/null) || return 1
+    if [ "$owner" = "$uid" ] && ! certainly_before "${stat_fields[19]:-}"; then return 1; fi
+    p=${stat_fields[1]}
+    n=$((n + 1))
+  done
+}
 # pre_run_privileged <pid>: true when the kernel withholds the process's details because it holds
-# privilege this user lacks, and it certainly started before --run-start.
+# privilege this user lacks, and it cannot be one the run launched: it certainly started before
+# --run-start, or it is outside the run's ancestry (outside_run).
 pre_run_privileged() {
   [ -n "$run_start" ] || return 1
-  local owner caps started
+  local owner caps
   owner=$(stat -c %u "/proc/$1/environ" 2>/dev/null) || return 1
   if [ "$owner" = "$uid" ]; then  # dumpable: privileged only by capabilities beyond ours
     caps=$(caps_of "$1" 2>/dev/null) || return 1
     [[ "$caps" =~ ^[0-9a-f]+$ ]] && (( (0x$caps & ~0x$our_caps) != 0 )) || return 1
   fi
   proc_stat "$1" && [[ "${stat_fields[19]:-}" =~ ^[0-9]+$ ]] || return 1
-  # Both clocks round down, so the latest it can have started is a second past each.
-  started=$(( boot + 1 + (stat_fields[19] + ticks - 1) / ticks ))
-  [ "$started" -le "$run_start" ]
+  certainly_before "${stat_fields[19]}" && return 0
+  outside_run "$1"
 }
 uid=$(id -u)
 # Never this process, its ancestors, its own children (subshells and the ps/lsof it runs carry

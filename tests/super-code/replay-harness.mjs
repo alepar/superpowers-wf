@@ -5236,6 +5236,8 @@ esac
           const q = path.join(d, 'qexo'); mkdirSync(q)
           const zparent = own(spawn('sh', ['-c', 'sleep 0 & exec sleep 300'], { cwd: other, detached: true, stdio: 'ignore' })); zparent.unref()
           const nondump = orphan(`python3 -c 'import ctypes,time; ctypes.CDLL(None).prctl(4,0,0,0,0); time.sleep(300)' '${path.join(q, 'arg')}'`)
+          // sw-0kn7: a privileged child of the run's own work (as a sudo child is) is not outside the run.
+          const runChild = own(spawn('python3', ['-c', 'import ctypes,time; ctypes.CDLL(None).prctl(4,0,0,0,0); time.sleep(300)'], { cwd: '/', detached: false, stdio: 'ignore' })); runChild.unref()
           execFileSync('sleep', ['0.8'])
           const zombie = execFileSync('ps', ['-o', 'pid=,stat=', '--ppid', String(zparent.pid)], { encoding: 'utf8' }).trim().split(/\s+/)
           const unknownFor = (out, pid) => new RegExp(`^unknown: .* process ${pid} `, 'm').test(out)
@@ -5243,8 +5245,20 @@ esac
           const after = run(Math.floor(Date.now() / 1000) + 3), during = run(Math.floor(HARNESS_START_MS / 1000))
           check(/^Z/.test(zombie[1] ?? '') && !unknownFor(after.out, zombie[0]) && !unknownFor(during.out, zombie[0]), 'a zombie (exited, not yet reaped) is gone, never an unknown inspection', JSON.stringify({ zombie, after, during }))
           check(after.code === 3 && !unknownFor(after.out, nondump) && new RegExp(`^match: ${nondump} .*orphan arg`, 'm').test(after.out), 'a non-dumpable process that started before --run-start is not unknown, and its readable arguments still match', JSON.stringify(after))
-          check(during.code === 4 && unknownFor(during.out, nondump), 'a non-dumpable process that started during the run is unknown', JSON.stringify(during))
-          for (const pid of [nondump, zparent.pid]) try { process.kill(pid, 'SIGKILL') } catch {}
+          check(during.code === 4 && unknownFor(during.out, nondump), 'a non-dumpable orphan that started during the run (a daemon the run left) is unknown', JSON.stringify(during))
+          check(unknownFor(during.out, runChild.pid), 'a non-dumpable child of the run\'s own work that started during the run (as a sudo child) is unknown', JSON.stringify(during))
+          // An ssh login session started during the run: root's sshd is its parent and nothing on its
+          // ancestry is the run's. A test cannot start one, so a login already on this host stands in,
+          // with a run start before it; without one the case is not exercised here.
+          const logins = spawnSync('pgrep', ['-u', String(process.getuid()), '-x', 'sshd-session'], { encoding: 'utf8' }).stdout.split(/\s+/).filter(Boolean)
+            .filter(pid => { try { const ppid = readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ').pop().split(' ')[1]; return ppid !== '1' && execFileSync('stat', ['-c', '%u', `/proc/${ppid}`], { encoding: 'utf8' }).trim() === '0' } catch { return false } })
+          if (logins.length) {
+            const early = run(1000)
+            check(logins.every(pid => !unknownFor(early.out, pid)), 'an ssh login session started during the run (root sshd its parent, no run ancestor) is not unknown', JSON.stringify({ logins, early }))
+          } else {
+            console.log('  [INFO] no ssh login session on this host: the sshd case is not exercised')
+          }
+          for (const pid of [nondump, zparent.pid, runChild.pid]) try { process.kill(pid, 'SIGKILL') } catch {}
         }
         check(spawnSync(bashPath, [path.join(scriptsDir, 'stop-run-processes'), '--run-start', 'yesterday', wt]).status === 2 && spawnSync(bashPath, [path.join(scriptsDir, 'remove-task-worktree'), '--run-start', '-1', wt, 't', 'main']).status === 2, '--run-start that is not integer epoch seconds exits 2')
 

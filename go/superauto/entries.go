@@ -368,33 +368,38 @@ func designEpicRecord(outcome string) []wf.Effect {
 func SuperCode() *wf.Def {
 	// sw-kxdv: the declared enums keep the journal's JSON strings.
 	return buildSuperCode(Code(), Finish()).Migrations(wf.Migration{
-		FromHash: "sha256:1032b0080440a74c", ToHash: "sha256:756bb82bb1a40285",
+		FromHash: "sha256:1032b0080440a74c", ToHash: "sha256:bb9348b22c49e621",
 	}, wf.Migration{
 		// sw-bk47: the grep -q pipelines in its scripts became redirections;
 		// outputs and recorded state are unchanged.
-		FromHash: "sha256:eb6784fa559c5e0b", ToHash: "sha256:756bb82bb1a40285",
+		FromHash: "sha256:eb6784fa559c5e0b", ToHash: "sha256:bb9348b22c49e621",
 	}, wf.Migration{
 		// sw-y7pu 6c2a: report-status reads the run's facts through the run
 		// record; a legacy run.md that writes a field twice now reads its
 		// first line. No journaled shape changes.
-		FromHash: "sha256:42a587c4adbca653", ToHash: "sha256:756bb82bb1a40285",
+		FromHash: "sha256:42a587c4adbca653", ToHash: "sha256:bb9348b22c49e621",
 	}, wf.Migration{
 		// sw-y7pu 6c2b: a run that keeps the run record reads its approval
 		// records from run.json. No journaled shape changes.
-		FromHash: "sha256:4827b04302fd1d24", ToHash: "sha256:756bb82bb1a40285",
+		FromHash: "sha256:4827b04302fd1d24", ToHash: "sha256:bb9348b22c49e621",
 	}, wf.Migration{
 		// sw-y7pu 6c3: run.json types roastCodeExit, roastCodeCapped and the
 		// buckets' review and sweep. No journaled shape changes.
-		FromHash: "sha256:3d06b8c40ad7e683", ToHash: "sha256:756bb82bb1a40285",
+		FromHash: "sha256:3d06b8c40ad7e683", ToHash: "sha256:bb9348b22c49e621",
 	}, wf.Migration{
 		// sw-qexo: stop-run-processes treats a zombie as gone and takes
 		// --run-start, which remove-task-worktree passes through. No
 		// journaled shape changes.
-		FromHash: "sha256:dc98b97cce23578b", ToHash: "sha256:756bb82bb1a40285",
+		FromHash: "sha256:dc98b97cce23578b", ToHash: "sha256:bb9348b22c49e621",
 	}, wf.Migration{
 		// sw-y1sf: an Uncertain route for each idempotent command, with typed
 		// re-check states. No journaled shape changes.
-		FromHash: "sha256:96f479db9c2888ec", ToHash: "sha256:756bb82bb1a40285",
+		FromHash: "sha256:96f479db9c2888ec", ToHash: "sha256:bb9348b22c49e621",
+	}, wf.Migration{
+		// sw-0kn7: stop-run-processes also excuses a privileged process
+		// that started during the run under a parent of another user with
+		// no run ancestor (an ssh login). No journaled shape changes.
+		FromHash: "sha256:756bb82bb1a40285", ToHash: "sha256:bb9348b22c49e621",
 	})
 }
 
