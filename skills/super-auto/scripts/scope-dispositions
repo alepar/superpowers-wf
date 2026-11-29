@@ -18,9 +18,11 @@ if [ "${1:-}" = --project ]; then
     echo 'NODE_UNAVAILABLE: retain all known occurrences and dispositions; manually project explicit links and supported evidence per run-state.md. No empty/clean result is established.' >&2
     exit 4
   }
-  node - "$@" <<'NODE'
+  case $0 in */*) sd=${0%/*} ;; *) sd=. ;; esac
+  SCOPE_DISPOSITIONS_DIR=$(CDPATH= cd -- "$sd" && pwd) node - "$@" <<'NODE'
 const fs = require('node:fs');
 const path = require('node:path');
+const recordsLib = require(path.join(process.env.SCOPE_DISPOSITIONS_DIR, 'collection-records.cjs'));
 const args = process.argv.slice(2);
 let run, external, keys = false, roastKeys = false;
 function usage() {
@@ -47,19 +49,17 @@ const validRef = r => object(r) && sourceId(r.source) && string(r.section) && Nu
 const id = r => JSON.stringify([r.source, r.section, r.position]);
 const ref = r => ({source:r.source, section:r.section, position:r.position});
 const entries = [];
-// These are additive decisions inside the existing approvals block, never a new ledger.
-let approvals = false, fence = false;
-for (const [index, line] of text.split(/\r?\n/).entries()) {
-  if (/^\s*(```|~~~)/.test(line)) { fence = !fence; continue; }
-  if (fence) continue;
-  if (/^[A-Za-z][A-Za-z0-9-]*:/.test(line)) approvals = line === 'approvals:';
-  if (!/^- finding-/.test(line)) continue;
-  const origin = `${run}:${index + 1}`;
-  if (!approvals) { gap(origin, 'finding record outside approvals'); continue; }
-  const match = line.match(/^- (finding-[a-z-]+) · (.*)$/);
-  if (!match) { gap(origin, 'malformed finding record'); continue; }
-  try { entries.push({type:match[1], data:JSON.parse(match[2]), origin, external:false}); }
-  catch { gap(origin, 'malformed finding JSON'); }
+// The finding records are approval records (collection-records.cjs approvalRecords): run.json's
+// for a run that keeps the run record, run.md's approvals block for one written before it.
+let records;
+try { records = recordsLib.approvalRecords(run); }
+catch (e) { console.error('run record unavailable: ' + e.message); process.exit(2); }
+for (const r of records) {
+  if (!/^finding-/.test(r.type)) continue;
+  const origin = r.lineNo !== undefined ? `${run}:${r.lineNo}` : `${run}#approvals[${r.index}]`;
+  if (r.malformed) { gap(origin, r.reason === 'outside' ? 'finding record outside approvals' : r.reason === 'json' ? 'malformed finding JSON' : 'malformed finding record'); continue; }
+  if (!/^finding-[a-z-]+$/.test(r.type)) { gap(origin, 'malformed finding record'); continue; }
+  entries.push({type:r.type, data:r.data, origin, external:false});
 }
 if (external) {
   try {
@@ -176,9 +176,11 @@ for (const group of groups.values()) {
 const findings = [...groups.values()];
 // Bookkeeping completeness: a recorded scope-filter decision needs a finding-route on a
 // matching occurrence. Key equality only locates where the record should exist; it links nothing.
+// Only a run.md written before the run record holds these lines (no writer puts a roast pointer
+// or a scopeFilter-round decision in run.md now): the legacy read, for such a run alone.
 const recorded = new Set(), decisions = [];
-fence = false;
-for (const [index, line] of text.split(/\r?\n/).entries()) {
+let fence = false;
+for (const [index, line] of (recordsLib.keepsRecord(run) ? '' : text).split(/\r?\n/).entries()) {
   if (/^\s*(```|~~~)/.test(line)) { fence = !fence; continue; }
   if (fence) continue;
   const pointer = line.match(/^\s*roast-(?:code|design):\s*(.*)$/);

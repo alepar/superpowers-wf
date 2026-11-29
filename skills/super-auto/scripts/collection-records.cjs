@@ -68,14 +68,55 @@ const recordHash=r=>crypto.createHash('sha256').update(JSON.stringify(r)).digest
 const sameBundle=(a,b)=>a.workspace===b.workspace&&JSON.stringify(a.required)===JSON.stringify(b.required);
 const sameRecovery=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const sameResult=(a,b)=>a.invocationId===b.invocationId&&sameBundle(a,b)&&a.reviewPath===b.reviewPath&&a.review===b.review&&a.settled===b.settled&&sameRecovery(a.recovery,b.recovery);
-function collectionHistory(text,scope=null){
- const latest=new Map(),history=new Map(),completed=new Map();let approvals=false,errors=0;
-for(const line of text.split('\n')){
- if(/^[A-Za-z][A-Za-z0-9-]*:/.test(line))approvals=line==='approvals:';
- if(!line.startsWith('- review-collection'))continue;
+// approvalRecords is the run's approval records, in order: from its run record (run.json beside
+// run.md) when format.json marks the run (sw-y7pu 6c), else from run.md's approvals block, the
+// legacy read. Each is {type, data, line} (line: the rendered `- <type> · <json>`); a legacy line
+// that names a record but is outside the block or does not parse is {type, data: null, line,
+// malformed: true}, counted by its reader. A marker without run.json throws.
+// keepsRecord: format.json beside run.md marks the run as keeping the run record.
+function keepsRecord(runMd){
+ try{const f=JSON.parse(fs.readFileSync(path.join(path.dirname(runMd),'format.json'),'utf8'));return !!f&&f.run===1}catch(e){if(e.code==='ENOENT')return false;throw e}
+}
+function approvalRecords(runMd){
+ const dir=path.dirname(runMd);let format={};
+ try{format=JSON.parse(fs.readFileSync(path.join(dir,'format.json'),'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
+ if(format&&format.run===1){
+  const rec=JSON.parse(fs.readFileSync(path.join(dir,'run.json'),'utf8'));
+  if(!rec||rec.v!==1||!Array.isArray(rec.approvals))throw Error('run.json is not a version 1 run record');
+  return rec.approvals.map((a,i)=>({type:a.type,data:a.data,line:'- '+a.type+' · '+JSON.stringify(a.data),index:i}));
+ }
+ let text='';try{text=fs.readFileSync(runMd,'utf8')}catch(e){if(e.code!=='ENOENT')throw e}
+ return legacyApprovalRecords(text);
+}
+// legacyApprovalRecords reads the approvals block of run.md text written before the run record:
+// `- <type> · <json>` lines inside it. A line that names a record (any `- review-collection…`
+// line included) outside the block, without ` · `, or whose JSON does not parse, is malformed.
+// Lines inside a ``` or ~~~ fence are examples, not records.
+function legacyApprovalRecords(text){
+ const out=[];let approvals=false,fence=null;
+ for(const [index,line] of text.split(/\r?\n/).entries()){
+  const f=/^\s*(```|~~~)/.exec(line);
+  if(f){fence=fence===null?f[1]:(fence===f[1]?null:fence);continue}
+  if(fence!==null)continue;
+  if(/^[A-Za-z][A-Za-z0-9-]*:/.test(line))approvals=line==='approvals:';
+  const m=/^- ([a-z][a-z0-9-]*)/.exec(line);
+  if(!m)continue;
+  const type=line.startsWith('- review-collection')?'review-collection':m[1];
+  const head='- '+type+' · ';
+  let data=null,reason=!approvals?'outside':!line.startsWith(head)?'form':null;
+  if(!reason)try{data=JSON.parse(line.slice(head.length))}catch{reason='json'}
+  out.push(reason?{type,data:null,line,lineNo:index+1,malformed:true,reason}:{type,data,line,lineNo:index+1});
+ }
+ return out;
+}
+function collectionHistory(records,scope=null){
+ const latest=new Map(),history=new Map(),completed=new Map();let errors=0;
+ if(typeof records==='string')records=legacyApprovalRecords(records);
+for(const rec of records){
+ if(rec.type!=='review-collection')continue;
  try{
-  if(!approvals||!line.startsWith('- review-collection · '))throw Error();
-  const r=JSON.parse(line.slice('- review-collection · '.length));if(!validCollection(r))throw Error();
+  if(rec.malformed)throw Error();
+  const r=rec.data;if(!validCollection(r))throw Error();
   if(!ownRecord(r,scope))continue; // a predecessor's row
   const old=latest.get(r.invocationId);
   // Collection snapshots are append-only commitments. A later record cannot hide
@@ -136,4 +177,4 @@ function stampClusterState(manifest,skipped){
   return skipped.has(c.name)?{...rest,state:'skipped',skipReason:skipped.get(c.name)}:{...rest,state:'dispatched'};
  })};
 }
-module.exports={runScope,ownRecord,evidenceId,archiveOf,sourcePrefix,validCollection,recordHash,sameBundle,sameResult,collectionHistory,CLUSTER_STATES,clusterNeedsResult,clusterStateGaps,stampClusterState};
+module.exports={keepsRecord,approvalRecords,legacyApprovalRecords,runScope,ownRecord,evidenceId,archiveOf,sourcePrefix,validCollection,recordHash,sameBundle,sameResult,collectionHistory,CLUSTER_STATES,clusterNeedsResult,clusterStateGaps,stampClusterState};

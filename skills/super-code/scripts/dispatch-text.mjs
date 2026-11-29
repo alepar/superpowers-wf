@@ -182,7 +182,9 @@ function reviewInputs(repo, base, head, out, current = null, trees = [], importT
   // Paths and mirror-origin status only; an origin is relevant solely through a relevant mirror.
   const changedSet = new Set(changed)
   const reviewsDir = run => posix.join(posix.dirname(run), 'reviews')
+  // A run that keeps the run record is its run.json and format.json as much as its run.md.
   const pathRelevant = run => run === current?.run || changedSet.has(run) || changedSet.has(run + '.collection-origin.json') ||
+    changedSet.has(posix.join(posix.dirname(run), 'run.json')) || changedSet.has(posix.join(posix.dirname(run), 'format.json')) ||
     changed.some(p => p === reviewsDir(run) || p.startsWith(reviewsDir(run) + '/'))
   const reReadOrigins = new Set()
   const relevant = run => pathRelevant(run) || reReadOrigins.has(run)
@@ -196,6 +198,25 @@ function reviewInputs(repo, base, head, out, current = null, trees = [], importT
   const pristine = record => Object.keys(record).every(k => ['invocationId', 'workspace', 'reviewPath', 'review', 'required', 'settled'].includes(k)) &&
     record.invocationId === current?.invocationId && record.workspace === current?.workspace &&
     record.reviewPath === current?.reviewPath && record.review === 'pending' && record.settled === false
+  // committedApprovals: a committed run's approval records at revision. A run that keeps the run
+  // record reads its committed run.json, which must be committed in the same commit as the run.md
+  // it renders (the last commit touching either touches both); a marker without run.json, or the
+  // two committed apart, is a gap. A run written before it reads run.md's approvals block.
+  function committedApprovals(revision, run, text, tree, blob) {
+    const dir = posix.dirname(run), json = posix.join(dir, 'run.json'), format = posix.join(dir, 'format.json')
+    let marked = false
+    if (tree.has(format)) { try { marked = JSON.parse(blob(format).toString())?.run === 1 } catch { throw Error('unreadable format.json') } }
+    if (!tree.has(json)) {
+      if (marked) throw Error('format.json marks the run record but run.json is not committed')
+      return collectionRecords.legacyApprovalRecords(text)
+    }
+    const last = p => git('log', '-1', '--format=%H', revision, '--', p).toString().trim()
+    if (last(json) !== last(run)) throw Error('run.json and run.md are not committed in the same commit')
+    let rec
+    try { rec = JSON.parse(blob(json).toString()) } catch { throw Error('unparsable run.json') }
+    if (!rec || rec.v !== 1 || !Array.isArray(rec.approvals)) throw Error('run.json is not a version 1 run record')
+    return rec.approvals.map((a, index) => ({ type: a?.type, data: a?.data, index, line: '- ' + a?.type + ' · ' + JSON.stringify(a?.data) }))
+  }
   function snapshot(revision, onlyRun = null) {
     let valid = true
     const snapshotGap = (run, text) => { valid = false; runGap(run, text) }
@@ -217,13 +238,16 @@ function reviewInputs(repo, base, head, out, current = null, trees = [], importT
       // A successor's run.md carries its predecessor's rows: only this run's
       // count (collection-records.cjs runScope; repository-relative here).
       const scope = runScope(run, { records: posix.dirname(run) })
-      let approvals = false
-      for (const [lineNumber, line] of text.split('\n').entries()) {
-        if (/^[A-Za-z][A-Za-z0-9-]*:/.test(line)) approvals = line === 'approvals:'
-        if (!line.startsWith('- review-collection')) continue
+      // The approval records: the committed run.json's when the run keeps the run record
+      // (format.json "run":1 or run.json beside run.md, sw-y7pu 6c), else run.md's approvals block.
+      let records
+      try { records = committedApprovals(revision, run, text, tree, blob) } catch (e) { snapshotGap(run, revision + ':' + run + ': ' + e.message); continue }
+      const collectionRecs = records.filter(rec => rec.type === 'review-collection')
+      for (const rec of collectionRecs) {
+        const where = rec.lineNo !== undefined ? String(rec.lineNo) : 'approvals[' + rec.index + ']'
         try {
-          if (!approvals || !line.startsWith('- review-collection · ')) throw Error('record outside approvals or invalid prefix')
-          const r = JSON.parse(line.slice('- review-collection · '.length))
+          if (rec.malformed) throw Error(rec.reason === 'json' ? 'unparsable record JSON' : 'record outside approvals or invalid prefix')
+          const r = rec.data
           if (!r || !idOK(r.invocationId) || typeof r.workspace !== 'string' || !posix.isAbsolute(r.workspace) ||
               !(r.reviewPath === null || (typeof r.reviewPath === 'string' && posix.isAbsolute(r.reviewPath))) ||
               typeof r.review !== 'string' || !r.review.trim() || typeof r.settled !== 'boolean' ||
@@ -255,11 +279,11 @@ function reviewInputs(repo, base, head, out, current = null, trees = [], importT
             if (previous && previous !== f.sha256) snapshotGap(run, revision + ':' + run + ': conflicting saved hash ' + key)
             savedHashes.set(key, f.sha256)
           }
-          latest.set(r.invocationId, { ...r, line: lineNumber + 1, record: r })
+          latest.set(r.invocationId, { ...r, line: where, record: r })
           history.set(hash(JSON.stringify(r)), r)
-        } catch (e) { snapshotGap(run, revision + ':' + run + ':' + (lineNumber + 1) + ': malformed collection record: ' + e.message) }
+        } catch (e) { snapshotGap(run, revision + ':' + run + ':' + where + ': malformed collection record: ' + e.message) }
       }
-      collections.push({ run, scope, latest, savedHashes, collectionLines: text.split('\n').filter(line => line.startsWith('- review-collection')) })
+      collections.push({ run, scope, latest, savedHashes, collectionLines: collectionRecs.map(rec => rec.line) })
       if (onlyRun === null && current && run === current.run) for (const r of history.values()) {
         if (r.invocationId !== current.invocationId) continue
         const identity = JSON.stringify([r.workspace, r.required])

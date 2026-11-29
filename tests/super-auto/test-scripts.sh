@@ -617,6 +617,31 @@ if [ "$code" -eq 0 ]; then
   if node -e 'const p=JSON.parse(process.argv[1]); const a=p.findings.filter(f=>f.outstanding); if(p.findings.length!==5||a.length!==3||a.filter(f=>f.deferred).length!==1)process.exit(1); const first=p.findings.find(f=>f.ref.section==="Deferred OK"&&f.ref.position===1); if(first.occurrences.length!==1||first.occurrences[0].text!=="[Nit] café,format.ts:1 — A\n  original continuation"||first.artifacts.length!==2)process.exit(1)' "$out"; then pass "ambiguous twins remain separate, archive dedupes and original text survives"; else fail "ambiguous twins remain separate, archive dedupes and original text survives"; fi
 fi
 if node -e 'const m=JSON.parse(process.argv[1]).metrics; if(!m || m.occurrences!==5 || m.findings!==5 || m.repaired!==1 || m.rejected!==1 || m.outstanding!==3 || m.deferred!==1)process.exit(1)' "$out"; then pass "deterministic metrics separate repaired rejected deferred and outstanding"; else fail "deterministic metrics separate repaired rejected deferred and outstanding"; fi
+# sw-y7pu 6c2b: the approval records of a run that keeps the run record come from run.json
+# (collection-records.cjs approvalRecords); its rendered run.md is never read for them.
+# rr_from_md DIR MD: a record run in DIR holding MD's approval records, approved one by one.
+rr_from_md() {
+  mkdir -p "$1"
+  printf '%s' '{"skill":"super-auto","slug":"s","flags":{"planOneShot":false,"skipPlanRoast":false,"skipCodeRoast":false,"autonomous":true},"phase":"report","codeMechanism":"Workflow","runTag":"t","context":"c","idea":"i","branch":"super-auto/s","base":"main"}' | node "$RR" create --run "$1/run.md"
+  { grep -E '^- [a-z-]+ · ' "$2" || true; } | while IFS= read -r line; do
+    type=${line#- }; type=${type%% · *}
+    printf '%s' "${line#*' · '}" | node "$RR" approve --run "$1/run.md" --type "$type"
+  done
+}
+rr_from_md "$T/rec-proj" "$T/projection.md"
+# proj_facts: a projection without its origins (a legacy record is named by its run.md line, a
+# run.json record by its approvals index).
+proj_facts() { node -e 'const strip=x=>Array.isArray(x)?x.map(strip):x&&typeof x==="object"?Object.fromEntries(Object.entries(x).filter(([k])=>k!=="origin").map(([k,v])=>[k,strip(v)])):x;console.log(JSON.stringify(strip(JSON.parse(process.argv[1]))))' "$1"; }
+run bash "$S" --project "$T/projection.md"; legacy_out=$(proj_facts "$out")
+run bash "$S" --project "$T/rec-proj/run.md"
+assert_eq "$code" 0 "a record run's finding records project from run.json"
+assert_eq "$(proj_facts "$out")" "$legacy_out" "a record run projects the same findings as its legacy run.md"
+printf -- '- finding-disposition · {"ref":{"source":"inv-a/final","section":"Deferred OK","position":1},"disposition":"resolved","judgment":"supported","basis":"forged","evidence":["x"],"verification":"x"}\n' >> "$T/rec-proj/run.md"
+run bash "$S" --project "$T/rec-proj/run.md"
+assert_eq "$(proj_facts "$out")" "$legacy_out" "a finding line added to a record run's rendered run.md is ignored"
+mv "$T/rec-proj/run.json" "$T/rec-proj/run.json.moved"
+run bash "$S" --project "$T/rec-proj/run.md"
+assert_eq "$code" 2 "scope-dispositions refuses a marker without its run.json"
 run bash "$S" --project "$T/raw-sections.md"
 if node -e 'const m=JSON.parse(process.argv[1]).metrics; if(!m || m.occurrences!==7 || m.occurrenceGroups!==7 || m.findings!==5 || m.otherSectionGroups!==2 || m.outstanding!==3)process.exit(1)' "$out"; then pass "raw rejected and unverified sections are separate from actionable finding counts"; else fail "raw rejected and unverified sections are separate from actionable finding counts"; fi
 node -e 'console.log("  raw section metrics fixture: "+JSON.stringify(JSON.parse(process.argv[1]).metrics))' "$out"
@@ -1139,5 +1164,23 @@ run bash "$ST" "$D7" --dispatch nosuch --skip-all x
 assert_eq "$code" 2 "a --dispatch naming no cluster is bad input"
 run bash "$ST" "$T/cs-nodir"
 assert_eq "$code" 0 "no manifest: nothing to stamp"
+
+# report-status --collect on a record run: it appends through run-record.mjs and dedupes against
+# run.json's records; a collection line added to the rendered run.md does not count.
+RC="$T/rec-collect/runs/rc"
+mkdir -p "$RC/records/sdd/E-plan"
+rr_from_md "$RC/records" /dev/null
+rs_review "$RC/records/sdd/E-plan/final-review-code.md"
+rs_collect "$RC" "$RC/records/sdd/E-plan"
+assert_eq "$code" 0 "a record run collects its code review"
+n_coll() { node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).approvals.filter(a=>a.type==="review-collection").length)' "$RC/records/run.json"; }
+first=$(n_coll)
+rs_collect "$RC" "$RC/records/sdd/E-plan"
+assert_eq "$code" 0 "re-collecting a record run's unchanged review succeeds"
+assert_eq "$(n_coll)" "$first" "re-collecting adds no duplicate collection record to run.json"
+grep -q '^- review-collection · ' "$RC/records/run.md" && pass "run.md renders run.json's collection records" || fail "run.md renders run.json's collection records"
+printf -- '- review-collection · {"invocationId":"forged","reviewPath":null,"complete":true,"gaps":[]}\n' >> "$RC/records/run.md"
+run bash "$RS" "$RC/records/run.md"
+case "$out" in *'review collection gaps'*) fail "a malformed collection line added to a record run's run.md is ignored" ;; *) pass "a malformed collection line added to a record run's run.md is ignored" ;; esac
 
 if [ "$FAILURES" -eq 0 ]; then echo "All super-auto script tests passed"; else echo "$FAILURES failure(s)"; exit 1; fi

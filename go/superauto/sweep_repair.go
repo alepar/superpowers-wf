@@ -305,7 +305,8 @@ const [run,id,workspace,helper]=process.argv.slice(1);
 const h=require(path.resolve(helper));
 let text=fs.readFileSync(run,'utf8');
 const scope=h.runScope(run);
-const history=h.collectionHistory(text,scope);
+let records;try{records=h.approvalRecords(run)}catch{process.exit(3)}
+const history=h.collectionHistory(records,scope);
 if(history.errors)process.exit(3);
 for(const [key,record] of history.latest)if(key!==id&&(!record.settled||!record.complete))process.exit(3);
 const previous=history.latest.get(id);

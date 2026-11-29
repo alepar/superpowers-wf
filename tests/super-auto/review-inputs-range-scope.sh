@@ -168,5 +168,37 @@ set -e
 expect "O review-inputs with an unspawnable git" 2
 grep -q "cannot verify captured commit $PRIOR: EACCES: spawnSync git EACCES" "$T/stdout-$n" && pass "O the error names the spawn code and message" || { fail "O the error lacks the spawn code"; cat "$T/stdout-$n"; }
 
+echo "Run record (sw-y7pu 6c2b)"
+# A run that keeps the run record (run.json beside run.md, format.json "run":1) is read from its
+# committed run.json, never from run.md's text; run.json and run.md must be committed in the same
+# commit, and a marker without a committed run.json is a gap.
+RR="$REPO_ROOT/skills/super-auto/scripts/run-record.mjs"
+rr_new() { # dir: a fresh record run with no approval records
+  mkdir -p "$1"
+  printf '%s' '{"skill":"super-auto","slug":"s","flags":{"planOneShot":false,"skipPlanRoast":false,"skipCodeRoast":false,"autonomous":true},"phase":"report","codeMechanism":"Workflow","runTag":"t","context":"c","idea":"i","branch":"super-auto/s","base":"main"}' | node "$RR" create --run "$1/run.md"
+}
+new_repo
+rr_new docs/rec
+g add -A; g commit -qm record-run; R0=$(g rev-parse HEAD)
+# The rendered run.md gains a malformed collection line, committed with a run.json change: a
+# legacy read would count it; the run.json read does not.
+printf '%s' '{"version":1}' | node "$RR" approve --run docs/rec/run.md --type finding-note
+printf 'approvals:\n%s\n' "$BAD" >>docs/rec/run.md
+g add -A; g commit -qm record-both; R1=$(g rev-parse HEAD)
+sel "$R0" "$R1"; expect "P a record run's collections come from its committed run.json" 0
+# run.md committed alone: the two are not committed in the same commit.
+echo '# note' >>docs/rec/run.md; g commit -qam md-alone; R2=$(g rev-parse HEAD)
+sel "$R1" "$R2"; expect "Q run.md committed without its run.json is a gap" 3
+grep -q 'run.json and run.md are not committed in the same commit' "$T/out-$n/review-inputs.json" && pass "Q the gap names the split commit" || { fail "Q the gap names the split commit"; cat "$T/out-$n/review-inputs.json"; }
+# A marker without a committed run.json.
+g rm -q docs/rec/run.json; g commit -qm drop-json; R3=$(g rev-parse HEAD)
+sel "$R2" "$R3"; expect "R a marker without a committed run.json is a gap" 3
+grep -q 'format.json marks the run record but run.json is not committed' "$T/out-$n/review-inputs.json" && pass "R the gap names the missing run.json" || { fail "R the gap names the missing run.json"; cat "$T/out-$n/review-inputs.json"; }
+# The same malformed line in a legacy run.md (no record) is still read, and is a gap.
+new_repo
+mkdir -p docs/leg; printf '# Legacy\napprovals:\n%s\n' "$BAD" >docs/leg/run.md
+g add -A; g commit -qm legacy; L1=$(g rev-parse HEAD)
+sel "$PRIOR" "$L1"; expect "S a legacy run.md's malformed collection line is still a gap" 3
+
 [ "$FAILURES" -eq 0 ] || { echo "FAILURES: $FAILURES"; exit 1; }
 echo "review-inputs-range-scope: all passed"

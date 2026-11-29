@@ -497,11 +497,12 @@ for(let i=0;i<args.length;i++){
 }
 let text;try{text=fs.readFileSync(run,'utf8')}catch(e){console.error(e.message);process.exit(2)}
 const dir=path.dirname(path.resolve(run));
-function append(type,data){if(type==='review-collection'&&scope&&!data.run)data={...data,run:scope.run};const line='- '+type+' · '+JSON.stringify(data);const prior=text.split('\n');if(type==='review-collection'){const previous=prior.filter(l=>{try{if(!l.startsWith('- review-collection · '))return false;const p=JSON.parse(l.slice('- review-collection · '.length));return p.invocationId===data.invocationId&&ownRecord(p,scope)}catch{return false}}).at(-1);if(previous===line)return}else if(prior.includes(line))return;const rr=cp.spawnSync('node',[path.join(scriptDir,'run-record.mjs'),'approve','--run',run,'--type',type],{input: JSON.stringify(data),stdio:['pipe','inherit','inherit']});if(rr.status!==7){if(rr.status!==0){console.error('report-status: the run record refused the '+type+' record');process.exit(rr.status===null?1:rr.status)}text=fs.readFileSync(run,'utf8');return}const lines=text.trimEnd().split('\n');let start=lines.indexOf('approvals:');if(start<0){lines.push('approvals:');start=lines.length-1}let end=start+1;while(end<lines.length&&!/^[A-Za-z][A-Za-z0-9-]*:/.test(lines[end]))end++;lines.splice(end,0,line);text=lines.join('\n')+'\n';const pending=run+'.collection-tmp-'+process.pid;fs.writeFileSync(pending,text);fs.renameSync(pending,run);}
-const {runScope,ownRecord,evidenceId,archiveOf,sourcePrefix,validCollection,recordHash,sameBundle,sameResult,collectionHistory,clusterNeedsResult,clusterStateGaps}=require(path.join(scriptDir,'collection-records.cjs'));
+function append(type,data){if(type==='review-collection'&&scope&&!data.run)data={...data,run:scope.run};const line='- '+type+' · '+JSON.stringify(data);const prior=approvalRecords(run).filter(r=>!r.malformed);if(type==='review-collection'){const previous=prior.filter(r=>r.type==='review-collection'&&r.data&&r.data.invocationId===data.invocationId&&ownRecord(r.data,scope)).at(-1);if(previous&&previous.line===line)return}else if(prior.some(r=>r.line===line))return;const rr=cp.spawnSync('node',[path.join(scriptDir,'run-record.mjs'),'approve','--run',run,'--type',type],{input: JSON.stringify(data),stdio:['pipe','inherit','inherit']});if(rr.status!==7){if(rr.status!==0){console.error('report-status: the run record refused the '+type+' record');process.exit(rr.status===null?1:rr.status)}text=fs.readFileSync(run,'utf8');return}const lines=text.trimEnd().split('\n');let start=lines.indexOf('approvals:');if(start<0){lines.push('approvals:');start=lines.length-1}let end=start+1;while(end<lines.length&&!/^[A-Za-z][A-Za-z0-9-]*:/.test(lines[end]))end++;lines.splice(end,0,line);text=lines.join('\n')+'\n';const pending=run+'.collection-tmp-'+process.pid;fs.writeFileSync(pending,text);fs.renameSync(pending,run);}
+const {approvalRecords,runScope,ownRecord,evidenceId,archiveOf,sourcePrefix,validCollection,recordHash,sameBundle,sameResult,collectionHistory,clusterNeedsResult,clusterStateGaps}=require(path.join(scriptDir,'collection-records.cjs'));
 const {TYPE,validateFailedAssembly}=require(path.resolve(scriptDir,'../../super-code/scripts/assembly-archive.cjs'));
 const scope=runScope(run);
-const {latest,completed,errors}=collectionHistory(text,scope),malformed=errors>0;
+let collectionRecords;try{collectionRecords=approvalRecords(run)}catch(e){console.error('report-status: the run record of '+run+' is unreadable: '+e.message);process.exit(2)}
+const {latest,completed,errors}=collectionHistory(collectionRecords,scope),malformed=errors>0;
 // Reject every source symlink component before reading a recovered report or bundle.
 function sourcePath(workspace,relative){
  if(typeof relative!=='string'||relative===''||path.isAbsolute(relative)||relative.split(/[\\/]/).includes('..'))throw Error('unsafe bundle path');
@@ -677,17 +678,28 @@ for led in "$rundir"/*promotion-ledger.md; do
 done
 
 continuity=''
-if awk '/^- (finding-|review-collection)/ { found=1; exit } END { exit !found }' "$run"; then
+# finding_records: the run holds a finding or review-collection approval record. A run that keeps
+# the run record answers from run.json (through collection-records.cjs, which needs node); a run
+# written before it from run.md's lines, with awk alone.
+finding_records() {
+  if [ -e "$rundir/run.json" ] || { [ -f "$rundir/format.json" ] && grep -q '"run":1' "$rundir/format.json"; }; then
+    node -e 'const h=require(process.argv[1]);process.exit(h.approvalRecords(process.argv[2]).some(r=>r.type.startsWith("finding-")||r.type==="review-collection")?0:1)' "$(CDPATH= cd -- "$(dirof "$0")" && pwd)/collection-records.cjs" "$run" 2>/dev/null
+  else
+    awk '/^- (finding-|review-collection)/ { found=1; exit } END { exit !found }' "$run"
+  fi
+}
+if finding_records; then
   if command -v node >/dev/null 2>&1; then
     script_dir=$(CDPATH= cd -- "$(dirof "$0")" && pwd)
     continuity=$(node - "$script_dir" "$run" <<'STATUS'
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
 // Children get no stdin pipe (a sandbox may refuse closing one); a spawn failure is reported, never silent.
 const spawn=(cmd,args,opts)=>{const r=cp.spawnSync(cmd,args,{...opts,stdio:['ignore','pipe','pipe']});if(r.error)console.error('report-status: cannot run '+cmd+': '+r.error.code+': '+r.error.message);return r};
-const [scripts,run]=process.argv.slice(2),text=fs.readFileSync(run,'utf8');
-const {collectionHistory,runScope,archiveOf}=require(path.join(scripts,'collection-records.cjs'));
+const [scripts,run]=process.argv.slice(2);
+const {approvalRecords,collectionHistory,runScope,archiveOf}=require(path.join(scripts,'collection-records.cjs'));
 const scope=runScope(run);
-const history=collectionHistory(text,scope),latest=history.latest;let errors=history.errors;
+const records=approvalRecords(run);
+const history=collectionHistory(records,scope),latest=history.latest;let errors=history.errors;
 // Collection metadata describes the last preservation attempt. Recheck retained bytes
 // on every read; status and acceptance must never repair or recollect an archive.
 let pending=0;const integrityGaps=[];
@@ -707,7 +719,7 @@ errors+=integrityGaps.length;
 for(const g of integrityGaps)console.log('review collection gap: '+g);
 if(pending)console.log('review collections pending: '+pending);
 if(errors)console.log('review collection gaps: '+errors);
-if(/^- finding-/m.test(text)){
+if(records.some(r=>r.type.startsWith('finding-'))){
  const p=spawn('bash',[path.join(scripts,'scope-dispositions'),'--project',run],{encoding:'utf8',maxBuffer:Infinity});
  try{if(![0,3].includes(p.status))throw Error();const d=JSON.parse(p.stdout),n=d.findings.filter(f=>f.outstanding).length;if(n)console.log('outstanding findings: '+n);if(d.gaps.length)console.log('finding evidence gaps: '+d.gaps.length)}catch{console.log('finding projection unavailable — retain known findings')}
 }else if([...latest.values()].some(r=>r.reviewPath!==null))console.log('finding evidence gaps: source extraction unavailable');
