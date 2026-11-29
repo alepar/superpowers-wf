@@ -74,7 +74,11 @@ func wireRoundSuite(d *wf.Def, suite wf.Param, next, stalled wf.State) wf.State 
 	unmeasured := roundSuite.To(next, "round suite not measured")
 	toRed := roundSuite.To(red, "round suite red")
 	roundSuite.Retry(wf.Attempts(2, roundSuite.To(next, "round suite failed to run twice: not measured")).
-		OnClass(wf.Blocked, roundSuite.To(next, "round suite blocked: not measured")))
+		OnClass(wf.Blocked, roundSuite.To(next, "round suite blocked: not measured")).
+		// sw-y1sf: the engine cannot say whether the suite ran. Its measurement
+		// is its own output, so nothing can re-check it: not measured, never
+		// green.
+		OnClass(wf.Uncertain, roundSuite.To(next, "round suite uncertain: not measured")))
 	roundSuite.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[RoundSuite] {
 		m, err := ParseSuiteReceipt(r)
 		switch {

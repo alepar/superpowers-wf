@@ -483,7 +483,11 @@ func Finish() wf.Child[FinishInput, FinishResult] {
 	// not persisted, or not applied and not re-issued) is state the run cannot
 	// trust: it stalls.
 	verify.Retry(wf.Attempts(2, verify.To(exit.Check, "suite failed to run twice: not verified, on to the menu").With(finishSuiteLine("not verified: the suite failed to run twice"))).
-		OnClass(wf.Blocked, verify.To(stall.Cmd, "suite blocked: not verified")))
+		OnClass(wf.Blocked, verify.To(stall.Cmd, "suite blocked: not verified")).
+		// sw-y1sf: the engine cannot say whether the suite ran. Its measurement
+		// is its own output, so nothing can re-check it: not measured, never
+		// green: it stalls, as red does.
+		OnClass(wf.Uncertain, verify.To(stall.Cmd, "suite uncertain: not verified")))
 	suiteDone.RouteCases(wf.CasesOpen(func(o VerifyOutcome) int { return o.Exit },
 		wf.On(0, suiteDone.To(exit.Check, "suite-green")),
 		wf.On(suiteExitSkipped, suiteDone.To(exit.Check, "suite-skipped")),

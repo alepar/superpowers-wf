@@ -65,6 +65,13 @@ contents=("$target/"*)
 [[ ${#contents[@]} -eq 0 ]]
 printf '%s' "$target"`
 
+// scopeGradeWorkspaceRecheckScript exits 0 when the unit's grader workspace
+// (records' sibling scope-grader-units/<key>) is a directory, not a symlink,
+// and empty; otherwise it prints why. It reads; it writes nothing.
+const scopeGradeWorkspaceRecheckScript = `t="$(dirname -- "${1%/}")/scope-grader-units/$2"
+if [ -L "$t" ] || [ ! -d "$t" ]; then echo "no workspace directory"; exit 1; fi
+if [ -n "$(ls -A -- "$t")" ]; then echo "workspace is not empty"; exit 1; fi`
+
 // scopeGateInput carries no records root: the gate binds the engine's
 // {records} where it uses one, so a fork binds its own. A copied absolute
 // root would name the run that recorded it. Records is never set; it stays
@@ -278,10 +285,13 @@ type (
 
 	scopeGradeUnitContext  struct{}
 	scopeGradeUnitAllocate struct{}
-	scopeGradeUnitPacket   struct{}
-	ScopeGradeReview       struct{}
-	scopeGradeUnitDone     struct{}
-	scopeGradeUnitFailed   struct{}
+	// scopeGradeUnitRecheck re-checks the grader workspace when the engine
+	// cannot say whether its allocation ran (sw-y1sf).
+	scopeGradeUnitRecheck struct{}
+	scopeGradeUnitPacket  struct{}
+	ScopeGradeReview      struct{}
+	scopeGradeUnitDone    struct{}
+	scopeGradeUnitFailed  struct{}
 )
 
 type scopeGateCandidate struct {
@@ -346,6 +356,16 @@ func scopeGradeReviewUnit() wf.Child[scopeGradeUnitInput, scopeGradeUnitOut] {
 	allocate.RouteCases(wf.CasesOpen(func(r wf.RunResult) bool { return r.Exit == 0 },
 		wf.On(true, allocate.To(bind, "empty review workspace prepared"))).
 		Otherwise(allocate.To(failed, "scope grader workspace unavailable")))
+	// sw-y1sf: when the engine cannot say whether the allocation ran, a typed
+	// read decides: the unit's workspace exists, is no symlink, and is empty
+	// (what the allocation leaves). Otherwise the unit fails with the cause.
+	workspaceRead := shell.Observe(shell.Run("bash", "-c", scopeGradeWorkspaceRecheckScript, "scope-grade-workspace-recheck", inRecords(""), "{scopeGradeAllocationKey}").In("{workdir}"))
+	recheck := wf.NewCompute[scopeGradeUnitRecheck](d, func(c wf.Ctx) (uncertainRecheck, error) {
+		return recheckOf(c, workspaceRead, "scope grader workspace allocation uncertain")
+	}).Observes(workspaceRead)
+	allocate.Retry(wf.Attempts(1, allocate.To(failed, "scope grader workspace allocation failed")).
+		OnClass(wf.Uncertain, allocate.To(recheck, "allocation uncertain: re-check the workspace")))
+	routeRecheck(recheck, bind, failed, "re-check: the empty workspace is there", "re-check: the workspace is not as allocated", "")
 	bind.ThenTo(reviewer, "send only the sealed scope packet")
 	reviewer.Spec(wf.PromptFile(SkillPrompt("super-auto/scope-grader-prompt.md"), wf.Bound("SCOPE_PACKET", "{isolatedScopePacket}")),
 		wf.Attempts(2, reviewer.To(failed, "scope grader response unavailable")).NoRecovery().

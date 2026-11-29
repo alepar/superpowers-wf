@@ -192,20 +192,24 @@ func declareEntryParams(d *wf.Def) entryParams {
 func SuperDesign() *wf.Def {
 	// sw-kxdv: the declared enums keep the journal's JSON strings.
 	return buildSuperDesign(Design()).Migrations(wf.Migration{
-		FromHash: "sha256:d70684b486f2f9d4", ToHash: "sha256:710099ec800b69b7",
+		FromHash: "sha256:d70684b486f2f9d4", ToHash: "sha256:7fbad077e087ecd5",
 	}, wf.Migration{
 		// sw-bk47: the grep -q pipelines in its scripts became redirections;
 		// outputs and recorded state are unchanged.
-		FromHash: "sha256:5151ed4cbe6d00db", ToHash: "sha256:710099ec800b69b7",
+		FromHash: "sha256:5151ed4cbe6d00db", ToHash: "sha256:7fbad077e087ecd5",
 	}, wf.Migration{
 		// sw-y7pu 6c2a: report-status reads the run's facts through the run
 		// record; a legacy run.md that writes a field twice now reads its
 		// first line. No journaled shape changes.
-		FromHash: "sha256:b8322f8b91eb98f5", ToHash: "sha256:710099ec800b69b7",
+		FromHash: "sha256:b8322f8b91eb98f5", ToHash: "sha256:7fbad077e087ecd5",
 	}, wf.Migration{
 		// sw-y7pu 6c3: run.json types roastCodeExit, roastCodeCapped and the
 		// buckets' review and sweep. No journaled shape changes.
-		FromHash: "sha256:17f2694d1215cdf3", ToHash: "sha256:710099ec800b69b7",
+		FromHash: "sha256:17f2694d1215cdf3", ToHash: "sha256:7fbad077e087ecd5",
+	}, wf.Migration{
+		// sw-y1sf: an Uncertain route for each idempotent command, with typed
+		// re-check states. No journaled shape changes.
+		FromHash: "sha256:710099ec800b69b7", ToHash: "sha256:7fbad077e087ecd5",
 	})
 }
 
@@ -359,29 +363,33 @@ func designEpicRecord(outcome string) []wf.Effect {
 func SuperCode() *wf.Def {
 	// sw-kxdv: the declared enums keep the journal's JSON strings.
 	return buildSuperCode(Code(), Finish()).Migrations(wf.Migration{
-		FromHash: "sha256:1032b0080440a74c", ToHash: "sha256:96f479db9c2888ec",
+		FromHash: "sha256:1032b0080440a74c", ToHash: "sha256:756bb82bb1a40285",
 	}, wf.Migration{
 		// sw-bk47: the grep -q pipelines in its scripts became redirections;
 		// outputs and recorded state are unchanged.
-		FromHash: "sha256:eb6784fa559c5e0b", ToHash: "sha256:96f479db9c2888ec",
+		FromHash: "sha256:eb6784fa559c5e0b", ToHash: "sha256:756bb82bb1a40285",
 	}, wf.Migration{
 		// sw-y7pu 6c2a: report-status reads the run's facts through the run
 		// record; a legacy run.md that writes a field twice now reads its
 		// first line. No journaled shape changes.
-		FromHash: "sha256:42a587c4adbca653", ToHash: "sha256:96f479db9c2888ec",
+		FromHash: "sha256:42a587c4adbca653", ToHash: "sha256:756bb82bb1a40285",
 	}, wf.Migration{
 		// sw-y7pu 6c2b: a run that keeps the run record reads its approval
 		// records from run.json. No journaled shape changes.
-		FromHash: "sha256:4827b04302fd1d24", ToHash: "sha256:96f479db9c2888ec",
+		FromHash: "sha256:4827b04302fd1d24", ToHash: "sha256:756bb82bb1a40285",
 	}, wf.Migration{
 		// sw-y7pu 6c3: run.json types roastCodeExit, roastCodeCapped and the
 		// buckets' review and sweep. No journaled shape changes.
-		FromHash: "sha256:3d06b8c40ad7e683", ToHash: "sha256:96f479db9c2888ec",
+		FromHash: "sha256:3d06b8c40ad7e683", ToHash: "sha256:756bb82bb1a40285",
 	}, wf.Migration{
 		// sw-qexo: stop-run-processes treats a zombie as gone and takes
 		// --run-start, which remove-task-worktree passes through. No
 		// journaled shape changes.
-		FromHash: "sha256:dc98b97cce23578b", ToHash: "sha256:96f479db9c2888ec",
+		FromHash: "sha256:dc98b97cce23578b", ToHash: "sha256:756bb82bb1a40285",
+	}, wf.Migration{
+		// sw-y1sf: an Uncertain route for each idempotent command, with typed
+		// re-check states. No journaled shape changes.
+		FromHash: "sha256:96f479db9c2888ec", ToHash: "sha256:756bb82bb1a40285",
 	})
 }
 
@@ -759,7 +767,12 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 	reportEntry.Retry(wf.Attempts(1, reportEntry.To(reportStalled.Cmd, "ReportEntry failed x1")).
 		OnClass(wf.Blocked, reportEntry.To(reportStalled.Cmd, "report entry facts not written: stalled")))
 	statusSnapshot.Retry(wf.Attempts(2, statusSnapshot.To(reportInputs, "status snapshot failed twice: context modes unverified")).
-		OnClass(wf.Blocked, statusSnapshot.To(reportInputs, "status snapshot blocked: context modes unverified")))
+		OnClass(wf.Blocked, statusSnapshot.To(reportInputs, "status snapshot blocked: context modes unverified")).
+		// sw-y1sf: the engine cannot say whether the snapshot step ran (it runs
+		// true; the snapshot is the success edge's). Take the success edge's
+		// effect, so the snapshot is still written; its reader (statusFile,
+		// contextGapsText) reports a missing one as a context gap.
+		OnClass(wf.Uncertain, statusSnapshot.To(reportInputs, "status snapshot step uncertain: snapshot written").With(wf.StatusSnapshot(wf.KeyOf("status-snapshot", "{run}"), inRecords(statusFileName), true))))
 	statusSnapshot.RouteCases(wf.CasesOpen(func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, statusSnapshot.To(reportInputs, "status snapshot written").With(wf.StatusSnapshot(wf.KeyOf("status-snapshot", "{run}"), inRecords(statusFileName), true)))).Otherwise(statusSnapshot.To(reportInputs, "status snapshot unavailable: context modes unverified")))
 	toDraft := reportInputs.To(head, "report inputs computed")
 	reportInputs.RouteCases(wf.CasesOpen(func(topReportInputs) bool { return true },
@@ -854,7 +867,11 @@ func buildSuperCode(codeChild wf.Child[CodeInput, CodeResult], finishChild wf.Ch
 func SuperRoast() *wf.Def {
 	// sw-kxdv: the declared enums keep the journal's JSON strings.
 	return buildSuperRoast(Roast()).Migrations(wf.Migration{
-		FromHash: "sha256:0566c90882310565", ToHash: "sha256:af545b124c7010c1",
+		FromHash: "sha256:0566c90882310565", ToHash: "sha256:05aa2c420d9f1c6a",
+	}, wf.Migration{
+		// sw-y1sf: an Uncertain route for each idempotent command, with typed
+		// re-check states. No journaled shape changes.
+		FromHash: "sha256:af545b124c7010c1", ToHash: "sha256:05aa2c420d9f1c6a",
 	})
 }
 

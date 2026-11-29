@@ -300,6 +300,18 @@ func sweepDirtyFacts(fact, fix string, ids ...SuiteIdentity) []wf.Effect {
 // inherited rows never block it, and the row it writes carries its run.
 // A prior incomplete invocation blocks a different launch; replay of this same
 // unsettled intent is idempotent. Only Code's actual settled exit collects it.
+// sweepIntentRecheckScript exits 0 when the run's latest collection record
+// for the invocation exists and is pending (not settled), as
+// sweepCollectionIntentScript leaves it; otherwise it prints why. It reads
+// the records (collection-records.cjs approvalRecords) and writes nothing.
+const sweepIntentRecheckScript = `const path=require('node:path');
+const [run,id,helper]=process.argv.slice(1);
+const h=require(path.resolve(helper));
+let records;try{records=h.approvalRecords(run)}catch(e){console.log('run record unreadable');process.exit(1)}
+const r=h.collectionHistory(records,h.runScope(run)).latest.get(id);
+if(!r){console.log('no collection record for the invocation');process.exit(1)}
+if(r.settled){console.log('the invocation is already settled');process.exit(1)}`
+
 const sweepCollectionIntentScript = `const fs=require('node:fs'),path=require('node:path');
 const [run,id,workspace,helper]=process.argv.slice(1);
 const h=require(path.resolve(helper));

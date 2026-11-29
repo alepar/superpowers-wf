@@ -92,6 +92,28 @@ for f in "$d"/f*.json; do
   case "$keep" in *" ${f##*/} "*) ;; *) rm -f "$f" || exit 1 ;; esac
 done`
 
+// roastFindingsRecheckScript exits 0 when the directory's f*.json files are
+// exactly the ids of the tab-separated lines on stdin (what
+// roastWriteFindingsScript leaves); otherwise it prints why. It writes
+// nothing.
+const roastFindingsRecheckScript = `d=$1; want=" "
+while IFS=$'\t' read -r id body; do [ -n "$id" ] && want="$want$id.json "; done
+have=" "
+for f in "$d"/f*.json; do [ -e "$f" ] && have="$have${f##*/} "; done
+for x in $want; do case "$have" in *" $x "*) ;; *) echo "missing $x"; exit 1 ;; esac; done
+for x in $have; do case "$want" in *" $x "*) ;; *) echo "unexpected $x"; exit 1 ;; esac; done`
+
+// roastReportRecheckScript exits 0 when the report files ($1 markdown, $2
+// JSON, $3 view) are byte-equal to the payload on stdin, split as
+// roastWriteReportScript splits it (the JSON line, the view line, then the
+// markdown); otherwise it prints which differs. It writes nothing.
+const roastReportRecheckScript = `t=$(mktemp -d) || { echo "no scratch"; exit 1; }
+trap 'rm -rf "$t"' EXIT
+{ IFS= read -r js; printf '%s\n' "$js" > "$t/j"; IFS= read -r vw; printf '%s\n' "$vw" > "$t/v"; cat > "$t/m"; }
+cmp -s "$t/j" "$2" || { echo "report JSON differs"; exit 1; }
+cmp -s "$t/v" "$3" || { echo "report view differs"; exit 1; }
+cmp -s "$t/m" "$1" || { echo "report markdown differs"; exit 1; }`
+
 // roastWriteReportScript writes the round's report, each file through a temp
 // file and a rename, so a reader never sees half of one; the same input writes
 // the same files, so it is idempotent. Stdin is the typed result's JSON line
@@ -879,37 +901,39 @@ func roastVerdict(in RoastInput, degraded bool, cov RoastCoverage) RoastVerdict 
 
 // States of the super-roast definition.
 type (
-	RoastPreFlight           struct{} // S0
-	RoastAssembleText        struct{} // S1, PR: dispatch-text assemble
-	RoastAssembler           struct{} // S1, PR: the mechanical agent that follows it
-	RoastReadinessFacts      struct{} // S1, the round's review readiness
-	RoastStandaloneReadiness struct{} // S1, standalone PR: readiness from the range
-	RoastAssembleArgs        struct{} // S1
-	RoastHandAssemble        struct{} // S1, assemble-args exit 4
-	RoastRunFacts            struct{} // S1, prompt placeholders from the args
-	RoastTriage              struct{} // S3
-	RoastCoreScouts          struct{} // S3
-	RoastExtraLanes          struct{} // S4, the activated lanes (none after a dead triage)
-	RoastExtraScouts         struct{} // S4
-	RoastRawFindings         struct{} // S4, pools both fan-outs for dedupe
-	RoastDedupeCandidates    struct{} // S5, shortlists ledger entries for dedupe
-	RoastDedupe              struct{} // S5
-	RoastDedupeFallback      struct{} // S5, dedupe dead twice
-	RoastJudgeItems          struct{} // S6, the findings the panels judge
-	RoastWriteFindings       struct{} // S6, writes one findings file per judged finding
-	RoastJudges              struct{} // S6
-	RoastIdentityPairs       struct{} // S6, confirmed severe findings with proposed links
-	RoastIdentityJudges      struct{} // S6, independently compare proposed identities
-	RoastProvenanceItems     struct{} // S6, confirmed panel groups with frozen cycle evidence
-	RoastProvenanceJudge     struct{} // S6, attest behavior against the cycle
-	RoastRouteCoverage       struct{} // S7
-	RoastReporterInputs      struct{} // S8, reporter placeholders
-	RoastReporter            struct{} // S8
-	RoastFallbackReport      struct{} // S8, reporter dead twice
-	RoastEnforce             struct{} // S9
-	RoastWriteReport         struct{} // S10
-	RoastLedgerMerge         struct{} // S10, the round exit ledger merge
-	RoastVerdictRoute        struct{} // S11, merged
+	RoastPreFlight            struct{} // S0
+	RoastAssembleText         struct{} // S1, PR: dispatch-text assemble
+	RoastAssembler            struct{} // S1, PR: the mechanical agent that follows it
+	RoastReadinessFacts       struct{} // S1, the round's review readiness
+	RoastStandaloneReadiness  struct{} // S1, standalone PR: readiness from the range
+	RoastAssembleArgs         struct{} // S1
+	RoastHandAssemble         struct{} // S1, assemble-args exit 4
+	RoastRunFacts             struct{} // S1, prompt placeholders from the args
+	RoastTriage               struct{} // S3
+	RoastCoreScouts           struct{} // S3
+	RoastExtraLanes           struct{} // S4, the activated lanes (none after a dead triage)
+	RoastExtraScouts          struct{} // S4
+	RoastRawFindings          struct{} // S4, pools both fan-outs for dedupe
+	RoastDedupeCandidates     struct{} // S5, shortlists ledger entries for dedupe
+	RoastDedupe               struct{} // S5
+	RoastDedupeFallback       struct{} // S5, dedupe dead twice
+	RoastJudgeItems           struct{} // S6, the findings the panels judge
+	RoastWriteFindings        struct{} // S6, writes one findings file per judged finding
+	RoastWriteFindingsRecheck struct{} // S6, re-checks the files when the writer is uncertain (sw-y1sf)
+	RoastJudges               struct{} // S6
+	RoastIdentityPairs        struct{} // S6, confirmed severe findings with proposed links
+	RoastIdentityJudges       struct{} // S6, independently compare proposed identities
+	RoastProvenanceItems      struct{} // S6, confirmed panel groups with frozen cycle evidence
+	RoastProvenanceJudge      struct{} // S6, attest behavior against the cycle
+	RoastRouteCoverage        struct{} // S7
+	RoastReporterInputs       struct{} // S8, reporter placeholders
+	RoastReporter             struct{} // S8
+	RoastFallbackReport       struct{} // S8, reporter dead twice
+	RoastEnforce              struct{} // S9
+	RoastWriteReport          struct{} // S10
+	RoastWriteReportRecheck   struct{} // S10, re-checks the files when the writer is uncertain (sw-y1sf)
+	RoastLedgerMerge          struct{} // S10, the round exit ledger merge
+	RoastVerdictRoute         struct{} // S11, merged
 )
 
 // States of the scout, panel and seat child definitions.
@@ -2522,8 +2546,18 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	judgeItems.ThenTo(writer, "findings to judge")
 	// A writer that cannot run (twice, or Blocked: not applied and not
 	// re-issued) degrades like a nonzero exit.
+	// sw-y1sf: when the engine cannot say whether the writer ran, a typed read
+	// decides: the round's f*.json files are exactly the ids it was given.
+	// Otherwise the round is degraded with the cause (a partial set would
+	// judge fewer findings without saying so).
+	findingsRead := shell.Observe(shell.Run("bash", "-c", roastFindingsRecheckScript, "roast-findings-recheck", inRecords(roastFindingsDir)).WithStdin("{findingFiles}"))
+	findingsRecheck := wf.NewCompute[RoastWriteFindingsRecheck](d, func(c wf.Ctx) (uncertainRecheck, error) {
+		return recheckOf(c, findingsRead, "findings write uncertain")
+	}).Observes(findingsRead)
 	writer.Retry(wf.Attempts(2, writer.To(degraded, "findings writer failed twice: degraded")).
-		OnClass(wf.Blocked, writer.To(degraded, "findings writer blocked: degraded")))
+		OnClass(wf.Blocked, writer.To(degraded, "findings writer blocked: degraded")).
+		OnClass(wf.Uncertain, writer.To(findingsRecheck, "findings writer uncertain: re-check the files")))
+	routeRecheck(findingsRecheck, judges, degraded, "re-check: the findings files are the given set", "re-check: the findings files are not the given set", endsDegraded)
 	writer.RouteCases(wf.CasesOpen(func(r wf.RunResult) int { return r.Exit },
 		wf.On(0, writer.To(judges, "findings files written")),
 	).Otherwise(writer.To(degraded, "findings files not written: degraded").Ends(endsDegraded)))
@@ -2574,8 +2608,18 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 
 	// S10: the engine writes the rendered report; a write that fails leaves no
 	// report to hand off.
+	// sw-y1sf: when the engine cannot say whether the report writer ran, a
+	// typed read decides: the report's JSON, view and markdown files are
+	// byte-equal to the payload it was given. Otherwise the round is degraded
+	// with the cause (the ledger merge must not read another report).
+	reportRead := shell.Observe(shell.Run("bash", "-c", roastReportRecheckScript, "roast-report-recheck", inRecords(RoastReportPath), inRecords(RoastReportJSONPath), inRecords(RoastReportViewPath)).WithStdin("{reportPayload}"))
+	reportRecheck := wf.NewCompute[RoastWriteReportRecheck](d, func(c wf.Ctx) (uncertainRecheck, error) {
+		return recheckOf(c, reportRead, "report write uncertain")
+	}).Observes(reportRead)
 	writeReport.Retry(wf.Attempts(2, writeReport.To(degraded, "report writer failed twice: degraded")).
-		OnClass(wf.Blocked, writeReport.To(degraded, "report writer blocked: degraded")))
+		OnClass(wf.Blocked, writeReport.To(degraded, "report writer blocked: degraded")).
+		OnClass(wf.Uncertain, writeReport.To(reportRecheck, "report writer uncertain: re-check the files")))
+	routeRecheck(reportRecheck, ledgerMerge, degraded, "re-check: the report files are the payload", "re-check: the report files are not the payload", endsDegraded)
 	writeReport.RouteCases(wf.CasesOpen(func(r wf.RunResult) int { return r.Exit },
 		wf.On(0, writeReport.To(ledgerMerge, "report written")),
 	).Otherwise(writeReport.To(degraded, "report not written: degraded").Ends(endsDegraded)))

@@ -1087,14 +1087,11 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		Key("scope-usage", "{run}", "{checkpoint}").Idempotent().Detached(5 * time.Minute)
 	scopeUsageRead := shell.Observe(shell.Run("bash", "-c", scopeHistoryReadScript, "scope-usage", inRecords(scopeUsagePath)).In("{workdir}"))
 	measured := wf.NewCompute[ScopeMeasured](d, func(c wf.Ctx) (scopeCheckpoint, error) {
-		o := wf.ComputedOf(c, admission)
 		usage, usageErr := wf.Observed(c, scopeUsageRead)
-		if usageErr != nil || usage.Exit != 0 {
-			o.UsageUnavailable = "run token/time snapshot unavailable"
-		} else {
-			o.usage(usage.Stdout)
+		if usageErr == nil && usage.Exit != 0 {
+			usageErr = fmt.Errorf("scope usage read exited %d", usage.Exit)
 		}
-		return o, nil
+		return scopeUsageOf(wf.ComputedOf(c, admission), usage.Stdout, usageErr), nil
 	}).Observes(scopeUsageRead)
 	checkpointArt := wf.NewArtifact[scopeCheckpoint](measured, "design-scope-checkpoint", inRecords(scopeCheckpointPath))
 	scopeReason := wf.NewAgent[ScopeReason, scopeProposal](d).Dispatch(wf.ModelTier(wf.TierLight))
@@ -2169,7 +2166,12 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 	}, admit, admit.With(scopeFinalInvalidated.Inc()), admitCoverage, admitSweep, admitFrozen, admitFinalReady, admitFinalReview, fire, toSizeRepair, toSizeHold, toBriefPark, toBriefHold, toBriefClose, policyFreeze.With(scopeBudgetRecordEffect("scope-{checkpoint}", "scope/{checkpoint}", scopeDecision{}), scopeDecisions.Inc()))
 	admission.Retry(wf.Attempts(2, admission.To(tStopped, "scope facts or declarations unavailable")))
 	scopeUsage.Retry(wf.Attempts(1, scopeUsage.To(measured, "scope usage unavailable")).
-		OnClass(wf.Blocked, scopeUsage.To(measured, "scope usage blocked: disclose unavailable")))
+		OnClass(wf.Blocked, scopeUsage.To(measured, "scope usage blocked: disclose unavailable")).
+		// sw-y1sf: the engine cannot say whether the usage step ran (it runs
+		// true; the snapshot is the success edge's). Take the success edge's
+		// effect; Measured's reader records "run token/time snapshot
+		// unavailable" when the file is missing.
+		OnClass(wf.Uncertain, scopeUsage.To(measured, "scope usage step uncertain: snapshot written").With(wf.StatusSnapshot(wf.KeyOf("scope-usage", "{run}", "{checkpoint}"), inRecords(scopeUsagePath), false))))
 	scopeUsage.RouteCases(wf.CasesOpen(func(r wf.RunResult) bool { return r.Exit == 0 }, wf.On(true, scopeUsage.To(measured, "scope usage captured").With(wf.StatusSnapshot(wf.KeyOf("scope-usage", "{run}", "{checkpoint}"), inRecords(scopeUsagePath), false)))).Otherwise(scopeUsage.To(measured, "scope usage failed: disclose unavailable")))
 	measuredNext := measured.To(scopeReason, "scope checkpoint ready: explain extension")
 	measured.Route(func(o scopeCheckpoint, _ wf.Ctx) wf.Edge[ScopeMeasured] { return measuredNext.With(writeCheckpoint(o)) }, measuredNext.With(writeCheckpoint(scopeCheckpoint{})))
@@ -2345,6 +2347,13 @@ func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool
 		wf.On(DesignJQBadInput, covPre.To(covSpentScript, "coverage-precheck: bad input")),
 		wf.On(DesignJQUnavailable, covPre.To(tStopped, "coverage-precheck: jq not found on PATH: install jq, then resume").Ends(endsEnvironment)),
 	)
+	// sw-y1sf: coverage-precheck is a pure read whose stdout nothing consumes
+	// (CoverageBrief observes the same script), so when the engine cannot say
+	// whether it ran, the round goes on to CoverageBrief. A Retry is needed to
+	// carry the class route; its one attempt keeps today's end for a failed
+	// apply (the definition's Blocked default, tStopped).
+	covPre.Cmd.Retry(wf.Attempts(1, covPre.To(tStopped, "coverage-precheck failed to run")).
+		OnClass(wf.Uncertain, covPre.To(covBrief, "coverage-precheck uncertain: a pure read, CoverageBrief reads the script itself")))
 	covBrief.ThenTo(covCanon, "reviewer inputs read")
 	covBrief.Retry(wf.Attempts(1, covBrief.To(tStopped, "coverage inputs unreadable")))
 	// The orchestrator's steps of the 6.8 coverage round are states here: the
@@ -3612,4 +3621,16 @@ func checkLocalFixScopeRedirect(note localFixScopeRedirect, plan fixPlan) (map[s
 		}
 	}
 	return skipped, nil
+}
+
+// scopeUsageOf is the checkpoint with its usage read: the snapshot's numbers,
+// or "run token/time snapshot unavailable" when the file could not be read,
+// as a missing snapshot is (sw-y1sf: ScopeUsage's Uncertain route rests on it).
+func scopeUsageOf(o scopeCheckpoint, stdout string, readErr error) scopeCheckpoint {
+	if readErr != nil {
+		o.UsageUnavailable = "run token/time snapshot unavailable"
+		return o
+	}
+	o.usage(stdout)
+	return o
 }

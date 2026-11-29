@@ -1511,7 +1511,11 @@ func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInp
 	// A suite that cannot run (a launch failure twice, or Blocked: not applied
 	// and not re-issued) takes the blocked snapshot: the suite is not measured.
 	measured.Retry(wf.Attempts(2, measured.To(blocked, "standalone suite failed to run twice")).
-		OnClass(wf.Blocked, measured.To(blocked, "standalone suite blocked: not measured")))
+		OnClass(wf.Blocked, measured.To(blocked, "standalone suite blocked: not measured")).
+		// sw-y1sf: the engine cannot say whether the suite ran. Its measurement
+		// is its own output, so nothing can re-check it: not measured, never
+		// green.
+		OnClass(wf.Uncertain, measured.To(blocked, "standalone suite uncertain: not measured")))
 	measured.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[StandaloneSuite] {
 		if r.Exit == 0 {
 			return suiteGreen.With(persistSuiteReceipt(r))

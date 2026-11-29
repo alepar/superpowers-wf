@@ -518,6 +518,10 @@ func TestScopedRoastShapeRequiresPinnedB3Definition(t *testing.T) {
 			wantAdded = append(wantAdded, def+"/ScopeKeptReadBack["+spent+"]")
 		}
 	}
+	// sw-y1sf: the re-checks that decide an idempotent command's uncertain
+	// outcome from the world.
+	wantAdded = append(wantAdded, "scope-grade-unit/scopeGradeUnitRecheck", "super-roast/RoastWriteFindingsRecheck",
+		"super-roast/RoastWriteReportRecheck", "superauto/SweepRepairIntentRecheck")
 	slices.Sort(wantAdded)
 	if !slices.Equal(added, wantAdded) {
 		var extra, missing []string

@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:96f479db9c2888ec",
+ "hash": "sha256:756bb82bb1a40285",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -107,11 +107,11 @@
   "checker": "wftest.Check MaxRuns=64 Seeds=4 MaxSteps=128 (TestRegisteredWorkflowCheck)"
  },
  "summary": {
-  "states": 365,
-  "edges": 1080,
-  "denominator": 1078,
+  "states": 368,
+  "edges": 1097,
+  "denominator": 1095,
   "triggers": {
-   "derived": 837,
+   "derived": 854,
    "recorded": 16,
    "unknown": 225,
    "unreachable": 2
@@ -120,10 +120,10 @@
    "budget": 27,
    "child-exit": 66,
    "command-exit": 101,
-   "failure-class": 212,
-   "observation": 384,
+   "failure-class": 219,
+   "observation": 390,
    "person-gate": 28,
-   "retry-exhausted": 201,
+   "retry-exhausted": 205,
    "unit-result": 59
   },
   "covered": {
@@ -134,8 +134,8 @@
   },
   "tiers": {
    "engine": {
-    "edges": 905,
-    "known": 700,
+    "edges": 922,
+    "known": 717,
     "covered": 90
    },
    "model": {
@@ -1333,7 +1333,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1251",
-      "source": "go/superauto/entries.go:753",
+      "source": "go/superauto/entries.go:761",
       "step": {
        "op": "compute",
        "state": "supercode/ReportEntry",
@@ -3783,7 +3783,7 @@
     "state": "supercode/ReportStatusSnapshot",
     "exit": 0
    },
-   "defaultEdge": "supercode/ReportStatusSnapshot/edge[2]",
+   "defaultEdge": "supercode/ReportStatusSnapshot/edge[3]",
    "defaultSource": "recorded",
    "edges": [
     {
@@ -3836,8 +3836,34 @@
      "id": "supercode/ReportStatusSnapshot/edge[2]",
      "from": "supercode/ReportStatusSnapshot",
      "to": "ReportInputs",
-     "label": "status snapshot written",
+     "label": "status snapshot step uncertain: snapshot written",
      "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{run} path=\"\\x1ewf.path:{records}/status.json\" predecessors=true"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ReportStatusSnapshot",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ReportStatusSnapshot/edge[3]",
+     "from": "supercode/ReportStatusSnapshot",
+     "to": "ReportInputs",
+     "label": "status snapshot written",
+     "index": 3,
      "driver": "command-exit",
      "tier": "engine",
      "guard": "case value = true",
@@ -3871,11 +3897,11 @@
      }
     },
     {
-     "id": "supercode/ReportStatusSnapshot/edge[3]",
+     "id": "supercode/ReportStatusSnapshot/edge[4]",
      "from": "supercode/ReportStatusSnapshot",
      "to": "ReportInputs",
      "label": "status snapshot unavailable: context modes unverified",
-     "index": 3,
+     "index": 4,
      "driver": "command-exit",
      "tier": "engine",
      "guard": "case value matches no row (otherwise)",
@@ -3958,7 +3984,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1265",
-      "source": "go/superauto/entries.go:764",
+      "source": "go/superauto/entries.go:777",
       "step": {
        "op": "compute",
        "state": "supercode/ReportInputs",
@@ -4317,7 +4343,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1285",
-      "source": "go/superauto/entries.go:777",
+      "source": "go/superauto/entries.go:790",
       "step": {
        "op": "compute",
        "state": "supercode/ReportRender",
@@ -4375,7 +4401,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/entries.go:778",
+      "source": "go/superauto/entries.go:791",
       "step": {
        "op": "compute",
        "state": "supercode/ReportRender",
@@ -6779,6 +6805,29 @@
        "op": "fail",
        "state": "supercode/super-code/StandaloneSuite",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/StandaloneSuite/edge[4]",
+     "from": "supercode/super-code/StandaloneSuite",
+     "to": "BlockedSnapshot",
+     "label": "standalone suite uncertain: not measured",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/StandaloneSuite",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -11001,6 +11050,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/RoundSuite/edge[5]",
+     "from": "supercode/super-code/RoundSuite",
+     "to": "ExternalRepair",
+     "label": "round suite uncertain: not measured",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/RoundSuite",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -12015,7 +12087,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1622"
+      "source": "go/superauto/code.go:1626"
      },
      "coverage": {
       "checker": true
@@ -12033,7 +12105,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/manufacture/r6-probe2/0084-supercode-FixGateRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@109",
-      "source": "go/superauto/code.go:2402",
+      "source": "go/superauto/code.go:2406",
       "step": {
        "op": "submit",
        "state": "supercode/super-code/task/Implement",
@@ -12125,7 +12197,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:2420",
+      "source": "go/superauto/code.go:2424",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -12153,7 +12225,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:2421",
+      "source": "go/superauto/code.go:2425",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -12984,7 +13056,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@132",
-      "source": "go/superauto/code.go:2650",
+      "source": "go/superauto/code.go:2654",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/Merge",
@@ -13022,7 +13094,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2651"
+      "source": "go/superauto/code.go:2655"
      },
      "coverage": {
       "checker": true
@@ -13044,7 +13116,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2652"
+      "source": "go/superauto/code.go:2656"
      },
      "coverage": {
       "checker": false
@@ -13066,7 +13138,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2653"
+      "source": "go/superauto/code.go:2657"
      },
      "coverage": {
       "checker": false
@@ -13088,7 +13160,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2654"
+      "source": "go/superauto/code.go:2658"
      },
      "coverage": {
       "checker": false
@@ -13127,7 +13199,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@126",
-      "source": "go/superauto/code.go:2568",
+      "source": "go/superauto/code.go:2572",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -13165,7 +13237,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-ClosedUnmerged/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@167",
-      "source": "go/superauto/code.go:2571",
+      "source": "go/superauto/code.go:2575",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -13643,7 +13715,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@136",
-      "source": "go/superauto/code.go:2675",
+      "source": "go/superauto/code.go:2679",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/BuildCheck",
@@ -13684,7 +13756,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2676"
+      "source": "go/superauto/code.go:2680"
      },
      "coverage": {
       "checker": false
@@ -13721,7 +13793,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2690"
+      "source": "go/superauto/code.go:2694"
      },
      "coverage": {
       "checker": false
@@ -13743,7 +13815,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2691"
+      "source": "go/superauto/code.go:2695"
      },
      "coverage": {
       "checker": false
@@ -13777,7 +13849,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2711"
+      "source": "go/superauto/code.go:2715"
      },
      "coverage": {
       "checker": false
@@ -13799,7 +13871,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2712"
+      "source": "go/superauto/code.go:2716"
      },
      "coverage": {
       "checker": false
@@ -13833,7 +13905,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2719"
+      "source": "go/superauto/code.go:2723"
      },
      "coverage": {
       "checker": false
@@ -13855,7 +13927,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2720"
+      "source": "go/superauto/code.go:2724"
      },
      "coverage": {
       "checker": false
@@ -13877,7 +13949,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2721"
+      "source": "go/superauto/code.go:2725"
      },
      "coverage": {
       "checker": false
@@ -13896,7 +13968,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2722"
+      "source": "go/superauto/code.go:2726"
      },
      "coverage": {
       "checker": false
@@ -13983,7 +14055,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:2782",
+      "source": "go/superauto/code.go:2786",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -14015,7 +14087,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/manufacture/r6-probe2/0084-supercode-FixGateRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@112",
-      "source": "go/superauto/code.go:2783",
+      "source": "go/superauto/code.go:2787",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -14121,7 +14193,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-Triage/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@109",
-      "source": "go/superauto/code.go:2805",
+      "source": "go/superauto/code.go:2809",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Blocker",
@@ -14178,7 +14250,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2815"
+      "source": "go/superauto/code.go:2819"
      },
      "coverage": {
       "checker": false
@@ -14356,7 +14428,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2885"
+      "source": "go/superauto/code.go:2889"
      },
      "coverage": {
       "checker": true
@@ -14377,7 +14449,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1643"
+      "source": "go/superauto/code.go:1647"
      },
      "coverage": {
       "checker": false
@@ -14395,7 +14467,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2891"
+      "source": "go/superauto/code.go:2895"
      },
      "coverage": {
       "checker": false
@@ -14485,7 +14557,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2831"
+      "source": "go/superauto/code.go:2835"
      },
      "coverage": {
       "checker": false
@@ -14508,7 +14580,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2832"
+      "source": "go/superauto/code.go:2836"
      },
      "coverage": {
       "checker": false
@@ -14530,7 +14602,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2833"
+      "source": "go/superauto/code.go:2837"
      },
      "coverage": {
       "checker": true
@@ -14553,7 +14625,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2834"
+      "source": "go/superauto/code.go:2838"
      },
      "coverage": {
       "checker": false
@@ -26961,7 +27033,7 @@
     "state": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindings",
     "exit": 0
    },
-   "defaultEdge": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindings/edge[2]",
+   "defaultEdge": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindings/edge[3]",
    "defaultSource": "derived",
    "edges": [
     {
@@ -27013,9 +27085,32 @@
     {
      "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindings/edge[2]",
      "from": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindings",
+     "to": "RoastWriteFindingsRecheck",
+     "label": "findings writer uncertain: re-check the files",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindings",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindings/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindings",
      "to": "RoastJudges",
      "label": "findings files written",
-     "index": 2,
+     "index": 3,
      "driver": "command-exit",
      "tier": "engine",
      "guard": "case value = 0",
@@ -27033,11 +27128,11 @@
      }
     },
     {
-     "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindings/edge[3]",
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindings/edge[4]",
      "from": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindings",
      "to": "RoastDegraded",
      "label": "findings files not written: degraded",
-     "index": 3,
+     "index": 4,
      "driver": "command-exit",
      "tier": "engine",
      "guard": "case value matches no row (otherwise)",
@@ -27799,7 +27894,7 @@
     "state": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReport",
     "exit": 0
    },
-   "defaultEdge": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReport/edge[2]",
+   "defaultEdge": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReport/edge[3]",
    "defaultSource": "derived",
    "edges": [
     {
@@ -27851,9 +27946,32 @@
     {
      "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReport/edge[2]",
      "from": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReport",
+     "to": "RoastWriteReportRecheck",
+     "label": "report writer uncertain: re-check the files",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReport",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReport/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReport",
      "to": "RoastLedgerMerge",
      "label": "report written",
-     "index": 2,
+     "index": 3,
      "driver": "command-exit",
      "tier": "engine",
      "guard": "case value = 0",
@@ -27871,11 +27989,11 @@
      }
     },
     {
-     "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReport/edge[3]",
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReport/edge[4]",
      "from": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReport",
      "to": "RoastDegraded",
      "label": "report not written: degraded",
-     "index": 3,
+     "index": 4,
      "driver": "command-exit",
      "tier": "engine",
      "guard": "case value matches no row (otherwise)",
@@ -28128,6 +28246,176 @@
    "kind": "terminal"
   },
   {
+   "path": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindingsRecheck",
+   "kind": "compute",
+   "output": "uncertainRecheck",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindingsRecheck",
+    "value": "true",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindingsRecheck/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindingsRecheck/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindingsRecheck",
+     "to": "RoastDegraded",
+     "label": "re-check: the findings files are not the given set (re-check unavailable)",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindingsRecheck",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindingsRecheck/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindingsRecheck",
+     "to": "RoastJudges",
+     "label": "re-check: the findings files are the given set",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value = true",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindingsRecheck",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindingsRecheck/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindingsRecheck",
+     "to": "RoastDegraded",
+     "label": "re-check: the findings files are not the given set",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value matches no row (otherwise)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "open case table: any value outside {true}",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindingsRecheck",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReportRecheck",
+   "kind": "compute",
+   "output": "uncertainRecheck",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReportRecheck",
+    "value": "true",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReportRecheck/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReportRecheck/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReportRecheck",
+     "to": "RoastDegraded",
+     "label": "re-check: the report files are not the payload (re-check unavailable)",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReportRecheck",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReportRecheck/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReportRecheck",
+     "to": "RoastLedgerMerge",
+     "label": "re-check: the report files are the payload",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value = true",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReportRecheck",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReportRecheck/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReportRecheck",
+     "to": "RoastDegraded",
+     "label": "re-check: the report files are not the payload",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value matches no row (otherwise)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "open case table: any value outside {true}",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/super-roast/RoastWriteReportRecheck",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
    "kind": "compute",
    "output": "roastScoutPick",
@@ -28146,7 +28434,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1142"
+      "source": "go/superauto/roast.go:1166"
      },
      "coverage": {
       "checker": false
@@ -28165,7 +28453,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1142"
+      "source": "go/superauto/roast.go:1166"
      },
      "coverage": {
       "checker": false
@@ -28184,7 +28472,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1143"
+      "source": "go/superauto/roast.go:1167"
      },
      "coverage": {
       "checker": false
@@ -28203,7 +28491,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1143"
+      "source": "go/superauto/roast.go:1167"
      },
      "coverage": {
       "checker": false
@@ -28818,7 +29106,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1142"
+      "source": "go/superauto/roast.go:1166"
      },
      "coverage": {
       "checker": false
@@ -28837,7 +29125,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1142"
+      "source": "go/superauto/roast.go:1166"
      },
      "coverage": {
       "checker": false
@@ -28856,7 +29144,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1143"
+      "source": "go/superauto/roast.go:1167"
      },
      "coverage": {
       "checker": false
@@ -28875,7 +29163,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1143"
+      "source": "go/superauto/roast.go:1167"
      },
      "coverage": {
       "checker": false
@@ -30143,7 +30431,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:534"
+      "source": "go/superauto/scope_grade_gate.go:554"
      },
      "coverage": {
       "checker": false
@@ -30162,7 +30450,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:535"
+      "source": "go/superauto/scope_grade_gate.go:555"
      },
      "coverage": {
       "checker": false
@@ -30213,7 +30501,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:547"
+      "source": "go/superauto/scope_grade_gate.go:567"
      },
      "coverage": {
       "checker": false
@@ -30232,7 +30520,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:548"
+      "source": "go/superauto/scope_grade_gate.go:568"
      },
      "coverage": {
       "checker": false
@@ -30251,7 +30539,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:549"
+      "source": "go/superauto/scope_grade_gate.go:569"
      },
      "coverage": {
       "checker": false
@@ -30340,7 +30628,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:564"
+      "source": "go/superauto/scope_grade_gate.go:584"
      },
      "coverage": {
       "checker": false
@@ -30362,7 +30650,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:565"
+      "source": "go/superauto/scope_grade_gate.go:585"
      },
      "coverage": {
       "checker": false
@@ -30385,7 +30673,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:566"
+      "source": "go/superauto/scope_grade_gate.go:586"
      },
      "coverage": {
       "checker": false
@@ -30513,6 +30801,7 @@
   {
    "path": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
    "kind": "command",
+   "retry": "1",
    "default": {
     "op": "settle",
     "state": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
@@ -30562,6 +30851,52 @@
        "op": "settle",
        "state": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
+     "to": "scopeGradeUnitFailed",
+     "label": "scope grader workspace allocation failed",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
+     "to": "scopeGradeUnitRecheck",
+     "label": "allocation uncertain: re-check the workspace",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -30765,6 +31100,91 @@
   {
    "path": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitFailed",
    "kind": "terminal"
+  },
+  {
+   "path": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitRecheck",
+   "kind": "compute",
+   "output": "uncertainRecheck",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitRecheck",
+    "value": "true",
+    "partial": true
+   },
+   "defaultEdge": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitRecheck/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitRecheck/edge[0]",
+     "from": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitRecheck",
+     "to": "scopeGradeUnitFailed",
+     "label": "re-check: the workspace is not as allocated (re-check unavailable)",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitRecheck",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitRecheck/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitRecheck",
+     "to": "scopeGradeUnitPacket",
+     "label": "re-check: the empty workspace is there",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value = true",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitRecheck",
+       "value": "true",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitRecheck/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitRecheck",
+     "to": "scopeGradeUnitFailed",
+     "label": "re-check: the workspace is not as allocated",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "case value matches no row (otherwise)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "open case table: any value outside {true}",
+      "step": {
+       "op": "compute",
+       "state": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitRecheck",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
   },
   {
    "path": "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes",
@@ -31164,6 +31584,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/finish/VerifyTests/edge[3]",
+     "from": "supercode/finish/VerifyTests",
+     "to": "StallStatus",
+     "label": "suite uncertain: not verified",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/VerifyTests",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -31363,7 +31806,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:609"
+      "source": "go/superauto/finish.go:613"
      },
      "coverage": {
       "checker": false
@@ -31464,7 +31907,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:622"
+      "source": "go/superauto/finish.go:626"
      },
      "coverage": {
       "checker": false
@@ -31486,7 +31929,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:627"
+      "source": "go/superauto/finish.go:631"
      },
      "coverage": {
       "checker": false
@@ -31743,7 +32186,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:523"
+      "source": "go/superauto/finish.go:527"
      },
      "coverage": {
       "checker": false
@@ -31767,7 +32210,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:524"
+      "source": "go/superauto/finish.go:528"
      },
      "coverage": {
       "checker": true
@@ -31809,7 +32252,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:531"
+      "source": "go/superauto/finish.go:535"
      },
      "coverage": {
       "checker": false
@@ -31854,7 +32297,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:536"
+      "source": "go/superauto/finish.go:540"
      },
      "coverage": {
       "checker": false
@@ -31885,7 +32328,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:523"
+      "source": "go/superauto/finish.go:527"
      },
      "coverage": {
       "checker": false
@@ -31908,7 +32351,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:552"
+      "source": "go/superauto/finish.go:556"
      },
      "coverage": {
       "checker": false
@@ -31953,7 +32396,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:531"
+      "source": "go/superauto/finish.go:535"
      },
      "coverage": {
       "checker": false
@@ -32001,7 +32444,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:536"
+      "source": "go/superauto/finish.go:540"
      },
      "coverage": {
       "checker": false
@@ -32023,7 +32466,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:560"
+      "source": "go/superauto/finish.go:564"
      },
      "coverage": {
       "checker": false
@@ -32060,7 +32503,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:579"
+      "source": "go/superauto/finish.go:583"
      },
      "coverage": {
       "checker": false
@@ -32079,7 +32522,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:580"
+      "source": "go/superauto/finish.go:584"
      },
      "coverage": {
       "checker": false
@@ -32098,7 +32541,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:581"
+      "source": "go/superauto/finish.go:585"
      },
      "coverage": {
       "checker": false
@@ -32219,7 +32662,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:652",
+      "source": "go/superauto/finish.go:656",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -32244,7 +32687,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:653",
+      "source": "go/superauto/finish.go:657",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -32352,7 +32795,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:768",
+      "source": "go/superauto/finish.go:772",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -32377,7 +32820,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:769",
+      "source": "go/superauto/finish.go:773",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -32462,7 +32905,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:768",
+      "source": "go/superauto/finish.go:772",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -32487,7 +32930,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:769",
+      "source": "go/superauto/finish.go:773",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -32990,7 +33433,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:687"
+      "source": "go/superauto/finish.go:691"
      },
      "coverage": {
       "checker": false
@@ -33012,7 +33455,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@860",
-      "source": "go/superauto/finish.go:689",
+      "source": "go/superauto/finish.go:693",
       "step": {
        "op": "compute",
        "state": "supercode/finish/RootAcceptance",
@@ -33066,7 +33509,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:690"
+      "source": "go/superauto/finish.go:694"
      },
      "coverage": {
       "checker": false
