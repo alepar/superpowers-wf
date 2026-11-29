@@ -295,9 +295,9 @@ func matchRecordBuckets(expected codeSnapshot, b *runBuckets) error {
 	switch {
 	case b.Stalled == nil || *b.Stalled != want.Stalled:
 		return fmt.Errorf("persist Code snapshot: stale stalled")
-	case b.Review == nil || *b.Review != want.Review:
+	case b.Review == nil || b.Review.Text != want.Review:
 		return fmt.Errorf("persist Code snapshot: stale review")
-	case b.Sweep == nil || *b.Sweep != want.Sweep:
+	case b.Sweep == nil || b.Sweep.Text != want.Sweep:
 		return fmt.Errorf("persist Code snapshot: stale sweep")
 	}
 	return nil

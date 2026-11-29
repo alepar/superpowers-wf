@@ -786,22 +786,8 @@ RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_EXITS=$(printf '%s\n' "${
   }
   # rest(n): the fields of the fact from n on (a value may hold a tab).
   function rest(n,   i, v) { v = $n; for (i = n + 1; i <= NF; i++) v = v "\t" $i; return v }
-  # Adds each finding key of a capped list to the unresolved set. Keys (`[SEV] <loc>` or
-  # `rN [SEV] <loc>`) may hold commas, so they split only on `, [` / `, rN [`.
-  # A list without brackets holds bare ids, each its own entry.
-  function addkeys(v,   s, k, n, ids, j) {
-    v = trim(v)
-    if (isempty(v)) return
-    # The capped-round-N marker the engine writes in place of ids names a round, not a finding.
-    if (index(v, "[") == 0) { n = split(v, ids, ","); for (j = 1; j <= n; j++) if (trim(ids[j]) != "" && trim(ids[j]) !~ /^capped-round-[0-9]+$/) unres["id:" trim(ids[j])] = 1; return }
-    s = v
-    sub(/^(r[0-9]+ )?/, "", s)
-    while (match(s, /,[ \t]*(r[0-9]+ )?\[/)) {
-      k = trim(substr(s, 1, RSTART - 1)); if (k != "") unres[k] = 1
-      s = substr(s, RSTART + RLENGTH - 1)
-    }
-    s = trim(s); if (s != "") unres[s] = 1
-  }
+  # A key of a capped list (run-legacy-facts.awk split it): a bracketed finding key, or a bare id.
+  function addkey(k) { k = trim(k); if (k != "") unres[index(k, "[") ? k : "id:" k] = 1 }
   # Adds the key of every Blocking ledger row whose status is disputed or `open (fix not landed)`
   # to the unresolved set, and every such Should-fix row to the not-landed set. Fields split on
   # ` · `; the key is everything before the `raised r<M>` field, so a ` · ` inside a key cannot
@@ -924,13 +910,13 @@ RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_EXITS=$(printf '%s\n' "${
   function codesame(a, b) {
     return system("git -C \"$RS_RUNDIR\" diff --quiet " a " " b " -- \":/\" \":(exclude).\" > /dev/null 2>&1") == 0
   }
-  function sweepq(s,   sha) {
-    if (s == "") return "sweep: none recorded"
-    if (s ~ /(^|[^0-9])0*[1-9][0-9]* (failed|errors)/ || s ~ /FAIL|DEFERRED|INVALID|UNAVAILABLE/) return "sweep: " s
-    if (s !~ /(^|[^0-9])[0-9]+ passed, 0+ failed, 0+ errors/) return "sweep: " s
-    if (!match(s, /@[ \t]*[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]+/)) return "sweep: unstamped — " s
-    sha = substr(s, RSTART + 1, RLENGTH - 1); sub(/^[ \t]+/, "", sha)
-    if (tip != "" && index(tip, sha) != 1 && index(sha, tip) != 1 && !codesame(sha, tip)) return "sweep: not at tip — " s
+  # The sweep qualifier from its typed fact (status, sha, text): none for a pass stamped at --tip.
+  function sweepq(   s) {
+    s = trim(swtext)
+    if (!haveswp || s == "") return "sweep: none recorded"
+    if (swstatus != "pass") return "sweep: " s
+    if (swsha == "") return "sweep: unstamped — " s
+    if (tip != "" && index(tip, swsha) != 1 && index(swsha, tip) != 1 && !codesame(swsha, tip)) return "sweep: not at tip — " s
     return ""
   }
   # The facts of the run, one per line (run-record.mjs facts): from the run record, or from a
@@ -938,13 +924,13 @@ RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_EXITS=$(printf '%s\n' "${
   BEGIN { FS = "\t" }
   $1 == "flag" { haveflags = 1; flag[$2] = $3; next }
   $1 == "phase" { phase = $2; next }
-  $1 == "field" && $2 == "roastDesignCapped" {
-    n = split(rest(3), p, / · /)
-    if (n < 2 || trim(p[n]) !~ /^stopped/) { dcapped = 1; capd = p[1] }
-    next
-  }
-  $1 == "field" && $2 == "roastCodeCapped" { split(rest(3), p, / · /); capc = p[1]; next }
-  $1 == "field" && $2 == "roastCodeExit" { rce = trim(rest(3)); next }
+  # A stopped design cap is the capped-blocking phase, not a qualifier; its keys count only when
+  # the run went on.
+  $1 == "capped" { if ($2 == "design") dcapped = $4 != "1"; next }
+  $1 == "cappedkey" { if ($2 == "code" || dcapped) addkey(rest(3)); next }
+  $1 == "exit" { rck = $2; rce = $2 ($3 != "" ? " (" rest(3) ")" : ""); next }
+  $1 == "review" { haverev = 1; review = rest(3); next }
+  $1 == "sweep" { haveswp = 1; swstatus = $2; swfailed = $4 + 0; swerrors = $5 + 0; swsha = $6; swtext = rest(7); next }
   $1 == "field" && $2 == "findingsLedger" { ledc = trim(rest(3)); next }
   $1 == "field" && $2 == "findingsLedgerDesign" { ledd = trim(rest(3)); next }
   $1 == "parked" {
@@ -969,10 +955,9 @@ RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_EXITS=$(printf '%s\n' "${
     # VOCAB_ROAST_CODE_EXITS); any other kind is refused, never read past.
     n = split(ENVIRON["RS_EXITS"], exits, "\n")
     for (i = 1; i <= n; i++) isexit[exits[i]] = 1
-    rck = rce; sub(/ \(.*\)$/, "", rck); sub(/^degraded-[a-z][a-z-]*$/, "degraded", rck)
+    sub(/^degraded-[a-z][a-z-]*$/, "degraded", rck)
     if (rce != "" && !(rck in isexit)) { print "roastCodeExit: not a roastCodeExit kind: " rce > "/dev/stderr"; exit 2 }
     if (dcapped) addq("design roast capped-blocking")
-    addkeys(capc); addkeys(capd)
     if (ledc == "" && system("test -f \"$RS_RUNDIR/findings-ledger-code.md\"") == 0) ledc = "findings-ledger-code.md"
     if (ledc != "") readledger(ledc)
     if (ledd != "") readledger(ledd)
@@ -986,7 +971,7 @@ RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_EXITS=$(printf '%s\n' "${
     # A findings.json that exists and cannot be read is unreadable, not absent
     # (getline fails the same way for both).
     if (!badfj && system("[ -e \"$RS_RUNDIR/findings.json\" ] && [ ! -r \"$RS_RUNDIR/findings.json\" ]") == 0) badfj = 1
-    sweepok = tip != "" && havecb && trim(cb["sweep"]) != "" && sweepq(trim(cb["sweep"])) == ""
+    sweepok = tip != "" && havecb && haveswp && trim(swtext) != "" && sweepq() == ""
     for (i = 1; i <= ndv; i++) if (!(dvsweep[i] && sweepok)) addq(dv[i])
     if (truthy(flag["skipPlanRoast"])) addq("plan roast skipped")
     if (truthy(flag["skipCodeRoast"])) addq("code roast skipped")
@@ -998,14 +983,14 @@ RS_PHASES=$(printf '%s\n' "${VOCAB_RUN_PHASES[@]}") RS_EXITS=$(printf '%s\n' "${
       pending = cbn["pendingRetry"] + 0
       if (pending) addq("tasks pending retry")
       esc += cbn["escalated"] - limited("escalated")
-      review = trim(cb["review"])
+      review = trim(review)
       if (review != "CLEAN" && review !~ /^ready( |$)/) { addq("final review: " (review == "" ? "none recorded" : review)); reviewbad = review != "" }
-      sweepbad = sweepq(trim(cb["sweep"]))
+      sweepbad = sweepq()
       addq(sweepbad)
       # Outstanding only when the suite did not show the work sound: an invalid
       # or unavailable measurement, or failures or errors. A deferred,
       # unstamped or out-of-grammar line stays a degraded qualifier.
-      if (sweepbad !~ /INVALID|UNAVAILABLE|unavailable|invalid| [1-9][0-9]* failed| [1-9][0-9]* errors/) sweepbad = ""
+      if (!(swstatus == "invalid" || swstatus == "unavailable" || swfailed > 0 || swerrors > 0 || (swstatus != "pass" && swtext ~ /unavailable|invalid/))) sweepbad = ""
       landed = cbn["completed"] + 0
       codestalled = truthy(cb["stalled"])
     } else if (phase == "report" || phase == "finish" || phase == "done") {

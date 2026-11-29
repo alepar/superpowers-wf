@@ -82,7 +82,7 @@ function approvalRecords(runMd){
  try{format=JSON.parse(fs.readFileSync(path.join(dir,'format.json'),'utf8'))}catch(e){if(e.code!=='ENOENT')throw e}
  if(format&&format.run===1){
   const rec=JSON.parse(fs.readFileSync(path.join(dir,'run.json'),'utf8'));
-  if(!rec||rec.v!==1||!Array.isArray(rec.approvals))throw Error('run.json is not a version 1 run record');
+  if(!rec||![1,2].includes(rec.v)||!Array.isArray(rec.approvals))throw Error('run.json is not a version 1 or 2 run record');
   return rec.approvals.map((a,i)=>({type:a.type,data:a.data,line:'- '+a.type+' · '+JSON.stringify(a.data),index:i}));
  }
  let text='';try{text=fs.readFileSync(runMd,'utf8')}catch(e){if(e.code!=='ENOENT')throw e}

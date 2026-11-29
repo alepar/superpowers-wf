@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -184,7 +185,158 @@ func TestRunRecordBucketsAccumulateCompleted(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := st.Record.CodeBuckets
-	if b == nil || strings.Join(b.Completed, ",") != "b,c" || strings.Join(b.Escalated, ",") != "a" || b.Stalled == nil || !*b.Stalled || *b.Sweep != "s2" {
+	if b == nil || strings.Join(b.Completed, ",") != "b,c" || strings.Join(b.Escalated, ",") != "a" || b.Stalled == nil || !*b.Stalled || b.Sweep.Text != "s2" || b.Sweep.Status != "unknown" {
 		t.Errorf("buckets after two snapshots: %+v", b)
+	}
+}
+
+// The values the engine still writes as text are typed in run.json (sw-y7pu
+// 6c3): parsed once by the writer, refused when they do not render back to
+// themselves, and rendered into run.md byte for byte; the facts of the record
+// and of the same run.md read as a legacy run agree.
+func TestRunRecordTypesTextFields(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	run := filepath.Join(dir, "run.md")
+	createRunMD(t, dir, run, ctxScript(t, dir), "demo goal")
+	must := func(stdin string, args ...string) {
+		t.Helper()
+		if _, stderr, code := rr(t, stdin, args...); code != 0 {
+			t.Fatalf("%v: exit %d %s", args, code, stderr)
+		}
+	}
+	must("", "set", "--run", run, "--field", "roastCodeExit", "--value", "unavailable (review-inputs cannot verify (x): EPERM)")
+	must("", "set", "--run", run, "--field", "roastCodeCapped", "--value", "capped-round-3 · roast-code/round-3.md")
+	must(`{"completed":["a"],"escalated":[],"pendingRetry":[],"parked":[],"stalled":false,"review":"not ready (2 Blocking)","sweep":"abc — 4 passed, 1 failed, 0 errors @ 3f9c2e1","kept":[]}`, "buckets", "--run", run)
+	for _, bad := range [][]string{
+		{"--field", "roastCodeExit", "--value", "bogus-kind"},
+		{"--field", "roastCodeExit", "--value", "degraded (unclosed"},
+		{"--field", "roastCodeCapped", "--value", "capped-round-3 · r.md · extra"},
+	} {
+		if _, _, code := rr(t, "", append([]string{"set", "--run", run}, bad...)...); code != 2 {
+			t.Errorf("%v: exit %d, want 2 (refused)", bad, code)
+		}
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "run.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rec struct {
+		Fields []struct {
+			Name  string          `json:"name"`
+			Value json.RawMessage `json:"value"`
+		} `json:"fields"`
+		CodeBuckets runBuckets `json:"codeBuckets"`
+	}
+	if err := json.Unmarshal(raw, &rec); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"roastCodeExit":   `{"kind":"unavailable","detail":"review-inputs cannot verify (x): EPERM"}`,
+		"roastCodeCapped": `{"round":3,"report":"roast-code/round-3.md","keys":[],"stopped":null}`,
+	}
+	for _, f := range rec.Fields {
+		if w, ok := want[f.Name]; ok && string(f.Value) != w {
+			t.Errorf("%s = %s, want %s", f.Name, f.Value, w)
+		}
+	}
+	b := rec.CodeBuckets
+	if b.Review == nil || b.Review.Verdict != "not-ready" || b.Sweep == nil || b.Sweep.Status != "fail" || b.Sweep.Failed == nil || *b.Sweep.Failed != 1 || b.Sweep.SHA == nil || *b.Sweep.SHA != "3f9c2e1" {
+		t.Errorf("typed buckets: review %+v sweep %+v", b.Review, b.Sweep)
+	}
+	md, err := os.ReadFile(run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []string{
+		"roastCodeExit: unavailable (review-inputs cannot verify (x): EPERM)\n",
+		"roastCodeCapped: capped-round-3 · roast-code/round-3.md\n",
+		"  review: not ready (2 Blocking)\n",
+		"  sweep: abc — 4 passed, 1 failed, 0 errors @ 3f9c2e1\n",
+	} {
+		if !strings.Contains(string(md), line) {
+			t.Errorf("run.md lacks %q:\n%s", line, md)
+		}
+	}
+	recFacts, _, code := rr(t, "", "facts", "--run", run)
+	if code != 0 {
+		t.Fatal("facts failed")
+	}
+	legacy := filepath.Join(t.TempDir(), "run.md")
+	if err := os.WriteFile(legacy, md, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	legacyFacts, _, code := rr(t, "", "facts", "--run", legacy)
+	if code != 0 {
+		t.Fatal("legacy facts failed")
+	}
+	if recFacts != legacyFacts {
+		t.Errorf("the record's facts differ from its run.md read as a legacy run:\nrecord:\n%s\nlegacy:\n%s", recFacts, legacyFacts)
+	}
+}
+
+// A version 1 record (6c1 to 6c2b) kept these values as text: a run held
+// across 6c3 reads them typed through the same parser, its next write saves
+// version 2, and a version neither 1 nor 2 is refused (exit 3).
+func TestRunRecordReadsVersion1TextValues(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	run := filepath.Join(dir, "run.md")
+	createRunMD(t, dir, run, ctxScript(t, dir), "demo goal")
+	if _, stderr, code := rr(t, `{"completed":["a"],"escalated":[],"pendingRetry":[],"parked":[],"stalled":false,"review":"CLEAN","sweep":"x — 2 passed, 0 failed, 0 errors @ 3f9c2e1","kept":[]}`, "buckets", "--run", run); code != 0 {
+		t.Fatalf("buckets: %d %s", code, stderr)
+	}
+	path := filepath.Join(dir, "run.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rec map[string]any
+	if err := json.Unmarshal(raw, &rec); err != nil {
+		t.Fatal(err)
+	}
+	b := rec["codeBuckets"].(map[string]any)
+	rec["v"] = 1
+	b["review"], b["sweep"] = "CLEAN", "x — 2 passed, 0 failed, 0 errors @ 3f9c2e1"
+	rec["fields"] = append(rec["fields"].([]any), map[string]any{"name": "roastCodeExit", "value": "degraded (cap test evidence unavailable)"})
+	old, _ := json.Marshal(rec)
+	if err := os.WriteFile(path, old, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	facts, stderr, code := rr(t, "", "facts", "--run", run)
+	for _, want := range []string{"exit\tdegraded\tcap test evidence unavailable\n", "review\tclean\tCLEAN\n", "sweep\tpass\t2\t0\t0\t3f9c2e1\tx — 2 passed, 0 failed, 0 errors @ 3f9c2e1\n"} {
+		if code != 0 || !strings.Contains(facts, want) {
+			t.Errorf("facts of a pre-6c3 record lack %q (exit %d %s):\n%s", want, code, stderr, facts)
+		}
+	}
+	out, _, code := rr(t, "", "read", "--run", run)
+	st, err := decodeRunState(shell.Result{Stdout: out, Exit: code})
+	if err != nil || st.Record.V != runRecordVersion || st.Record.CodeBuckets == nil || st.Record.CodeBuckets.Sweep == nil ||
+		st.Record.CodeBuckets.Sweep.Status != "pass" || st.Record.CodeBuckets.Review == nil || st.Record.CodeBuckets.Review.Verdict != "clean" {
+		t.Errorf("Go read of a version 1 record: %v %+v", err, st.Record.CodeBuckets)
+	}
+	// The next write saves version 2, typed.
+	if _, stderr, code := rr(t, "", "set", "--run", run, "--field", "scopeGrade", "--value", "g"); code != 0 {
+		t.Fatalf("set on a version 1 record: %d %s", code, stderr)
+	}
+	raw, err = os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var after struct {
+		V           int `json:"v"`
+		CodeBuckets struct {
+			Sweep json.RawMessage `json:"sweep"`
+		} `json:"codeBuckets"`
+	}
+	if err := json.Unmarshal(raw, &after); err != nil || after.V != 2 || !strings.HasPrefix(string(after.CodeBuckets.Sweep), `{"status":"pass"`) {
+		t.Errorf("after a write the record is not version 2, typed: %v %s", err, raw)
+	}
+	// A version neither 1 nor 2 is a typed refusal.
+	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), `"v":2`, `"v":3`, 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, code := rr(t, "", "read", "--run", run); code != 3 {
+		t.Errorf("read of a version 3 record: exit %d, want 3", code)
 	}
 }

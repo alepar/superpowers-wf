@@ -192,16 +192,20 @@ func declareEntryParams(d *wf.Def) entryParams {
 func SuperDesign() *wf.Def {
 	// sw-kxdv: the declared enums keep the journal's JSON strings.
 	return buildSuperDesign(Design()).Migrations(wf.Migration{
-		FromHash: "sha256:d70684b486f2f9d4", ToHash: "sha256:17f2694d1215cdf3",
+		FromHash: "sha256:d70684b486f2f9d4", ToHash: "sha256:710099ec800b69b7",
 	}, wf.Migration{
 		// sw-bk47: the grep -q pipelines in its scripts became redirections;
 		// outputs and recorded state are unchanged.
-		FromHash: "sha256:5151ed4cbe6d00db", ToHash: "sha256:17f2694d1215cdf3",
+		FromHash: "sha256:5151ed4cbe6d00db", ToHash: "sha256:710099ec800b69b7",
 	}, wf.Migration{
 		// sw-y7pu 6c2a: report-status reads the run's facts through the run
 		// record; a legacy run.md that writes a field twice now reads its
 		// first line. No journaled shape changes.
-		FromHash: "sha256:b8322f8b91eb98f5", ToHash: "sha256:17f2694d1215cdf3",
+		FromHash: "sha256:b8322f8b91eb98f5", ToHash: "sha256:710099ec800b69b7",
+	}, wf.Migration{
+		// sw-y7pu 6c3: run.json types roastCodeExit, roastCodeCapped and the
+		// buckets' review and sweep. No journaled shape changes.
+		FromHash: "sha256:17f2694d1215cdf3", ToHash: "sha256:710099ec800b69b7",
 	})
 }
 
@@ -355,20 +359,24 @@ func designEpicRecord(outcome string) []wf.Effect {
 func SuperCode() *wf.Def {
 	// sw-kxdv: the declared enums keep the journal's JSON strings.
 	return buildSuperCode(Code(), Finish()).Migrations(wf.Migration{
-		FromHash: "sha256:1032b0080440a74c", ToHash: "sha256:3d06b8c40ad7e683",
+		FromHash: "sha256:1032b0080440a74c", ToHash: "sha256:dc98b97cce23578b",
 	}, wf.Migration{
 		// sw-bk47: the grep -q pipelines in its scripts became redirections;
 		// outputs and recorded state are unchanged.
-		FromHash: "sha256:eb6784fa559c5e0b", ToHash: "sha256:3d06b8c40ad7e683",
+		FromHash: "sha256:eb6784fa559c5e0b", ToHash: "sha256:dc98b97cce23578b",
 	}, wf.Migration{
 		// sw-y7pu 6c2a: report-status reads the run's facts through the run
 		// record; a legacy run.md that writes a field twice now reads its
 		// first line. No journaled shape changes.
-		FromHash: "sha256:42a587c4adbca653", ToHash: "sha256:3d06b8c40ad7e683",
+		FromHash: "sha256:42a587c4adbca653", ToHash: "sha256:dc98b97cce23578b",
 	}, wf.Migration{
 		// sw-y7pu 6c2b: a run that keeps the run record reads its approval
 		// records from run.json. No journaled shape changes.
-		FromHash: "sha256:4827b04302fd1d24", ToHash: "sha256:3d06b8c40ad7e683",
+		FromHash: "sha256:4827b04302fd1d24", ToHash: "sha256:dc98b97cce23578b",
+	}, wf.Migration{
+		// sw-y7pu 6c3: run.json types roastCodeExit, roastCodeCapped and the
+		// buckets' review and sweep. No journaled shape changes.
+		FromHash: "sha256:3d06b8c40ad7e683", ToHash: "sha256:dc98b97cce23578b",
 	})
 }
 

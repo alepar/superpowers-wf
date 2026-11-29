@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The run record's one writer, renderer and reader (sw-y7pu slice 6c).
 //
-// run.json beside run.md is the source: one JSON object, {"v":1, ...}. run.md is its rendering,
+// run.json beside run.md is the source: one JSON object, {"v":2, ...}. run.md is its rendering,
 // written only here and never parsed again once run.json exists. records/format.json marks a run
 // whose writer keeps the record: {"run":1}, merged without dropping the fields other writers own
 // (progress, reports).
@@ -16,14 +16,21 @@
 //
 // The record (every field the engine writes; an unknown field is refused at write, exit 2, and so is
 // a value that is not one line):
-//   {v:1, title:{skill, slug},
+//   {v:2, title:{skill, slug},
 //    fields:[{name, value}],                 single-valued, in first-write order, each name once
 //    codeBuckets: null | {completed:[], escalated:[], pendingRetry:[], parked:[],   bead ids
-//                         stalled:bool|null, review:str|null, sweep:str|null,
+//                         stalled:bool|null, review:Review|null, sweep:Sweep|null,
 //                         worktreesKept:[abs paths], externalChange:str|null},
 //    approvals:[{type, data}]}               data is the record's JSON object
 // Field values are typed by FIELDS below: flags {planOneShot, skipPlanRoast, skipCodeRoast,
-// autonomous} booleans; phase {token, skipped}; the rest strings.
+// autonomous} booleans; phase {token, skipped}; roastCodeExit {kind, detail}; roastCodeCapped
+// {round, report, keys, stopped}; the rest strings. The buckets' Review is {verdict, text} and
+// Sweep {status, passed, failed, errors, sha, text} (sw-y7pu 6c3).
+//
+// The engine still writes roastCodeExit, roastCodeCapped, review and sweep as text. The writer
+// parses that text once, through run-legacy-facts.awk (the one parser of it, which legacy run.md
+// files are read through too), keeps the typed value, and refuses text that does not render back
+// to itself (exit 2). run.md shows the text, so its bytes are what the writer was given.
 //
 // CLI (every verb takes --run <run.md>; --format defaults to format.json beside it):
 //   create [--fresh]           stdin: {skill, slug, flags:{...}, phase, epic?, codeMechanism, runTag,
@@ -51,11 +58,16 @@
 //   facts                      the run's facts for the readers that act on them (report-status,
 //                              run-digest, run-marker, compare-runs), one per line, tab-separated,
 //                              the value last (it is one line; it may hold a tab):
-//                                field <name> <value>       a named field, rendered (flags excepted)
+//                                field <name> <value>       a named field, rendered (flags, phase and
+//                                                           the typed fields below excepted)
+//                                exit, capped, cappedkey, review, sweep
+//                                                           the typed fields, as run-legacy-facts.awk
+//                                                           prints them (its header lists them)
 //                                flag <name> <t|f>          one per flag
 //                                phase <token> <0|1>        the token and whether it was skipped
 //                                buckets                    the codeBuckets block exists
-//                                bucket <key> <value>       a scalar bucket field
+//                                bucket <key> <value>       a scalar bucket field (stalled,
+//                                                           externalChange, worktreesKept)
 //                                item <key> <id>            one per id of a list bucket (completed,
 //                                                           escalated, pendingRetry, parked)
 //                                list <key>                 a list bucket exists (it may be empty)
@@ -90,6 +102,68 @@ const oneLine = (what, s) => {
   return s;
 };
 
+// typedFacts runs run-legacy-facts.awk over a few lines of run.md text: the typed facts of a
+// value the engine wrote as text.
+function typedFacts(lines) {
+  const r = spawnSync('awk', ['-f', path.join(here, 'run-legacy-facts.awk')], { input: lines.join('\n') + '\n', encoding: 'utf8' });
+  if (r.status !== 0) throw new RecordError(1, `run-legacy-facts.awk: ${r.error ? r.error.message : r.stderr}`);
+  return r.stdout.split('\n').filter(Boolean).map(l => l.split('\t'));
+}
+const exitKind = k => vocab.roastCodeExits.includes(k) || /^degraded-[a-z][a-z-]*$/.test(k);
+function roastCodeExitOf(v) {
+  if (typeof v === 'string') {
+    const f = typedFacts([`roastCodeExit: ${oneLine('roastCodeExit', v)}`]).find(x => x[0] === 'exit');
+    v = { kind: f[1], detail: f.slice(2).join('\t') };
+  }
+  if (!v || typeof v !== 'object' || typeof v.kind !== 'string' || typeof v.detail !== 'string' || Object.keys(v).length !== 2)
+    throw new RecordError(2, 'roastCodeExit must be {kind, detail}');
+  if (!exitKind(v.kind)) throw new RecordError(2, `roastCodeExit: ${JSON.stringify(v.kind)} is not a roastCodeExit kind`);
+  oneLine('roastCodeExit detail', v.detail);
+  return v;
+}
+function roastCodeCappedOf(v) {
+  if (typeof v === 'string') {
+    const text = oneLine('roastCodeCapped', v);
+    const f = typedFacts([`roastCodeCapped: ${text}`]);
+    const c = f.find(x => x[0] === 'capped');
+    v = { round: c[2] === '' ? null : Number(c[2]), report: c.slice(4).join('\t'), keys: f.filter(x => x[0] === 'cappedkey').map(x => x.slice(2).join('\t')), stopped: null };
+    if (show('roastCodeCapped', v) !== text) throw new RecordError(2, `roastCodeCapped ${JSON.stringify(text)} is not <keys or capped-round-N> · <report>`);
+  }
+  if (!v || typeof v !== 'object' || !(v.round === null || Number.isSafeInteger(v.round)) || typeof v.report !== 'string' ||
+      !Array.isArray(v.keys) || v.keys.some(k => typeof k !== 'string') || !(v.stopped === null || typeof v.stopped === 'boolean'))
+    throw new RecordError(2, 'roastCodeCapped must be {round, report, keys, stopped}');
+  return v;
+}
+// reviewOf and sweepOf type the buckets' review and sweep text.
+// TODO(sw-uc53): the code child's sweep is free text, parsed here once as a transitional step;
+// once super-code types it at the source, the writer takes the typed sweep instead.
+function reviewOf(text) {
+  const f = typedFacts(['codeBuckets:', `  review: ${oneLine('review', text)}`]).find(x => x[0] === 'review');
+  return { verdict: f[1], text };
+}
+function sweepOf(text) {
+  const f = typedFacts(['codeBuckets:', `  sweep: ${oneLine('sweep', text)}`]).find(x => x[0] === 'sweep');
+  const n = x => x === '' ? null : Number(x);
+  return { status: f[1], passed: n(f[2]), failed: n(f[3]), errors: n(f[4]), sha: f[5] === '' ? null : f[5], text };
+}
+// The awk trims what it reads: a value it would change is not one line of plain text.
+const exact = (what, typed, text) => { if (typed.text !== text) throw new RecordError(2, `${what} ${JSON.stringify(text)} has surrounding blanks`); return typed; };
+
+// RECORD_V is the record's version. Version 1 (6c1 to 6c2b) kept roastCodeExit, roastCodeCapped
+// and the buckets' review and sweep as text; version 2 (6c3) keeps them typed.
+const RECORD_V = 2;
+// upgrade reads a version 1 record (a run held across 6c3): its four text values are typed once,
+// through the same parser a write uses, and its next write saves it as version 2. A text it
+// cannot type is refused, as a write of it would be.
+function upgrade(r) {
+  r.v = RECORD_V;
+  for (const f of r.fields) if ((f.name === 'roastCodeExit' || f.name === 'roastCodeCapped') && typeof f.value === 'string') f.value = checkValue(f.name, f.value);
+  const b = r.codeBuckets;
+  if (b && typeof b.review === 'string') b.review = reviewOf(b.review);
+  if (b && typeof b.sweep === 'string') b.sweep = sweepOf(b.sweep);
+  return r;
+}
+
 function checkValue(name, v) {
   if (!FIELDS.includes(name)) throw new RecordError(2, `unknown run field ${JSON.stringify(name)}`);
   switch (name) {
@@ -102,6 +176,12 @@ function checkValue(name, v) {
       if (!vocab.runPhases.includes(v.token)) throw new RecordError(2, `phase ${JSON.stringify(v.token)} is not a run phase`);
       return v;
     }
+    case 'roastCodeExit': {
+      const e = roastCodeExitOf(v);
+      if (typeof v === 'string' && show(name, e) !== v) throw new RecordError(2, `roastCodeExit ${JSON.stringify(v)} is not <kind> or <kind> (<detail>)`);
+      return e;
+    }
+    case 'roastCodeCapped': return roastCodeCappedOf(v);
     default: return oneLine(name, v);
   }
 }
@@ -119,8 +199,8 @@ export function render(r) {
     out.push('codeBuckets:');
     for (const k of LISTS) if (b[k] !== null && b[k] !== undefined) out.push(`  ${k}: ${b[k].join(', ')}`);
     if (b.stalled !== null && b.stalled !== undefined) out.push(`  stalled: ${b.stalled}`);
-    if (b.review !== null && b.review !== undefined) out.push(`  review: ${b.review}`);
-    for (const k of ['sweep']) if (b[k] !== null && b[k] !== undefined) out.push(`  ${k}: ${b[k]}`);
+    if (b.review !== null && b.review !== undefined) out.push(`  review: ${b.review.text}`);
+    if (b.sweep !== null && b.sweep !== undefined) out.push(`  sweep: ${b.sweep.text}`);
     if (b.worktreesKept && b.worktreesKept.length) out.push(`  worktreesKept: ${b.worktreesKept.join(', ')}`);
     if (b.externalChange !== null && b.externalChange !== undefined) out.push(`  externalChange: ${b.externalChange}`);
   }
@@ -134,6 +214,9 @@ export function render(r) {
 function show(name, v) {
   if (name === 'flags') return FLAGS.map(f => `${f}=${v[f] ? 't' : 'f'}`).join(' ');
   if (name === 'phase') return v.token + (v.skipped ? ' (skipped)' : '');
+  if (name === 'roastCodeExit') return v.kind + (v.detail !== '' ? ` (${v.detail})` : '');
+  if (name === 'roastCodeCapped')
+    return [v.keys.length ? v.keys.join(', ') : `capped-round-${v.round}`, v.report, ...(v.stopped === null ? [] : [v.stopped ? 'stopped' : 'proceeded'])].join(' · ');
   return v;
 }
 
@@ -159,8 +242,8 @@ export function load(run, formatFile) {
     if (raw === null) throw new RecordError(3, `missing-record: ${formatFile} marks the run record, and ${recordOf(run)} is missing`);
     let r;
     try { r = JSON.parse(raw); } catch (e) { throw new RecordError(3, `${recordOf(run)}: ${e.message}`); }
-    if (!r || r.v !== 1) throw new RecordError(3, `${recordOf(run)} is not a version 1 run record`);
-    return { marker: true, record: r };
+    if (!r || (r.v !== 1 && r.v !== RECORD_V)) throw new RecordError(3, `${recordOf(run)} is not a version 1 or ${RECORD_V} run record`);
+    return { marker: true, record: r.v === 1 ? upgrade(r) : r };
   }
   return { marker: false, legacy: readIf(run) };
 }
@@ -201,7 +284,7 @@ export function setField(r, name, value) {
 }
 
 export function create(input) {
-  const r = { v: 1, title: { skill: oneLine('skill', input.skill), slug: oneLine('slug', input.slug) }, fields: [], codeBuckets: null, approvals: [] };
+  const r = { v: RECORD_V, title: { skill: oneLine('skill', input.skill), slug: oneLine('slug', input.slug) }, fields: [], codeBuckets: null, approvals: [] };
   setField(r, 'flags', input.flags);
   setField(r, 'phase', parsePhaseToken(input.phase));
   if (input.epic) setField(r, 'epic', input.epic);
@@ -242,8 +325,8 @@ export function buckets(r, s) {
   Object.assign(b, { completed, escalated: s.escalated, pendingRetry: s.pendingRetry, parked: s.parked });
   if (typeof s.stalled !== 'boolean') throw new RecordError(2, 'stalled must be a boolean');
   b.stalled = s.stalled;
-  b.review = oneLine('review', s.review);
-  b.sweep = oneLine('sweep', s.sweep);
+  b.review = exact('review', reviewOf(s.review), s.review);
+  b.sweep = exact('sweep', sweepOf(s.sweep), s.sweep);
   keep(b, s.kept ?? []);
   r.codeBuckets = b;
   return r;
@@ -254,7 +337,7 @@ export function bucketsFallback(r, s) {
   const b = r.codeBuckets ?? emptyBuckets();
   if (typeof s.stalled !== 'boolean') throw new RecordError(2, 'stalled must be a boolean');
   b.stalled = s.stalled;
-  b.review = oneLine('review', s.review || 'none');
+  b.review = exact('review', reviewOf(s.review || 'none'), s.review || 'none');
   keep(b, s.kept ?? []);
   r.codeBuckets = b;
   return r;
@@ -263,7 +346,7 @@ export function bucketsFallback(r, s) {
 export function bucket(r, key, value) {
   if (!SCALARS.includes(key)) throw new RecordError(2, `bucket field ${JSON.stringify(key)} is not one a writer sets alone`);
   const b = r.codeBuckets ?? emptyBuckets();
-  b[key] = oneLine(key, value);
+  b[key] = key === 'sweep' ? exact('sweep', sweepOf(value), value) : oneLine(key, value);
   r.codeBuckets = b;
   return r;
 }
@@ -287,6 +370,12 @@ export function facts(state) {
     for (const { name, value } of r.fields) {
       if (name === 'flags') { for (const f of FLAGS) out.push(fact('flag', f, value[f] ? 't' : 'f')); continue; }
       if (name === 'phase') { out.push(fact('phase', value.token, value.skipped ? '1' : '0')); continue; }
+      if (name === 'roastCodeExit') { out.push(fact('exit', value.kind, value.detail)); continue; }
+      if (name === 'roastCodeCapped') {
+        out.push(fact('capped', 'code', value.round === null ? '' : String(value.round), value.stopped === null ? '' : value.stopped ? '1' : '0', value.report));
+        for (const k of value.keys) out.push(fact('cappedkey', 'code', k));
+        continue;
+      }
       out.push(fact('field', name, show(name, value)));
     }
     const b = r.codeBuckets;
@@ -294,7 +383,12 @@ export function facts(state) {
       out.push('buckets');
       for (const k of LISTS) if (b[k] !== null && b[k] !== undefined) { out.push(fact('list', k)); for (const id of b[k]) out.push(fact('item', k, id)); }
       if (b.stalled !== null && b.stalled !== undefined) out.push(fact('bucket', 'stalled', String(b.stalled)));
-      for (const k of ['review', 'sweep', 'externalChange']) if (b[k] !== null && b[k] !== undefined) out.push(fact('bucket', k, b[k]));
+      if (b.review !== null && b.review !== undefined) out.push(fact('review', b.review.verdict, b.review.text));
+      if (b.sweep !== null && b.sweep !== undefined) {
+        const w = b.sweep, n = x => x === null ? '' : String(x);
+        out.push(fact('sweep', w.status, n(w.passed), n(w.failed), n(w.errors), w.sha ?? '', w.text));
+      }
+      if (b.externalChange !== null && b.externalChange !== undefined) out.push(fact('bucket', 'externalChange', b.externalChange));
       if (b.worktreesKept && b.worktreesKept.length) out.push(fact('bucket', 'worktreesKept', b.worktreesKept.join(', ')));
     }
     return out;

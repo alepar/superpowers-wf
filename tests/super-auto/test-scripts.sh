@@ -165,6 +165,13 @@ printf '%s' '{"completed":["bd-1","bd-2"],"escalated":["bd-3"],"pendingRetry":[]
 assert_eq "$(rs_status "$T/rec/run.md" --tip 3f9c2e1)" "status: not ready: 1 escalations" "a run with the record: its escalated bucket counts"
 printf 'codeBuckets:\n  escalated: bd-9, bd-8\n' >> "$T/rec/run.md"
 assert_eq "$(rs_status "$T/rec/run.md" --tip 3f9c2e1)" "status: not ready: 1 escalations" "a run with the record ignores text added to its rendered run.md"
+# sw-y7pu 6c3: the typed fields of a record run (roastCodeExit, the sweep) read as their text did.
+mkdir -p "$T/rec3"; cp "$T/rec/run.json" "$T/rec/run.md" "$T/rec/format.json" "$T/rec3/"
+node "$RR" set --run "$T/rec3/run.md" --field roastCodeExit --value 'unavailable (review-inputs: EPERM)'
+node "$RR" bucket --run "$T/rec3/run.md" --key sweep --value '3f9c2e1 — 3 passed, 1 failed, 0 errors @ 3f9c2e1'
+assert_eq "$(rs_status "$T/rec3/run.md" --tip 3f9c2e1)" "status: not ready: 1 escalations, sweep: 3f9c2e1 — 3 passed, 1 failed, 0 errors @ 3f9c2e1 [degraded: code roast: unavailable (review-inputs: EPERM), sweep: 3f9c2e1 — 3 passed, 1 failed, 0 errors @ 3f9c2e1]" "a record run's typed exit and failing sweep"
+run node "$RR" set --run "$T/rec3/run.md" --field roastCodeExit --value 'not-a-kind'
+assert_eq "$code" 2 "the writer refuses a roastCodeExit kind outside the vocabulary"
 mv "$T/rec/run.json" "$T/rec/run.json.moved"
 run bash "$RS" "$T/rec/run.md" --tip 3f9c2e1
 assert_eq "$code" 2 "a marker without its run.json is refused"

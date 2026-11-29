@@ -91,7 +91,8 @@ func SuccessorPhaseIn(entry, records string) string {
 	if raw, err := os.ReadFile(filepath.Join(records, FormatPath)); err == nil && json.Unmarshal(raw, &format) == nil && format.Run == 1 {
 		raw, err := os.ReadFile(filepath.Join(records, runRecordSidecar))
 		var r runRecord
-		if err != nil || json.Unmarshal(raw, &r) != nil || r.V != 1 {
+		// Phase and epic are the same in versions 1 and 2.
+		if err != nil || json.Unmarshal(raw, &r) != nil || (r.V != 1 && r.V != runRecordVersion) {
 			return ""
 		}
 		var phase struct {

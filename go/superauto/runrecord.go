@@ -15,6 +15,11 @@ import (
 // "run" field marks a run that keeps it.
 const runRecordSidecar = "run.json"
 
+// runRecordVersion is the record's version run-record.mjs read returns: it
+// upgrades a version 1 record (6c1 to 6c2b, which kept roastCodeExit,
+// roastCodeCapped and the buckets' review and sweep as text) as it reads it.
+const runRecordVersion = 2
+
 // runRecord is run.json as run-record.mjs writes it, with the parts the
 // engine reads.
 type runRecord struct {
@@ -31,15 +36,60 @@ type runRecordField struct {
 // runBuckets is the record's codeBuckets: null lists and scalars were never
 // written.
 type runBuckets struct {
-	Completed      []string `json:"completed"`
-	Escalated      []string `json:"escalated"`
-	PendingRetry   []string `json:"pendingRetry"`
-	Parked         []string `json:"parked"`
-	Stalled        *bool    `json:"stalled"`
-	Review         *string  `json:"review"`
-	Sweep          *string  `json:"sweep"`
-	WorktreesKept  []string `json:"worktreesKept"`
-	ExternalChange *string  `json:"externalChange"`
+	Completed      []string   `json:"completed"`
+	Escalated      []string   `json:"escalated"`
+	PendingRetry   []string   `json:"pendingRetry"`
+	Parked         []string   `json:"parked"`
+	Stalled        *bool      `json:"stalled"`
+	Review         *runReview `json:"review"`
+	Sweep          *runSweep  `json:"sweep"`
+	WorktreesKept  []string   `json:"worktreesKept"`
+	ExternalChange *string    `json:"externalChange"`
+}
+
+// runReview is the buckets' final-review verdict, typed (sw-y7pu 6c3):
+// Verdict is clean, ready, not-ready, not-run, none or other; Text is the
+// verdict as written.
+type runReview struct {
+	Verdict string `json:"verdict"`
+	Text    string `json:"text"`
+}
+
+// UnmarshalJSON also takes a version 1 record's review, text, when run.json is
+// read directly rather than through run-record.mjs read (successor.go reads
+// only phase and epic, but decodes the whole record): its Text, no Verdict.
+func (r *runReview) UnmarshalJSON(b []byte) error {
+	var text string
+	if json.Unmarshal(b, &text) == nil {
+		*r = runReview{Text: text}
+		return nil
+	}
+	type plain runReview
+	return json.Unmarshal(b, (*plain)(r))
+}
+
+// UnmarshalJSON also takes a version 1 record's sweep, text, read directly
+// (see runReview): its Text, no Status.
+func (s *runSweep) UnmarshalJSON(b []byte) error {
+	var text string
+	if json.Unmarshal(b, &text) == nil {
+		*s = runSweep{Text: text}
+		return nil
+	}
+	type plain runSweep
+	return json.Unmarshal(b, (*plain)(s))
+}
+
+// runSweep is the buckets' sweep, typed (sw-y7pu 6c3): Status is pass, fail,
+// deferred, invalid, unavailable or unknown; the counts and SHA are nil when
+// the text has none; Text is the sweep as written.
+type runSweep struct {
+	Status string  `json:"status"`
+	Passed *int    `json:"passed"`
+	Failed *int    `json:"failed"`
+	Errors *int    `json:"errors"`
+	SHA    *string `json:"sha"`
+	Text   string  `json:"text"`
 }
 
 // runState is run-record.mjs read's output: the record of a run that keeps
@@ -73,7 +123,7 @@ func decodeRunState(r shell.Result) (runState, error) {
 	if err := json.Unmarshal([]byte(r.Stdout), &s); err != nil {
 		return runState{}, fmt.Errorf("run-record read: %w", err)
 	}
-	if s.Marker && s.Record.V != 1 {
+	if s.Marker && s.Record.V != runRecordVersion {
 		return runState{}, fmt.Errorf("%w: version %d", errRunRecord, s.Record.V)
 	}
 	return s, nil

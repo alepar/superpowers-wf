@@ -214,7 +214,8 @@ function reviewInputs(repo, base, head, out, current = null, trees = [], importT
     if (last(json) !== last(run)) throw Error('run.json and run.md are not committed in the same commit')
     let rec
     try { rec = JSON.parse(blob(json).toString()) } catch { throw Error('unparsable run.json') }
-    if (!rec || rec.v !== 1 || !Array.isArray(rec.approvals)) throw Error('run.json is not a version 1 run record')
+    // Approvals are the same in both versions (version 2 typed four fields outside them).
+    if (!rec || ![1, 2].includes(rec.v) || !Array.isArray(rec.approvals)) throw Error('run.json is not a version 1 or 2 run record')
     return rec.approvals.map((a, index) => ({ type: a?.type, data: a?.data, index, line: '- ' + a?.type + ' · ' + JSON.stringify(a?.data) }))
   }
   function snapshot(revision, onlyRun = null) {
