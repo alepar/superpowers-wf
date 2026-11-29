@@ -676,9 +676,9 @@ func TestReportStatusDegradedOnUnrecoveredLoss(t *testing.T) {
 func TestReportPromptFetchCoverage(t *testing.T) {
 	t.Parallel()
 	in := loadReportFixture(t)
-	in.Friction = frictionLines(`{"Run":"r1","PromptDelivery":[{"Unit":"Review#1","Coverage":"2 of 3 required pages fetched"}]}`)
+	in.Friction = frictionLines(`{"Run":"r1","PromptDelivery":[{"Unit":"Review#1","Coverage":"2 of 3 prompt pages fetched"}]}`)
 	out := renderReport(in)
-	if !strings.Contains(out, "Review#1: 2 of 3 required pages fetched") {
+	if !strings.Contains(out, "Review#1: 2 of 3 prompt pages fetched") {
 		t.Fatal("report omitted fetch coverage")
 	}
 	if strings.Contains(out, "pages read") {
