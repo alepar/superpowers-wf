@@ -166,6 +166,7 @@ func localDesign(scopeMode ...bool) wf.Child[LocalDesignInput, LocalDesignResult
 // hash, so only the 2b descent mutation test passes anything else.
 func buildLocalDesign(gate func(gateTree) []gateFinding, scopeMode ...bool) wf.Child[LocalDesignInput, LocalDesignResult] {
 	d := wf.New("design-local-s1")
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	scopeEnabled, scopeRequest := scopeRequestFor(d, scopeMode)
 	limitsOf := declareLeafSizeParams(d)
 	type LocalLeafSizeLimits struct{}

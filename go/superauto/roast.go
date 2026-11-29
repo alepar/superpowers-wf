@@ -1147,6 +1147,7 @@ func checkScoutFindings(fs []RoastScoutFinding) error {
 // family.
 func scoutChild(name string) wf.Child[RoastLane, RoastScoutResult] {
 	d := wf.New(name)
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	registerAgentStringEnum[RoastScoutKind](d, "roast-scout-kind", append(slices.Clone(roastKinds), "")...)
 	// A lane that carries reviewFixes (the scoped amendment's regression
 	// lens) runs on a fix-review state, whose answer alone has
@@ -1304,6 +1305,7 @@ func scoutReviewChecks() []wf.Check[RoastScoutReviewAnswer] {
 // prompt's {{FINDING_JSON}}.
 func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 	d := wf.New("super-roast-judge-seat")
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	registerAgentStringEnum[RoastSeatVerdict](d, "roast-seat-verdict", roastVerdicts...)
 	registerAgentStringEnum[RoastSeverity](d, "roast-severity", roastSeverities...)
 	judge := wf.NewAgent[RoastSeatJudge, RoastSeatAnswer](d)
@@ -1349,6 +1351,7 @@ func seatChild() wf.Child[RoastSeat, RoastSeatVote] {
 // their verdict and must-fix classification do not agree. Nit/FYI stay unjudged.
 func judgePanelChild() wf.Child[fsx.File, RoastPanelVerdict] {
 	d := wf.New("super-roast-judge-panel")
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	findingFile := fsx.ReadJSON[RoastFinding](inRecords(roastFindingsDir)+"/{name}", "")
 	modeArg := fsx.ReadJSON[RoastMode](inRecords(roastArgsPath), "/mode")
 	roster := wf.NewCompute[RoastPanelRoster](d, func(c wf.Ctx) ([]RoastSeat, error) {
@@ -1410,6 +1413,7 @@ func judgePanelChild() wf.Child[fsx.File, RoastPanelVerdict] {
 // identityChild checks only the proposed link after the ordinary panel finishes.
 func identityChild() wf.Child[RoastIdentityPair, RoastIdentityVote] {
 	d := wf.New("super-roast-identity")
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	answers := wf.NewEnum(d, "same-defect", sameDefectYes, sameDefectNo, sameDefectUncertain)
 	judge := wf.NewAgent[RoastIdentityJudge, RoastIdentityVote](d)
 	settled := wf.NewTerminal[RoastIdentitySettled](d, wf.Success)
@@ -1780,6 +1784,7 @@ func roastSeatAgreement(items []RoastFinding, j wf.MapResult[string, RoastPanelV
 // sonnet, reporter fable; the two mechanical agents haiku).
 func Roast() wf.Child[RoastInput, RoastResult] {
 	d := wf.New("super-roast")
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	registerAgentStringEnum[RoastSeverity](d, "roast-severity", roastSeverities...)
 	registerAgentStringEnum[RoastHeadlineVerdict](d, "roast-headline-verdict", roastReportVerdicts...)
 	verdicts := roastOutcomes(d)

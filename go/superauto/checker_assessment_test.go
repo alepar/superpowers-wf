@@ -7,6 +7,8 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/bd"
@@ -39,6 +41,7 @@ func TestRegisteredWorkflowCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 	exhaustive := os.Getenv("WF_CHECKER_EXHAUSTIVE") == "1"
+	uncertainBaseline := readUncertainBaseline(t)
 	for _, registration := range Registrations() {
 		t.Run(registration.Def.Name(), func(t *testing.T) {
 			t.Parallel()
@@ -69,6 +72,13 @@ func TestRegisteredWorkflowCheck(t *testing.T) {
 			}
 			for _, change := range checkerFindingChanges(registration.Def.Name(), result.RealProblems, known) {
 				t.Error(change)
+			}
+			// sw-478p: a crashed keyed effect that ends in manual verification is a
+			// failure unless the shrink-only baseline lists its state.
+			for _, state := range manualUncertainStates(result.Advisories) {
+				if !slices.ContainsFunc(uncertainBaseline, func(path string) bool { return path == state || strings.HasSuffix(path, "/"+state) }) {
+					t.Errorf("uncertain effect at %s ends in manual verification: give the state a Blocked route (OnFailureAs takes it) or its own Uncertain route", state)
+				}
 			}
 			if exhaustive && len(result.RealProblems) != 0 {
 				t.Errorf("%d exhaustive real problems", len(result.RealProblems))
@@ -482,4 +492,25 @@ func checkerCodeReportFacts(w *wftest.World, p map[string]string, assets string)
 	wftest.Set(w, bd.CloseEligible("E1"), []string{"E1"})
 	wftest.Set(w, shell.Observe(shell.Run("bash", filepath.Join(assets, "super-code/scripts/stop-run-processes"), "--check", wt).In(".")), shell.Result{})
 	wftest.Set(w, shell.Observe(shell.Run("cat", filepath.Join(records, RunMDPath))), shell.Result{Stdout: "phase: finish\n"})
+}
+
+// manualUncertainAdvisory is the sentence wftest's checker writes when a
+// state's uncertain effect has no Uncertain route and ends in manual
+// verification (wftest fuzz.go externalStop): "no Uncertain route: uncertain
+// effect at <state> ends in manual verification". wftest reports it only as
+// text; the state it names is checked by membership in the baseline.
+const manualUncertainPrefix, manualUncertainSuffix = "no Uncertain route: uncertain effect at ", " ends in manual verification"
+
+// manualUncertainStates is the states the checker's advisories name as ending
+// in manual verification.
+func manualUncertainStates(advisories []string) []string {
+	var out []string
+	for _, a := range advisories {
+		if state, ok := strings.CutPrefix(a, manualUncertainPrefix); ok {
+			if state, ok = strings.CutSuffix(state, manualUncertainSuffix); ok {
+				out = append(out, state)
+			}
+		}
+	}
+	return out
 }

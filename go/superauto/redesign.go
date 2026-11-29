@@ -795,6 +795,7 @@ func Redesign() wf.Child[RedesignInput, RedesignResult] { return buildRedesign(R
 // amend design roast runs; Redesign passes the real one.
 func buildRedesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool) wf.Child[RedesignInput, RedesignResult] {
 	d := wf.New("redesign-cycle")
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	scopeEnabled, scopeRequest := scopeRequestFor(d, scopeMode)
 	redesignOutcomes(d)
 	starts := wf.NewEnum(d, "start-status", StartStatuses...)

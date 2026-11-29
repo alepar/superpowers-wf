@@ -117,6 +117,7 @@ const (
 // Extend by: a new disposition is a MenuAnswer value, a state and a Case.
 func Finish() wf.Child[FinishInput, FinishResult] {
 	d := wf.New("finish")
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	opts := wf.Options[Options](d)
 
 	// gate I2's status line is report-status's own computed line, never a file read.

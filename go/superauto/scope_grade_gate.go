@@ -333,6 +333,7 @@ type scopeGradeBoundPacket struct {
 // Only the sealed packet is supplied as task input in the fresh grader context.
 func scopeGradeReviewUnit() wf.Child[scopeGradeUnitInput, scopeGradeUnitOut] {
 	d := wf.New("scope-grade-unit").Version(1)
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	pre := wf.NewCompute[scopeGradeUnitContext](d, func(c wf.Ctx) (scopeGradeUnitContextOut, error) {
 		in := wf.InputOf[scopeGradeUnitInput](c)
 		raw, err := json.Marshal(scopeGradeAllocation{Key: in.Packet.PacketID})
@@ -422,6 +423,7 @@ func scopeGradeReviewUnit() wf.Child[scopeGradeUnitInput, scopeGradeUnitOut] {
 
 func scopeGradeGate(requireBaseline bool) wf.Child[scopeGateInput, scopeGateOutput] {
 	d := wf.New("scope-grade").Version(1)
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	accepted, current := scopeGradeBaselineObservation(), topScopeSpecRead()
 	pre := wf.NewCompute[scopeGradePrepare](d, func(c wf.Ctx) (scopeGateCandidate, error) {
 		in := wf.InputOf[scopeGateInput](c)

@@ -46,7 +46,7 @@ type (
 )
 
 // The engine gives a write of a state's own edge that did not land a Blocked
-// cause in one of two wordings; an agent's blocked report carries the
+// cause in one of three wordings; an agent's blocked report carries the
 // agent's own words. The cause has no typed origin yet, so the wording is
 // matched, and TestEngineWordingOfAWriteFaultIsPinned holds the engine to it.
 //
@@ -60,8 +60,15 @@ const effectFaultPrefix = "edge effect "
 // ("effect <seq> settled as not applied", wf/engine_effects.go settle).
 var effectNotApplied = regexp.MustCompile(`^effect [0-9]+ settled as not applied($|; )`)
 
-// effectFault is the edge write that did not land (failed, or settled as not
-// applied) whose Blocked route entered the current state, "" when the state
+// effectUncertain is the cause of an effect whose outcome stayed uncertain and
+// that reached the state by OnFailureAs(Uncertain, Blocked) (sw-478p): "effect
+// <seq> (<adapter>.<op>): ..." or "effect <seq> (<adapter>.<op>) is not
+// idempotent and ...", wf/engine_effects.go checkThenApply. A write that may or
+// may not have landed is the environment's, as one that did not.
+var effectUncertain = regexp.MustCompile(`^effect [0-9]+ \([^ ()]+\.[^ ()]+\)(: | is not idempotent )`)
+
+// effectFault is the edge write that did not land (failed, settled as not
+// applied, or uncertain) whose Blocked route entered the current state, "" when the state
 // was entered by an agent's blocked report or any other way. A state whose Blocked class is shared with its edge's
 // writes reads it to keep an environment fault (a records file, the tracker,
 // git) a stop: only an agent's refusal or exhaustion is routed on.
@@ -73,9 +80,9 @@ func effectFault(c wf.Ctx) string {
 }
 
 // isEffectFault reports whether why, a Blocked cause, is one of the engine's
-// wordings of an edge write that did not land.
+// wordings of an edge write that did not land, or may not have.
 func isEffectFault(why string) bool {
-	return strings.HasPrefix(why, effectFaultPrefix) || effectNotApplied.MatchString(why)
+	return strings.HasPrefix(why, effectFaultPrefix) || effectNotApplied.MatchString(why) || effectUncertain.MatchString(why)
 }
 
 // effectFaultLabel labels the edge an effect fault takes to the stop.

@@ -1169,9 +1169,10 @@ func TestInvariant16RootAcceptanceGate(t *testing.T) {
 		if has {
 			closing++
 		}
-		// The failure route of a failed close (Class blocked) carries no effects
-		// and stalls the finish; it is not a closing edge.
-		if e.Class == "blocked" {
+		// The failure route of a failed close (Class blocked, and its Uncertain
+		// copy from OnFailureAs) carries no effects and stalls the finish; it
+		// is not a closing edge.
+		if e.Class == "blocked" || e.Class == "uncertain" {
 			if has || len(e.Effects) != 0 || e.To != "FinishStalled" {
 				t.Errorf("RootAcceptance failure route -%s-> %s %v: want an effect-free stall at FinishStalled", e.Label, e.To, e.Effects)
 			}

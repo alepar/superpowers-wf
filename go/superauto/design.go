@@ -691,6 +691,7 @@ func Design() wf.Child[DesignInput, DesignResult] { return buildDesign(Roast()) 
 // design roast and its redesign cycles run; Design passes the real one.
 func buildDesign(roastChild wf.Child[RoastInput, RoastResult], scopeMode ...bool) wf.Child[DesignInput, DesignResult] {
 	d := wf.New("super-design")
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	registerStepBackEnums(d)
 	registerCoverageEnums(d)
 	wf.NewEnum(d, "coverage-scope-request-kind", coverageRequestOrphan, coverageRequestGap)

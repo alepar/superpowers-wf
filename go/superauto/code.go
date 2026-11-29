@@ -433,6 +433,7 @@ func buildCode(requireObligation bool) wf.Child[CodeInput, CodeResult] {
 func buildCodeWithRedesign(requireObligation bool, redesign wf.Child[RedesignInput, RedesignResult], scopeMode ...bool) wf.Child[CodeInput, CodeResult] {
 	scopeReviewEnabled := len(scopeMode) > 0 && scopeMode[0]
 	d := wf.New("super-code")
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	wf.NewEnum(d, "final-review-severity", reviewSeverities...).
 		Describe(SeverityBlocking, "Must be fixed before the branch lands. An undelivered requirement-baseline promise is Blocking.").
 		Describe(SeverityShouldFix, "Must be fixed before the branch lands.").
@@ -2077,6 +2078,7 @@ func taskChild() wf.Child[TaskItem, TaskResult] { return buildTask(false) }
 
 func buildTask(requireObligation bool) wf.Child[TaskItem, TaskResult] {
 	d := wf.New("task")
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	verdicts := wf.NewEnum(d, "review-verdict", verdictClean, verdictNeedsFix, verdictInvalid).
 		Describe(verdictClean, "No ❌ item and no Critical or Important issue; the reviewed head merges as is.").
 		Describe(verdictNeedsFix, "Any ❌ item or Critical or Important issue, including a requested change that was not delivered; reason lists them for the fix pass.").

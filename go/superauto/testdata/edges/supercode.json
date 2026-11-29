@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:bb9348b22c49e621",
+ "hash": "sha256:ceccde68c4b2f2d2",
  "sources": {
   "journals": [
    "flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl",
@@ -108,35 +108,36 @@
  },
  "summary": {
   "states": 368,
-  "edges": 1097,
-  "denominator": 1095,
+  "edges": 1238,
+  "denominator": 1198,
   "triggers": {
-   "derived": 854,
+   "derived": 957,
+   "n/a": 38,
    "recorded": 16,
    "unknown": 225,
    "unreachable": 2
   },
   "drivers": {
-   "budget": 27,
+   "budget": 28,
    "child-exit": 66,
    "command-exit": 101,
-   "failure-class": 219,
+   "failure-class": 321,
    "observation": 390,
    "person-gate": 28,
    "retry-exhausted": 205,
    "unit-result": 59
   },
   "covered": {
-   "any": 102,
-   "checker": 77,
+   "any": 103,
+   "checker": 78,
    "recorded": 73,
    "replay": 13
   },
   "tiers": {
    "engine": {
-    "edges": 922,
-    "known": 717,
-    "covered": 90
+    "edges": 1025,
+    "known": 820,
+    "covered": 91
    },
    "model": {
     "edges": 173,
@@ -519,6 +520,29 @@
        "go/superauto/testdata/replay/review-carried-b6e1d3de.jsonl.gz"
       ],
       "recorded": 84
+     }
+    },
+    {
+     "id": "supercode/Workspace/edge[4]",
+     "from": "supercode/Workspace",
+     "to": "StopHard",
+     "label": "uncertain as blocked: integration worktree not added: stop (hard)",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/Workspace",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": true
      }
     }
    ]
@@ -1333,7 +1357,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1251",
-      "source": "go/superauto/entries.go:771",
+      "source": "go/superauto/entries.go:781",
       "step": {
        "op": "compute",
        "state": "supercode/ReportEntry",
@@ -1471,6 +1495,29 @@
        "op": "fail",
        "state": "supercode/ReportEntry",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ReportEntry/edge[3]",
+     "from": "supercode/ReportEntry",
+     "to": "ReportStalled",
+     "label": "uncertain as blocked: report entry facts not written: stalled",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ReportEntry",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -1737,6 +1784,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/LedgerCheck/edge[6]",
+     "from": "supercode/LedgerCheck",
+     "to": "Blocked",
+     "label": "uncertain as blocked: ledger write failed: restart",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/LedgerCheck",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -1978,6 +2048,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/LedgerKeep/edge[5]",
+     "from": "supercode/LedgerKeep",
+     "to": "Blocked",
+     "label": "uncertain as blocked: kept beads or ledger write failed: restart",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/LedgerKeep",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -2172,6 +2265,29 @@
         "file": []
        },
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/LedgerDecide/edge[6]",
+     "from": "supercode/LedgerDecide",
+     "to": "Blocked",
+     "label": "uncertain as blocked: decided beads or ledger write failed: restart",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/LedgerDecide",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -2426,6 +2542,29 @@
        "op": "submit",
        "state": "supercode/LedgerDecisionGateRepair",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/LedgerDecisionGateRepair/edge[3]",
+     "from": "supercode/LedgerDecisionGateRepair",
+     "to": "Blocked",
+     "label": "uncertain as blocked: blocked: the graph gate refused the task tree (graph-gate-stop.json)",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/LedgerDecisionGateRepair",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -2695,6 +2834,29 @@
        "op": "submit",
        "state": "supercode/LedgerOnwardGateRepair",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/LedgerOnwardGateRepair/edge[3]",
+     "from": "supercode/LedgerOnwardGateRepair",
+     "to": "Blocked",
+     "label": "uncertain as blocked: blocked: the graph gate refused the task tree (graph-gate-stop.json)",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/LedgerOnwardGateRepair",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -2971,6 +3133,29 @@
        "op": "submit",
        "state": "supercode/LedgerFixerGateRepair",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/LedgerFixerGateRepair/edge[3]",
+     "from": "supercode/LedgerFixerGateRepair",
+     "to": "Blocked",
+     "label": "uncertain as blocked: blocked: the graph gate refused the task tree (graph-gate-stop.json)",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/LedgerFixerGateRepair",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -3261,6 +3446,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/FixWire/edge[4]",
+     "from": "supercode/FixWire",
+     "to": "Blocked",
+     "label": "uncertain as blocked: fix bead wiring failed: restart",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/FixWire",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -3371,6 +3579,29 @@
        "op": "fail",
        "state": "supercode/FileFixBeads",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/FileFixBeads/edge[4]",
+     "from": "supercode/FileFixBeads",
+     "to": "Blocked",
+     "label": "uncertain as blocked: fix bead filing failed: restart",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/FileFixBeads",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -3771,6 +4002,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/FixGateRepair/edge[3]",
+     "from": "supercode/FixGateRepair",
+     "to": "Blocked",
+     "label": "uncertain as blocked: blocked: the graph gate refused the task tree (graph-gate-stop.json)",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/FixGateRepair",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -3984,7 +4238,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1265",
-      "source": "go/superauto/entries.go:787",
+      "source": "go/superauto/entries.go:797",
       "step": {
        "op": "compute",
        "state": "supercode/ReportInputs",
@@ -4113,6 +4367,29 @@
        "op": "fail",
        "state": "supercode/ReportInputs",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ReportInputs/edge[4]",
+     "from": "supercode/ReportInputs",
+     "to": "ReportStalled",
+     "label": "uncertain as blocked: readiness record not written: stalled",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ReportInputs",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -4343,7 +4620,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1285",
-      "source": "go/superauto/entries.go:800",
+      "source": "go/superauto/entries.go:810",
       "step": {
        "op": "compute",
        "state": "supercode/ReportRender",
@@ -4401,12 +4678,35 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/entries.go:801",
+      "source": "go/superauto/entries.go:811",
       "step": {
        "op": "compute",
        "state": "supercode/ReportRender",
        "value": "true",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ReportRender/edge[5]",
+     "from": "supercode/ReportRender",
+     "to": "ReportStalled",
+     "label": "uncertain as blocked: report not written: stalled",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ReportRender",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -5727,7 +6027,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:1382",
+      "source": "go/superauto/code.go:1387",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/RoundEnd",
@@ -6218,7 +6518,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1402"
+      "source": "go/superauto/code.go:1407"
      },
      "coverage": {
       "checker": false
@@ -6240,7 +6540,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@339",
-      "source": "go/superauto/code.go:1403",
+      "source": "go/superauto/code.go:1408",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/Finish",
@@ -6282,7 +6582,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1404"
+      "source": "go/superauto/code.go:1409"
      },
      "coverage": {
       "checker": false
@@ -6449,6 +6749,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/Sweep/edge[3]",
+     "from": "supercode/super-code/Sweep",
+     "to": "BlockedSnapshot",
+     "label": "uncertain as blocked: sweep blocked: needs a human",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -6586,6 +6904,29 @@
      "coverage": {
       "checker": true
      }
+    },
+    {
+     "id": "supercode/super-code/FinalRev/edge[3]",
+     "from": "supercode/super-code/FinalRev",
+     "to": "BlockedSnapshot",
+     "label": "uncertain as blocked: review blocked: needs a human",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/FinalRev",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -6616,7 +6957,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1483"
+      "source": "go/superauto/code.go:1488"
      },
      "coverage": {
       "checker": false
@@ -6635,7 +6976,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@378",
-      "source": "go/superauto/code.go:1484",
+      "source": "go/superauto/code.go:1489",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/ReviewShape",
@@ -8555,6 +8896,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/FinishBuildGate/edge[4]",
+     "from": "supercode/super-code/FinishBuildGate",
+     "to": "BlockedSnapshot",
+     "label": "uncertain as blocked: could not record missing build producer evidence",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/FinishBuildGate",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -8639,6 +9003,32 @@
        "state": "supercode/super-code/FinishBuild",
        "class": "transient",
        "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/FinishBuild/edge[3]",
+     "from": "supercode/super-code/FinishBuild",
+     "to": "Finish",
+     "label": "uncertain as blocked: integration tip still does not build after its fix rounds: Finish, not ready",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=finish-build/{epic}/{invocationId}/2e81a6828aac argv=[\"bash\", \"-c\", \"set -eu\\nmkdir -p -- \\\"$(dirname -- \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f -- \\\"$t\\\"' EXIT\\nnode -e '\\nconst fs = require(\\\"node:fs\\\");\\nconst [path, check] = process.argv.slice(1);\\nconst next = Buffer.from(fs.readFileSync(0, \\\"utf8\\\"), \\\"base64\\\").toString(\\\"utf8\\\");\\nconst prior = fs.existsSync(path) ? fs.readFileSync(path, \\\"utf8\\\") : \\\"\\\";\\nlet facts = {};\\nif (prior.startsWith(\\\"{\\\")) {\\n    facts = JSON.parse(prior);\\n} else if (prior) {\\n    facts[prior.startsWith(\\\"smoke \\\") ? \\\"smoke\\\" : \\\"build\\\"] = prior;\\n}\\nif (next) {\\n    facts[check] = next;\\n} else if (!Object.hasOwn(facts, check)) {\\n    process.exit(0);\\n} else {\\n    delete facts[check];\\n}\\nprocess.stdout.write(JSON.stringify(facts, null, 2) + \\\"\\\\n\\\");\\n' \\\"$1\\\" \\\"$2\\\" \u003e \\\"$t\\\"\\nif [ -s \\\"$t\\\" ]; then\\n    mv -- \\\"$t\\\" \\\"$1\\\"\\nfi\", \"finish-build\", \"{records}/finish-build.log\", \"build\"] dir=\"{integrationWorktree}\" stdin=\"YnVpbGQtY29tbWFuZCBleGl0IC0xCgp0aGUgYnVpbGQgY29tbWFuZCB3YXMgYmxvY2tlZA==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/finish-build.log\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"finish-build\"},{\"Text\":\"/\"},{\"Text\":\"{epic}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{invocationId}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"2e81a6828aac\"}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/FinishBuild",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -8778,6 +9168,32 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/FinishSmoke/edge[5]",
+     "from": "supercode/super-code/FinishSmoke",
+     "to": "Finish",
+     "label": "uncertain as blocked: the smoke command was not checked: Finish, not ready",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=finish-smoke/{epic}/{invocationId}/5fdcfd6a3e65 argv=[\"bash\", \"-c\", \"set -eu\\nmkdir -p -- \\\"$(dirname -- \\\"$1\\\")\\\"\\nt=$(mktemp \\\"$1.XXXXXX\\\")\\ntrap 'rm -f -- \\\"$t\\\"' EXIT\\nnode -e '\\nconst fs = require(\\\"node:fs\\\");\\nconst [path, check] = process.argv.slice(1);\\nconst next = Buffer.from(fs.readFileSync(0, \\\"utf8\\\"), \\\"base64\\\").toString(\\\"utf8\\\");\\nconst prior = fs.existsSync(path) ? fs.readFileSync(path, \\\"utf8\\\") : \\\"\\\";\\nlet facts = {};\\nif (prior.startsWith(\\\"{\\\")) {\\n    facts = JSON.parse(prior);\\n} else if (prior) {\\n    facts[prior.startsWith(\\\"smoke \\\") ? \\\"smoke\\\" : \\\"build\\\"] = prior;\\n}\\nif (next) {\\n    facts[check] = next;\\n} else if (!Object.hasOwn(facts, check)) {\\n    process.exit(0);\\n} else {\\n    delete facts[check];\\n}\\nprocess.stdout.write(JSON.stringify(facts, null, 2) + \\\"\\\\n\\\");\\n' \\\"$1\\\" \\\"$2\\\" \u003e \\\"$t\\\"\\nif [ -s \\\"$t\\\" ]; then\\n    mv -- \\\"$t\\\" \\\"$1\\\"\\nfi\", \"finish-smoke\", \"{records}/finish-build.log\", \"smoke\"] dir=\"{integrationWorktree}\" stdin=\"c21va2UgdW5jaGVja2VkOiB0aGUgc21va2UgY29tbWFuZCB3YXMgYmxvY2tlZA==\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/finish-build.log\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"finish-smoke\"},{\"Text\":\"/\"},{\"Text\":\"{epic}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{invocationId}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"5fdcfd6a3e65\"}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/FinishSmoke",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -8852,6 +9268,29 @@
        "op": "fail",
        "state": "supercode/super-code/FinishSmokeGate",
        "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/FinishSmokeGate/edge[3]",
+     "from": "supercode/super-code/FinishSmokeGate",
+     "to": "BlockedSnapshot",
+     "label": "uncertain as blocked: could not record missing smoke producer evidence",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/FinishSmokeGate",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -9073,7 +9512,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:888"
+      "source": "go/superauto/code.go:893"
      },
      "coverage": {
       "checker": true
@@ -9092,7 +9531,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:889"
+      "source": "go/superauto/code.go:894"
      },
      "coverage": {
       "checker": false
@@ -9162,6 +9601,24 @@
        "class": "blocked",
        "times": 1
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/CodeRequirementConflictHold/edge[5]",
+     "from": "supercode/super-code/CodeRequirementConflictHold",
+     "to": "RequirementConflictSnapshot",
+     "label": "uncertain as blocked: pending requirement conflict history read was blocked",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -9542,7 +9999,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1021"
+      "source": "go/superauto/code.go:1026"
      },
      "coverage": {
       "checker": false
@@ -9561,7 +10018,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1024"
+      "source": "go/superauto/code.go:1029"
      },
      "coverage": {
       "checker": false
@@ -9635,6 +10092,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/ParkTasks/edge[5]",
+     "from": "supercode/super-code/ParkTasks",
+     "to": "BlockedSnapshot",
+     "label": "uncertain as blocked: parking failed: the rest left as they are",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/ParkTasks",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -9674,7 +10154,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1052"
+      "source": "go/superauto/code.go:1057"
      },
      "coverage": {
       "checker": false
@@ -9693,7 +10173,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1053"
+      "source": "go/superauto/code.go:1058"
      },
      "coverage": {
       "checker": false
@@ -9712,7 +10192,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1054"
+      "source": "go/superauto/code.go:1059"
      },
      "coverage": {
       "checker": false
@@ -9734,7 +10214,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1058"
+      "source": "go/superauto/code.go:1063"
      },
      "coverage": {
       "checker": false
@@ -9753,7 +10233,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1064"
+      "source": "go/superauto/code.go:1069"
      },
      "coverage": {
       "checker": true
@@ -9841,7 +10321,30 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1112"
+      "source": "go/superauto/code.go:1117"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/RefixPlan/edge[9]",
+     "from": "supercode/super-code/RefixPlan",
+     "to": "BlockedSnapshot",
+     "label": "uncertain as blocked: re-fix failed: the blocked tasks left as they are",
+     "index": 9,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/RefixPlan",
+       "class": "uncertain",
+       "times": 1
+      }
      },
      "coverage": {
       "checker": false
@@ -9869,7 +10372,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1102"
+      "source": "go/superauto/code.go:1107"
      },
      "coverage": {
       "checker": false
@@ -9888,7 +10391,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1064"
+      "source": "go/superauto/code.go:1069"
      },
      "coverage": {
       "checker": false
@@ -9962,7 +10465,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1198"
+      "source": "go/superauto/code.go:1203"
      },
      "coverage": {
       "checker": false
@@ -9984,7 +10487,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1199"
+      "source": "go/superauto/code.go:1204"
      },
      "coverage": {
       "checker": false
@@ -10052,6 +10555,29 @@
        "op": "fail",
        "state": "supercode/super-code/ResolveRequirementConflict",
        "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/ResolveRequirementConflict/edge[5]",
+     "from": "supercode/super-code/ResolveRequirementConflict",
+     "to": "RequirementConflictSnapshot",
+     "label": "uncertain as blocked: conflict checkpoint write blocked",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/ResolveRequirementConflict",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -10281,6 +10807,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/AmendRequirementConflict/edge[7]",
+     "from": "supercode/super-code/AmendRequirementConflict",
+     "to": "RequirementConflictSnapshot",
+     "label": "uncertain as blocked: scoped amendment blocked",
+     "index": 7,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -10362,6 +10906,29 @@
        "op": "fail",
        "state": "supercode/super-code/PinRequirementConflict",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/PinRequirementConflict/edge[3]",
+     "from": "supercode/super-code/PinRequirementConflict",
+     "to": "RequirementConflictSnapshot",
+     "label": "uncertain as blocked: amendment budget record blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/PinRequirementConflict",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -10454,6 +11021,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/RecordRequirementConflictDirection/edge[3]",
+     "from": "supercode/super-code/RecordRequirementConflictDirection",
+     "to": "RequirementConflictSnapshot",
+     "label": "uncertain as blocked: request for direction record blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/RecordRequirementConflictDirection",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -10511,6 +11101,29 @@
        "op": "fail",
        "state": "supercode/super-code/ResumeAfterRequirementConflict",
        "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/ResumeAfterRequirementConflict/edge[2]",
+     "from": "supercode/super-code/ResumeAfterRequirementConflict",
+     "to": "RequirementConflictSnapshot",
+     "label": "uncertain as blocked: no matching positive conflict verification",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/ResumeAfterRequirementConflict",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -10616,6 +11229,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/RederiveConflictTasks/edge[2]",
+     "from": "supercode/super-code/RederiveConflictTasks",
+     "to": "RequirementConflictSnapshot",
+     "label": "uncertain as blocked: revised task briefs unavailable",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/RederiveConflictTasks",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -10673,6 +11309,29 @@
        "op": "fail",
        "state": "supercode/super-code/ConflictTasksRewired",
        "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/ConflictTasksRewired/edge[2]",
+     "from": "supercode/super-code/ConflictTasksRewired",
+     "to": "RequirementConflictSnapshot",
+     "label": "uncertain as blocked: revised briefs could not be verified",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/ConflictTasksRewired",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -10782,6 +11441,29 @@
        "op": "fail",
        "state": "supercode/super-code/ConflictFinishDependenciesChecked",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/ConflictFinishDependenciesChecked/edge[4]",
+     "from": "supercode/super-code/ConflictFinishDependenciesChecked",
+     "to": "RequirementConflictSnapshot",
+     "label": "uncertain as blocked: verified conflict could not be recorded",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/ConflictFinishDependenciesChecked",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -11300,6 +11982,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/RoundSuiteRed/edge[6]",
+     "from": "supercode/super-code/RoundSuiteRed",
+     "to": "RoundSuiteTrackerRefused",
+     "label": "uncertain as blocked: tracker refused a write: repair the tree",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/RoundSuiteRed",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -11529,6 +12234,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/RoundSuiteTrackerRepair/edge[4]",
+     "from": "supercode/super-code/RoundSuiteTrackerRepair",
+     "to": "StalledSnapshot",
+     "label": "uncertain as blocked: blocked: the tracker refused the write after two repairs",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -11638,6 +12361,29 @@
      },
      "coverage": {
       "checker": true
+     }
+    },
+    {
+     "id": "supercode/super-code/FinalRevLedger/edge[4]",
+     "from": "supercode/super-code/FinalRevLedger",
+     "to": "BlockedSnapshot",
+     "label": "uncertain as blocked: review ledger not written: blocked",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/FinalRevLedger",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
      }
     }
    ]
@@ -11940,6 +12686,29 @@
       ],
       "recorded": 83
      }
+    },
+    {
+     "id": "supercode/super-code/task/TaskPrepare/edge[4]",
+     "from": "supercode/super-code/task/TaskPrepare",
+     "to": "TaskBlocked",
+     "label": "uncertain as blocked: task worktree or brief not written: blocked",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/task/TaskPrepare",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -12087,7 +12856,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1626"
+      "source": "go/superauto/code.go:1631"
      },
      "coverage": {
       "checker": true
@@ -12105,7 +12874,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/manufacture/r6-probe2/0084-supercode-FixGateRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@109",
-      "source": "go/superauto/code.go:2406",
+      "source": "go/superauto/code.go:2423",
       "step": {
        "op": "submit",
        "state": "supercode/super-code/task/Implement",
@@ -12169,6 +12938,32 @@
       "checker": false,
       "recorded": 16
      }
+    },
+    {
+     "id": "supercode/super-code/task/Implement/edge[4]",
+     "from": "supercode/super-code/task/Implement",
+     "to": "Blocker",
+     "label": "uncertain as blocked: implementer blocked",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc blocked-Implement/resolves"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/task/Implement",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -12197,7 +12992,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:2424",
+      "source": "go/superauto/code.go:2441",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -12225,7 +13020,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:2425",
+      "source": "go/superauto/code.go:2442",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/ReviewPackage",
@@ -12567,6 +13362,27 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/task/Review/edge[5]",
+     "from": "supercode/super-code/task/Review",
+     "to": "Blocker",
+     "label": "uncertain as blocked: reviewer blocked",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc blocked-Review/resolves"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -12811,6 +13627,27 @@
       "checker": false,
       "recorded": 4
      }
+    },
+    {
+     "id": "supercode/super-code/task/Fix/edge[4]",
+     "from": "supercode/super-code/task/Fix",
+     "to": "Blocker",
+     "label": "uncertain as blocked: fix blocked",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc blocked-Fix/resolves"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -13028,6 +13865,27 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/task/Rebase/edge[6]",
+     "from": "supercode/super-code/task/Rebase",
+     "to": "RebaseCleanup",
+     "label": "uncertain as blocked: rebase blocked: clean up the attempt, then the Blocker",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc blocked-Rebase/resolves"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -13056,7 +13914,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@132",
-      "source": "go/superauto/code.go:2654",
+      "source": "go/superauto/code.go:2671",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/Merge",
@@ -13094,7 +13952,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2655"
+      "source": "go/superauto/code.go:2672"
      },
      "coverage": {
       "checker": true
@@ -13116,7 +13974,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2656"
+      "source": "go/superauto/code.go:2673"
      },
      "coverage": {
       "checker": false
@@ -13138,7 +13996,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2657"
+      "source": "go/superauto/code.go:2674"
      },
      "coverage": {
       "checker": false
@@ -13160,7 +14018,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2658"
+      "source": "go/superauto/code.go:2675"
      },
      "coverage": {
       "checker": false
@@ -13199,7 +14057,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@126",
-      "source": "go/superauto/code.go:2572",
+      "source": "go/superauto/code.go:2589",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -13237,7 +14095,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-ClosedUnmerged/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@167",
-      "source": "go/superauto/code.go:2575",
+      "source": "go/superauto/code.go:2592",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/MergeGuard",
@@ -13334,6 +14192,32 @@
        "state": "supercode/super-code/task/MergeGuard",
        "class": "unavailable",
        "times": 4
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/task/MergeGuard/edge[5]",
+     "from": "supercode/super-code/task/MergeGuard",
+     "to": "Blocker",
+     "label": "uncertain as blocked: bd show before merge blocked",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc failed-Merge/resolves"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/task/MergeGuard",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -13532,6 +14416,32 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/task/ClosedCheck/edge[6]",
+     "from": "supercode/super-code/task/ClosedCheck",
+     "to": "Blocker",
+     "label": "uncertain as blocked: reopening a bead closed outside the run failed",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc failed-Merge/resolves"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/task/ClosedCheck",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -13715,7 +14625,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at flash-code-1/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@136",
-      "source": "go/superauto/code.go:2679",
+      "source": "go/superauto/code.go:2696",
       "step": {
        "op": "settle",
        "state": "supercode/super-code/task/BuildCheck",
@@ -13756,7 +14666,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2680"
+      "source": "go/superauto/code.go:2697"
      },
      "coverage": {
       "checker": false
@@ -13793,7 +14703,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2694"
+      "source": "go/superauto/code.go:2711"
      },
      "coverage": {
       "checker": false
@@ -13815,7 +14725,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2695"
+      "source": "go/superauto/code.go:2712"
      },
      "coverage": {
       "checker": false
@@ -13849,7 +14759,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2715"
+      "source": "go/superauto/code.go:2732"
      },
      "coverage": {
       "checker": false
@@ -13871,7 +14781,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2716"
+      "source": "go/superauto/code.go:2733"
      },
      "coverage": {
       "checker": false
@@ -13905,7 +14815,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2723"
+      "source": "go/superauto/code.go:2740"
      },
      "coverage": {
       "checker": false
@@ -13927,7 +14837,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2724"
+      "source": "go/superauto/code.go:2741"
      },
      "coverage": {
       "checker": false
@@ -13949,7 +14859,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2725"
+      "source": "go/superauto/code.go:2742"
      },
      "coverage": {
       "checker": false
@@ -13968,7 +14878,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2726"
+      "source": "go/superauto/code.go:2743"
      },
      "coverage": {
       "checker": false
@@ -14055,7 +14965,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/code.go:2786",
+      "source": "go/superauto/code.go:2803",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -14087,7 +14997,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "case value is derived; the closure that picks among its candidates is opaque; recorded at fanout-sweep/manufacture/r6-probe2/0084-supercode-FixGateRepair-edge-2-/world/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@112",
-      "source": "go/superauto/code.go:2787",
+      "source": "go/superauto/code.go:2804",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Close",
@@ -14157,6 +15067,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/task/Close/edge[5]",
+     "from": "supercode/super-code/task/Close",
+     "to": "Blocker",
+     "label": "uncertain as blocked: bead close or worktree removal failed: blocker",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/task/Close",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -14193,7 +15126,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at fanout-sweep/models/m4-ds/worlds/supercode-super-code-task-Triage/workspace/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@109",
-      "source": "go/superauto/code.go:2809",
+      "source": "go/superauto/code.go:2826",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/task/Blocker",
@@ -14250,7 +15183,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2819"
+      "source": "go/superauto/code.go:2836"
      },
      "coverage": {
       "checker": false
@@ -14295,6 +15228,29 @@
        "op": "fail",
        "state": "supercode/super-code/task/Blocker",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/task/Blocker/edge[4]",
+     "from": "supercode/super-code/task/Blocker",
+     "to": "TaskBlocked",
+     "label": "uncertain as blocked: blocker bead not filed: held",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/task/Blocker",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -14428,7 +15384,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2889"
+      "source": "go/superauto/code.go:2906"
      },
      "coverage": {
       "checker": true
@@ -14449,7 +15405,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:1647"
+      "source": "go/superauto/code.go:1652"
      },
      "coverage": {
       "checker": false
@@ -14467,7 +15423,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2895"
+      "source": "go/superauto/code.go:2912"
      },
      "coverage": {
       "checker": false
@@ -14495,6 +15451,29 @@
      },
      "coverage": {
       "checker": true
+     }
+    },
+    {
+     "id": "supercode/super-code/task/Triage/edge[6]",
+     "from": "supercode/super-code/task/Triage",
+     "to": "BlockerEdge",
+     "label": "uncertain as blocked: triage blocked: held",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/task/Triage",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
      }
     }
    ]
@@ -14557,7 +15536,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2835"
+      "source": "go/superauto/code.go:2852"
      },
      "coverage": {
       "checker": false
@@ -14580,7 +15559,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2836"
+      "source": "go/superauto/code.go:2853"
      },
      "coverage": {
       "checker": false
@@ -14602,7 +15581,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2837"
+      "source": "go/superauto/code.go:2854"
      },
      "coverage": {
       "checker": true
@@ -14625,7 +15604,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:2838"
+      "source": "go/superauto/code.go:2855"
      },
      "coverage": {
       "checker": false
@@ -14765,6 +15744,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendItems/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/AmendItems",
+     "to": "AmendGiveUp",
+     "label": "uncertain as blocked: work items not written: give up",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/AmendItems",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -14871,7 +15873,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1438",
+      "source": "go/superauto/redesign.go:1439",
       "step": {
        "op": "submit",
        "state": "supercode/super-code/redesign-cycle/Started",
@@ -14898,7 +15900,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1439",
+      "source": "go/superauto/redesign.go:1440",
       "step": {
        "op": "submit",
        "state": "supercode/super-code/redesign-cycle/Started",
@@ -14962,6 +15964,32 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/Started/edge[5]",
+     "from": "supercode/super-code/redesign-cycle/Started",
+     "to": "AmendGiveUp",
+     "label": "uncertain as blocked: amend blocked: aborted, specs restored",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=redesign/{loop}/{amendEffectPart}/restore/no-amend argv=[\"bash\", \"-c\", \"git checkout -q HEAD -- \\\":(top,glob)$1\\\" \u0026\u0026 git clean -fq -- \\\":(top,glob)$1\\\"\", \"restore-specs\", \"docs/superpowers/specs/{slug}/*-design.md\"] dir=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/*-design.md\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"redesign\"},{\"Text\":\"/\"},{\"Text\":\"{loop}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{amendEffectPart}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"restore\"},{\"Text\":\"/\"},{\"Text\":\"no-amend\"}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/Started",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -14990,7 +16018,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:875"
+      "source": "go/superauto/code.go:880"
      },
      "coverage": {
       "checker": false
@@ -15013,7 +16041,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1559"
+      "source": "go/superauto/redesign.go:1560"
      },
      "coverage": {
       "checker": false
@@ -15035,7 +16063,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1560"
+      "source": "go/superauto/redesign.go:1561"
      },
      "coverage": {
       "checker": false
@@ -15057,7 +16085,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1561"
+      "source": "go/superauto/redesign.go:1562"
      },
      "coverage": {
       "checker": false
@@ -15076,7 +16104,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1563"
+      "source": "go/superauto/redesign.go:1564"
      },
      "coverage": {
       "checker": false
@@ -15123,7 +16151,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1565"
+      "source": "go/superauto/redesign.go:1566"
      },
      "coverage": {
       "checker": false
@@ -15145,7 +16173,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1579"
+      "source": "go/superauto/redesign.go:1580"
      },
      "coverage": {
       "checker": false
@@ -15167,7 +16195,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1781"
+      "source": "go/superauto/redesign.go:1782"
      },
      "coverage": {
       "checker": false
@@ -15241,7 +16269,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1831"
+      "source": "go/superauto/redesign.go:1832"
      },
      "coverage": {
       "checker": false
@@ -15260,7 +16288,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1846"
+      "source": "go/superauto/redesign.go:1847"
      },
      "coverage": {
       "checker": false
@@ -15279,7 +16307,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1847"
+      "source": "go/superauto/redesign.go:1848"
      },
      "coverage": {
       "checker": false
@@ -15298,7 +16326,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1848"
+      "source": "go/superauto/redesign.go:1849"
      },
      "coverage": {
       "checker": false
@@ -15433,7 +16461,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1942"
+      "source": "go/superauto/redesign.go:1943"
      },
      "coverage": {
       "checker": false
@@ -15509,7 +16537,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1954"
+      "source": "go/superauto/redesign.go:1955"
      },
      "coverage": {
       "checker": false
@@ -15534,7 +16562,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1955"
+      "source": "go/superauto/redesign.go:1956"
      },
      "coverage": {
       "checker": false
@@ -15553,7 +16581,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2031"
+      "source": "go/superauto/redesign.go:2032"
      },
      "coverage": {
       "checker": false
@@ -15572,7 +16600,30 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2091"
+      "source": "go/superauto/redesign.go:2092"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/BeadsFiled/edge[10]",
+     "from": "supercode/super-code/redesign-cycle/BeadsFiled",
+     "to": "BeadsFiledTrackerRefused",
+     "label": "uncertain as blocked: tracker refused a write: repair the tree",
+     "index": 10,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/BeadsFiled",
+       "class": "uncertain",
+       "times": 1
+      }
      },
      "coverage": {
       "checker": false
@@ -15652,7 +16703,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2128"
+      "source": "go/superauto/redesign.go:2129"
      },
      "coverage": {
       "checker": false
@@ -15674,7 +16725,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2147"
+      "source": "go/superauto/redesign.go:2148"
      },
      "coverage": {
       "checker": false
@@ -15693,7 +16744,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2176"
+      "source": "go/superauto/redesign.go:2177"
      },
      "coverage": {
       "checker": false
@@ -15712,7 +16763,30 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2249"
+      "source": "go/superauto/redesign.go:2250"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/BeadsWire/edge[6]",
+     "from": "supercode/super-code/redesign-cycle/BeadsWire",
+     "to": "BeadsWireTrackerRefused",
+     "label": "uncertain as blocked: tracker refused a write: repair the tree",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/BeadsWire",
+       "class": "uncertain",
+       "times": 1
+      }
      },
      "coverage": {
       "checker": false
@@ -15826,6 +16900,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendClaims/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/AmendClaims",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: claims not recorded: unfiled",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/AmendClaims",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -15895,7 +16992,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2438"
+      "source": "go/superauto/redesign.go:2439"
      },
      "coverage": {
       "checker": false
@@ -15917,7 +17014,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2439"
+      "source": "go/superauto/redesign.go:2440"
      },
      "coverage": {
       "checker": false
@@ -15936,7 +17033,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2440"
+      "source": "go/superauto/redesign.go:2441"
      },
      "coverage": {
       "checker": false
@@ -15955,7 +17052,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2441"
+      "source": "go/superauto/redesign.go:2442"
      },
      "coverage": {
       "checker": false
@@ -16445,6 +17542,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/LedgerCheck/edge[7]",
+     "from": "supercode/super-code/redesign-cycle/LedgerCheck",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: ledger write failed: restart",
+     "index": 7,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/LedgerCheck",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -16686,6 +17806,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/LedgerKeep/edge[5]",
+     "from": "supercode/super-code/redesign-cycle/LedgerKeep",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: kept beads or ledger write failed: restart",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/LedgerKeep",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -16834,6 +17977,29 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/LedgerSpentKeep/edge[6]",
+     "from": "supercode/super-code/redesign-cycle/LedgerSpentKeep",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: kept beads or ledger write failed: restart",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/LedgerSpentKeep",
+       "class": "uncertain",
+       "times": 1
+      }
      },
      "coverage": {
       "checker": false
@@ -17037,6 +18203,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/LedgerDecide/edge[6]",
+     "from": "supercode/super-code/redesign-cycle/LedgerDecide",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: decided beads or ledger write failed: restart",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/LedgerDecide",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -17186,6 +18375,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]/edge[6]",
+     "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: the design ledger could not be written: make the run's records dir writable, then resume",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerDecisionGated]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -17244,6 +18456,29 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]",
        "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: scope quarantine: the kept operations did not read back as written",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerDecisionGated]]",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -17532,6 +18767,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/LedgerDecisionGateRepair/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/LedgerDecisionGateRepair",
+     "to": "gateSpentOf[LedgerDecisionGated]",
+     "label": "uncertain as blocked: graph gate repair blocked: route the remaining gate lines",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/LedgerDecisionGateRepair",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -17795,6 +19053,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerDecisionGateRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerDecisionGateRepair]",
+     "to": "ScopeGraphHeld[LedgerDecisionGateRepair]",
+     "label": "uncertain as blocked: scope tracker write failed",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerDecisionGateRepair]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -17876,6 +19157,29 @@
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerDecisionGateRepair]",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerDecisionGateRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerDecisionGateRepair]",
+     "to": "ScopeGraphHeld[LedgerDecisionGateRepair]",
+     "label": "uncertain as blocked: approved tracker continuation was blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerDecisionGateRepair]",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -18074,6 +19378,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: approved tracker writes stopped: the note write was blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerDecisionGateRepair]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -18223,6 +19550,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]/edge[6]",
+     "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: the design ledger could not be written: make the run's records dir writable, then resume",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerOnwardGated]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -18281,6 +19631,29 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]",
        "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: scope quarantine: the kept operations did not read back as written",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerOnwardGated]]",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -18569,6 +19942,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/LedgerOnwardGateRepair/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/LedgerOnwardGateRepair",
+     "to": "gateSpentOf[LedgerOnwardGated]",
+     "label": "uncertain as blocked: graph gate repair blocked: route the remaining gate lines",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/LedgerOnwardGateRepair",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -18832,6 +20228,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerOnwardGateRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerOnwardGateRepair]",
+     "to": "ScopeGraphHeld[LedgerOnwardGateRepair]",
+     "label": "uncertain as blocked: scope tracker write failed",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerOnwardGateRepair]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -18913,6 +20332,29 @@
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerOnwardGateRepair]",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerOnwardGateRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerOnwardGateRepair]",
+     "to": "ScopeGraphHeld[LedgerOnwardGateRepair]",
+     "label": "uncertain as blocked: approved tracker continuation was blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerOnwardGateRepair]",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -19111,6 +20553,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: approved tracker writes stopped: the note write was blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerOnwardGateRepair]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -19260,6 +20725,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]/edge[6]",
+     "from": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: the design ledger could not be written: make the run's records dir writable, then resume",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/gateSpentOf[LedgerFixerGated]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -19318,6 +20806,29 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]",
        "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: scope quarantine: the kept operations did not read back as written",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[gateSpentOf[LedgerFixerGated]]",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -19628,6 +21139,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/LedgerFixerGateRepair/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/LedgerFixerGateRepair",
+     "to": "gateSpentOf[LedgerFixerGated]",
+     "label": "uncertain as blocked: graph gate repair blocked: route the remaining gate lines",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/LedgerFixerGateRepair",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -19891,6 +21425,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerFixerGateRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerFixerGateRepair]",
+     "to": "ScopeGraphHeld[LedgerFixerGateRepair]",
+     "label": "uncertain as blocked: scope tracker write failed",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphApply[LedgerFixerGateRepair]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -19972,6 +21529,29 @@
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerFixerGateRepair]",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerFixerGateRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerFixerGateRepair]",
+     "to": "ScopeGraphHeld[LedgerFixerGateRepair]",
+     "label": "uncertain as blocked: approved tracker continuation was blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[LedgerFixerGateRepair]",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -20170,6 +21750,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: approved tracker writes stopped: the note write was blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[LedgerFixerGateRepair]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -20199,7 +21802,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1379",
+      "source": "go/superauto/redesign.go:1380",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/AmendGiveUp",
@@ -20224,7 +21827,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1380",
+      "source": "go/superauto/redesign.go:1381",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/AmendGiveUp",
@@ -20249,7 +21852,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1381",
+      "source": "go/superauto/redesign.go:1382",
       "step": {
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/AmendGiveUp",
@@ -20355,7 +21958,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1512"
+      "source": "go/superauto/redesign.go:1513"
      },
      "coverage": {
       "checker": false
@@ -20374,7 +21977,30 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1513"
+      "source": "go/superauto/redesign.go:1514"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendCoverageProposed/edge[5]",
+     "from": "supercode/super-code/redesign-cycle/AmendCoverageProposed",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: coverage proposal could not be presented",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/AmendCoverageProposed",
+       "class": "uncertain",
+       "times": 1
+      }
      },
      "coverage": {
       "checker": false
@@ -20409,7 +22035,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1523",
+      "source": "go/superauto/redesign.go:1524",
       "step": {
        "op": "answer",
        "state": "supercode/super-code/redesign-cycle/AmendCoverageApproval",
@@ -20436,7 +22062,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/redesign.go:1524",
+      "source": "go/superauto/redesign.go:1525",
       "step": {
        "op": "answer",
        "state": "supercode/super-code/redesign-cycle/AmendCoverageApproval",
@@ -20555,6 +22181,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendRejectedAttempt/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/AmendRejectedAttempt",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: rejected fix attempt receipt not written: stop forward",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/AmendRejectedAttempt",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -20609,6 +22258,29 @@
        "op": "settle",
        "state": "supercode/super-code/redesign-cycle/AmendScopeFreeze",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeFreeze/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeFreeze",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: frozen amendment could not be validated",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/AmendScopeFreeze",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -20674,6 +22346,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeCandidate/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeCandidate",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: frozen amendment could not be projected",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -20705,6 +22395,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeGrade/edge[1]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeGrade",
+     "to": "AmendScopeSettle",
+     "label": "uncertain as blocked: check amendment scope receipt",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -20730,7 +22438,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1752"
+      "source": "go/superauto/redesign.go:1753"
      },
      "coverage": {
       "checker": false
@@ -20752,7 +22460,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1753"
+      "source": "go/superauto/redesign.go:1754"
      },
      "coverage": {
       "checker": false
@@ -20806,7 +22514,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1702"
+      "source": "go/superauto/redesign.go:1703"
      },
      "coverage": {
       "checker": false
@@ -20825,7 +22533,30 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1703"
+      "source": "go/superauto/redesign.go:1704"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopePublished/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopePublished",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: approved frozen amendment could not be verified",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/AmendScopePublished",
+       "class": "uncertain",
+       "times": 1
+      }
      },
      "coverage": {
       "checker": false
@@ -20880,7 +22611,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1742"
+      "source": "go/superauto/redesign.go:1743"
      },
      "coverage": {
       "checker": false
@@ -20902,7 +22633,29 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1743"
+      "source": "go/superauto/redesign.go:1744"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeRestored/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeRestored",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: scope decision left the amendment quarantined",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc amendScopeQuarantined",
+      "inc amendScopeHeld"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -20933,7 +22686,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1734"
+      "source": "go/superauto/redesign.go:1735"
      },
      "coverage": {
       "checker": false
@@ -20952,7 +22705,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1735"
+      "source": "go/superauto/redesign.go:1736"
      },
      "coverage": {
       "checker": false
@@ -21003,7 +22756,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1838"
+      "source": "go/superauto/redesign.go:1839"
      },
      "coverage": {
       "checker": false
@@ -21022,7 +22775,25 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1839"
+      "source": "go/superauto/redesign.go:1840"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeClaimReady/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeClaimReady",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: approved amendment no longer matches HEAD before claims",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -21176,6 +22947,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/RedesignGateSpent/edge[6]",
+     "from": "supercode/super-code/redesign-cycle/RedesignGateSpent",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: the design ledger could not be written: make the run's records dir writable, then resume",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/RedesignGateSpent",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -21234,6 +23028,29 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[RedesignGateSpent]",
        "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[RedesignGateSpent]/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[RedesignGateSpent]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: scope quarantine: the kept operations did not read back as written",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[RedesignGateSpent]",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -21522,6 +23339,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/RedesignGateRepair/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/RedesignGateRepair",
+     "to": "RedesignGateSpent",
+     "label": "uncertain as blocked: graph gate repair blocked: route the remaining gate lines",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/RedesignGateRepair",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -21785,6 +23625,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphApply[RedesignGateRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphApply[RedesignGateRepair]",
+     "to": "ScopeGraphHeld[RedesignGateRepair]",
+     "label": "uncertain as blocked: scope tracker write failed",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphApply[RedesignGateRepair]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -21866,6 +23729,29 @@
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[RedesignGateRepair]",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[RedesignGateRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[RedesignGateRepair]",
+     "to": "ScopeGraphHeld[RedesignGateRepair]",
+     "label": "uncertain as blocked: approved tracker continuation was blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[RedesignGateRepair]",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -22058,6 +23944,29 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: approved tracker writes stopped: the note write was blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[RedesignGateRepair]",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -22267,6 +24176,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/BeadsFiledRepair/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/BeadsFiledRepair",
+     "to": "BeadsFiled",
+     "label": "uncertain as blocked: identity repair blocked: file with the unresolvable identities dropped",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -22416,6 +24343,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/BeadsFiledTrackerSpent/edge[6]",
+     "from": "supercode/super-code/redesign-cycle/BeadsFiledTrackerSpent",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: the design ledger could not be written: make the run's records dir writable, then resume",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/BeadsFiledTrackerSpent",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -22487,6 +24437,29 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsFiledTrackerSpent]",
        "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsFiledTrackerSpent]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsFiledTrackerSpent]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: scope quarantine: the kept operations did not read back as written",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsFiledTrackerSpent]",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -22730,6 +24703,24 @@
        "state": "supercode/super-code/redesign-cycle/BeadsFiledTrackerRepair",
        "times": 2
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/BeadsFiledTrackerRepair/edge[5]",
+     "from": "supercode/super-code/redesign-cycle/BeadsFiledTrackerRepair",
+     "to": "BeadsFiledTrackerSpent",
+     "label": "uncertain as blocked: blocked: the tracker refused the write after two repairs",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -22997,6 +24988,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphApply[BeadsFiledTrackerRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphApply[BeadsFiledTrackerRepair]",
+     "to": "ScopeGraphHeld[BeadsFiledTrackerRepair]",
+     "label": "uncertain as blocked: scope tracker write failed",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphApply[BeadsFiledTrackerRepair]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -23079,6 +25093,24 @@
        "state": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsFiledTrackerRepair]",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsFiledTrackerRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsFiledTrackerRepair]",
+     "to": "ScopeGraphHeld[BeadsFiledTrackerRepair]",
+     "label": "uncertain as blocked: approved tracker continuation was blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -23276,6 +25308,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: approved tracker writes stopped: the note write was blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsFiledTrackerRepair]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -23358,6 +25413,26 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeFiling/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeFiling",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: changed amendment work failed scope grading",
+     "index": 3,
+     "driver": "budget",
+     "tier": "engine",
+     "guard": "MaxVisits 4 spent",
+     "effects": [
+      "inc amendScopeHeld"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -23403,7 +25478,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1994"
+      "source": "go/superauto/redesign.go:1995"
      },
      "coverage": {
       "checker": false
@@ -23425,7 +25500,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1995"
+      "source": "go/superauto/redesign.go:1996"
      },
      "coverage": {
       "checker": false
@@ -23444,7 +25519,28 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:1999"
+      "source": "go/superauto/redesign.go:2000"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeFileRedirect/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeFileRedirect",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: amendment filing redirect could not be checked",
+     "index": 4,
+     "driver": "budget",
+     "tier": "engine",
+     "guard": "MaxVisits 2 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "supercode/super-code/redesign-cycle/AmendScopeFileRedirect",
+       "times": 2
+      }
      },
      "coverage": {
       "checker": false
@@ -23510,6 +25606,29 @@
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/AmendScopeFileApply",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeFileApply/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeFileApply",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: amendment filing was quarantined before tracker writes",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/AmendScopeFileApply",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -23664,6 +25783,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/BeadsWireTrackerSpent/edge[6]",
+     "from": "supercode/super-code/redesign-cycle/BeadsWireTrackerSpent",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: the design ledger could not be written: make the run's records dir writable, then resume",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/BeadsWireTrackerSpent",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -23735,6 +25877,29 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsWireTrackerSpent]",
        "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsWireTrackerSpent]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsWireTrackerSpent]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: scope quarantine: the kept operations did not read back as written",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeKeptReadBack[BeadsWireTrackerSpent]",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -23978,6 +26143,24 @@
        "state": "supercode/super-code/redesign-cycle/BeadsWireTrackerRepair",
        "times": 2
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/BeadsWireTrackerRepair/edge[5]",
+     "from": "supercode/super-code/redesign-cycle/BeadsWireTrackerRepair",
+     "to": "BeadsWireTrackerSpent",
+     "label": "uncertain as blocked: blocked: the tracker refused the write after two repairs",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -24245,6 +26428,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphApply[BeadsWireTrackerRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphApply[BeadsWireTrackerRepair]",
+     "to": "ScopeGraphHeld[BeadsWireTrackerRepair]",
+     "label": "uncertain as blocked: scope tracker write failed",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphApply[BeadsWireTrackerRepair]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -24327,6 +26533,24 @@
        "state": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsWireTrackerRepair]",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsWireTrackerRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphReadBack[BeadsWireTrackerRepair]",
+     "to": "ScopeGraphHeld[BeadsWireTrackerRepair]",
+     "label": "uncertain as blocked: approved tracker continuation was blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -24524,6 +26748,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: approved tracker writes stopped: the note write was blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/ScopeGraphHeld[BeadsWireTrackerRepair]",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -24714,6 +26961,26 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeWiring/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeWiring",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: amendment wiring failed scope grading",
+     "index": 3,
+     "driver": "budget",
+     "tier": "engine",
+     "guard": "MaxVisits 4 spent",
+     "effects": [
+      "inc amendScopeHeld"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -24776,6 +27043,26 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeWireRedirect/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeWireRedirect",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: amendment wiring redirect could not be applied",
+     "index": 2,
+     "driver": "budget",
+     "tier": "engine",
+     "guard": "MaxVisits 2 spent",
+     "effects": [
+      "inc amendScopeHeld"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -24826,7 +27113,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2238"
+      "source": "go/superauto/redesign.go:2239"
      },
      "coverage": {
       "checker": false
@@ -24849,7 +27136,30 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2239"
+      "source": "go/superauto/redesign.go:2240"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendScopeWireApply/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/AmendScopeWireApply",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: amendment wiring was quarantined before tracker writes",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/AmendScopeWireApply",
+       "class": "uncertain",
+       "times": 1
+      }
      },
      "coverage": {
       "checker": false
@@ -24881,7 +27191,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2350"
+      "source": "go/superauto/redesign.go:2351"
      },
      "coverage": {
       "checker": false
@@ -24900,7 +27210,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2355"
+      "source": "go/superauto/redesign.go:2356"
      },
      "coverage": {
       "checker": false
@@ -24968,6 +27278,29 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/AmendVerificationItems",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendVerificationItems/edge[5]",
+     "from": "supercode/super-code/redesign-cycle/AmendVerificationItems",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: verification pins not written: stop forward",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/AmendVerificationItems",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -25100,6 +27433,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendVerifyFixes/edge[5]",
+     "from": "supercode/super-code/redesign-cycle/AmendVerifyFixes",
+     "to": "AmendVerificationSettled",
+     "label": "uncertain as blocked: verification dispatch blocked",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -25126,7 +27477,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2375"
+      "source": "go/superauto/redesign.go:2376"
      },
      "coverage": {
       "checker": false
@@ -25145,7 +27496,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/redesign.go:2405"
+      "source": "go/superauto/redesign.go:2406"
      },
      "coverage": {
       "checker": false
@@ -25213,6 +27564,29 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/AmendVerificationSettled",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendVerificationSettled/edge[5]",
+     "from": "supercode/super-code/redesign-cycle/AmendVerificationSettled",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: focused receipts not written: stop forward",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/AmendVerificationSettled",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -25347,6 +27721,29 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/AmendConflictSettled",
        "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/AmendConflictSettled/edge[5]",
+     "from": "supercode/super-code/redesign-cycle/AmendConflictSettled",
+     "to": "RedesignUnfiled",
+     "label": "uncertain as blocked: conflict verification record could not be written",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/AmendConflictSettled",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -25944,6 +28341,28 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastAssembler/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastAssembler",
+     "to": "RoastReadinessFacts",
+     "label": "uncertain as blocked: assembler blocked: readiness unavailable",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc assemblerDead",
+      "inc assemblerLost"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -26270,6 +28689,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
+     "to": "RoastDegraded",
+     "label": "uncertain as blocked: hand assembly blocked: degraded",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -26374,6 +28811,29 @@
        "op": "compute",
        "state": "supercode/super-code/redesign-cycle/super-roast/RoastRunFacts",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastRunFacts/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastRunFacts",
+     "to": "RoastDegraded",
+     "label": "uncertain as blocked: task coverage snapshot not written: degraded",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/super-roast/RoastRunFacts",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -26508,6 +28968,28 @@
        "state": "supercode/super-code/redesign-cycle/super-roast/RoastTriage",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastTriage/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastTriage",
+     "to": "RoastCoreScouts",
+     "label": "uncertain as blocked: triage blocked: core lanes only, low coverage",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc lowCoverage",
+      "inc triageLost"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -26921,6 +29403,27 @@
        "state": "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastDedupe/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
+     "to": "RoastDedupeFallback",
+     "label": "uncertain as blocked: dedupe blocked: raw findings, not-verified",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc lowCoverage"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -27508,6 +30011,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "uncertain as blocked: provenance judge blocked: retain unknown findings",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -27759,6 +30280,27 @@
        "state": "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastReporter/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
+     "to": "RoastFallbackReport",
+     "label": "uncertain as blocked: reporter blocked: fallback report",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc reporterFallbacks"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -28119,6 +30661,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/RoastLedgerMerge/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/RoastLedgerMerge",
+     "to": "RoastDegraded",
+     "label": "uncertain as blocked: roast ledger not written: degraded",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/super-roast/RoastLedgerMerge",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -28434,7 +30999,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1166"
+      "source": "go/superauto/roast.go:1167"
      },
      "coverage": {
       "checker": false
@@ -28453,7 +31018,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1166"
+      "source": "go/superauto/roast.go:1167"
      },
      "coverage": {
       "checker": false
@@ -28472,7 +31037,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1168"
      },
      "coverage": {
       "checker": false
@@ -28491,7 +31056,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1168"
      },
      "coverage": {
       "checker": false
@@ -28624,6 +31189,24 @@
        "state": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: scout blocked: counted, lane lost",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -28783,6 +31366,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: other-family scout blocked: counted, lane lost",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -28912,6 +31513,24 @@
        "state": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: fix-review scout blocked: counted, lane lost",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -29072,6 +31691,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: other-family fix-review scout blocked: counted, lane lost",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -29106,7 +31743,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1166"
+      "source": "go/superauto/roast.go:1167"
      },
      "coverage": {
       "checker": false
@@ -29125,7 +31762,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1166"
+      "source": "go/superauto/roast.go:1167"
      },
      "coverage": {
       "checker": false
@@ -29144,7 +31781,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1168"
      },
      "coverage": {
       "checker": false
@@ -29163,7 +31800,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1168"
      },
      "coverage": {
       "checker": false
@@ -29296,6 +31933,24 @@
        "state": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: scout blocked: counted, lane lost",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -29455,6 +32110,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: other-family scout blocked: counted, lane lost",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -29584,6 +32257,24 @@
        "state": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: fix-review scout blocked: counted, lane lost",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -29740,6 +32431,24 @@
        "state": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: other-family fix-review scout blocked: counted, lane lost",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -30251,6 +32960,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge/edge[5]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+     "to": "RoastSeatDead",
+     "label": "uncertain as blocked: seat blocked: judge lost",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -30395,6 +33122,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge/edge[3]",
+     "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
+     "to": "RoastIdentityLost",
+     "label": "uncertain as blocked: identity judge blocked: separate finding",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -30431,7 +33176,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:554"
+      "source": "go/superauto/scope_grade_gate.go:556"
      },
      "coverage": {
       "checker": false
@@ -30450,7 +33195,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:555"
+      "source": "go/superauto/scope_grade_gate.go:557"
      },
      "coverage": {
       "checker": false
@@ -30501,7 +33246,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:567"
+      "source": "go/superauto/scope_grade_gate.go:569"
      },
      "coverage": {
       "checker": false
@@ -30520,7 +33265,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:568"
+      "source": "go/superauto/scope_grade_gate.go:570"
      },
      "coverage": {
       "checker": false
@@ -30539,7 +33284,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:569"
+      "source": "go/superauto/scope_grade_gate.go:571"
      },
      "coverage": {
       "checker": false
@@ -30628,7 +33373,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:584"
+      "source": "go/superauto/scope_grade_gate.go:586"
      },
      "coverage": {
       "checker": false
@@ -30650,7 +33395,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:585"
+      "source": "go/superauto/scope_grade_gate.go:587"
      },
      "coverage": {
       "checker": false
@@ -30673,7 +33418,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/scope_grade_gate.go:586"
+      "source": "go/superauto/scope_grade_gate.go:588"
      },
      "coverage": {
       "checker": false
@@ -30741,6 +33486,29 @@
        "op": "fail",
        "state": "supercode/super-code/redesign-cycle/scope-grade/scopeGradeCollect",
        "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/scope-grade/scopeGradeCollect/edge[6]",
+     "from": "supercode/super-code/redesign-cycle/scope-grade/scopeGradeCollect",
+     "to": "ScopeGradeStop",
+     "label": "uncertain as blocked: scope receipt write blocked",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/super-code/redesign-cycle/scope-grade/scopeGradeCollect",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -31090,6 +33858,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview/edge[4]",
+     "from": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
+     "to": "scopeGradeUnitFailed",
+     "label": "uncertain as blocked: scope grader dispatch blocked",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -31280,6 +34066,24 @@
        "state": "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes/edge[2]",
+     "from": "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes",
+     "to": "FixesUnverified",
+     "label": "uncertain as blocked: verification returned no usable receipts",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -31806,7 +34610,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:613"
+      "source": "go/superauto/finish.go:614"
      },
      "coverage": {
       "checker": false
@@ -31880,6 +34684,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/finish/Merge/edge[5]",
+     "from": "supercode/finish/Merge",
+     "to": "FinishStalled",
+     "label": "uncertain as blocked: merge failed: stalled",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/Merge",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -31907,7 +34734,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:626"
+      "source": "go/superauto/finish.go:627"
      },
      "coverage": {
       "checker": false
@@ -31929,7 +34756,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:631"
+      "source": "go/superauto/finish.go:632"
      },
      "coverage": {
       "checker": false
@@ -31997,6 +34824,29 @@
        "op": "fail",
        "state": "supercode/finish/OpenPR",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/OpenPR/edge[5]",
+     "from": "supercode/finish/OpenPR",
+     "to": "FinishStalled",
+     "label": "uncertain as blocked: push or PR create failed: stalled",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/OpenPR",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -32186,7 +35036,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:527"
+      "source": "go/superauto/finish.go:528"
      },
      "coverage": {
       "checker": false
@@ -32210,7 +35060,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:528"
+      "source": "go/superauto/finish.go:529"
      },
      "coverage": {
       "checker": true
@@ -32252,7 +35102,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:535"
+      "source": "go/superauto/finish.go:536"
      },
      "coverage": {
       "checker": false
@@ -32297,7 +35147,30 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:540"
+      "source": "go/superauto/finish.go:541"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/HandOffCheck/edge[6]",
+     "from": "supercode/finish/HandOffCheck",
+     "to": "Menu",
+     "label": "uncertain as blocked: report.md not rewritten: the menu",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/HandOffCheck",
+       "class": "uncertain",
+       "times": 1
+      }
      },
      "coverage": {
       "checker": false
@@ -32328,7 +35201,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:527"
+      "source": "go/superauto/finish.go:528"
      },
      "coverage": {
       "checker": false
@@ -32351,7 +35224,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:556"
+      "source": "go/superauto/finish.go:557"
      },
      "coverage": {
       "checker": false
@@ -32396,7 +35269,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:535"
+      "source": "go/superauto/finish.go:536"
      },
      "coverage": {
       "checker": false
@@ -32444,7 +35317,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:540"
+      "source": "go/superauto/finish.go:541"
      },
      "coverage": {
       "checker": false
@@ -32466,7 +35339,33 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:564"
+      "source": "go/superauto/finish.go:565"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/CoordinatorCheck/edge[7]",
+     "from": "supercode/finish/CoordinatorCheck",
+     "to": "StallStatus",
+     "label": "uncertain as blocked: report.md not rewritten on menu handoff: stall",
+     "index": 7,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/failed: report.md could not be rewritten on handoff retry argv=[\"bash\", \"-c\", \"case \\\"${!#}\\\" in */run-record.mjs) RR=${!#}; set -- \\\"${@:1:$(($#-1))}\\\" ;; esac\\nv=$(cat) || exit 1\\nif [ -n \\\"$RR\\\" ]; then printf '%s' \\\"$v\\\" | node \\\"$RR\\\" set --run \\\"$2\\\" --field \\\"$1\\\"; rc=$?; [ \\\"$rc\\\" = 7 ] || exit \\\"$rc\\\"; fi\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"{records}/run.md\", \"{assets}/super-auto/scripts/run-record.mjs\"] dir=\"{workdir}\" stdin=\"failed: report.md could not be rewritten on handoff retry\" argTemplates=[{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{assets}/super-auto/scripts/run-record.mjs\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"run-field\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"handoff\"},{\"Text\":\"/\"},{\"Text\":\"failed: report.md could not be rewritten on handoff retry\"}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/CoordinatorCheck",
+       "class": "uncertain",
+       "times": 1
+      }
      },
      "coverage": {
       "checker": false
@@ -32503,7 +35402,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:583"
+      "source": "go/superauto/finish.go:584"
      },
      "coverage": {
       "checker": false
@@ -32522,7 +35421,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:584"
+      "source": "go/superauto/finish.go:585"
      },
      "coverage": {
       "checker": false
@@ -32541,7 +35440,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:585"
+      "source": "go/superauto/finish.go:586"
      },
      "coverage": {
       "checker": false
@@ -32592,6 +35491,32 @@
        "op": "fail",
        "state": "supercode/finish/HandOff",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/HandOff/edge[5]",
+     "from": "supercode/finish/HandOff",
+     "to": "StallStatus",
+     "label": "uncertain as blocked: hand-off blocked: stall",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=run-field/{slug}/handoff/failed: the handoff command was blocked argv=[\"bash\", \"-c\", \"case \\\"${!#}\\\" in */run-record.mjs) RR=${!#}; set -- \\\"${@:1:$(($#-1))}\\\" ;; esac\\nv=$(cat) || exit 1\\nif [ -n \\\"$RR\\\" ]; then printf '%s' \\\"$v\\\" | node \\\"$RR\\\" set --run \\\"$2\\\" --field \\\"$1\\\"; rc=$?; [ \\\"$rc\\\" = 7 ] || exit \\\"$rc\\\"; fi\\nt=$(mktemp \\\"$2.XXXXXX\\\") || exit 1\\nF=\\\"$1\\\" V=\\\"$v\\\" awk 'BEGIN { f = ENVIRON[\\\"F\\\"]; v = ENVIRON[\\\"V\\\"]; done = 0 }\\nindex($0, f \\\":\\\") == 1 \u0026\u0026 !done { print f \\\": \\\" v; done = 1; next }\\n{ print }\\nEND { if (!done) print f \\\": \\\" v }' \\\"$2\\\" \u003e \\\"$t\\\" \u0026\u0026 chmod 644 \\\"$t\\\" \u0026\u0026 mv \\\"$t\\\" \\\"$2\\\" || { rm -f \\\"$t\\\"; exit 1; }\", \"run-field\", \"handoff\", \"{records}/run.md\", \"{assets}/super-auto/scripts/run-record.mjs\"] dir=\"{workdir}\" stdin=\"failed: the handoff command was blocked\" argTemplates=[{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/run.md\",\"Path\":true}]},{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{assets}/super-auto/scripts/run-record.mjs\",\"Path\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{workdir}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"run-field\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"handoff\"},{\"Text\":\"/\"},{\"Text\":\"failed: the handoff command was blocked\"}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/HandOff",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -32662,7 +35587,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:656",
+      "source": "go/superauto/finish.go:657",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -32687,7 +35612,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:657",
+      "source": "go/superauto/finish.go:658",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupStop",
@@ -32795,7 +35720,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:772",
+      "source": "go/superauto/finish.go:773",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -32820,7 +35745,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:773",
+      "source": "go/superauto/finish.go:774",
       "step": {
        "op": "settle",
        "state": "supercode/finish/CleanupRemove",
@@ -32905,7 +35830,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:772",
+      "source": "go/superauto/finish.go:773",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -32930,7 +35855,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "case value is derived; the closure that picks among its candidates is opaque",
-      "source": "go/superauto/finish.go:773",
+      "source": "go/superauto/finish.go:774",
       "step": {
        "op": "settle",
        "state": "supercode/finish/DiscardRemove",
@@ -33305,6 +36230,33 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/finish/FinalizeDroppedNits/edge[3]",
+     "from": "supercode/finish/FinalizeDroppedNits",
+     "to": "RootAcceptance",
+     "label": "uncertain as blocked: dropped Nit finalization unavailable: recheck root eligibility",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc nitFinalizations",
+      "inc nitFinalizationFailures"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/FinalizeDroppedNits",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -33433,7 +36385,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:691"
+      "source": "go/superauto/finish.go:692"
      },
      "coverage": {
       "checker": false
@@ -33455,7 +36407,7 @@
      "trigger": {
       "status": "recorded",
       "reason": "free-form route closure; the output that selects this candidate is opaque; recorded at p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@860",
-      "source": "go/superauto/finish.go:693",
+      "source": "go/superauto/finish.go:694",
       "step": {
        "op": "compute",
        "state": "supercode/finish/RootAcceptance",
@@ -33509,7 +36461,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/finish.go:694"
+      "source": "go/superauto/finish.go:695"
      },
      "coverage": {
       "checker": false
@@ -33557,6 +36509,29 @@
        "op": "fail",
        "state": "supercode/finish/RootAcceptance",
        "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/RootAcceptance/edge[5]",
+     "from": "supercode/finish/RootAcceptance",
+     "to": "FinishStalled",
+     "label": "uncertain as blocked: root close failed: stalled",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/RootAcceptance",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -33990,6 +36965,32 @@
       "checker": false,
       "recorded": 13
      }
+    },
+    {
+     "id": "supercode/finish/VerifyRecorded/edge[6]",
+     "from": "supercode/finish/VerifyRecorded",
+     "to": "HandOffCheck",
+     "label": "uncertain as blocked: finishSuite line not written: hand off not ready",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc suiteUnrecorded"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/VerifyRecorded",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -34178,6 +37179,29 @@
      "coverage": {
       "checker": true,
       "recorded": 13
+     }
+    },
+    {
+     "id": "supercode/finish/LedgerCheck/edge[5]",
+     "from": "supercode/finish/LedgerCheck",
+     "to": "StallStatus",
+     "label": "uncertain as blocked: ledger write failed: restart",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/LedgerCheck",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
      }
     }
    ]
@@ -34371,6 +37395,29 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "supercode/finish/LedgerKeep/edge[4]",
+     "from": "supercode/finish/LedgerKeep",
+     "to": "StallStatus",
+     "label": "uncertain as blocked: kept beads or ledger write failed: restart",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/LedgerKeep",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -34527,6 +37574,29 @@
         "file": []
        },
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/LedgerDecide/edge[5]",
+     "from": "supercode/finish/LedgerDecide",
+     "to": "StallStatus",
+     "label": "uncertain as blocked: decided beads or ledger write failed: restart",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/LedgerDecide",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -34781,6 +37851,29 @@
        "op": "submit",
        "state": "supercode/finish/LedgerDecisionGateRepair",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/LedgerDecisionGateRepair/edge[3]",
+     "from": "supercode/finish/LedgerDecisionGateRepair",
+     "to": "StallStatus",
+     "label": "uncertain as blocked: blocked: the graph gate refused the task tree (graph-gate-stop.json)",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/LedgerDecisionGateRepair",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -35052,6 +38145,29 @@
        "op": "submit",
        "state": "supercode/finish/LedgerOnwardGateRepair",
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/finish/LedgerOnwardGateRepair/edge[3]",
+     "from": "supercode/finish/LedgerOnwardGateRepair",
+     "to": "StallStatus",
+     "label": "uncertain as blocked: blocked: the graph gate refused the task tree (graph-gate-stop.json)",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/finish/LedgerOnwardGateRepair",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {

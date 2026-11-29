@@ -105,6 +105,7 @@ func FixVerification() wf.Child[FixVerificationInput, FixVerificationResult] {
 
 func buildFixVerification(name string, prompt func(string) wf.Prompt) wf.Child[FixVerificationInput, FixVerificationResult] {
 	d := wf.New(name)
+	d.OnFailureAs(wf.Uncertain, wf.Blocked) // sw-478p: an undecidable effect takes the state's Blocked route
 	wf.NewEnum(d, "fix-verification-disposition", fixVerificationDispositions...)
 	review := wf.NewAgent[ReviewFixes, FixVerificationResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
 	reviewed := wf.NewTerminal[FixesReviewed](d, wf.Success)

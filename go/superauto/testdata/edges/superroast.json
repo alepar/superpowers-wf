@@ -1,6 +1,6 @@
 {
  "definition": "superroast",
- "hash": "sha256:05aa2c420d9f1c6a",
+ "hash": "sha256:adf41c1f2830ce0d",
  "sources": {
   "journals": [
    "flash-pr-1/.superpowers/state/superroast/runs/superroast-9cdcd6800904.2/journal.jsonl",
@@ -35,16 +35,17 @@
  },
  "summary": {
   "states": 78,
-  "edges": 160,
-  "denominator": 160,
+  "edges": 178,
+  "denominator": 162,
   "triggers": {
-   "derived": 152,
+   "derived": 154,
+   "n/a": 16,
    "unknown": 8
   },
   "drivers": {
    "child-exit": 16,
    "command-exit": 14,
-   "failure-class": 36,
+   "failure-class": 38,
    "observation": 43,
    "retry-exhausted": 32,
    "unit-result": 19
@@ -56,8 +57,8 @@
   },
   "tiers": {
    "engine": {
-    "edges": 109,
-    "known": 101,
+    "edges": 111,
+    "known": 103,
     "covered": 41
    },
    "model": {
@@ -1240,6 +1241,28 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superroast/super-roast/RoastAssembler/edge[4]",
+     "from": "superroast/super-roast/RoastAssembler",
+     "to": "RoastReadinessFacts",
+     "label": "uncertain as blocked: assembler blocked: readiness unavailable",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc assemblerDead",
+      "inc assemblerLost"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -1649,6 +1672,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superroast/super-roast/RoastHandAssemble/edge[3]",
+     "from": "superroast/super-roast/RoastHandAssemble",
+     "to": "RoastDegraded",
+     "label": "uncertain as blocked: hand assembly blocked: degraded",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -1877,6 +1918,29 @@
       "checker": true,
       "recorded": 22
      }
+    },
+    {
+     "id": "superroast/super-roast/RoastRunFacts/edge[4]",
+     "from": "superroast/super-roast/RoastRunFacts",
+     "to": "RoastDegraded",
+     "label": "uncertain as blocked: task coverage snapshot not written: degraded",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastRunFacts",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -2081,6 +2145,28 @@
      "coverage": {
       "checker": true,
       "recorded": 19
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastTriage/edge[3]",
+     "from": "superroast/super-roast/RoastTriage",
+     "to": "RoastCoreScouts",
+     "label": "uncertain as blocked: triage blocked: core lanes only, low coverage",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc lowCoverage",
+      "inc triageLost"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
      }
     }
    ]
@@ -2714,6 +2800,27 @@
       "checker": true,
       "recorded": 13
      }
+    },
+    {
+     "id": "superroast/super-roast/RoastDedupe/edge[3]",
+     "from": "superroast/super-roast/RoastDedupe",
+     "to": "RoastDedupeFallback",
+     "label": "uncertain as blocked: dedupe blocked: raw findings, not-verified",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc lowCoverage"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -3344,6 +3451,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superroast/super-roast/RoastProvenanceJudge/edge[4]",
+     "from": "superroast/super-roast/RoastProvenanceJudge",
+     "to": "RoastRouteCoverage",
+     "label": "uncertain as blocked: provenance judge blocked: retain unknown findings",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -3751,6 +3876,27 @@
      "coverage": {
       "checker": true,
       "recorded": 7
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastReporter/edge[3]",
+     "from": "superroast/super-roast/RoastReporter",
+     "to": "RoastFallbackReport",
+     "label": "uncertain as blocked: reporter blocked: fallback report",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc reporterFallbacks"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
      }
     }
    ]
@@ -4296,6 +4442,29 @@
       "checker": true,
       "recorded": 2
      }
+    },
+    {
+     "id": "superroast/super-roast/RoastLedgerMerge/edge[4]",
+     "from": "superroast/super-roast/RoastLedgerMerge",
+     "to": "RoastDegraded",
+     "label": "uncertain as blocked: roast ledger not written: degraded",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superroast/super-roast/RoastLedgerMerge",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -4631,7 +4800,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1166"
+      "source": "go/superauto/roast.go:1167"
      },
      "coverage": {
       "checker": true
@@ -4650,7 +4819,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1166"
+      "source": "go/superauto/roast.go:1167"
      },
      "coverage": {
       "checker": true
@@ -4669,7 +4838,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1168"
      },
      "coverage": {
       "checker": false
@@ -4688,7 +4857,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1168"
      },
      "coverage": {
       "checker": false
@@ -4902,6 +5071,24 @@
       "checker": true,
       "recorded": 17
      }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutRun/edge[3]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: scout blocked: counted, lane lost",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -5057,6 +5244,24 @@
      "coverage": {
       "checker": true
      }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutRunOther/edge[4]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: other-family scout blocked: counted, lane lost",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -5186,6 +5391,24 @@
        "state": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview/edge[3]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: fix-review scout blocked: counted, lane lost",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -5346,6 +5569,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther/edge[4]",
+     "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: other-family fix-review scout blocked: counted, lane lost",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -5387,7 +5628,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1166"
+      "source": "go/superauto/roast.go:1167"
      },
      "coverage": {
       "checker": false
@@ -5406,7 +5647,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1166"
+      "source": "go/superauto/roast.go:1167"
      },
      "coverage": {
       "checker": false
@@ -5425,7 +5666,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1168"
      },
      "coverage": {
       "checker": false
@@ -5444,7 +5685,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1167"
+      "source": "go/superauto/roast.go:1168"
      },
      "coverage": {
       "checker": false
@@ -5615,6 +5856,24 @@
       "checker": false,
       "recorded": 15
      }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun/edge[3]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutRun",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: scout blocked: counted, lane lost",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -5770,6 +6029,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutRunOther/edge[4]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutRunOther",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: other-family scout blocked: counted, lane lost",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -5899,6 +6176,24 @@
        "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview/edge[3]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: fix-review scout blocked: counted, lane lost",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -6055,6 +6350,24 @@
        "state": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther/edge[4]",
+     "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
+     "to": "RoastScoutDead",
+     "label": "uncertain as blocked: other-family fix-review scout blocked: counted, lane lost",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -7019,6 +7332,24 @@
      "coverage": {
       "checker": false
      }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge/edge[5]",
+     "from": "superroast/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge",
+     "to": "RoastSeatDead",
+     "label": "uncertain as blocked: seat blocked: judge lost",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
     }
    ]
   },
@@ -7159,6 +7490,24 @@
        "value": "yes",
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/super-roast-identity/RoastIdentityJudge/edge[3]",
+     "from": "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+     "to": "RoastIdentityLost",
+     "label": "uncertain as blocked: identity judge blocked: separate finding",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false

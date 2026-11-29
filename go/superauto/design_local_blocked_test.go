@@ -121,9 +121,9 @@ func stopsAsEnvironment(t *testing.T, tr *wftest.Trace, w *wftest.World) {
 	}
 }
 
-// (b) A write on the agent's own edge fails, and (c) is cut at its intent
-// and settled as not applied: the level stops as the environment's, also in
-// an autonomous run.
+// (b) A write on the agent's own edge fails, and (c) is cut at its intent and
+// left uncertain (OnFailureAs takes it to the Blocked route, sw-478p): the
+// level stops as the environment's, also in an autonomous run.
 func TestWriteFaultOnALocalAgentsEdgeStillStops(t *testing.T) {
 	t.Parallel()
 	for _, tc := range localAgentCases() {
@@ -139,12 +139,12 @@ func TestWriteFaultOnALocalAgentsEdgeStillStops(t *testing.T) {
 			tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, reach...)
 			stopsAsEnvironment(t, tr, w)
 		})
-		t.Run(tc.name+"/the write is settled as not applied", func(t *testing.T) {
+		t.Run(tc.name+"/the write's outcome is uncertain", func(t *testing.T) {
 			w := setAsideWorld()
 			wftest.EffectUnknown(w, tc.adapter, tc.op, tc.key)
-			tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, append(reach, wftest.CrashAfterIntent(tc.adapter, tc.op), wftest.Resume(), wftest.Settle(false))...)
-			if _, reasons := notAppliedReasons(t, tr); len(reasons) != 1 {
-				t.Fatalf("%d not-applied settlements journaled, want the one of the cut write: %v", len(reasons), tr.Route())
+			tr := runDesign(t, Options{Autonomous: true, SkipPlanRoast: true}, w, append(reach, wftest.CrashAfterIntent(tc.adapter, tc.op), wftest.Resume())...)
+			if reasons := uncertainReasons(t, tr); len(reasons) != 1 {
+				t.Fatalf("%d uncertain refusals journaled, want the one of the cut write: %v", len(reasons), tr.Route())
 			}
 			stopsAsEnvironment(t, tr, w)
 		})
