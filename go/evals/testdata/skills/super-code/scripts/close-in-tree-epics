@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# Stub of skills/super-code/scripts/close-in-tree-epics: same name and arguments, deterministic success path.
-# STUB_EXIT_CLOSE_IN_TREE_EPICS forces an exit code.
-set -euo pipefail
-. "$(dirname "$0")/../../_stub/lib.sh"
-stub_begin close-in-tree-epics
-echo "{\"closed\":[]}"

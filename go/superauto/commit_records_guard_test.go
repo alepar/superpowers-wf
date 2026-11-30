@@ -22,6 +22,7 @@ import (
 // are not touched.
 
 var (
+	boundPathRE    = regexp.MustCompile(regexp.QuoteMeta(SkillPrompt("")) + `([A-Za-z0-9_./-]*[A-Za-z0-9_])`)
 	boundRecordsRE = regexp.MustCompile(`^bound ([A-Z][A-Z0-9_]*) = .*\{records\}`)
 	// commitVerbRE is commit as an instruction ("commit it", "commit the ledger",
 	// "is committed"), not the noun ("the base commit") or an adjective.

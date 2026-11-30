@@ -391,7 +391,7 @@ func TestVerifyOnUnrunDirReportsFailuresByName(t *testing.T) {
 	if code == 0 {
 		t.Fatalf("verify passed on a run nobody drove:\n%s", out)
 	}
-	for _, check := range []string{verify.CheckTerminal, verify.CheckEpicExists, live.CheckFinishHandedOff} {
+	for _, check := range []string{verify.CheckTerminal, verify.CheckSignatures, verify.CheckGoTest, live.CheckFinishHandedOff} {
 		if !strings.Contains(out, check+": ") {
 			t.Errorf("verify output lacks a %q failure:\n%s", check, out)
 		}
@@ -510,7 +510,7 @@ func (c *pagedExecutor) run(verb string, args ...string) (string, int) {
 	// fallback. Keep the actual coordinator environment for every other call.
 	if verb == "dev" && len(args) > 0 && args[0] == "started" {
 		cmd.Env = append(os.Environ(), c.coordEnv...)
-		cmd.Env = append(cmd.Env, "CLAUDECODE=", "CLAUDE_CODE_ENTRYPOINT=", "CLAUDE_CODE_SESSION_ID=", "CODEX_THREAD_ID=", "CODEX_SESSION_ID=", "HERMES_SESSION_ID=", "HERMES_DELEGATED_CHILD_CONTEXT=")
+		cmd.Env = append(cmd.Env, "CLAUDECODE=", "CLAUDE_CODE_ENTRYPOINT=", "CLAUDE_CODE_SESSION_ID=", "CODEX_THREAD_ID=", "CODEX_SESSION_ID=", "ANTIGRAVITY_CONVERSATION_ID=", "ANTIGRAVITY_APP_DATA_DIR=", "PI_SESSION_ID=", "HERMES_SESSION_ID=", "HERMES_DELEGATED_CHILD_CONTEXT=", "OPENCODE=")
 	}
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()

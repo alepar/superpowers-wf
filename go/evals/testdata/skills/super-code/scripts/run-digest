@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# Stub of skills/super-code/scripts/run-digest: same name and arguments, deterministic success path.
-# STUB_EXIT_RUN_DIGEST forces an exit code.
-set -euo pipefail
-. "$(dirname "$0")/../../_stub/lib.sh"
-stub_begin run-digest
-echo "run: none"

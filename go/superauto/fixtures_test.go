@@ -127,7 +127,10 @@ func fixtureAssets(t *testing.T) string {
 	return root
 }
 
-// realFixtureAssets are the asset files a fixture tree holds for real: they
-// run in effects (progress-ledger.mjs with its imports, format-marker.mjs,
-// run-record.mjs).
-var realFixtureAssets = []string{"super-code/scripts/progress-ledger.mjs", "super-code/scripts/format-marker.mjs", "super-auto/scripts/run-record.mjs", VocabularyJSONPath}
+func skillsRootDir(t *testing.T) string {
+	t.Helper()
+	return fixtureAssets(t)
+}
+
+// realFixtureAssets are the asset files a fixture tree holds for real.
+var realFixtureAssets = []string{"super-code/scripts/format-marker.mjs", "super-code/scripts/vocabulary.json"}

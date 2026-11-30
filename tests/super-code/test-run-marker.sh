@@ -329,12 +329,6 @@ assert_eq "$(printf '%s\n' "$out" | grep -c '^worktree: ')" 1 "get emits one wor
 rm_run "CLAUDE_CODE_SESSION_ID=sh" -- register --skill super-auto --worktree "$W"
 assert_eq "$(bash -c 'source <(sed -n "/^enc()/p;/^dec()/p;/^field()/p" "$1"); field "$2" epic' _ "$M" "$(store)/sh")" $'ep\nworktree: '"$T/evil"$'\r\nsession: forged' "--epic round-trips through the marker"
 assert_eq "$(bash -c 'source <(sed -n "/^enc()/p;/^dec()/p;/^field()/p" "$1"); field "$2" runTag' _ "$M" "$(store)/sh")" '100% %2C %0A' "a percent-bearing --run-tag round-trips"
-# run-digest decodes the same fields from get's output.
-D="$REPO_ROOT/skills/super-code/scripts/run-digest"
-rm_run -- get sh
-digest_field() { bash -c 'marker=$(cat); source <(sed -n "/^field() {/,/^}/p" "$1"); field "$2"' _ "$D" "$1" <<<"$out"; }
-assert_eq "$(digest_field worktree)" "$W" "run-digest reads the registered worktree"
-assert_eq "$(digest_field epic)" $'ep\nworktree: '"$T/evil"$'\r\nsession: forged' "run-digest decodes the epic"
 
 if [ "$FAILURES" -gt 0 ]; then echo "run-marker: $FAILURES failure(s)"; exit 1; fi
 echo "run-marker: all tests passed"

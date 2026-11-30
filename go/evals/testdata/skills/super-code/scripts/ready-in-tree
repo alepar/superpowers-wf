@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# Stub of skills/super-code/scripts/ready-in-tree: same name and arguments, deterministic success path.
-# STUB_EXIT_READY_IN_TREE forces an exit code.
-set -euo pipefail
-. "$(dirname "$0")/../../_stub/lib.sh"
-stub_begin ready-in-tree
-echo "{\"ids\":[],\"reviews\":[]}"

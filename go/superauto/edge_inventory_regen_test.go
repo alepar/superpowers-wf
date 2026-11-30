@@ -18,7 +18,6 @@ import (
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
 // maxInlineOutput bounds an output written into the inventory; larger outputs
@@ -258,7 +257,10 @@ func corpusRefs(t *testing.T) map[string]string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var sources []checkerCorpusSource
+	var sources []struct {
+		Name    string `json:"name"`
+		Journal string `json:"journal"`
+	}
 	if err := json.Unmarshal(raw, &sources); err != nil {
 		t.Fatal(err)
 	}
@@ -418,8 +420,8 @@ func TestEdgeInventoryRegenerateRequiresJournalSources(t *testing.T) {
 	enc := json.NewEncoder(f)
 	for _, r := range []wf.JournalRecord{
 		{Seq: 1, Kind: wf.JournalRunStarted, Data: json.RawMessage(`{"Def":"superauto"}`)},
-		{Seq: 2, Kind: wf.JournalAccepted, Data: json.RawMessage(`{"Plan":{"Steps":[{"From":"PreflightTracker","To":"PreflightCapability","Label":"bd --version and bd list succeed"}]}}`)},
-		{Seq: 3, Kind: wf.JournalTransition, State: "PreflightTracker", Data: json.RawMessage(`{"To":"PreflightCapability"}`)},
+		{Seq: 2, Kind: wf.JournalAccepted, Data: json.RawMessage(`{"Plan":{"Steps":[{"From":"Preflight","To":"Workspace","Label":"no bead-id provided"}]}}`)},
+		{Seq: 3, Kind: wf.JournalTransition, State: "Preflight", Data: json.RawMessage(`{"To":"Workspace"}`)},
 	} {
 		if err := enc.Encode(r); err != nil {
 			t.Fatal(err)
@@ -696,35 +698,6 @@ func TestEdgeInventoryRegenerate(t *testing.T) {
 			}
 		}
 	default:
-		corpora := checkerCorpora(t)
-		for _, reg := range regs {
-			name := reg.Def.Name()
-			runs, steps := checkerBudget(name)
-			cfg := wftest.CheckConfig{MaxRuns: runs, Variants: checkerVariants(name), CalibrationConfig: wftest.CalibrationConfig{
-				Corpus: corpora[name], Progress: checkerProgress(name), Seeds: 4, MaxSteps: steps}}
-			var result *wftest.CheckReport
-			t.Run("checker/"+name, func(t *testing.T) {
-				factory := registeredCheckerFactory(t, reg)
-				result = wftest.Check(factory, cfg)
-				if name == EntrySuperAuto && result.Coverage != nil {
-					addSuperAutoFaultCoverage(t, factory, result.Coverage)
-				}
-			})
-			inv := byDef[name]
-			inv.Sources.Checker = fmt.Sprintf("wftest.Check MaxRuns=%d Seeds=4 MaxSteps=%d (TestRegisteredWorkflowCheck)", runs, steps)
-			if name == EntrySuperAuto {
-				inv.Sources.Checker += "; startup read and root filing fault fixtures"
-			}
-			if result == nil || result.Coverage == nil {
-				continue
-			}
-			for si := range inv.States {
-				for ei := range inv.States[si].Edges {
-					e := &inv.States[si].Edges[ei]
-					e.Coverage.Checker = result.Coverage.EdgesReached[e.ID] > 0
-				}
-			}
-		}
 	}
 
 	if err := os.MkdirAll(edgeInventoryDir, 0o755); err != nil {

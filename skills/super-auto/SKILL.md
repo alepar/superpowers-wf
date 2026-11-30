@@ -1,6 +1,6 @@
 ---
 name: super-auto
-description: Use when running a feature from raw idea to finished, reviewed code through this repo's installed `.superpowers/bin/super` workflow binary (entry superauto), in a repo with a beads (`bd`) tracker. Not for an epic that already has tasks (super-code), design only (super-design) or review (super-roast). The run is unattended development in this repo and its worktrees. It runs the engine's printed super commands, bd, git on the run branch and the project's build and tests, one plain command per line. It merges into the base branch or pushes only when the person chooses that at the finish step.
+description: Use when running a feature from raw idea to finished, reviewed code through this repo's installed `.superpowers/bin/super` workflow binary (entry superauto). Not for an existing plan/epic ready to implement (super-code), design only (super-design) or review (super-roast). Live run state lives in the engine's SQLite `run.db` (with `wf.SpawnGraph` for runtime task DAGs and per-finding judge panels); `bd` is edge-only (reading an invoker's input issue and marking finish artifacts when configured). The run is unattended development in this repo and its worktrees, running the engine's printed super commands, git on the run branch and the project's build and tests, one plain command per line. It merges into the base branch or pushes only when the person chooses that at the finish step.
 ---
 
 # super-auto (workflow binary)
@@ -8,11 +8,14 @@ description: Use when running a feature from raw idea to finished, reviewed code
 ## What this run does
 This unattended run stays in this repo and its worktrees. `next` can block for minutes.
 Run each line exactly as printed: a cd to the run root, then the command. No loops, $(...),
-variable expansion or bash -c. Units use the harness's own subagent tool, the printed
-`wf prompt`, `validate`, `done` and `failed` lines, the repo's `bd` tracker, git on the
-run branch and worktrees, and the project's build and tests. The run may push or merge
-into the base only if the person chooses Open PR or Merge at finish. Leave permissions,
-settings and other agent CLIs alone, except the `spawn` command `next` prints.
+variable expansion or bash -c. Live run state (design plan, task DAG via `wf.SpawnGraph`,
+integration progress, and per-finding judge panels) lives in SQLite `run.db`; `bd` is used
+strictly at the edges (reading an invoker's input issue if supplied, and marking herdr-graph
+artifacts at finish) — never for mid-run task tracking. Units use the harness's own subagent
+tool, the printed `wf prompt`, `validate`, `done` and `failed` lines, git on the run branch
+and worktrees, and the project's build and tests. The run may push or merge into the base
+only if the person chooses Open PR or Merge at finish. Leave permissions, settings and other
+agent CLIs alone, except the `spawn` command `next` prints.
 
 ## Done and stops
 The run is done when `next` prints its ended line (exit 7). When a handback exists, that line is followed by `handback:`, `records:` and `report:` lines (see Follow next), which you relay. Until then, keep running `next` and doing what it prints; the printed steps are pre-approved, so act on them without asking. The workflow decides when a phase or the run is over, not you: a roast that has not converged, a design that still has findings, a slow or costly round or a long context never ends the run. Context is compacted as it fills and the run's state lives in its state dir, so after a compaction run `next` again. While the run is live, a summary, a progress report, an offer to continue or a list of open decisions is not a reason to end your turn. Never end your turn while units are ready: start them, then run `next` again.
@@ -20,9 +23,8 @@ The run is done when `next` prints its ended line (exit 7). When a handback exis
 Stop for a person only when `next` explicitly requires one (a gate, manual verification, a retry-or-stop halt, or the finish step's Merge or Open PR choice), or before an action the section above rules out.
 
 ## When to use
-- A goal or idea should become designed, planned, implemented, reviewed and
-  finished code, with a beads (`bd`) tracker initialised in the repo.
-- Not when an epic with tasks already exists: use super-code.
+- A goal or idea should become designed, planned, implemented (via `wf.SpawnGraph` coarse task workers), adversarially roasted (with per-finding judge panels), and finished code.
+- Not when a design plan or epic is already ready to implement: use super-code.
 - Not for a design without code: use super-design. Not for review: use super-roast.
 
 ## Start
@@ -33,10 +35,7 @@ Run from the repo root. The goal is inline text or `@<path>` to a file:
 
 Each `--param` value in single quotes is one shell word: write every `'` inside the value as `'\''`, so the command `grep -q 'ok' log` is passed as `--param suite-command='grep -q '\''ok'\'' log'`. The slug, run tag, base (the current branch), tools and plugin and upstream repos are derived. If another seat handed you this task through herdr-threads (a handoff message carrying the task), also pass `--param coordinator=<seat> --param coordinatorSource='handoff from <seat>'` with that sender's seat, so the finished branch goes to that seat for merging; an ordinary greeting or chat supplies none, so otherwise pass neither.
 
-Also set `--param build-command='<build command>'` (for example `go build ./...`). It is optional
-but recommended: the integration branch is then built after every merge, a red merge is reset and
-rebased once, and a second red goes to a blocker. Unset, the build is not checked and the report's
-Gates row says so. A root epic's `sp_smoke` command (set by super-design) runs before finish too.
+Also set `--param build-command='<build command>'` (for example `go build ./...`). It is optional but recommended: the integration branch is then built after every merge, a red merge is reset and rebased once, and a second red goes to a blocker. Unset, the build is not checked and the report's Gates row says so.
 
 ## Options
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superauto` lists each param with its default and source.
@@ -62,7 +61,7 @@ After an interruption, a new session or a crash, run the same `next` command and
 
 ## Where state lives
 - Status: `.superpowers/bin/super wf status --state-dir .superpowers/state/superauto` (`--json`: JSON).
-- Journal and run state: `.superpowers/state/superauto/runs/<run id>/`.
+- Live run state & journal (`run.db`): `.superpowers/state/superauto/runs/<run id>/`.
 - The work: `.worktrees/super-auto/<slug>` on branch `super-auto/<slug>`.
 - run.md and the reports: the run's `records/` directory beside its journal, outside the worktree.
 - The coordinator keeps its helpers and notes in `{records}/coordinator/` (the run's `records/` directory), never in a harness scratchpad.

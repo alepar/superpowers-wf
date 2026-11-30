@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-# Stub of skills/super-code/scripts/epic-tree: same name and arguments, deterministic success path.
-# Prints the epic id first, then its children, one per line. STUB_EXIT_EPIC_TREE forces an exit code.
-set -euo pipefail
-. "$(dirname "$0")/../../_stub/lib.sh"
-stub_begin epic-tree
-if [ "${1:-}" = "--from" ]; then shift 2; fi
-echo "${1:-epic}"
-echo "${1:-epic}.1"

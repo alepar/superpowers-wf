@@ -16,11 +16,6 @@ import (
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
-// The configuration smoke: every entry run to its end on the scripted tinycalc
-// oracle under each harness, with the models the engine issued checked per
-// entry. The generic-harness refusal is the CLI's and is tested in cmd/super.
-
-// The harness rows the engine ships (docs/proposals/go-api/wf/harness_defaults.go).
 var harnessRows = map[string]map[wf.Tier]string{
 	"claude": {wf.TierLight: "haiku", wf.TierStandard: "sonnet", wf.TierStrong: "opus", wf.TierTop: "fable"},
 	"codex":  {wf.TierLight: "gpt-6-luna", wf.TierStandard: "gpt-6.2-sol", wf.TierStrong: "gpt-6.2-astra", wf.TierTop: "gpt-6.2-astra"},
@@ -28,15 +23,11 @@ var harnessRows = map[string]map[wf.Tier]string{
 
 var claudeNames = regexp.MustCompile(`(?i)sonnet|opus|haiku|fable`)
 
-// entryRuns drives each of the four entries on harness (with modelMap) and
-// returns the runs by entry name. superauto is a run of its own; the other
-// three chain in one fixture repo as TestOfflineEntries does.
 func entryRuns(t *testing.T, harness string, modelMap map[string]string) map[string]evalRun {
 	t.Helper()
 	return entryRunsIn(t, t.TempDir(), harness, modelMap)
 }
 
-// entryRunsIn is entryRuns with its two fixture repos under root.
 func entryRunsIn(t *testing.T, base, harness string, modelMap map[string]string) map[string]evalRun {
 	t.Helper()
 	root := skillsRoot(t)
@@ -47,7 +38,7 @@ func entryRunsIn(t *testing.T, base, harness string, modelMap map[string]string)
 	auto := driveDefOn(t, table, adir, filepath.Join(adir, ".workflow"), superauto.Definition(), root, map[string]string{
 		"slug": "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
 		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main", "repo": ".", "base": "main",
-		"sweepCommand": "go test ./...", "test-command": "go test ./...",
+		superauto.SuiteParam: "go test ./...",
 	}, harness, modelMap)
 	if auto.err != nil {
 		logTail(t, auto.stateDir, auto.run)
@@ -59,20 +50,20 @@ func entryRunsIn(t *testing.T, base, harness string, modelMap map[string]string)
 	state := func(entry string) string { return filepath.Join(dir, ".workflow", entry) }
 	design := driveDefOn(t, table, dir, state(superauto.EntrySuperDesign), superauto.SuperDesign(), root,
 		entryParams("goal", tinycalc.Idea()), harness, modelMap)
-	ended(t, design, "Ready")
-	var dr superauto.DesignResult
-	settled(t, design, "Design", &dr)
+	ended(t, design, "Done")
 	runs[superauto.EntrySuperDesign] = design
 
-	code := driveDefOn(t, table, dir, state(superauto.EntrySuperCode), superauto.SuperCode(), root,
-		entryParams("epic", dr.EpicID, "goal", "Execute epic "+dr.EpicID, superauto.SuiteParam, "go test ./..."), harness, modelMap)
-	ended(t, code, "Drained")
+	cdir := fixtureRepoIn(t, filepath.Join(base, "code"))
+	sh(t, cdir, "bd", "create", "tinycalc", "--id", "tc-code", "--type", "epic")
+	code := driveDefOn(t, table, cdir, filepath.Join(cdir, ".workflow", superauto.EntrySuperCode), superauto.SuperCode(), root,
+		entryParams("epic", "tc-code", "goal", tinycalc.Idea(), superauto.SuiteParam, "go test ./..."), harness, modelMap)
+	ended(t, code, "Done")
 	runs[superauto.EntrySuperCode] = code
 
-	target := codeOnlyRange(t, dir, "super-auto/tinycalc")
-	roast := driveDefOn(t, table, dir, state(superauto.EntrySuperRoast), superauto.SuperRoast(), root,
+	target := codeOnlyRange(t, cdir, "super-auto/tinycalc")
+	roast := driveDefOn(t, table, cdir, filepath.Join(cdir, ".workflow", superauto.EntrySuperRoast), superauto.SuperRoast(), root,
 		entryParams("slug", "tinycalc-roast", "mode", "pr", "target", target), harness, modelMap)
-	ended(t, roast, "Converged", "NotConverged")
+	ended(t, roast, "Done")
 	runs[superauto.EntrySuperRoast] = roast
 	return runs
 }
@@ -82,10 +73,6 @@ var (
 	claudeRuns map[string]evalRun
 )
 
-// claudeEntryRuns are entryRuns on claude with no model map, made once per
-// test binary under the shared root: the default super-auto run (runEval's)
-// and the design, code and roast entries chained in one fixture repo
-// (TestOfflineEntries'). Tests only read them.
 func claudeEntryRuns(t *testing.T) map[string]evalRun {
 	t.Helper()
 	claudeOnce.Do(func() {
@@ -101,8 +88,6 @@ func claudeEntryRuns(t *testing.T) map[string]evalRun {
 	return claudeRuns
 }
 
-// sharedRun is the default offline super-auto run, shared: runEval with the
-// tinycalc table, the stub skills root and claude.
 func sharedRun(t *testing.T) evalRun {
 	t.Helper()
 	if testing.Short() {
@@ -111,10 +96,6 @@ func sharedRun(t *testing.T) evalRun {
 	return claudeEntryRuns(t)[superauto.EntrySuperAuto]
 }
 
-// checkIssuedModels requires run_started to journal models, every issued
-// instruction that names a tier to carry exactly models[tier] as its
-// dispatch.model, and at least one such instruction. It returns the issued
-// instruction records, whole.
 func checkIssuedModels(t *testing.T, entry string, r evalRun, models map[string]string) []string {
 	t.Helper()
 	recs, err := verify.ReadJournal(r.stateDir, r.run)
@@ -176,7 +157,7 @@ func TestHarnessConfigurationPerEntry(t *testing.T) {
 		t.Run(harness, func(t *testing.T) {
 			t.Parallel()
 			models := rowModels(harness)
-			runs := map[string]evalRun{}
+			var runs map[string]evalRun
 			if harness == "claude" {
 				runs = claudeEntryRuns(t)
 			} else {
@@ -194,40 +175,10 @@ func TestHarnessConfigurationPerEntry(t *testing.T) {
 					}
 				}
 			}
-			if harness != "codex" {
-				return
-			}
-			// The superroast round renders assemble-args with the run's models
-			// only: the journaled argv names GPT ids and no Claude model. (The
-			// stub skills root's script ignores the flag, so the argv is the
-			// rendered artifact here.)
-			recs, err := verify.ReadJournal(runs[superauto.EntrySuperRoast].stateDir, runs[superauto.EntrySuperRoast].run)
-			if err != nil {
-				t.Fatal(err)
-			}
-			seen := 0
-			for _, rec := range recs {
-				d := string(rec.Data)
-				if !strings.Contains(d, "assemble-args") || !strings.Contains(d, "--resolved-models") {
-					continue
-				}
-				seen++
-				if m := claudeNames.FindString(d); m != "" {
-					t.Errorf("seq %d %s: assemble-args names %q: %s", rec.Seq, rec.Kind, m, snippet(d, m))
-				}
-				if !strings.Contains(d, "gpt-6") {
-					t.Errorf("seq %d %s: assemble-args names no GPT model id: %s", rec.Seq, rec.Kind, d)
-				}
-			}
-			if seen == 0 {
-				t.Fatal("no journal record carries the assemble-args argv with --resolved-models")
-			}
 		})
 	}
 }
 
-// A generic harness has no row: a --model-map naming every tier is the only way
-// to run, and every dispatch.model then comes from the map.
 func TestGenericHarnessWithFullModelMap(t *testing.T) {
 	t.Parallel()
 	if testing.Short() {
@@ -250,37 +201,21 @@ func snippet(s, at string) string {
 	return s[max(0, i-60):min(len(s), i+60)]
 }
 
-// checkReviewUnitsFresh requires the scripted run to flag no review-class unit
-// in review provenance: the oracle claims every unit with context fresh, as the
-// issued started template tells a coordinator to. Entries that run a review
-// (super-code and the roast) must also have settled at least one, or the check
-// would pass on a status that lists nothing.
 func checkReviewUnitsFresh(t *testing.T, entry string, r evalRun) {
 	t.Helper()
-	raw, err := json.Marshal(r.status)
-	if err != nil {
-		t.Fatal(err)
-	}
-	gaps, err := superauto.ReviewContextGaps(raw)
-	if err != nil {
-		t.Fatalf("%s: %v", entry, err)
-	}
-	if len(gaps) != 0 {
-		t.Errorf("%s: review-class units not confirmed fresh: %q", entry, gaps)
-	}
 	if entry == superauto.EntrySuperDesign {
 		return
 	}
 	reviews := 0
 	for _, u := range r.status.Units {
-		if strings.HasSuffix(u.Class, "/Review") || strings.HasSuffix(u.Class, "/FinalRev") || strings.HasSuffix(u.Class, "/RoastSeatJudge") || strings.HasSuffix(u.Class, "/RoastScoutRun") {
+		if strings.HasSuffix(u.Class, "/RoastSeatJudge") || strings.HasSuffix(u.Class, "/RoastScoutRun") || strings.HasSuffix(u.Class, "/RoastDedupe") || strings.HasSuffix(u.Class, "/RoastReport") {
 			reviews++
-			if u.Context != "fresh" {
-				t.Errorf("%s: %s context %q", entry, u.Name, u.Context)
+			if u.Context != string(wf.ContextFresh) {
+				t.Errorf("%s: %s context %q, want fresh", entry, u.Name, u.Context)
 			}
 		}
 	}
 	if reviews == 0 {
-		t.Errorf("%s: no review-class unit in the final status; the freshness check measured nothing", entry)
+		t.Errorf("%s: no roast agent unit in the final status; the freshness check measured nothing", entry)
 	}
 }

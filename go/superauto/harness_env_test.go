@@ -10,7 +10,17 @@ import (
 )
 
 // harnessMarkers are the variables the engine detects a harness from.
-var harnessMarkers = []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THREAD_ID"}
+var harnessMarkers = []string{
+	"CLAUDECODE",
+	"CLAUDE_CODE_ENTRYPOINT",
+	"CLAUDE_CODE_SESSION_ID",
+	"CODEX_THREAD_ID",
+	"HERMES_SESSION_ID",
+	"PI_SESSION_ID",
+	"ANTIGRAVITY_CONVERSATION_ID",
+	"ANTIGRAVITY_APP_DATA_DIR",
+	"OPENCODE",
+}
 
 // TestMain makes the process look like a Claude Code session and nothing else:
 // wftest starts runs with no way to name a harness, so the engine detects one

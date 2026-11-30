@@ -31,17 +31,13 @@
 set -euo pipefail
 
 USAGE="register --skill <name> --worktree <dir> [--workspace <dir>] [--harness H] [--run-md P] [--ledger P] [--epic E] [--run-tag T] [--session S] | clear [--session S] [--worktree D] | get <session_id> [--cwd D] [--subagent] [--own-only] | prune"
-RUN_RECORD_DIR="$(cd "$(dirname "$0")" && pwd)/../../super-auto/scripts"
-# run_phase RUN_MD prints the run's phase as run.md shows it (a skipped one keeps " (skipped)"):
-# through the run record's reader for a run that keeps the record (run.json, or format.json's
-# "run":1 marker), else the legacy reader of run.md text (run-legacy-facts.awk, first line wins).
+# run_phase RUN_MD prints the run's phase as run.md (or engine status.json) shows it:
 run_phase() {
   local rd; rd=$(dirname "$1")
-  if [ -e "$rd/run.json" ] || { [ -f "$rd/format.json" ] && grep -q '"run":1' "$rd/format.json"; }; then
-    node "$RUN_RECORD_DIR/run-record.mjs" get --run "$1" --field phase 2>/dev/null
-  else
-    awk -f "$RUN_RECORD_DIR/run-legacy-facts.awk" "$1" 2>/dev/null | awk -F '\t' '$1 == "phase" { print $2 ($3 == 1 ? " (skipped)" : ""); exit }'
+  if [ -f "$rd/status.json" ] && command -v jq >/dev/null 2>&1 && [ "$(jq -r '.ended // false' "$rd/status.json" 2>/dev/null || true)" = "true" ]; then
+    printf 'done\n'; return
   fi
+  awk -F': *' '/^phase:[[:space:]]*/ { sub(/[[:space:]\r]+$/, "", $2); print $2; exit }' "$1" 2>/dev/null || true
 }
 
 store_dir() { printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/superpowers/active-runs"; }

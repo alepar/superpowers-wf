@@ -13,27 +13,22 @@ import (
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
-// The offline tier of the entries besides superauto (TestOfflineSuperAuto runs
-// that one): superdesign, then supercode on the epic it filed in the same
-// worktree, then superroast of the branch they built, each a run of its own
-// in one fixture repo, answered by the tinycalc oracle. The params are the
-// ones `./super run` derives, spelled out: the engine derives nothing (the
-// CLI does, see cmd/super).
-
-// entryParams are the params shared by the three runs: slug tinycalc keeps
-// every run on the integration worktree the oracle knows.
 func entryParams(kv ...string) map[string]string {
-	p := map[string]string{"slug": "tinycalc", "runTag": "t1", "tools": "subagents",
-		"repo": ".", "base": "main",
-		// Finish's upstream-feedback hook reads these two.
-		"skillVersion": "6.8"}
+	p := map[string]string{
+		"slug":         "tinycalc",
+		"runTag":       "t1",
+		"tools":        "subagents",
+		"repo":         ".",
+		"base":         "main",
+		"skillVersion": "6.8",
+	}
 	for i := 0; i+1 < len(kv); i += 2 {
 		p[kv[i]] = kv[i+1]
 	}
 	return p
 }
 
-// settled is the result of the child Sub state settled in r.
+// settled reads the output of a child Sub state settled in r.
 func settled(t *testing.T, r evalRun, state string, into any) {
 	t.Helper()
 	recs, err := verify.ReadJournal(r.stateDir, r.run)
@@ -52,6 +47,25 @@ func settled(t *testing.T, r evalRun, state string, into any) {
 	t.Fatalf("no %s child settled in %s", state, r.run)
 }
 
+// accepted reads the accepted JSON output of a state in r.
+func accepted(t *testing.T, r evalRun, state string, into any) {
+	t.Helper()
+	recs, err := verify.ReadJournal(r.stateDir, r.run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rec := range recs {
+		var d struct{ Output json.RawMessage }
+		if rec.Kind == wf.JournalAccepted && rec.State == state && json.Unmarshal(rec.Data, &d) == nil {
+			if err := json.Unmarshal(d.Output, into); err != nil {
+				t.Fatalf("decode %s output: %v (%s)", state, err, d.Output)
+			}
+			return
+		}
+	}
+	t.Fatalf("no accepted output for %s in %s", state, r.run)
+}
+
 func ended(t *testing.T, r evalRun, terminals ...string) {
 	t.Helper()
 	if r.err != nil {
@@ -67,60 +81,35 @@ func ended(t *testing.T, r evalRun, terminals ...string) {
 	t.Fatalf("%s ended at %s (%s), want one of %v", r.run, r.status.Terminal, r.status.Outcome, terminals)
 }
 
-// TestOfflineEntries: the design, code and roast entries chained in one fixture
-// repo (the shared claude entry runs: superdesign files the epic, supercode
-// drains it, a standalone superroast reviews the code alone).
+// TestOfflineEntries exercises the standalone superdesign, supercode, and
+// superroast entries in the collapsed workflow on the scripted tinycalc fixture.
 func TestOfflineEntries(t *testing.T) {
 	t.Parallel()
 	runs := claudeEntryRuns(t)
+
 	design := runs[superauto.EntrySuperDesign]
-	ended(t, design, "Ready")
-	var dr superauto.DesignResult
-	settled(t, design, "Design", &dr)
-	if dr.EpicID == "" {
-		t.Fatal("superdesign settled with no epic id")
+	ended(t, design, "Done")
+	var dp superauto.DesignPlan
+	accepted(t, design, "Design", &dp)
+	if dp.SpecPathString() == "" || len(dp.Tasks) == 0 {
+		t.Errorf("superdesign DesignPlan missing spec or tasks: %+v", dp)
 	}
 
 	code := runs[superauto.EntrySuperCode]
-	ended(t, code, "Drained")
-	var cr superauto.CodeResult
-	settled(t, code, "Code", &cr)
-	if cr.Outcome != superauto.CodeDrainedOutcome {
-		t.Errorf("supercode outcome %q, want %q", cr.Outcome, superauto.CodeDrainedOutcome)
+	ended(t, code, "Done")
+	var doc superauto.ReportDocument
+	accepted(t, code, "Assess", &doc)
+	if !doc.Assessment.Ready || doc.Assessment.Outcome != wf.Success {
+		t.Errorf("supercode assessment not ready/success: %+v", doc.Assessment)
 	}
 
-	// The roast reviews the code alone (codeOnlyRange): super-auto/tinycalc also
-	// holds the design and run records, which a standalone round cannot vouch for.
 	roast := runs[superauto.EntrySuperRoast]
-	ended(t, roast, "Converged", "NotConverged")
+	ended(t, roast, "Done")
 	var rr superauto.RoastResult
-	settled(t, roast, "Roast", &rr)
-	// A standalone PR round derives readiness from the range's diff (the fixture
-	// range holds no run records): readiness is complete, so the only thing
-	// between this round and Converged is that it is round 1 (invariant 10).
-	if cov := roastCoverage(t, roast); !cov.ReadinessComplete {
-		t.Errorf("superroast pr readiness incomplete: %+v", cov)
+	settled(t, roast, "RoastRun", &rr)
+	if rr.ReportMarkdown == "" && rr.Verdict == "" {
+		t.Errorf("superroast settled with empty result: %+v", rr)
 	}
-	if rr.Report.Path == "" {
-		t.Error("superroast settled with no report")
-	}
-}
-
-// roastCoverage is the RoastRouteCoverage result the roast child computed in r.
-func roastCoverage(t *testing.T, r evalRun) superauto.RoastCoverage {
-	t.Helper()
-	recs, err := verify.ReadJournal(r.stateDir, r.run)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, rec := range recs {
-		var d struct{ Output superauto.RoastCoverage }
-		if rec.Kind == wf.JournalAccepted && rec.State == "RoastRouteCoverage" && json.Unmarshal(rec.Data, &d) == nil {
-			return d.Output
-		}
-	}
-	t.Fatalf("no RoastRouteCoverage result in %s", r.run)
-	return superauto.RoastCoverage{}
 }
 
 // codeOnlyRange makes branch review/code: main plus the Go files of branch as

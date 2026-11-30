@@ -1,6 +1,8 @@
 package superauto
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -11,721 +13,438 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
-// The fix loop reads a roast round from the typed RoastReportResult the roast
-// pipeline writes beside the rendered report (RoastReportJSONPath). Nothing
-// below reads the report markdown.
-
-// roastReportJSONPathOf is the typed result beside the rendered report at path.
-func roastReportJSONPathOf(path string) string {
-	if path == "" {
-		return ""
-	}
-	return strings.TrimSuffix(path, ".md") + ".report.json"
+// RoastID mints a deterministic 12-hex content identity for a new finding.
+func RoastID(location, claim string) string {
+	sum := sha256.Sum256([]byte(oneLine(location) + "\n" + oneLine(claim)))
+	return hex.EncodeToString(sum[:6])
 }
 
-// parseRoastReportJSON decodes the typed result and holds it to its check, so a
-// truncated or hand-edited file is an unreadable report, never a clean one.
-func parseRoastReportJSON(s string) (RoastReportResult, error) {
-	var r RoastReportResult
-	if err := json.Unmarshal([]byte(s), &r); err != nil {
-		return RoastReportResult{}, fmt.Errorf("roast report result: %w", err)
-	}
-	if err := checkRoastReport(r); err != nil {
-		return RoastReportResult{}, fmt.Errorf("roast report result: %w", err)
-	}
-	return r, nil
-}
-
-// roastFindingKey is a confirmed finding's `[SEV] <location>` key: display
-// text the ledger keeps and the report shows (agents name findings by ID,
-// sw-nnj7). Its location is roastKeyLocation's, the one form the report line
-// renders, so a script reading that line reads the same key.
-func roastFindingKey(f ReportFinding) string {
-	return "[" + string(f.Severity) + "] " + roastKeyLocation(f.Location)
-}
-
-// roastKeyLocation is a location as a key and a report line carry it: on one
-// line (whitespace folded), with no " — ", the report line's separator.
-func roastKeyLocation(location string) string {
-	return strings.ReplaceAll(oneLine(location), " \u2014 ", " - ")
-}
-
-// roastKeys is the round's confirmed finding keys, one per line, in report order.
-func roastKeys(r RoastReportResult) []string {
-	keys := make([]string, 0, len(r.Confirmed))
-	for _, f := range r.Confirmed {
-		keys = append(keys, roastFindingKey(f))
-	}
-	return keys
-}
-
-// roastKeysText is the keys file: one key per line.
-func roastKeysText(r RoastReportResult) string {
-	if len(r.Confirmed) == 0 {
-		return ""
-	}
-	return strings.Join(roastKeys(r), "\n") + "\n"
-}
-
-// roastDegraded reports whether the result is the reporter's fallback: it
-// confirms nothing because the reporter failed, so its empty findings are
-// never clean.
-func roastDegraded(r RoastReportResult) bool {
-	return slices.Contains(r.Qualifiers, RoastDegradedQualifier)
-}
-
-// roastVerdictOf reduces a roast report to the verdict the fix loop routes on.
-// converged is the engine's `converged` qualifier; a confirmed finding whose
-// claim carries [fix-regression] makes it a regression.
-func roastVerdictOf(r RoastReportResult) topVerdict {
-	converged := slices.Contains(r.Qualifiers, "converged")
-	regression := len(regressionItemsFrom(r)) > 0
-	switch {
-	case converged && regression:
-		return verdictRegression
-	case converged:
-		return verdictConverged
-	}
-	return verdictOpen
-}
-
-// regressionItemsFrom is the confirmed findings tagged [fix-regression]. The key
-// is the finding's key, the text its claim with the evidence.
-func regressionItemsFrom(r RoastReportResult) []regressionItem {
-	var out []regressionItem
-	for _, f := range r.Confirmed {
-		if !strings.Contains(f.Claim, regressionTag) {
+func pooledFindings(out []RoastRawFinding, j wf.MapResult[string, RoastScoutResult]) []RoastRawFinding {
+	for _, k := range slices.Sorted(maps.Keys(j.Items)) {
+		in := j.Items[k]
+		if in.BudgetStopped || in.Class == wf.Unavailable || in.Terminal != "RoastScoutDone" {
 			continue
 		}
-		out = append(out, regressionItem{Key: roastFindingKey(f), Text: roastFindingKey(f) + " — " + oneLine(f.Claim) + "\nevidence: " + oneLine(f.Evidence)})
-	}
-	return out
-}
-
-// FindingDisposition is a fix loop's settlement record, carried from round to
-// round: RoastInput.Disposition in, RoastResult.Disposition out (the input plus
-// the round's confirmed findings). Confirmed is every earlier round's confirmed
-// findings; Applied the keys the fixer's typed result names as applied, and
-// Deferred the keys a deferral record covers. Accumulated across rounds, so a
-// finding confirmed in round N stays open in round N+1 until settled, whether or
-// not round N+1 finds it again.
-//
-// The key is roastFindingKey of the reporter's finding, `[SEV] <location>`: the
-// key the round's report shows the fixer and the ledger carries.
-// checkRoastReport makes it unique within a report, and the carried findings are
-// the reporter's own, never rewritten by a later round, so a fixer that echoes
-// the key from the report settles exactly that finding. A later round that finds
-// the same problem again under a rewritten location is a new open finding: the
-// strict direction.
-type FindingDisposition struct {
-	NoAdmittedWork bool            `json:"noAdmittedWork,omitempty"`
-	Confirmed      []ReportFinding `json:"confirmed,omitempty"`
-	Applied        []string        `json:"applied,omitempty"`
-	Deferred       []string        `json:"deferred,omitempty"`
-	// DeferredIDs is the design fixer's disposition of specific ledger
-	// entries, independent of their grade, location spelling or alias.
-	DeferredIDs []string `json:"deferredIds,omitempty"`
-	// Unlanded is the keys whose fix bead was filed but never closed (parked,
-	// or left open by a launch that carried on without it): the fix never
-	// landed, so the finding is not settled, whatever a later round's panel
-	// finds (spw-dcs).
-	Unlanded []string `json:"unlanded,omitempty"`
-	// Redesigns is the applied-redesign count (roastDesignRound) when the record was last stamped:
-	// the roast input resets the record once a later redesign has applied, because
-	// the redesign addressed the carried findings (see resetForRedesign).
-	Redesigns int `json:"redesigns,omitempty"`
-}
-
-// resetForRedesign is the record a roast round starts from when cycles redesigns
-// have applied: a redesign that applied rewrote the specs the carried
-// findings were confirmed against, so they are settled and the re-roast judges
-// the code afresh. The record is stamped with cycles so the next round does not
-// reset again.
-func (d FindingDisposition) resetForRedesign(cycles int) FindingDisposition {
-	if d.Redesigns < cycles {
-		return FindingDisposition{Redesigns: cycles}
-	}
-	return d
-}
-
-func (d FindingDisposition) settles(key string) bool {
-	return !slices.Contains(d.Unlanded, key) && (slices.Contains(d.Applied, key) || slices.Contains(d.Deferred, key))
-}
-
-// merge is the union of two records: findings by key (first kept), keys by value.
-func (d FindingDisposition) merge(o FindingDisposition) FindingDisposition {
-	out := FindingDisposition{
-		Confirmed:   uniqueFindings(append(slices.Clone(d.Confirmed), o.Confirmed...)),
-		DeferredIDs: dedupeKeys(d.DeferredIDs, o.DeferredIDs),
-		Redesigns:   max(d.Redesigns, o.Redesigns),
-	}
-	for _, k := range append(slices.Clone(d.Applied), o.Applied...) {
-		if !slices.Contains(out.Applied, k) {
-			out.Applied = append(out.Applied, k)
-		}
-	}
-	for _, k := range append(slices.Clone(d.Deferred), o.Deferred...) {
-		if !slices.Contains(out.Deferred, k) {
-			out.Deferred = append(out.Deferred, k)
-		}
-	}
-	// o is the later record: a fix that landed since takes its key out of
-	// Unlanded, and one that did not land since takes it out of Applied.
-	for _, k := range append(slices.Clone(d.Unlanded), o.Unlanded...) {
-		if !slices.Contains(out.Unlanded, k) && !slices.Contains(o.Applied, k) {
-			out.Unlanded = append(out.Unlanded, k)
-		}
-	}
-	out.Applied = slices.DeleteFunc(out.Applied, func(k string) bool { return slices.Contains(o.Unlanded, k) })
-	return out
-}
-
-func uniqueFindings(fs []ReportFinding) []ReportFinding {
-	var out []ReportFinding
-	seen := map[string]bool{}
-	for _, f := range fs {
-		if k := roastFindingKey(f); !seen[k] {
-			seen[k] = true
-			out = append(out, f)
+		for _, f := range in.Result.Findings {
+			f.Category = in.Result.Lane
+			raw := RoastRawFinding{
+				ID:                len(out) + 1,
+				RoastScoutFinding: f,
+				Family:            in.Result.Family,
+			}
+			out = append(out, raw)
 		}
 	}
 	return out
 }
 
-// openConfirmed is the one open-confirmed set: the current round's confirmed
-// findings plus the record's earlier ones (by key, once each), at any severity,
-// that are not on a ReviewExcludes path. An earlier finding the record settles
-// leaves the set. A current one leaves only by a deferral: the panel confirmed
-// it again this round, so an applied fix that named its key did not hold, but a
-// deferral records a decision not to fix it, which re-confirming does not undo.
-// The roast's
-// converged rule (roastConverged, design and code mode alike) and the report's
-// Open issues both read it.
-func openConfirmed(current []ReportFinding, d FindingDisposition) []ReportFinding {
-	cur := map[string]bool{}
-	for _, f := range current {
-		cur[roastFindingKey(f)] = true
+func mergeDedupeGroups(pool []RoastRawFinding, groups []RoastDedupeGroup) []RoastFinding {
+	byID := make(map[int]RoastRawFinding, len(pool))
+	for _, f := range pool {
+		byID[f.ID] = f
 	}
-	reported := append(slices.Clone(current), d.Confirmed...)
-	// Remove the exact design entries before report-key deduplication. The
-	// next round can confirm a different claim at the same location.
-	reported = slices.DeleteFunc(reported, func(f ReportFinding) bool {
-		return slices.Contains(d.DeferredIDs, roastLedgerID(f.ledgerID, f.Location, f.Claim))
+	sorted := slices.Clone(groups)
+	slices.SortStableFunc(sorted, func(a, b RoastDedupeGroup) int {
+		if a.Rank != b.Rank {
+			return a.Rank - b.Rank
+		}
+		return a.IDs[0] - b.IDs[0]
 	})
-	var out []ReportFinding
-	for _, f := range keptReportFindings(uniqueFindings(reported)) {
-		if k := roastFindingKey(f); !slices.Contains(d.Deferred, k) && (cur[k] || !d.settles(k)) {
-			out = append(out, f)
+	out := make([]RoastFinding, 0, len(sorted))
+	for i, g := range sorted {
+		var members []RoastRawFinding
+		for _, id := range g.IDs {
+			if m, ok := byID[id]; ok {
+				members = append(members, m)
+			}
+		}
+		if len(members) == 0 {
+			continue
+		}
+		first := members[0]
+		claim := first.Claim
+		if strings.TrimSpace(g.MergedClaim) != "" {
+			claim = strings.TrimSpace(g.MergedClaim)
+		}
+		var lanes, families []string
+		var evidences, locs []string
+		ext := false
+		for _, m := range members {
+			if !slices.Contains(lanes, m.Category) && m.Category != "" {
+				lanes = append(lanes, m.Category)
+			}
+			if m.Family != "" && !slices.Contains(families, m.Family) {
+				families = append(families, m.Family)
+			}
+			if m.External {
+				ext = true
+			}
+			if m.Location != "" && !slices.Contains(locs, m.Location) {
+				locs = append(locs, m.Location)
+			}
+			if m.Evidence != "" && !slices.Contains(evidences, m.Evidence) {
+				evidences = append(evidences, m.Evidence)
+			}
+		}
+		var ledgerID string
+		if g.LedgerID != nil {
+			ledgerID = *g.LedgerID
+		}
+		out = append(out, RoastFinding{
+			ID:                 fmt.Sprintf("F%d", i+1),
+			LedgerID:           ledgerID,
+			Claim:              claim,
+			Location:           strings.Join(locs, "; "),
+			Paths:              unionPaths(members),
+			Lines:              unionLines(members),
+			Category:           first.Category,
+			Lanes:              lanes,
+			External:           ext,
+			Evidence:           strings.Join(evidences, " | "),
+			Kind:               string(first.Kind),
+			Spike:              first.Spike,
+			PreviouslyRejected: first.PreviouslyRejected,
+			SuggestedSeverity:  string(g.SuggestedSeverity),
+			Families:           families,
+		})
+	}
+	return out
+}
+
+func fallbackDedupeFindings(pool []RoastRawFinding) []RoastFinding {
+	out := make([]RoastFinding, 0, len(pool))
+	for i, m := range pool {
+		var families []string
+		if m.Family != "" {
+			families = []string{m.Family}
+		}
+		out = append(out, RoastFinding{
+			ID:                 fmt.Sprintf("F%d", i+1),
+			Claim:              m.Claim,
+			Location:           m.Location,
+			Paths:              m.Paths,
+			Lines:              m.Lines,
+			Category:           m.Category,
+			Lanes:              []string{m.Category},
+			External:           m.External,
+			Evidence:           m.Evidence,
+			Kind:               string(m.Kind),
+			Spike:              m.Spike,
+			PreviouslyRejected: m.PreviouslyRejected,
+			SuggestedSeverity:  string(SeverityShouldFix),
+			Families:           families,
+		})
+	}
+	return out
+}
+
+func roastDedupeCandidates(raw []RoastRawFinding, prior []RoastLedgerEntry) []RoastLedgerCandidate {
+	files := map[string]bool{}
+	for _, f := range raw {
+		for _, p := range f.Paths {
+			files[p.String()] = true
+		}
+	}
+	var out []RoastLedgerCandidate
+	for _, e := range prior {
+		if e.Status == "resolved" {
+			continue
+		}
+		if len(files) == 0 || slices.ContainsFunc(e.Keys, func(k string) bool { return files[k] }) {
+			out = append(out, RoastLedgerCandidate{ID: e.ID, Anchor: e.Anchor, Claim: e.Claim})
 		}
 	}
 	return out
 }
 
-// roastLedgerID uses the ledger entry selected by dedupe, or derives an ID
-// from the current anchor and claim for an unmatched finding.
-func roastLedgerID(existing, location, claim string) string {
-	if existing != "" {
-		return existing
+func judgeSelect(fs []RoastFinding, cap int) (judged, unjudged, overflowed []RoastFinding) {
+	if cap <= 0 {
+		cap = DefaultJudgeCap
 	}
-	return RoastID(location, claim)
-}
-
-// freshLedgerID keeps an uncorroborated proposal separate even when the usual
-// hash of the current wording equals the cited ID.
-func (f RoastFinding) freshLedgerID() string {
-	id := RoastID(f.Location, f.Claim)
-	if id == f.LedgerID {
-		return separateRoastID(id)
-	}
-	return id
-}
-
-func (f RoastFinding) resolvedLedgerID() string {
-	if f.allocatedLedgerID != "" {
-		return f.allocatedLedgerID
-	}
-	return f.freshLedgerID()
-}
-
-func identityEligible(panel wf.Instance[RoastPanelVerdict]) bool {
-	v := panel.Result
-	return !panel.BudgetStopped && panel.Class != wf.Unavailable && v.Confirmed && !v.NotVerified && mustFixSeverity(v.Severity)
-}
-
-// allocateRoastLedgerIDs reserves approved links before assigning any fallback.
-// An implicit re-report can keep its usual ID if another group has yet to
-// claim it this round. An unapproved proposal gets its own ID.
-func allocateRoastLedgerIDs(l Ledger, items RoastDeduped, panels wf.MapResult[string, RoastPanelVerdict], votes wf.MapResult[string, RoastIdentityVote]) RoastDeduped {
-	items.Findings = slices.Clone(items.Findings)
-	items.Unjudged = slices.Clone(items.Unjudged)
-	items.Overflowed = slices.Clone(items.Overflowed)
-	groups := [][]RoastFinding{items.Findings, items.Unjudged, items.Overflowed}
-
-	occupied := make(map[string]bool, len(l.Entries))
-	for _, e := range l.Entries {
-		occupied[e.ID] = true
-		if e.Fingerprint != "" {
-			occupied[e.Fingerprint] = true
+	rank := map[string]int{"Blocking": 0, "Should-fix": 1, "": 2}
+	var candidates []RoastFinding
+	for _, f := range fs {
+		if _, ok := rank[f.SuggestedSeverity]; ok {
+			candidates = append(candidates, f)
+		} else {
+			unjudged = append(unjudged, f)
 		}
 	}
-	assigned := map[string]bool{}
-	for i := range items.Findings {
-		f := &items.Findings[i]
-		key := findingKey(i)
-		vote := votes.Items[key]
-		if f.LedgerID != "" && identityEligible(panels.Items[key]) &&
-			!vote.BudgetStopped && vote.Class != wf.Unavailable && vote.Result.SameDefect == sameDefectYes {
-			f.allocatedLedgerID = f.LedgerID
-			assigned[f.LedgerID], occupied[f.LedgerID] = true, true
+	slices.SortStableFunc(candidates, func(a, b RoastFinding) int { return rank[a.SuggestedSeverity] - rank[b.SuggestedSeverity] })
+	if len(candidates) > cap {
+		overflowed = append(overflowed, candidates[cap:]...)
+		candidates = candidates[:cap]
+	}
+	return append([]RoastFinding{}, candidates...), unjudged, overflowed
+}
+
+func mustFixSeverity(severity string) bool {
+	return severity == string(SeverityBlocking) || severity == string(SeverityShouldFix)
+}
+
+func roastVotesAgree(votes []RoastSeatVote) bool {
+	return len(votes) == 2 && (votes[0].Verdict == "CONFIRM" || votes[0].Verdict == "REJECT") &&
+		votes[0].Verdict == votes[1].Verdict && mustFixSeverity(votes[0].Severity) == mustFixSeverity(votes[1].Severity)
+}
+
+func countVerdict(votes []RoastSeatVote, v string) int {
+	n := 0
+	for _, vote := range votes {
+		if vote.Verdict == v {
+			n++
 		}
 	}
-	for _, fs := range groups {
-		for i := range fs {
-			f := &fs[i]
-			if f.LedgerID == "" {
-				id := f.freshLedgerID()
-				if !assigned[id] {
-					f.allocatedLedgerID = id
-					assigned[id], occupied[id] = true, true
+	return n
+}
+
+var roastSeverities = []string{string(SeverityBlocking), string(SeverityShouldFix), string(SeverityNit), string(SeverityFYI)}
+var roastKinds = []string{"GAP", "UNVERIFIED-ASSUMPTION", "ISSUE"}
+var roastVerdicts = []string{"CONFIRM", "REJECT", "UNVERIFIED"}
+
+func confirmedSeverity(votes []RoastSeatVote) string {
+	best := len(roastSeverities)
+	for _, v := range votes {
+		if i := slices.Index(roastSeverities, v.Severity); v.Verdict == "CONFIRM" && i >= 0 && i < best {
+			best = i
+		}
+	}
+	if best == len(roastSeverities) {
+		return ""
+	}
+	return roastSeverities[best]
+}
+
+func roastPanelVerdict(id string, votes []RoastSeatVote, quorum int) RoastPanelVerdict {
+	out := RoastPanelVerdict{Finding: id, Votes: votes, NotVerified: true}
+	if countVerdict(votes, "CONFIRM") >= quorum {
+		out.Confirmed, out.NotVerified = true, false
+		confirming := []RoastSeatVote{}
+		severe := 0
+		for _, v := range votes {
+			if v.Verdict == "CONFIRM" {
+				confirming = append(confirming, v)
+				if mustFixSeverity(v.Severity) {
+					severe++
 				}
 			}
 		}
-	}
-	for _, fs := range groups {
-		for i := range fs {
-			f := &fs[i]
-			if f.allocatedLedgerID != "" {
-				continue
-			}
-			base := RoastID(f.Location, f.Claim)
-			id := base
-			for attempt := 0; id == f.LedgerID || occupied[id]; attempt++ {
-				id = separateRoastID(base, f.ID, strconv.Itoa(attempt))
-			}
-			f.allocatedLedgerID = id
-			occupied[id] = true
+		if severe < quorum {
+			confirming = slices.DeleteFunc(confirming, func(v RoastSeatVote) bool { return mustFixSeverity(v.Severity) })
 		}
-	}
-	return items
-}
-
-func roastDedupeCandidates(raw []RoastRawFinding, l Ledger) []RoastLedgerCandidate {
-	files := map[string]bool{}
-	for _, f := range raw {
-		for _, location := range reFileLocation.FindAllString(f.Location, -1) {
-			file, _, _ := strings.Cut(location, ":")
-			files[file] = true
-		}
-	}
-	hasFile := func(location string) bool {
-		for _, match := range reFileLocation.FindAllString(location, -1) {
-			file, _, _ := strings.Cut(match, ":")
-			if files[file] {
-				return true
-			}
-		}
-		return false
-	}
-	out := []RoastLedgerCandidate{}
-	for _, e := range l.Entries {
-		if live(e) && (hasFile(e.Anchor) || slices.ContainsFunc(e.Keys, hasFile)) {
-			out = append(out, RoastLedgerCandidate{ID: e.ID, Anchor: e.Anchor, Claim: e.Text})
-		}
+		out.Severity = confirmedSeverity(confirming)
+	} else if countVerdict(votes, "REJECT") >= quorum {
+		out.NotVerified = false
 	}
 	return out
 }
 
-// judgedConfirmed is the round's findings the panel confirmed, in the report's
-// finding shape, so convergence reads them before the reporter has run.
-func judgedConfirmed(items []RoastFinding, j wf.MapResult[string, RoastPanelVerdict]) []ReportFinding {
-	var out []ReportFinding
-	for i, f := range items {
-		in := j.Items[findingKey(i)]
-		if in.BudgetStopped || in.Class == wf.Unavailable || !in.Result.Confirmed {
-			continue
-		}
-		var obligation *Obligation
-		for _, vote := range in.Result.Votes {
-			if vote.Seat == "reproduce" && vote.Verdict == "CONFIRM" && vote.Obligation.complete() {
-				obligation = vote.Obligation
-				break
-			}
-		}
-		claim := f.Claim
-		if f.RequireObligation && slices.Contains(f.Lanes, "regression") && !strings.Contains(claim, regressionTag) {
-			claim = regressionTag + " " + claim
-		}
-		out = append(out, ReportFinding{Severity: RoastSeverity(in.Result.Severity), Location: f.Location, Paths: f.Paths, Lines: f.Lines, Claim: claim,
-			Evidence: f.Evidence, ledgerID: f.allocatedLedgerID, Obligation: obligation})
+func identityEligibleVerdict(v RoastPanelVerdict) bool {
+	return v.Confirmed && !v.NotVerified && mustFixSeverity(v.Severity)
+}
+
+func panelPacket(f RoastFinding, v RoastPanelVerdict, priorLedgerID string) map[string]any {
+	route := "unverified"
+	switch {
+	case v.Confirmed:
+		route = "confirmed"
+	case !v.NotVerified:
+		route = "rejected"
 	}
-	return out
+	p := map[string]any{
+		"finding":      f,
+		"votes":        v.Votes,
+		"tier":         "panel",
+		"valid":        len(v.Votes),
+		"defaultRoute": route,
+	}
+	if v.Confirmed {
+		p["severity"] = v.Severity
+	}
+	if priorLedgerID != "" {
+		p["ledgerId"] = priorLedgerID
+	}
+	return p
 }
 
-func roastCycleEnabled(in RoastInput) bool {
-	return in.Cycle != nil && !in.SinglePass && in.Readiness.orRunBacked() != ReadinessStandalone &&
-		(in.Source == SourceAmendRoast || in.Source == SourceCodeRoast && in.Iteration >= 2)
+func findingExcluded(p string) bool {
+	return ReviewExcluded(p)
 }
 
-func roastAssembleContext(plan RoastPlan, readiness RoastReadiness) (RoastReadinessOut, error) {
-	b, err := json.Marshal(struct {
-		RoastReadiness
-		Cycle       *RoastCycle `json:"cycle,omitempty"`
-		ScopedAmend bool        `json:"scopedAmend,omitempty"`
-	}{readiness, plan.Cycle, plan.ScopedAmend})
-	return RoastReadinessOut{ReadinessJSON: string(b)}, err
+// buildFallbackReport builds a deterministic RoastReportResult directly from
+// panel verdicts when the RoastReport agent fails or is skipped on empty findings.
+func buildFallbackReport(verdicts []RoastPanelVerdict, itemsByID map[string]RoastFinding, unjudged, overflowed []RoastFinding, seatAgreement string, degraded bool) RoastReportResult {
+	res := RoastReportResult{
+		Verdict:       "clean",
+		Qualifiers:    []string{},
+		Confirmed:     []ReportFinding{},
+		Rejected:      []string{},
+		Nits:          []string{},
+		Escalations:   []string{},
+		SeatAgreement: seatAgreement,
+	}
+	if res.SeatAgreement == "" {
+		res.SeatAgreement = "not available"
+	}
+	if degraded {
+		res.Qualifiers = append(res.Qualifiers, RoastDegradedQualifier)
+	}
+	highestRank := len(roastSeverities)
+	for _, v := range verdicts {
+		f := itemsByID[v.Finding]
+		switch {
+		case v.Confirmed:
+			ev := f.Evidence
+			for _, sv := range v.Votes {
+				if sv.Verdict == "CONFIRM" && sv.Evidence != "" {
+					ev = sv.Evidence
+					break
+				}
+			}
+			sev := RoastSeverity(v.Severity)
+			if sev == "" {
+				sev = SeverityShouldFix
+			}
+			if idx := slices.Index(roastSeverities, string(sev)); idx >= 0 && idx < highestRank {
+				highestRank = idx
+			}
+			res.Confirmed = append(res.Confirmed, ReportFinding{
+				FindingID: f.ID,
+				Severity:  sev,
+				Location:  f.Location,
+				Paths:     f.Paths,
+				Lines:     f.Lines,
+				Claim:     f.Claim,
+				Evidence:  ev,
+				LedgerID:  v.ApprovedLedgerID,
+			})
+		case !v.NotVerified:
+			reason := "rejected by panel"
+			for _, sv := range v.Votes {
+				if sv.Verdict == "REJECT" && sv.Evidence != "" {
+					reason = sv.Evidence
+					break
+				}
+			}
+			res.Rejected = append(res.Rejected, fmt.Sprintf("%s — %s: %s", f.Location, f.Claim, reason))
+		default:
+			reason := "unverified"
+			if v.LostSeat {
+				reason = "lost seat / incomplete panel"
+			}
+			res.Escalations = append(res.Escalations, fmt.Sprintf("%s — %s (%s)", f.Location, f.Claim, reason))
+		}
+	}
+	for _, f := range unjudged {
+		res.Nits = append(res.Nits, fmt.Sprintf("[suggested %s] %s — %s (unjudged)", f.SuggestedSeverity, f.Location, f.Claim))
+	}
+	for _, f := range overflowed {
+		res.Escalations = append(res.Escalations, fmt.Sprintf("[suggested %s] %s — %s (unjudged: judge cap)", f.SuggestedSeverity, f.Location, f.Claim))
+	}
+	if highestRank < len(roastSeverities) {
+		res.Verdict = RoastHeadlineVerdict(roastSeverities[highestRank])
+	}
+	return res
 }
 
-func amendScope(plan RoastPlan) string {
-	cycle := plan.Cycle
+func renderRoastMarkdown(mode RoastMode, round int, target, head string, r RoastReportResult) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Scoped amendment at %s (cycle start %s). Review the touched sections below and use other text for context.\n", plan.Head, cycle.Base)
-	for _, path := range slices.Sorted(maps.Keys(cycle.Sections)) {
-		for _, heading := range cycle.Sections[path] {
-			fmt.Fprintf(&b, "- %s — %s\n", path, heading)
+	fmt.Fprintf(&b, "# Super-Roast Report (%s, round %d)\n\n", mode, round)
+	fmt.Fprintf(&b, "verdict: %s (%d confirmed)\n", r.Verdict, len(r.Confirmed))
+	if target != "" {
+		fmt.Fprintf(&b, "target: %s\n", target)
+	}
+	if head != "" {
+		fmt.Fprintf(&b, "head: %s\n", head)
+	}
+	if len(r.Qualifiers) > 0 {
+		fmt.Fprintf(&b, "qualifiers: %s\n", strings.Join(r.Qualifiers, ", "))
+	}
+	b.WriteString("\n## Confirmed findings\n\n")
+	if len(r.Confirmed) == 0 {
+		b.WriteString("- none\n")
+	} else {
+		for _, f := range r.Confirmed {
+			fmt.Fprintf(&b, "- [%s] %s — %s\n  Evidence: %s\n", f.Severity, f.Location, f.Claim, f.Evidence)
 		}
 	}
-	if len(cycle.Fixes) > 0 {
-		fmt.Fprintf(&b, "\nLanded fixes: %s.\n", strings.Join(cycle.Fixes, ", "))
+	if len(r.Escalations) > 0 {
+		b.WriteString("\n## Escalations\n\n")
+		for _, e := range r.Escalations {
+			fmt.Fprintf(&b, "- %s\n", e)
+		}
 	}
-	if cycle.Gap != "" {
-		fmt.Fprintf(&b, "\nReview gap: %s.\n", cycle.Gap)
+	if len(r.Rejected) > 0 {
+		b.WriteString("\n## Rejected\n\n")
+		for _, rj := range r.Rejected {
+			fmt.Fprintf(&b, "- %s\n", rj)
+		}
 	}
-	b.WriteString("\n<amend_diff>\n")
-	b.WriteString(cycle.Diff)
-	b.WriteString("\n</amend_diff>")
+	if len(r.Nits) > 0 {
+		b.WriteString("\n## Unjudged nits\n\n")
+		for _, n := range r.Nits {
+			fmt.Fprintf(&b, "- %s\n", n)
+		}
+	}
 	return b.String()
 }
 
-func checkScoutReview(result RoastScoutResult, request *RoastScoutReview) error {
-	requested := func(id string) bool {
-		return request != nil && slices.ContainsFunc(request.Items, func(f RoastScoutFix) bool { return f.ID == id })
+func checkDedupeGroups(pool []RoastRawFinding, g RoastDedupeGroups) error {
+	if g.Groups == nil {
+		return fmt.Errorf("groups is required (use [] for none)")
 	}
-	seen := map[string]bool{}
-	for _, id := range result.Reviewed {
-		if !requested(id) {
-			return fmt.Errorf("reviewed fix %q was not requested", id)
-		}
-		if seen[id] {
-			return fmt.Errorf("reviewed fix %q was supplied more than once", id)
-		}
-		seen[id] = true
+	poolIDs := make(map[int]bool, len(pool))
+	for _, f := range pool {
+		poolIDs[f.ID] = true
 	}
-	for _, f := range result.Findings {
-		if f.FailedFix == nil {
-			continue
+	seen := map[int]bool{}
+	for i, gr := range g.Groups {
+		if len(gr.IDs) == 0 {
+			return fmt.Errorf("group %d has no ids", i)
 		}
-		id := f.FailedFix.ID
-		if request != nil && !requested(id) {
-			return fmt.Errorf("failed fix %q was not requested", id)
+		if !slices.Contains(roastSeverities, string(gr.SuggestedSeverity)) {
+			return fmt.Errorf("group %d: invalid suggestedSeverity %q", i, gr.SuggestedSeverity)
 		}
-		if request == nil && id != "" {
-			return fmt.Errorf("failed fix id %q requires a scoped review request", id)
+		if gr.Rank < 1 {
+			return fmt.Errorf("group %d: rank must be >= 1", i)
 		}
+		for _, id := range gr.IDs {
+			if len(pool) > 0 && !poolIDs[id] {
+				return fmt.Errorf("group %d references unknown raw id %d", i, id)
+			}
+			if seen[id] {
+				return fmt.Errorf("raw id %d appears in multiple groups", id)
+			}
+			seen[id] = true
+		}
+	}
+	for i, dr := range g.Dropped {
+		if dr.ID == nil {
+			return fmt.Errorf("dropped %d missing id", i)
+		}
+		if strings.TrimSpace(dr.Reason) == "" {
+			return fmt.Errorf("dropped %d missing reason", i)
+		}
+		if len(pool) > 0 && !poolIDs[*dr.ID] {
+			return fmt.Errorf("dropped %d references unknown raw id %d", i, *dr.ID)
+		}
+		if seen[*dr.ID] {
+			return fmt.Errorf("raw id %d both grouped and dropped", *dr.ID)
+		}
+		seen[*dr.ID] = true
 	}
 	return nil
 }
 
-func scopedReviewed(core wf.MapResult[string, RoastScoutResult], unjudged []string, l Ledger) []string {
-	r := core.Items["regression"]
-	if r.BudgetStopped || r.Terminal != "RoastScoutDone" {
-		return nil
-	}
-	return slices.DeleteFunc(slices.Clone(r.Result.Reviewed), func(id string) bool {
-		return slices.ContainsFunc(unjudged, func(u string) bool { return l.canon(u) == l.canon(id) })
-	})
+func parseJSONField(raw []byte, dst any) error {
+	return json.Unmarshal(raw, dst)
 }
 
-func roundProvenanceItems(items []RoastFinding, panels wf.MapResult[string, RoastPanelVerdict]) []RoastProvenanceItem {
-	out := []RoastProvenanceItem{}
-	for i, f := range items {
-		p := panels.Items[findingKey(i)]
-		if p.BudgetStopped || p.Class == wf.Unavailable || !p.Result.Confirmed {
-			continue
-		}
-		out = append(out, RoastProvenanceItem{Group: f.ID, Finding: f.blind(), Severity: p.Result.Severity, Votes: p.Result.Votes})
+func formatJSONPretty(v any) string {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return "[]"
 	}
-	return out
+	return string(b)
 }
 
-// checkedProvenance retains valid rows from a partial response. Duplicated
-// groups are ambiguous, so every row for a duplicated group is discarded.
-func checkedProvenance(items []RoastProvenanceItem, rows []RoastProvenanceRow) ([]RoastProvenanceRow, []string) {
-	byGroup := make(map[string]RoastProvenanceRow, len(rows))
-	count := make(map[string]int, len(rows))
-	for _, row := range rows {
-		count[row.Group]++
-		switch row.Provenance {
-		case ProvenanceEarlier, ProvenanceRegression, ProvenanceIntroduced:
-			if row.Evidence = strings.TrimSpace(row.Evidence); row.Evidence != "" {
-				byGroup[row.Group] = row
-			}
-		}
-	}
-	var unknown []string
-	checked := make([]RoastProvenanceRow, 0, len(items))
-	for _, item := range items {
-		row, ok := byGroup[item.Group]
-		if !ok || count[item.Group] != 1 {
-			unknown = append(unknown, item.Group)
-			row = RoastProvenanceRow{Group: item.Group}
-		}
-		checked = append(checked, row)
-	}
-	if len(unknown) > 0 {
-		return checked, []string{"unknown finding provenance for " + strings.Join(unknown, ", ")}
-	}
-	return checked, nil
-}
-
-func canonicalRoundProvenance(items []RoastFinding, confirmed []RoastProvenanceItem, rows []RoastProvenanceRow) []RoundFinding {
-	ids := make(map[string]string, len(items))
-	for _, f := range items {
-		ids[f.ID] = f.resolvedLedgerID()
-	}
-	byGroup := make(map[string]RoastProvenanceRow, len(rows))
-	for _, row := range rows {
-		byGroup[row.Group] = row
-	}
-	out := make([]RoundFinding, 0, len(confirmed))
-	for _, item := range confirmed {
-		row := byGroup[item.Group]
-		out = append(out, RoundFinding{ID: ids[item.Group], Severity: item.Severity, Provenance: row.Provenance, Evidence: row.Evidence})
-	}
-	return out
-}
-
-func renderRoundProvenance(cov RoastCoverage, items []RoastProvenanceItem) string {
-	s, ok := roundProvenanceSection(cov, items)
-	if !ok {
-		return ""
-	}
-	var b strings.Builder
-	s.write(&b)
-	return b.String()
-}
-
-// roundProvenanceSection is the report's Finding provenance section, absent
-// when the round has no provenance and no review gap. Its text is literal
-// (mdText), as every other report section's is, so a reader that unescapes the
-// section reads back the folded value.
-func roundProvenanceSection(cov RoastCoverage, items []RoastProvenanceItem) (viewList, bool) {
-	if len(cov.Provenance) == 0 && len(cov.ReviewGaps) == 0 {
-		return viewList{}, false
-	}
-	var out []ViewItem
-	for i, row := range cov.Provenance {
-		md := fmt.Sprintf("%s [%s] %s — %s: %s", row.Group, items[i].Severity,
-			mdText(items[i].Finding.Location), mdText(items[i].Finding.Claim), orUnknownProvenance(row.Provenance))
-		lit := fmt.Sprintf("%s [%s] %s — %s: %s", row.Group, items[i].Severity,
-			literalText(items[i].Finding.Location), literalText(items[i].Finding.Claim), orUnknownProvenance(row.Provenance))
-		var more []string
-		if row.Evidence != "" {
-			more = append(more, "  Evidence: "+mdText(row.Evidence))
-		}
-		out = append(out, item(md, lit, more...))
-	}
-	for _, gap := range cov.ReviewGaps {
-		out = append(out, item("Review gap: "+mdText(gap), "Review gap: "+literalText(gap)))
-	}
-	return viewList{"Finding provenance", out}, true
-}
-
-func orUnknownProvenance(p FindingProvenance) string {
-	if p == "" {
-		return "unknown"
-	}
-	return string(p)
-}
-
-// openConfirmedFindings is the open-confirmed input of the report's Open issues
-// (assembleOpenIssues): openConfirmed with the last round's confirmed findings as
-// the current ones, and the earlier rounds' and the record's as the carried ones.
-func openConfirmedFindings(rs []RoastReportResult, d FindingDisposition) []ReportFinding {
-	if len(rs) == 0 {
-		return openConfirmed(nil, d)
-	}
-	for _, r := range rs[:len(rs)-1] {
-		d.Confirmed = append(slices.Clone(d.Confirmed), r.Confirmed...)
-	}
-	return openConfirmed(rs[len(rs)-1].Confirmed, d)
-}
-
-// deltaOf is the roast's delta: only a design roast has one.
-func deltaOf(in RoastInput) []string {
-	if in.Mode != ModeDesign {
-		return nil
-	}
-	return in.Delta
-}
-
-// reviewSections is the scouts' scope sentence: the whole spec, or only the
-// delta sections.
-func reviewSections(delta []string) string {
-	if len(delta) == 0 {
-		return "The whole spec."
-	}
-	return "Review only these sections of the spec, and report nothing outside them:\n- " + strings.Join(delta, "\n- ")
-}
-
-// judgeFilter is the roast's one pre-judge predicate (spec I5, II2). It drops
-// each deduped group whose ledger id is deferred and, with a delta, each group
-// neither anchored in the delta nor new to the ledger; it returns the kept
-// groups and how many it dropped. A group matching an applied entry is never
-// dropped: the judges re-confirm it and the round exit's Merge reopens it.
-// A proposal remains independent until its identity check.
-func judgeFilter(groups []RoastFinding, l Ledger, spec string, delta []string) ([]RoastFinding, int) {
-	kept := make([]RoastFinding, 0, len(groups))
-	for _, g := range groups {
-		if g.LedgerID != "" || len(g.FailedFixIDs) > 0 {
-			kept = append(kept, g)
-			continue
-		}
-		id := g.freshLedgerID()
-		// A Blocking re-report of a finding the drift rule deferred reaches
-		// the judges, so the round's merge can reopen it.
-		if e, ok := l.Entry(id); l.Known(id) && !(ok && g.SuggestedSeverity == "Blocking" && strings.HasPrefix(e.Reason, downgradedReason)) {
-			continue
-		}
-		if e, inLedger := l.Entry(id); len(delta) > 0 && inLedger && e.Status != StatusApplied && !anchorInDelta(g.Location, spec, delta) {
-			continue
-		}
-		kept = append(kept, g)
-	}
-	return kept, len(groups) - len(kept)
-}
-
-// roastLedgerMerge is the roast round exit's ledger update: the round's judged
-// confirmed findings (the deduper's Location and Claim at the panel's severity)
-// merged under source and round. The reporter's confirmed findings add only
-// their `[SEV] <location>` key (in the reporter's own Location text) to the
-// entry whose Location has the same identity anchor; their text never reaches
-// an id.
-func roastLedgerMerge(l Ledger, source Source, round int, judged, reported []ReportFinding, unjudged ...string) Ledger {
-	fs := make([]Finding, 0, len(judged))
-	for _, j := range judged {
-		f := roastFindingInput(j.ledgerID, j.Location, j.Claim, string(j.Severity))
-		f.Obligation, f.Paths, f.Lines = j.Obligation, j.Paths, j.Lines
-		if j.Obligation.complete() {
-			f.CurrentRoastClaim = currentRoastClaim(j.Location, j.Claim)
-		}
-		for _, r := range reported {
-			if ledgerAnchor(r.Location) == f.Anchor {
-				f.Keys = dedupeKeys(f.Keys, []string{"[" + string(r.Severity) + "] " + roastKeyLocation(r.Location)})
-			}
-		}
-		fs = append(fs, f)
-	}
-	return l.Merge(source, round, fs).WithUnjudged(unjudged)
-}
-
-// nitReports are the ledger ids of a round's candidates re-reported at Nit
-// or FYI (they take no judge seat): DowngradeToNit's input.
-func nitReports(unjudged []RoastFinding) []string {
-	var ids []string
-	for _, f := range unjudged {
-		if len(f.FailedFixIDs) == 0 && (f.SuggestedSeverity == "Nit" || f.SuggestedSeverity == "FYI") {
-			ids = append(ids, f.resolvedLedgerID())
-		}
-	}
-	return ids
-}
-
-// downgradeIDs are the ledger ids the round's panel downgraded to Nit or FYI
-// (the drift rule), on its own evidence only: an unjudged candidate the
-// deduper itself suggested at Nit or FYI (never one synthesized for a raw
-// finding it left out), and a finding the judges confirmed at Nit or FYI.
-// A disputed or unjudged-for-loss finding is no downgrade.
-func downgradeIDs(unjudged []RoastFinding, synthesized []string, judged []ReportFinding) []string {
-	// The evidence is resolved per ledger id first: a judged Should-fix or
-	// stronger for an id vetoes any weaker suggestion for the same id (two raw
-	// reports of one claim can land in two groups).
-	severe := map[string]bool{}
-	for _, f := range judged {
-		if f.Severity == "Blocking" || f.Severity == "Should-fix" {
-			severe[roastLedgerID(f.ledgerID, f.Location, f.Claim)] = true
-		}
-	}
-	var ids []string
-	add := func(id string) {
-		if !severe[id] && !slices.Contains(ids, id) {
-			ids = append(ids, id)
-		}
-	}
-	for _, id := range nitReports(unjudged) {
-		if !slices.Contains(synthesized, id) {
-			add(id)
-		}
-	}
-	for _, f := range judged {
-		if f.Severity == "Nit" || f.Severity == "FYI" {
-			add(roastLedgerID(f.ledgerID, f.Location, f.Claim))
-		}
-	}
-	return ids
-}
-
-// settledRoastPanel returns a completed panel with a verifiable verdict.
-func settledRoastPanel(j wf.MapResult[string, RoastPanelVerdict], i int) (RoastPanelVerdict, bool) {
-	in, ok := j.Items[findingKey(i)]
-	v := in.Result
-	return v, ok && !in.BudgetStopped && in.Class != wf.Unavailable && v.Finding != "" && !v.NotVerified
-}
-
-func droppedRoastIDs(raw []RoastRawFinding, drops []RoastDedupeDrop) []string {
-	var ids []string
-	for _, drop := range drops {
-		f := raw[*drop.ID]
-		ids = append(ids, RoastID(f.Location, f.Claim))
-		if drop.LedgerID != nil {
-			ids = append(ids, *drop.LedgerID)
-		}
-	}
-	return ids
-}
-
-// unjudgedRoastIDs includes the original fix ID of any unverified failed-fix
-// lead. Its wording or location can give the new group a different ID.
-func unjudgedRoastIDs(items RoastDeduped, j wf.MapResult[string, RoastPanelVerdict]) []string {
-	out := slices.Clone(items.DroppedIDs)
-	add := func(f RoastFinding) {
-		out = append(out, f.resolvedLedgerID())
-		out = append(out, f.FailedFixIDs...)
-	}
-	for i, f := range items.Findings {
-		if _, ok := settledRoastPanel(j, i); !ok {
-			add(f)
-		}
-	}
-	for _, f := range items.Unjudged {
-		add(f)
-	}
-	for _, f := range items.Overflowed {
-		add(f)
-	}
-	return out
-}
-
-// retainSettledReportFindings binds current rows to panel packets when dedupe
-// withheld leads. The reporter can still interpret evidence from settled panels.
-func retainSettledReportFindings(r RoastReportResult, items []RoastFinding, j wf.MapResult[string, RoastPanelVerdict]) RoastReportResult {
-	settled := make(map[string]bool, len(items))
-	for i, f := range items {
-		if _, ok := settledRoastPanel(j, i); ok {
-			settled[RoastID(f.Location, f.Claim)] = true
-		}
-	}
-	confirmed := slices.DeleteFunc(slices.Clone(r.Confirmed), func(f ReportFinding) bool {
-		return !settled[RoastID(f.Location, f.Claim)]
-	})
-	if len(confirmed) == len(r.Confirmed) {
-		return r
-	}
-	r.Confirmed, r.Verdict = confirmed, "clean"
-	for _, severity := range roastSeverities {
-		if slices.ContainsFunc(confirmed, func(f ReportFinding) bool { return string(f.Severity) == severity }) {
-			r.Verdict = RoastHeadlineVerdict(severity)
-			break
-		}
-	}
-	return r
-}
+func itoa(n int) string { return strconv.Itoa(n) }

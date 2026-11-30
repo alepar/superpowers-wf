@@ -23,7 +23,7 @@ import (
 // (CLAUDECODE, CLAUDE_CODE_ENTRYPOINT, CODEX_THREAD_ID) are among them: a run
 // that depends on a harness names it with --harness instead of inheriting
 // whichever session launched the tests.
-var Scrubbed = []string{"CLAUDE_CODE_SESSION_ID", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THREAD_ID", "GIT_DIR", "GIT_WORK_TREE",
+var Scrubbed = []string{"CLAUDE_CODE_SESSION_ID", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_APP_DATA_DIR", "PI_SESSION_ID", "HERMES_SESSION_ID", "HERMES_DELEGATED_CHILD_CONTEXT", "OPENCODE", "GIT_DIR", "GIT_WORK_TREE",
 	"GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "BEADS_DIR"}
 
 // Pinned are the assignments that keep a run under root.

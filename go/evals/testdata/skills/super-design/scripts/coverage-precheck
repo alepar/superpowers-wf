@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-# Stub of skills/super-design/scripts/coverage-precheck: same name and arguments, deterministic success path.
-# STUB_EXIT_COVERAGE_PRECHECK forces an exit code.
-# Prints the real shape: one fact per line, then the summary line. The ledger may be absent (round 1).
-set -euo pipefail
-. "$(dirname "$0")/../../_stub/lib.sh"
-stub_begin coverage-precheck
-echo "summary: flag-sweep 0 · unstated 0 · citations 0 (dependent 0, unwired 0, unknown 0)"

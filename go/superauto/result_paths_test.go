@@ -9,10 +9,15 @@ import (
 func TestAgentResultsDoNotEchoArtifactLocations(t *testing.T) {
 	t.Parallel()
 	for name, value := range map[string]any{
-		"brainstorm":    brainstormOut{},
-		"amend":         AmendDraft{},
-		"assembly":      RoastAssembled{},
-		"hand assembly": RoastHandArgs{},
+		"design plan":      DesignPlan{},
+		"step back advice": stepBackAdvice{},
+		"task worker":      TaskWorkerOutput{},
+		"rebase fix":       RebaseFixOutput{},
+		"scout answer":     RoastScoutAnswer{},
+		"dedupe groups":    RoastDedupeGroups{},
+		"seat answer":      RoastSeatAnswer{},
+		"identity vote":    RoastIdentityVote{},
+		"roast report":     RoastReportResult{},
 	} {
 		t.Run(name, func(t *testing.T) {
 			b, err := json.Marshal(value)

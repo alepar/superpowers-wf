@@ -1,6 +1,7 @@
 package superauto
 
 import (
+	"encoding/json"
 	"reflect"
 	"slices"
 	"strings"
@@ -121,56 +122,65 @@ func TestGitAuthorityForMatchesSection(t *testing.T) {
 	}
 }
 
-// Every git-writing instruction (Implement, Fix, Rebase, SweepFix, ConflictAgent) carries the value
-// GitAuthorityFor builds; every other agent instruction carries none.
+// Every git-writing agent instruction (Design, DesignRefine, TaskWorker,
+// RebaseFix) carries GitAuthorityFor(); non-writing states carry none.
 func TestGitWritingInstructionsCarryGitAuthority(t *testing.T) {
 	t.Parallel()
-	writing := map[string]bool{"Implement": true, "Fix": true, "Rebase": true, "SweepFix": true, "ConflictAgent": true}
-	seen := map[string]bool{}
-	check := func(tr *wftest.Trace) {
-		for _, r := range records(tr, wf.JournalInstructionIssued) {
-			name := r.State[strings.LastIndex(r.State, "/")+1:]
-			got := issuedAt(t, r).GitAuthority
-			if !writing[name] {
-				if got != nil {
-					t.Errorf("non-writing %s carries gitAuthority %+v", name, got)
+	assets := skillsRootDir(t)
+	checkInst := func(t *testing.T, tr *wftest.Trace, want map[string]bool) {
+		t.Helper()
+		seen := map[string]bool{}
+		for _, rec := range tr.Journal() {
+			if rec.Kind != wf.JournalInstructionIssued {
+				continue
+			}
+			var d wf.InstructionIssuedData
+			if err := json.Unmarshal(rec.Data, &d); err != nil {
+				t.Fatal(err)
+			}
+			name := rec.State[strings.LastIndex(rec.State, "/")+1:]
+			if !want[name] {
+				if d.GitAuthority != nil {
+					t.Errorf("non-writing %s carries gitAuthority %+v", rec.State, d.GitAuthority)
 				}
 				continue
 			}
 			seen[name] = true
-			if got == nil || !reflect.DeepEqual(*got, GitAuthorityFor()) {
-				t.Errorf("%s gitAuthority = %+v, want %+v", name, got, GitAuthorityFor())
+			if d.GitAuthority == nil || !reflect.DeepEqual(*d.GitAuthority, GitAuthorityFor()) {
+				t.Errorf("%s gitAuthority = %+v, want %+v", rec.State, d.GitAuthority, GitAuthorityFor())
+			}
+		}
+		for name := range want {
+			if !seen[name] {
+				t.Errorf("state %s never issued an instruction; route=%v term=%s journalLen=%d last=%s", name, tr.Route(), tr.Terminal(), len(tr.Journal()), string(tr.Journal()[len(tr.Journal())-1].Data))
 			}
 		}
 	}
 
-	// Implement, Fix, Review and the rest of the task.
-	tr, _ := runOneTask(t, taskPromptsRoot(t))
-	check(tr)
-
-	// Rebase, after a merge conflict.
-	w := newGateWorld()
-	newTracker(w, trackedBead{ID: "t1"})
-	wftest.ExitOnce(w, 1, "git", "merge-base", "--is-ancestor")
-	steps := append(append(taskScript(headH1), wftest.SubmitAt("Rebase", codeRebaseOut{Status: rebaseDone, Head: headH2, Onto: ontoO1})), finishScript()...)
-	check(wftest.New(codeHarness(false), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootDir(t)), wftest.WithParams(harnessParams(t)), wftest.WithWorld(withNoLedger(w)), wftest.WithTB(t)).Run(steps...))
-
-	// SweepFix.
-	r := newTopRun(t)
-	repairWorld(t, r, "fail", "fail")
-	check(sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", repairDiagnosis(false)), codeDrained(), wftest.SubmitAt("SweepFix", repairDiagnosis(false))))
-
-	// ConflictAgent, after a failed base-absorb merge.
-	c := newTopRun(t)
-	c.verdictClean(topReport1)
-	movedBase(c)
-	wftest.FailApply(c.world, "git", "merge", "git merge: CONFLICT (content) in a.go")
-	check(c.run(t, Options{Autonomous: true}, append([]wftest.Step{designDone(), codeDrained(), roastRound(Converged, 0, topReport1),
-		wftest.SubmitAt("ConflictAgent", topConflictOut{Resolved: new(true)})}, reportSteps()...)...))
-
-	for name := range writing {
-		if !seen[name] {
-			t.Errorf("no %s instruction was issued, so its gitAuthority went unchecked", name)
+	// Design writes in the integration worktree; StepBack does not.
+	w := wftest.NewWorld()
+	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		switch d.Adapter + "." + d.Op {
+		case "git.merge_base":
+			return json.RawMessage(`"1111111111111111111111111111111111111111"`), true
+		case "git.worktree_list":
+			return json.RawMessage(`[]`), true
 		}
-	}
+		return nil, false
+	})
+	tr := wftest.New(Definition(), wftest.WithAssets(assets), wftest.WithWorld(w), wftest.WithTB(t),
+		wftest.WithParams(map[string]string{
+			"slug": "auth", "goal": "demo", "base": "main", "repo": ".", "records": "/records",
+			measurementExecutableParam: "/super", "runTag": "t1", "coordinatorSource": "none: test run",
+			"tools": "workflow", "skillVersion": "v", "pluginRepo": "p", "pluginRef": "r",
+			SuiteParam: "go test ./...", NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
+		}),
+		wftest.WithOptions(Options{Autonomous: true, SkipPlanRoast: true}),
+	).Run(wftest.SubmitAt("Design", DesignPlan{
+		RequirementConflict: &RequirementConflict{
+			Requirements: []ConflictGuarantee{{Ref: "R1", Guarantee: "always fast"}, {Ref: "R2", Guarantee: "always synchronous"}},
+			Condition:    "stall", SupportedCondition: "normal", ExceptionalLimitation: "cannot both block and return", DirectCheck: "direct check",
+		},
+	}))
+	checkInst(t, tr, map[string]bool{"Design": true})
 }

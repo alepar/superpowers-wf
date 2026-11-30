@@ -101,7 +101,7 @@ func TestConfigurationSmoke(t *testing.T) {
 	}
 
 	// An offline superauto start: the first agent state binds the fork-owned
-	// root-brainstorm prompt, which the run reads from the build checkout.
+	// design prompt, which the run reads from the build checkout.
 	evalDir := filepath.Join(tmp, "eval")
 	superRun(t, bin, home, tmp, "eval", "tinycalc", "prepare", "--skills-root", build.SkillsDir, "--super-bin", bin, "--dir", evalDir)
 	state := evalDir + ".state"
@@ -110,9 +110,9 @@ func TestConfigurationSmoke(t *testing.T) {
 	if err := json.Unmarshal([]byte(next), &offers); err != nil || len(offers) != 1 {
 		t.Fatalf("handout: %s %v", next, err)
 	}
-	const unit = "Design/RootBrainstorm#1"
-	if !strings.Contains(next, `"state": "super-design/RootBrainstorm"`) || !strings.Contains(next, unit) {
-		t.Fatalf("the first agent state is not super-design/RootBrainstorm:\n%s", next)
+	const unit = "Design#1"
+	if !strings.Contains(next, `"state": "Design"`) || !strings.Contains(next, unit) {
+		t.Fatalf("the first agent state is not Design:\n%s", next)
 	}
 	// The models verb names the flag and the tiers the entry uses.
 	if out, _ := superRun(t, bin, home, tmp, "models", "superauto"); !strings.Contains(out, modelMapFlag+" <key>=<value>") || !strings.Contains(out, "  standard  ") {
@@ -132,28 +132,18 @@ func TestConfigurationSmoke(t *testing.T) {
 		t.Errorf("wf prompt did not deliver one page naming the body file (%d bytes):\n%s", len(fetch.Delivered), fetch.Delivered)
 	}
 
-	promptFile := filepath.Join(build.SkillsDir, "super-design", "root-brainstorm-prompt.md")
+	promptFile := filepath.Join(build.SkillsDir, "super-design", "design-prompt.tmpl.md")
 	raw, err := os.ReadFile(promptFile)
 	if err != nil {
 		t.Fatalf("the fork-owned prompt is missing: %v", err)
 	}
-	// The file's opening, up to its first parameter-bearing line, is the
-	// prompt's opening: the run read this file, not inline text.
-	var opening []string
-	for _, l := range strings.Split(string(raw), "\n") {
-		if strings.Contains(l, "[") {
-			break
-		}
-		opening = append(opening, l)
+	// The template's initial section opening line appears in the bound prompt.
+	const wantHeading = "# Design prompt (initial)"
+	if !strings.Contains(string(raw), wantHeading) {
+		t.Fatalf("unexpected opening of %s:\n%s", promptFile, string(raw))
 	}
-	head := strings.TrimSpace(strings.Join(opening, "\n"))
-	if !strings.HasPrefix(head, "# Root brainstorm prompt") || len(head) < 80 {
-		t.Fatalf("unexpected opening of %s:\n%s", promptFile, head)
-	}
-	// An engine that opens every agent prompt with the rules for the run
-	// (wf.RulesForAnyAgent, then a blank line) puts them ahead of the file.
 	prompt = strings.TrimPrefix(prompt, wf.RulesForAnyAgent+"\n\n")
-	if !strings.HasPrefix(prompt, head) {
-		t.Errorf("the bound prompt does not start with the opening of %s:\nwant prefix:\n%s\ngot:\n%.400s", promptFile, head, prompt)
+	if !strings.Contains(prompt, wantHeading) {
+		t.Errorf("the bound prompt does not carry %q from %s:\n%.400s", wantHeading, promptFile, prompt)
 	}
 }

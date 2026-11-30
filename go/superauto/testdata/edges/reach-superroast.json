@@ -1,106 +1,118 @@
 {
  "definition": "superroast",
- "hash": "sha256:8881d6a87aa9ac71",
+ "hash": "sha256:bddfa08aafd78af2",
  "agents": {
-  "total": 16,
-  "noStub": 8,
-  "withStubs": 8
+  "total": 6,
+  "noStub": 0,
+  "withStubs": 4,
+  "unreachable": [
+   "superroast/super-roast/super-roast-identity/RoastIdentityJudge",
+   "superroast/super-roast/super-roast-judge-seat/RoastSeatJudge"
+  ]
  },
  "ranking": [
   {
-   "edge": "superroast/super-roast/RoastAssembleArgs/edge[3]",
-   "from": "superroast/super-roast/RoastAssembleArgs",
-   "to": "RoastHandAssemble",
-   "label": "node unavailable: hand assembly",
-   "driver": "command-exit",
+   "edge": "superroast/Preflight/edge[0]",
+   "from": "superroast/Preflight",
+   "to": "RoastRun",
+   "label": "start standalone roast",
+   "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 1,
+   "unblocks": 4,
    "agents": [
-    "superroast/super-roast/RoastHandAssemble"
+    "superroast/super-roast/RoastDedupe",
+    "superroast/super-roast/RoastReport",
+    "superroast/super-roast/super-roast-scout/RoastScoutRun",
+    "superroast/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
    "edge": "superroast/super-roast/RoastPreFlight/edge[3]",
    "from": "superroast/super-roast/RoastPreFlight",
-   "to": "RoastAssembler",
-   "label": "pr: diff review lanes, base..head",
+   "to": "RoastScouts",
+   "label": "run scouts",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 4,
+   "agents": [
+    "superroast/super-roast/RoastDedupe",
+    "superroast/super-roast/RoastReport",
+    "superroast/super-roast/super-roast-scout/RoastScoutRun",
+    "superroast/super-roast/super-roast-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "superroast/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
+   "from": "superroast/super-roast/super-roast-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 3,
+   "agents": [
+    "superroast/super-roast/RoastDedupe",
+    "superroast/super-roast/RoastReport",
+    "superroast/super-roast/super-roast-scout/RoastScoutRun"
+   ]
+  },
+  {
+   "edge": "superroast/super-roast/RoastPanelCollect/edge[0]",
+   "from": "superroast/super-roast/RoastPanelCollect",
+   "to": "RoastReport",
+   "label": "write roast report",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superroast/super-roast/RoastAssembler"
+    "superroast/super-roast/RoastReport"
    ]
   },
   {
-   "edge": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
-   "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "edge": "superroast/super-roast/RoastPanels/edge[0]",
+   "from": "superroast/super-roast/RoastPanels",
+   "to": "RoastPanelCollect",
+   "label": "panels settled",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superroast/super-roast/RoastReport"
+   ]
+  },
+  {
+   "edge": "superroast/super-roast/RoastRawPool/edge[0]",
+   "from": "superroast/super-roast/RoastRawPool",
+   "to": "RoastDedupe",
+   "label": "dedupe pooled findings",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superroast/super-roast/RoastDedupe"
+   ]
+  },
+  {
+   "edge": "superroast/super-roast/RoastRawPool/edge[1]",
+   "from": "superroast/super-roast/RoastRawPool",
+   "to": "RoastPanels",
+   "label": "empty pool: skip dedupe and panels",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superroast/super-roast/RoastReport"
+   ]
+  },
+  {
+   "edge": "superroast/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
+   "from": "superroast/super-roast/super-roast-scout/RoastScoutFamily",
    "to": "RoastScoutRunOther",
    "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superroast/super-roast/super-roast-core-scout/RoastScoutRunOther"
-   ]
-  },
-  {
-   "edge": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily/edge[2]",
-   "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReview",
-   "label": "home family, fixes to review",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superroast/super-roast/super-roast-core-scout/RoastScoutFixReview"
-   ]
-  },
-  {
-   "edge": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily/edge[3]",
-   "from": "superroast/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReviewOther",
-   "label": "other family, fixes to review",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superroast/super-roast/super-roast-core-scout/RoastScoutFixReviewOther"
-   ]
-  },
-  {
-   "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
-   "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superroast/super-roast/super-roast-extra-scout/RoastScoutRunOther"
-   ]
-  },
-  {
-   "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[2]",
-   "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReview",
-   "label": "home family, fixes to review",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReview"
-   ]
-  },
-  {
-   "edge": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[3]",
-   "from": "superroast/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReviewOther",
-   "label": "other family, fixes to review",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superroast/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther"
+    "superroast/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   }
  ]

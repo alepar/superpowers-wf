@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# Stub of skills/super-design/scripts/descend-cursor: same name and arguments, deterministic success path.
-# STUB_EXIT_DESCEND_CURSOR forces an exit code.
-set -euo pipefail
-. "$(dirname "$0")/../../_stub/lib.sh"
-stub_begin descend-cursor
-printf 'next: none \xc2\xb7 depth: 0 \xc2\xb7 count: 1 \xc2\xb7 tripwire: none\n'

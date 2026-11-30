@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
 // The super-auto status tests moved here from the engine's
@@ -48,48 +49,41 @@ func checkRendered(t *testing.T, st wf.RunStatus) string {
 func TestEngineStatusSuperautoFutureAndLowerBound(t *testing.T) {
 	t.Parallel()
 	d := Definition()
-	w := newGateWorld()
-	gateOnRead(w, func(o wf.ObservationDesc) (json.RawMessage, bool) {
-		if o.Adapter == "gh" {
-			return json.RawMessage(`{"version":"v"}`), true
+	w := wftest.NewWorld()
+	wftest.OnRead(w, func(d wf.ObservationDesc) (json.RawMessage, bool) {
+		switch d.Adapter + "." + d.Op {
+		case "git.merge_base":
+			return json.RawMessage(`"1111111111111111111111111111111111111111"`), true
+		case "git.worktree_list":
+			return json.RawMessage(`[]`), true
 		}
-		if isArgvRead(o, baselineDeliveryCommand) {
-			return checkerBaselineRead(o, "")
-		}
-		return json.RawMessage(`[]`), true
+		return nil, false
 	})
 	h := newHarness(t, d, skillsRootDir(t), w)
 	run := h.run(d, map[string]string{
-		"slug": "s1", "goal": "", measurementExecutableParam: "/super", "runTag": "t1", "coordinatorSource": "none: test run", "tools": "workflow", "skillVersion": "v", "records": "/records",
+		"slug": "s1", "goal": "demo goal", measurementExecutableParam: "/super", "runTag": "t1",
+		"coordinatorSource": "none: test run", "tools": "workflow", "skillVersion": "v", "records": "/records",
 		NetworkParam: "available", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "",
-		"repo": ".", "base": "main", "pluginRepo": "p", "pluginRef": "r", "test-command": "go test ./..."})
-	if ins := h.next(run); len(ins) == 0 {
-		t.Fatalf("no instruction: the run did not reach its first agent: %+v", h.status(run))
+		"repo": ".", "base": "main", "pluginRepo": "p", "pluginRef": "r", SuiteParam: "go test ./..."})
+	ins := h.next(run)
+	if len(ins) == 0 {
+		t.Fatalf("no instruction: the run did not reach Design: %+v", h.status(run))
 	}
-	// RootBrainstorm can route through the tracker baseline on a handed-in
-	// root. Before that branch, future work is counted but has no certain row.
-	if st := h.status(run); st.Future == 0 || !st.Progress.TotalIsLowerBound {
-		t.Fatalf("before decomposition: Future = %d, Progress = %+v", st.Future, st.Progress)
-	}
-	acceptAt(t, h, run, "RootBrainstorm", brainstormOut{Spec: Spec{Goal: "g"}})
-	h.next(run)
 	st := h.status(run)
-	counted, future := 0, 0
+	if st.Future == 0 || !st.Progress.TotalIsLowerBound {
+		t.Fatalf("before design submission: ins=%+v status=%s Future=%d Progress=%+v", ins, wf.RenderStatus(st), st.Future, st.Progress)
+	}
+	counted := 0
 	for _, u := range st.Units {
-		if u.State == "future" {
-			future++
-		} else {
+		if u.State != "future" {
 			counted++
 		}
 	}
-	if future == 0 || st.Future == 0 {
-		t.Fatalf("future rows = %d, Future = %d, want future steps ahead of decomposition", future, st.Future)
-	}
-	if !st.Progress.TotalIsLowerBound {
-		t.Errorf("Progress = %+v, want TotalIsLowerBound with unentered agent states", st.Progress)
+	if st.Future == 0 || counted == 0 {
+		t.Fatalf("st.Future = %d, counted = %d, want both > 0", st.Future, counted)
 	}
 	if want := "subagents ≥ " + itoaTest(counted); !strings.HasPrefix(wf.StatusTotals(st), want) {
-		t.Errorf("totals = %q, want prefix %q (N = the %d counted units)", wf.StatusTotals(st), want, counted)
+		t.Errorf("totals = %q, want prefix %q", wf.StatusTotals(st), want)
 	}
 	checkRendered(t, st)
 }

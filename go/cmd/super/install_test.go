@@ -279,8 +279,8 @@ func TestEntriesThroughTheBinary(t *testing.T) {
 	}{
 		{"", []string{"goal=@idea.md", "suite-command=true"}, false},
 		{superauto.EntrySuperDesign, []string{"goal=Design it"}, false},
-		// super-code on an epic that does not exist ends at once.
-		{superauto.EntrySuperCode, []string{"epic=en-none", "suite-command=true"}, true},
+		// supercode shares the collapsed development workflow and starts at Design.
+		{superauto.EntrySuperCode, []string{"epic=en-none", "suite-command=true"}, false},
 		{superauto.EntrySuperRoast, []string{"mode=design", "target=idea.md"}, false},
 	} {
 		def := c.entry

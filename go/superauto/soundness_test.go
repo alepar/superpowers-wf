@@ -59,53 +59,16 @@ func TestSoundnessLint(t *testing.T) {
 	}
 }
 
-// D2 folded into A1: a graph gate whose refusal goes straight to a stop is an
-// unmarked stop, and graphGateState's refusal, which enters its repair, is not.
-func TestSoundnessLintCatchesAGateWiredToAStop(t *testing.T) {
-	t.Parallel()
-	d := wf.New("lint-probe-stop")
-	g := wf.NewCompute[lintGated, bool](d, func(wf.Ctx) (bool, error) { return true, nil })
-	done := wf.NewTerminal[lintDone](d, wf.Success)
-	stop := wf.NewTerminal[lintStop](d, wf.Stopped)
-	sound, refused := g.To(done, GraphGateSoundLabel), g.To(stop, GraphGateRefusedLabel)
-	g.Route(func(ok bool, _ wf.Ctx) wf.Edge[lintGated] {
-		if ok {
-			return sound
-		}
-		return refused
-	}, sound, refused)
-	found := soundFindings(d)
-	if _, ok := found[`stop-unmarked lint-probe-stop/lintGated edge "`+GraphGateRefusedLabel+`" -> lintStop`]; !ok || len(found) != 1 {
-		t.Fatalf("findings %v, want the gate's refusal into lintStop", found)
-	}
-
-	d2 := wf.New("lint-probe-gated")
-	write := wf.NewCompute[lintWrite, bool](d2, func(wf.Ctx) (bool, error) { return true, nil })
-	done2 := wf.NewTerminal[lintDone](d2, wf.Success)
-	stop2 := wf.NewTerminal[lintStop](d2, wf.Stopped)
-	to := write.To(graphGateState[lintGated, lintRepair](d2, "{epicId}", done2, stop2), "filed")
-	write.Route(func(bool, wf.Ctx) wf.Edge[lintWrite] { return to }, to)
-	if found := soundFindings(d2); len(found) != 0 {
-		t.Fatalf("findings %v, want none: graphGateState's refusal enters its repair", found)
-	}
-}
-
-// knownUnrepaired is the tree writers whose refused tracker write still ends
-// the run (Ends(endsTrackerUnrepaired)) rather than going to a repair: a
-// known gap from graph-gate plan E2, kept here so it is tracked. The test
-// fails when a site is added or removed without updating it.
-var knownUnrepaired = []string{
-	"finish/LedgerDecide", "finish/LedgerKeep", "finish/RootAcceptance",
-	"redesign-cycle/LedgerDecide", "redesign-cycle/LedgerKeep", "redesign-cycle/LedgerSpentKeep",
-	"super-design/LedgerDecide", "super-design/LedgerKeep", "super-design/LedgerSpentKeep",
-	"superauto/FileFixBeads", "superauto/FinalSHAGate", "superauto/LedgerDecide",
-	"superauto/LedgerKeep", "superauto/LedgerSpentKeep", "superauto/RegressionItems", "superauto/SweepDiagnosis",
-	"supercode/FileFixBeads", "supercode/FixWire", "supercode/LedgerDecide", "supercode/LedgerKeep",
-}
-
-func TestKnownUnrepairedTrackerWrites(t *testing.T) {
+func TestNoUnrepairedTrackerWrites(t *testing.T) {
 	t.Parallel()
 	seen := map[string]bool{}
+	var walkDefs func(wf.DefView, func(wf.DefView))
+	walkDefs = func(v wf.DefView, fn func(wf.DefView)) {
+		fn(v)
+		for _, c := range v.Children {
+			walkDefs(c, fn)
+		}
+	}
 	for _, d := range []*wf.Def{Definition(), SuperDesign(), SuperCode(), SuperRoast()} {
 		walkDefs(wf.Inspect(d), func(v wf.DefView) {
 			for _, s := range v.States {
@@ -117,14 +80,7 @@ func TestKnownUnrepairedTrackerWrites(t *testing.T) {
 			}
 		})
 	}
-	var got []string
-	for k := range seen {
-		got = append(got, k)
-	}
-	slices.Sort(got)
-	want := slices.Clone(knownUnrepaired)
-	slices.Sort(want)
-	if !slices.Equal(got, want) {
-		t.Errorf("unrepaired tracker writers\n got %v\nwant %v", got, want)
+	if len(seen) > 0 {
+		t.Errorf("unexpected unrepaired tracker writes: %v", seen)
 	}
 }

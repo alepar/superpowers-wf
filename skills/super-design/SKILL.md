@@ -1,6 +1,6 @@
 ---
 name: super-design
-description: Use when running a goal through this repo's installed `.superpowers/bin/super` workflow binary (entry superdesign) to a spec, a design roast and a filed beads (`bd`) task tree, stopping before code. Not for implementing (super-code, super-auto) or reviewing an existing doc (super-roast). The run is unattended design in this repo and its worktree. It runs the engine's printed super commands, bd and git on the run branch, one plain command per line, and never pushes or touches the base branch.
+description: Use when running a goal through this repo's installed `.superpowers/bin/super` workflow binary (entry superdesign) to a spec, an adversarial design roast (with per-finding judge panels), and a structured `DesignPlan` task DAG in `run.db`, stopping before code. Not for implementing (super-code, super-auto) or reviewing an existing doc (super-roast). Live run state lives in SQLite `run.db`; `bd` is edge-only (reading an invoker's input issue and marking finish artifacts when configured). The run is unattended design in this repo and its worktree, and never pushes or touches the base branch.
 ---
 
 # super-design (workflow binary)
@@ -9,17 +9,19 @@ description: Use when running a goal through this repo's installed `.superpowers
 An unattended design run in this repo and its own worktree. The binary `.superpowers/bin/super`
 holds every step; follow its `next`, which blocks for minutes while units work (that is normal: do
 not write wait loops). Every command is one plain line, exactly as printed: a cd to the run root,
-then the command; no loops, no $(...) or variable expansion, no bash -c. Units, started with the
-harness's own sub-agent tool, run the `wf prompt`, `validate`, `done` and `failed` lines their
-prompts print, the repo's `bd` tracker as their prompts say (filing and repairing the task tree) and
-git in the run's branch and worktree (status, diff, add, commit). The run never pushes, merges into
-the base branch, touches files outside the repo and its worktree, changes permissions or settings,
-or starts other agent CLIs except through the `spawn` command `next` prints.
+then the command; no loops, no $(...) or variable expansion, no bash -c. Live design state (spec
+revisions, per-finding roast judge panels via `wf.SpawnGraph`, and the resulting `DesignPlan` task
+DAG) lives in SQLite `run.db`; `bd` is edge-only and never mutated by mid-run agent units. Units,
+started with the harness's own sub-agent tool, run the `wf prompt`, `validate`, `done` and `failed`
+lines their prompts print and git in the run's branch and worktree (status, diff, add, commit).
+The run never pushes, merges into the base branch, touches files outside the repo and its worktree,
+changes permissions or settings, or starts other agent CLIs except through the `spawn` command
+`next` prints.
 
 ## When to use
-- An idea needs a written design, an adversarial design roast and a filed
-  epic with its task tree, and code should wait.
-- Not to build the result: use super-auto (design and code) or, once the epic
+- An idea needs a written specification, an adversarial design roast, and a structured
+  `DesignPlan` task DAG, and code should wait.
+- Not to build the result: use super-auto (design and code) or, once the plan/epic
   exists, super-code.
 - Not to review an existing doc: use super-roast.
 
@@ -58,9 +60,9 @@ After an interruption, a new session or a crash, run the same `next` command and
 
 ## Where state lives
 - Status: `.superpowers/bin/super wf status --state-dir .superpowers/state/superdesign` (`--json`: JSON).
-- Journal and run state: `.superpowers/state/superdesign/runs/<run id>/`.
+- Live run state & journal (`run.db`): `.superpowers/state/superdesign/runs/<run id>/`.
 - The design: `.worktrees/super-auto/<slug>` on branch `super-auto/<slug>`.
-- Spec: `docs/superpowers/specs/<slug>/` in that worktree. Roast reports and
-  run.md: the run's `records/` directory beside its journal. The epic id is in run.md (`epic:`) and in the run result; hand it to super-code
-  with the same slug.
+- Spec: `docs/superpowers/specs/<slug>/` in that worktree. Roast reports, the structured
+  `DesignPlan` task DAG, and run.md live in `run.db` / the run's `records/` directory beside
+  its journal.
 - Keep coordinator helpers and notes in `{records}/coordinator/` (the run's `records/` directory) so they survive a compaction or a new session.

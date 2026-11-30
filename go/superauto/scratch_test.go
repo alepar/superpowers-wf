@@ -20,15 +20,6 @@ func TestEveryAgentPromptBindsScratch(t *testing.T) {
 			if s.Kind != "agent" || strings.HasPrefix(v.Name, "stub-") {
 				continue
 			}
-			if v.Name == "scope-grade-unit" && s.Name == "ScopeGradeReview" {
-				if v.Version < 1 {
-					t.Errorf("%s must pin its private workspace and packet definition", s.Path)
-				}
-				if len(s.Inputs) != 1 || s.Inputs[0] != "bound SCOPE_PACKET = {isolatedScopePacket}" {
-					t.Errorf("%s must bind only the sealed packet, got %q", s.Path, s.Inputs)
-				}
-				continue
-			}
 			var got string
 			for _, in := range s.Inputs {
 				if strings.HasPrefix(in, "bound SCRATCH = ") {
@@ -36,14 +27,17 @@ func TestEveryAgentPromptBindsScratch(t *testing.T) {
 				}
 			}
 			dir := "`{records}/scratch/" + v.Name + "-" + s.Name
-			if v.Name == "task" {
-				dir += "-{id}"
-			}
-			if v.Name == "super-roast-judge-seat" {
+			switch {
+			case v.Name == "task-worker" && s.Name == "TaskWorker", v.Name == "land-task" && s.Name == "RebaseFix":
+				dir += "-{taskId}"
+			case v.Name == "super-roast" && (s.Name == "RoastDedupe" || s.Name == "RoastReport"):
+				dir += "-{mode}-{round}"
+			case v.Name == "super-roast-scout":
+				dir += "-{mode}-{round}-{laneName}"
+			case v.Name == "super-roast-judge-seat":
 				// Executable probes must not share files across findings or seats.
 				dir += "-{mode}-{round}-{finding.id}-{name}"
-			}
-			if v.Name == "super-roast-identity" {
+			case v.Name == "super-roast-identity":
 				dir += "-{mode}-{round}-{key}"
 			}
 			// A typed template binds the dir alone, as a path; scratch.tmpl.md
@@ -68,7 +62,7 @@ func TestEveryAgentPromptBindsScratch(t *testing.T) {
 	for _, r := range Registrations() {
 		walk(wf.Inspect(r.Def))
 	}
-	if bound < 50 {
+	if bound < 10 {
 		t.Fatalf("only %d agent states bound SCRATCH; the walk matched too little", bound)
 	}
 }

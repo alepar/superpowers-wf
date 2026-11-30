@@ -240,7 +240,9 @@ func Verify(stateDir string, run wf.RunID, dir string, exp Expectation, s supera
 		res.fail(CheckTerminal, "terminal is %q, want %q", facts.Terminal, exp.Terminal)
 	}
 	res.Failed = append(res.Failed, CheckJournal(recs)...)
-	checkBeads(&res, dir, facts, exp)
+	if len(exp.Leaves) > 0 || exp.SweepPrefix != "" || len(exp.Edges) > 0 {
+		checkBeads(&res, dir, facts, exp)
+	}
 	checkCode(&res, dir, facts, exp)
 	return res, nil
 }

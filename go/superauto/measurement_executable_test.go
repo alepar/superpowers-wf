@@ -1,14 +1,12 @@
 package superauto
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
 // Missing CLI derivation previously sent direct external drivers to a
@@ -37,36 +35,30 @@ func TestMeasurementExecutableBinding(t *testing.T) {
 	}
 }
 
-// The report's status snapshot runs no binary (F4): its step journals the
-// engine's own wf.status_snapshot effect, writing {records}/status.json with
-// the predecessor chain, and no effect of the step names the embedding param.
+// Assess's status snapshot runs no binary: its incoming edge carries the
+// engine's wf.status_snapshot effect writing {records}/status.json with
+// predecessors, and names no measurementExecutable param.
 func TestReportStatusSnapshotIsTheEnginesEffect(t *testing.T) {
 	t.Parallel()
-	r := newTopRun(t)
-	r.params["measurementExecutable"] = "/external driver/super"
-	repairWorld(t, r, "fail", "pass")
-	tr := sweepRun(t, r, nil, wftest.SubmitAt("SweepFix", repairDiagnosis(false)), codeDrained())
+	v := wf.Inspect(Definition())
 	seen := false
-	for _, record := range tr.Journal() {
-		if record.Kind != wf.JournalEffectIntent || record.State != "ReportStatusSnapshot" {
-			continue
-		}
-		if strings.Contains(string(record.Data), measurementExecutableParam) {
-			t.Fatalf("the status snapshot step names the embedding param: %s", record.Data)
-		}
-		var intent wf.EffectIntentData
-		if err := json.Unmarshal(record.Data, &intent); err != nil {
-			t.Fatal(err)
-		}
-		if intent.Effect.Adapter == "wf" && intent.Effect.Op == "status_snapshot" {
-			if intent.Effect.Args["predecessors"] != true || !strings.Contains(string(record.Data), statusFileName) {
-				t.Fatalf("status snapshot effect: %s", record.Data)
+	for _, s := range v.States {
+		for _, e := range s.Edges {
+			if e.To != "Assess" {
+				continue
 			}
-			seen = true
+			for _, eff := range e.Effects {
+				if strings.Contains(eff, "wf.status_snapshot") && strings.Contains(eff, StatusSnapshotPath) {
+					seen = true
+				}
+				if strings.Contains(eff, measurementExecutableParam) {
+					t.Errorf("%s -> Assess effect names measurementExecutable: %s", s.Name, eff)
+				}
+			}
 		}
 	}
 	if !seen {
-		t.Fatalf("no wf.status_snapshot intent at ReportStatusSnapshot: %v", tr.Route())
+		t.Fatal("no wf/status_snapshot effect leading into Assess")
 	}
 }
 

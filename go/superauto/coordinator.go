@@ -97,15 +97,6 @@ func deriveHandoffCommand(rc wf.RunContext) (string, error) {
 	return "", nil
 }
 
-// coordinatorLine is run.md's coordinator line: the seat and how it was found,
-// or none and why (the coordinatorSource param, resolved at launch). Finish's
-// HandOffCheck writes it, from the plan's handoffSource, rather than the
-// launch: a run created before these params has none to read, and a launch
-// edge that bound it would stop that run's replay at WriteRunMD.
-func coordinatorLine() wf.Effect {
-	return setRunFieldText(wf.KeyOf("run-field", "{slug}", "coordinator", "{handoffSource}"), "coordinator", "{handoffSource}")
-}
-
 // legacyCoordinatorSource is the coordinator line of a run created before the
 // coordinator params.
 const legacyCoordinatorSource = "none: this run was created before the coordinator params"

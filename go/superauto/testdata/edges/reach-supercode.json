@@ -1,3328 +1,460 @@
 {
  "definition": "supercode",
- "hash": "sha256:c3f871a4b4859fab",
+ "hash": "sha256:497c9a8a5d02651a",
  "agents": {
-  "total": 41,
-  "noStub": 7,
-  "withStubs": 34
+  "total": 11,
+  "noStub": 0,
+  "withStubs": 7,
+  "unreachable": [
+   "supercode/super-roast/super-roast-identity/RoastIdentityJudge",
+   "supercode/super-roast/super-roast-judge-seat/RoastSeatJudge",
+   "supercode/land-task/RebaseFix",
+   "supercode/task-worker/TaskWorker"
+  ]
  },
  "ranking": [
   {
-   "edge": "supercode/super-code/PinRequirementConflict/edge[0]",
-   "from": "supercode/super-code/PinRequirementConflict",
-   "to": "AmendRequirementConflict",
-   "label": "one scoped conflict amendment",
+   "edge": "supercode/Preflight/edge[0]",
+   "from": "supercode/Preflight",
+   "to": "Workspace",
+   "label": "no bead-id provided",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 27,
+   "unblocks": 7,
    "agents": [
-    "supercode/super-code/RederiveConflictTasks",
-    "supercode/super-code/redesign-cycle/BeadsFiledRepair",
-    "supercode/super-code/redesign-cycle/BeadsFiledTrackerRepair",
-    "supercode/super-code/redesign-cycle/BeadsWireTrackerRepair",
-    "supercode/super-code/redesign-cycle/LedgerDecisionGateRepair",
-    "supercode/super-code/redesign-cycle/LedgerFixerGateRepair",
-    "supercode/super-code/redesign-cycle/LedgerOnwardGateRepair",
-    "supercode/super-code/redesign-cycle/RedesignGateRepair",
-    "supercode/super-code/redesign-cycle/Started",
-    "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes",
-    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "supercode/super-code/redesign-cycle/super-roast/RoastAssembler",
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/RoastTriage",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+    "supercode/Design",
+    "supercode/DesignRefine",
+    "supercode/StepBack",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastReport",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
-   "edge": "supercode/super-code/ResolveRequirementConflict/edge[0]",
-   "from": "supercode/super-code/ResolveRequirementConflict",
-   "to": "PinRequirementConflict",
-   "label": "use the scoped conflict amendment",
+   "edge": "supercode/Workspace/edge[0]",
+   "from": "supercode/Workspace",
+   "to": "Design",
+   "label": "worktree ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 27,
+   "unblocks": 7,
    "agents": [
-    "supercode/super-code/RederiveConflictTasks",
-    "supercode/super-code/redesign-cycle/BeadsFiledRepair",
-    "supercode/super-code/redesign-cycle/BeadsFiledTrackerRepair",
-    "supercode/super-code/redesign-cycle/BeadsWireTrackerRepair",
-    "supercode/super-code/redesign-cycle/LedgerDecisionGateRepair",
-    "supercode/super-code/redesign-cycle/LedgerFixerGateRepair",
-    "supercode/super-code/redesign-cycle/LedgerOnwardGateRepair",
-    "supercode/super-code/redesign-cycle/RedesignGateRepair",
-    "supercode/super-code/redesign-cycle/Started",
-    "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes",
-    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "supercode/super-code/redesign-cycle/super-roast/RoastAssembler",
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/RoastTriage",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+    "supercode/Design",
+    "supercode/DesignRefine",
+    "supercode/StepBack",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastReport",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
-   "edge": "supercode/super-code/RoundSnapshotWritten/edge[2]",
-   "from": "supercode/super-code/RoundSnapshotWritten",
-   "to": "ResolveRequirementConflict",
-   "label": "requirement conflict snapshot persisted",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 27,
-   "agents": [
-    "supercode/super-code/RederiveConflictTasks",
-    "supercode/super-code/redesign-cycle/BeadsFiledRepair",
-    "supercode/super-code/redesign-cycle/BeadsFiledTrackerRepair",
-    "supercode/super-code/redesign-cycle/BeadsWireTrackerRepair",
-    "supercode/super-code/redesign-cycle/LedgerDecisionGateRepair",
-    "supercode/super-code/redesign-cycle/LedgerFixerGateRepair",
-    "supercode/super-code/redesign-cycle/LedgerOnwardGateRepair",
-    "supercode/super-code/redesign-cycle/RedesignGateRepair",
-    "supercode/super-code/redesign-cycle/Started",
-    "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes",
-    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "supercode/super-code/redesign-cycle/super-roast/RoastAssembler",
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/RoastTriage",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/AmendItems/edge[3]",
-   "from": "supercode/super-code/redesign-cycle/AmendItems",
-   "to": "Started",
-   "label": "work items written",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 24,
-   "agents": [
-    "supercode/super-code/RederiveConflictTasks",
-    "supercode/super-code/redesign-cycle/BeadsFiledRepair",
-    "supercode/super-code/redesign-cycle/BeadsFiledTrackerRepair",
-    "supercode/super-code/redesign-cycle/BeadsWireTrackerRepair",
-    "supercode/super-code/redesign-cycle/RedesignGateRepair",
-    "supercode/super-code/redesign-cycle/Started",
-    "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes",
-    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview",
-    "supercode/super-code/redesign-cycle/super-roast/RoastAssembler",
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/RoastTriage",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/AmendChecked/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/AmendChecked",
-   "to": "SpecsCommitted",
-   "label": "ok",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 21,
-   "agents": [
-    "supercode/super-code/redesign-cycle/BeadsFiledRepair",
-    "supercode/super-code/redesign-cycle/BeadsFiledTrackerRepair",
-    "supercode/super-code/redesign-cycle/BeadsWireTrackerRepair",
-    "supercode/super-code/redesign-cycle/RedesignGateRepair",
-    "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes",
-    "supercode/super-code/redesign-cycle/super-roast/RoastAssembler",
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/RoastTriage",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/SpecsCommitted/edge[4]",
-   "from": "supercode/super-code/redesign-cycle/SpecsCommitted",
-   "to": "AmendDelta",
-   "label": "conflict specs at HEAD: verify before filing work",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 17,
-   "agents": [
-    "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes",
-    "supercode/super-code/redesign-cycle/super-roast/RoastAssembler",
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/RoastTriage",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/AmendDelta/edge[3]",
-   "from": "supercode/super-code/redesign-cycle/AmendDelta",
-   "to": "AmendRoast",
-   "label": "delta computed: the amend roast",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 16,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastAssembler",
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/RoastTriage",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastPreFlight/edge[2]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastPreFlight",
-   "to": "RoastReadinessFacts",
-   "label": "design: spec review lanes",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 15,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/RoastTriage",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastReadinessFacts/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastReadinessFacts",
-   "to": "RoastAssembleArgs",
-   "label": "review readiness derived",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 15,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/RoastTriage",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastAssembleArgs/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastAssembleArgs",
-   "to": "RoastRunFacts",
-   "label": "args assembled",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 14,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/RoastTriage",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastRunFacts/edge[3]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastRunFacts",
-   "to": "RoastTriage",
-   "label": "prompt facts read",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 14,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/RoastTriage",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[2]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReview",
-   "label": "home family, fixes to review",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 10,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastExtraLanes/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastExtraLanes",
-   "to": "RoastExtraScouts",
-   "label": "extra lanes chosen",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 9,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 6,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRunOther",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastDedupeCandidates/edge[2]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastDedupeCandidates",
-   "to": "RoastDedupe",
-   "label": "prior findings shortlisted",
+   "edge": "supercode/super-roast/RoastPreFlight/edge[3]",
+   "from": "supercode/super-roast/RoastPreFlight",
+   "to": "RoastScouts",
+   "label": "run scouts",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 5,
    "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+    "supercode/DesignRefine",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastReport",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastRawFindings/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastRawFindings",
-   "to": "RoastDedupeCandidates",
-   "label": "findings pooled",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 5,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastDedupe",
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/AmendClaims/edge[3]",
-   "from": "supercode/super-code/redesign-cycle/AmendClaims",
-   "to": "BeadsFiled",
-   "label": "claims recorded",
+   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
+   "from": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 4,
    "agents": [
-    "supercode/super-code/redesign-cycle/BeadsFiledRepair",
-    "supercode/super-code/redesign-cycle/BeadsFiledTrackerRepair",
-    "supercode/super-code/redesign-cycle/BeadsWireTrackerRepair",
-    "supercode/super-code/redesign-cycle/RedesignGateRepair"
+    "supercode/DesignRefine",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastReport",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun"
    ]
   },
   {
-   "edge": "supercode/super-code/redesign-cycle/SpecsCommitted/edge[2]",
-   "from": "supercode/super-code/redesign-cycle/SpecsCommitted",
-   "to": "AmendClaims",
-   "label": "specs at HEAD",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 4,
-   "agents": [
-    "supercode/super-code/redesign-cycle/BeadsFiledRepair",
-    "supercode/super-code/redesign-cycle/BeadsFiledTrackerRepair",
-    "supercode/super-code/redesign-cycle/BeadsWireTrackerRepair",
-    "supercode/super-code/redesign-cycle/RedesignGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastJudgeItems/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastJudgeItems",
-   "to": "RoastWriteFindings",
-   "label": "findings to judge",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 4,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindings/edge[3]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastWriteFindings",
-   "to": "RoastJudges",
-   "label": "findings files written",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 4,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/AmendGiveUp/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/AmendGiveUp",
-   "to": "LedgerCheck",
-   "label": "route-back attempt: no amend, back to the exit",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 3,
-   "agents": [
-    "supercode/super-code/redesign-cycle/LedgerDecisionGateRepair",
-    "supercode/super-code/redesign-cycle/LedgerFixerGateRepair",
-    "supercode/super-code/redesign-cycle/LedgerOnwardGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/AmendItems/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/AmendItems",
-   "to": "AmendGiveUp",
-   "label": "AmendItems failed x1: ledger unreadable",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 3,
-   "agents": [
-    "supercode/super-code/redesign-cycle/LedgerDecisionGateRepair",
-    "supercode/super-code/redesign-cycle/LedgerFixerGateRepair",
-    "supercode/super-code/redesign-cycle/LedgerOnwardGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastIdentityPairs/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastIdentityPairs",
-   "to": "RoastIdentityJudges",
-   "label": "confirmed findings with a proposed ledger match",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 3,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/RoastPanelRoster/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/RoastPanelRoster",
-   "to": "RoastPanelLost",
-   "label": "finding file unreadable: panel lost",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 3,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge",
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter",
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-identity/RoastIdentityJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/BeadsFiled/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/BeadsFiled",
-   "to": "BeadsWire",
-   "label": "beads filed",
+   "edge": "supercode/super-roast/RoastPanels/edge[0]",
+   "from": "supercode/super-roast/RoastPanels",
+   "to": "RoastPanelCollect",
+   "label": "panels settled",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 2,
    "agents": [
-    "supercode/super-code/redesign-cycle/BeadsWireTrackerRepair",
-    "supercode/super-code/redesign-cycle/RedesignGateRepair"
+    "supercode/DesignRefine",
+    "supercode/super-roast/RoastReport"
    ]
   },
   {
-   "edge": "supercode/FileFixBeads/edge[1]",
-   "from": "supercode/FileFixBeads",
-   "to": "FixWire",
-   "label": "fix beads filed",
+   "edge": "supercode/super-roast/RoastRawPool/edge[1]",
+   "from": "supercode/super-roast/RoastRawPool",
+   "to": "RoastPanels",
+   "label": "empty pool: skip dedupe and panels",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "supercode/DesignRefine",
+    "supercode/super-roast/RoastReport"
+   ]
+  },
+  {
+   "edge": "supercode/DesignRoastGate/edge[0]",
+   "from": "supercode/DesignRoastGate",
+   "to": "DesignRefine",
+   "label": "design roast found blocking issues",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/FixGateRepair"
+    "supercode/DesignRefine"
    ]
   },
   {
-   "edge": "supercode/FixGateCheck/edge[3]",
-   "from": "supercode/FixGateCheck",
-   "to": "FixGate",
-   "label": "not ready with fileable findings: fix round or menu",
+   "edge": "supercode/FixDecision/edge[1]",
+   "from": "supercode/FixDecision",
+   "to": "StepBack",
+   "label": "recurring or conflicting findings: step back",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/FixGateRepair"
+    "supercode/StepBack"
    ]
   },
   {
-   "edge": "supercode/FixGated/edge[1]",
-   "from": "supercode/FixGated",
-   "to": "FixGateRepair",
-   "label": "graph gate refused: repair the tree",
+   "edge": "supercode/TaskGraph/edge[0]",
+   "from": "supercode/TaskGraph",
+   "to": "TaskGraphExit",
+   "label": "task graph settled",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/FixGateRepair"
+    "supercode/StepBack"
    ]
   },
   {
-   "edge": "supercode/FixWire/edge[3]",
-   "from": "supercode/FixWire",
-   "to": "FixGated",
-   "label": "fix beads wired to the sweep",
+   "edge": "supercode/TaskGraphExit/edge[2]",
+   "from": "supercode/TaskGraphExit",
+   "to": "RoastCode",
+   "label": "code roast",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/FixGateRepair"
+    "supercode/StepBack"
    ]
   },
   {
-   "edge": "supercode/LedgerDecisionGated/edge[1]",
-   "from": "supercode/LedgerDecisionGated",
-   "to": "LedgerDecisionGateRepair",
-   "label": "graph gate refused: repair the tree",
+   "edge": "supercode/super-roast/RoastFinalize/edge[2]",
+   "from": "supercode/super-roast/RoastFinalize",
+   "to": "RoastCapped",
+   "label": "capped",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/LedgerDecisionGateRepair"
+    "supercode/DesignRefine"
    ]
   },
   {
-   "edge": "supercode/LedgerFixerGated/edge[1]",
-   "from": "supercode/LedgerFixerGated",
-   "to": "LedgerFixerGateRepair",
-   "label": "graph gate refused: repair the tree",
+   "edge": "supercode/super-roast/RoastPanelCollect/edge[0]",
+   "from": "supercode/super-roast/RoastPanelCollect",
+   "to": "RoastReport",
+   "label": "write roast report",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/LedgerFixerGateRepair"
+    "supercode/super-roast/RoastReport"
    ]
   },
   {
-   "edge": "supercode/LedgerOnwardGated/edge[1]",
-   "from": "supercode/LedgerOnwardGated",
-   "to": "LedgerOnwardGateRepair",
-   "label": "graph gate refused: repair the tree",
+   "edge": "supercode/super-roast/RoastPanelCollect/edge[1]",
+   "from": "supercode/super-roast/RoastPanelCollect",
+   "to": "RoastFinalize",
+   "label": "empty findings: finalize clean report",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/LedgerOnwardGateRepair"
+    "supercode/DesignRefine"
    ]
   },
   {
-   "edge": "supercode/PunchItems/edge[2]",
-   "from": "supercode/PunchItems",
-   "to": "FileFixBeads",
-   "label": "punch list and beads read",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/FixGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/finish/LedgerCheck/edge[3]",
-   "from": "supercode/finish/LedgerCheck",
-   "to": "LedgerDecisionGated",
-   "label": "undecided escalations: FindingDecision",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/finish/LedgerDecisionGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/finish/LedgerDecisionGated/edge[1]",
-   "from": "supercode/finish/LedgerDecisionGated",
-   "to": "LedgerDecisionGateRepair",
-   "label": "graph gate refused: repair the tree",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/finish/LedgerDecisionGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/finish/LedgerOnwardGated/edge[1]",
-   "from": "supercode/finish/LedgerOnwardGated",
-   "to": "LedgerOnwardGateRepair",
-   "label": "graph gate refused: repair the tree",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/finish/LedgerOnwardGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/ResumeAfterRequirementConflict/edge[0]",
-   "from": "supercode/super-code/ResumeAfterRequirementConflict",
-   "to": "RederiveConflictTasks",
-   "label": "verified requirements: re-derive the affected task briefs",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/RederiveConflictTasks"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/RoundSuiteRed/edge[2]",
-   "from": "supercode/super-code/RoundSuiteRed",
-   "to": "RoundSuiteTrackerRefused",
-   "label": "tracker refused a write: repair the tree",
-   "driver": "failure-class",
+   "edge": "supercode/super-roast/RoastPreFlight/edge[0]",
+   "from": "supercode/super-roast/RoastPreFlight",
+   "to": "RoastDegraded",
+   "label": "preflight failed",
+   "driver": "retry-exhausted",
    "world": "needs-fault-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/super-code/RoundSuiteTrackerRepair"
+    "supercode/StepBack"
    ]
   },
   {
-   "edge": "supercode/super-code/RoundSuiteTrackerRefused/edge[0]",
-   "from": "supercode/super-code/RoundSuiteTrackerRefused",
-   "to": "RoundSuiteTrackerRepair",
-   "label": "refused write recorded: repair the tree",
+   "edge": "supercode/super-roast/RoastRawPool/edge[0]",
+   "from": "supercode/super-roast/RoastRawPool",
+   "to": "RoastDedupe",
+   "label": "dedupe pooled findings",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/super-code/RoundSuiteTrackerRepair"
+    "supercode/super-roast/RoastDedupe"
    ]
   },
   {
-   "edge": "supercode/super-code/redesign-cycle/AmendChecked/edge[7]",
-   "from": "supercode/super-code/redesign-cycle/AmendChecked",
-   "to": "AmendScopeFreeze",
-   "label": "validated amendment: grade frozen candidate",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/AmendDelta/edge[4]",
-   "from": "supercode/super-code/redesign-cycle/AmendDelta",
-   "to": "AmendVerificationItems",
-   "label": "delta computed: verify the frozen amendment batch",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/AmendScopeCandidate/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/AmendScopeCandidate",
-   "to": "AmendScopeGrade",
-   "label": "grade exact checked specs and work",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/AmendScopeFreeze/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/AmendScopeFreeze",
-   "to": "AmendScopeCandidate",
-   "label": "frozen amendment validated",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/AmendVerificationItems/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/AmendVerificationItems",
-   "to": "AmendVerifyFixes",
-   "label": "landed amend fixes: focused verification",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/fix-verification/ReviewFixes"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/BeadsFiled/edge[3]",
-   "from": "supercode/super-code/redesign-cycle/BeadsFiled",
-   "to": "BeadsFiledRepair",
-   "label": "unresolvable amendment tracker identity: the designer repairs the record once",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/BeadsFiledRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/BeadsFiled/edge[4]",
-   "from": "supercode/super-code/redesign-cycle/BeadsFiled",
-   "to": "BeadsFiledTrackerRefused",
-   "label": "tracker refused a write: repair the tree",
-   "driver": "failure-class",
-   "world": "needs-fault-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/BeadsFiledTrackerRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/BeadsFiledTrackerRefused/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/BeadsFiledTrackerRefused",
-   "to": "BeadsFiledTrackerRepair",
-   "label": "refused write recorded: repair the tree",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/BeadsFiledTrackerRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/BeadsWire/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/BeadsWire",
-   "to": "BeadsWireTrackerRefused",
-   "label": "tracker refused a write: repair the tree",
-   "driver": "failure-class",
-   "world": "needs-fault-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/BeadsWireTrackerRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/BeadsWire/edge[2]",
-   "from": "supercode/super-code/redesign-cycle/BeadsWire",
-   "to": "RedesignGated",
-   "label": "beads blocked on the items they consume",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/RedesignGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/BeadsWireTrackerRefused/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/BeadsWireTrackerRefused",
-   "to": "BeadsWireTrackerRepair",
-   "label": "refused write recorded: repair the tree",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/BeadsWireTrackerRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/LedgerCheck/edge[3]",
-   "from": "supercode/super-code/redesign-cycle/LedgerCheck",
-   "to": "LedgerDecisionGated",
-   "label": "undecided escalations: FindingDecision",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/LedgerDecisionGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/LedgerCheck/edge[5]",
-   "from": "supercode/super-code/redesign-cycle/LedgerCheck",
-   "to": "LedgerOnwardGated",
-   "label": "no open work: onward",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/LedgerOnwardGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/LedgerCheck/edge[6]",
-   "from": "supercode/super-code/redesign-cycle/LedgerCheck",
-   "to": "LedgerFixerGated",
-   "label": "route-back: the fixer",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/LedgerFixerGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/LedgerDecisionGated/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/LedgerDecisionGated",
-   "to": "LedgerDecisionGateRepair",
-   "label": "graph gate refused: repair the tree",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/LedgerDecisionGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/LedgerFixerGated/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/LedgerFixerGated",
-   "to": "LedgerFixerGateRepair",
-   "label": "graph gate refused: repair the tree",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/LedgerFixerGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/LedgerOnwardGated/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/LedgerOnwardGated",
-   "to": "LedgerOnwardGateRepair",
-   "label": "graph gate refused: repair the tree",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/LedgerOnwardGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/RedesignGated/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/RedesignGated",
-   "to": "RedesignGateRepair",
-   "label": "graph gate refused: repair the tree",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/RedesignGateRepair"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitAllocate",
-   "to": "scopeGradeUnitPacket",
-   "label": "empty review workspace prepared",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitContext/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitContext",
-   "to": "scopeGradeUnitAllocate",
-   "label": "isolate scope grader workspace",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitPacket/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/scopeGradeUnitPacket",
-   "to": "ScopeGradeReview",
-   "label": "send only the sealed scope packet",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/scope-grade/scopeGradeHistory/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/scope-grade/scopeGradeHistory",
-   "to": "scopeGradeUnits",
-   "label": "dispatch fresh scope graders",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/scope-grade/scopeGradePrepare/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/scope-grade/scopeGradePrepare",
-   "to": "scopeGradeHistory",
-   "label": "scope packets sealed",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/scope-grade/scope-grade-unit/ScopeGradeReview"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastAssembleArgs/edge[3]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastAssembleArgs",
-   "to": "RoastHandAssemble",
-   "label": "node unavailable: hand assembly",
-   "driver": "command-exit",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastHandAssemble"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastPreFlight/edge[3]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastPreFlight",
-   "to": "RoastAssembler",
-   "label": "pr: diff review lanes, base..head",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastAssembler"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceItems/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceItems",
-   "to": "RoastProvenanceJudge",
-   "label": "confirmed groups need provenance",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceJudge"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceItems/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastProvenanceItems",
-   "to": "RoastRouteCoverage",
-   "label": "no provenance requested",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastReporterInputs/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastReporterInputs",
-   "to": "RoastReporter",
-   "label": "reporter inputs rendered",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/RoastRouteCoverage/edge[2]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/RoastRouteCoverage",
-   "to": "RoastReporterInputs",
-   "label": "coverage computed",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/RoastReporter"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRun"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[1]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
+   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
+   "from": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
    "to": "RoastScoutRunOther",
    "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutRunOther"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily/edge[3]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReviewOther",
-   "label": "other family, fixes to review",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-core-scout/RoastScoutFixReviewOther"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[0]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutRun"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[2]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReview",
-   "label": "home family, fixes to review",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReview"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily/edge[3]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFamily",
-   "to": "RoastScoutFixReviewOther",
-   "label": "other family, fixes to review",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-extra-scout/RoastScoutFixReviewOther"
-   ]
-  },
-  {
-   "edge": "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/RoastPanelRoster/edge[2]",
-   "from": "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/RoastPanelRoster",
-   "to": "RoastPanelSeats",
-   "label": "initial independent seats",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-code/redesign-cycle/super-roast/super-roast-judge-panel/super-roast-judge-seat/RoastSeatJudge"
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   }
  ],
  "seeds": [
   {
-   "target": "supercode/FixGateRepair",
-   "recorded": false,
-   "stubs": 5,
-   "script": [
-    {
-     "state": "supercode/PreflightTracker",
-     "edge": "supercode/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "supercode/Flags",
-     "edge": "supercode/Flags/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Flags",
-      "output": {
-       "autonomous": true,
-       "planOneShot": false,
-       "skipCodeRoast": false,
-       "skipPlanRoast": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "output": {
-       "base": "main",
-       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
-       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
-       "workdir": ".worktrees/super-auto/lf2-eoe"
-      }
-     }
-    },
-    {
-     "state": "supercode/WriteRunMD",
-     "edge": "supercode/WriteRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/WriteRunMD",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/CreateRunMD",
-     "edge": "supercode/CreateRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/CreateRunMD",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CodePaths",
-     "edge": "supercode/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/Preflight",
-     "edge": "supercode/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/LedgerRead",
-     "edge": "supercode/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/Launch",
-     "edge": "supercode/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Launch",
-      "value": "ok",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/CodeRequirementConflictHold",
-     "edge": "supercode/super-code/CodeRequirementConflictHold/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodeRequirementConflictHold",
-      "path": "Code#1",
-      "output": ""
-     }
-    },
-    {
-     "state": "supercode/super-code/CloseReady",
-     "edge": "supercode/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot",
-     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot",
-      "path": "Code#1",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
-     }
-    },
-    {
-     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-      "path": "Code#1",
-      "output": {
-       "failed": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Code",
-     "edge": "supercode/Code/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "supercode/Code",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@774 (7264 bytes, sha256:b9e0a29397b6d28b)"
-     }
-    },
-    {
-     "state": "supercode/FixGateCheck",
-     "edge": "supercode/FixGateCheck/edge[3]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixGateCheck",
-      "value": "ask",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/FixGate",
-     "edge": "supercode/FixGate/edge[1]",
-     "step": {
-      "op": "answer",
-      "state": "supercode/FixGate",
-      "value": "fix"
-     }
-    },
-    {
-     "state": "supercode/PunchItems",
-     "edge": "supercode/PunchItems/edge[2]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/PunchItems",
-      "value": "1",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/FileFixBeads",
-     "edge": "supercode/FileFixBeads/edge[1]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FileFixBeads",
-      "value": "true",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/FixWire",
-     "edge": "supercode/FixWire/edge[3]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixWire",
-      "value": "true",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/FixGated",
-     "edge": "supercode/FixGated/edge[1]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixGated",
-      "value": "true",
-      "partial": true
-     }
-    }
-   ],
-   "targetEdges": [
-    "supercode/FixGateRepair/edge[0]",
-    "supercode/FixGateRepair/edge[1]",
-    "supercode/FixGateRepair/edge[2]"
-   ]
-  },
-  {
-   "target": "supercode/LedgerDecisionGateRepair",
-   "recorded": false,
-   "stubs": 1,
-   "script": [
-    {
-     "state": "supercode/PreflightTracker",
-     "edge": "supercode/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "supercode/Flags",
-     "edge": "supercode/Flags/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Flags",
-      "output": {
-       "autonomous": true,
-       "planOneShot": false,
-       "skipCodeRoast": false,
-       "skipPlanRoast": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "output": {
-       "base": "main",
-       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
-       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
-       "workdir": ".worktrees/super-auto/lf2-eoe"
-      }
-     }
-    },
-    {
-     "state": "supercode/WriteRunMD",
-     "edge": "supercode/WriteRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/WriteRunMD",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/CreateRunMD",
-     "edge": "supercode/CreateRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/CreateRunMD",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CodePaths",
-     "edge": "supercode/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/Preflight",
-     "edge": "supercode/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/LedgerRead",
-     "edge": "supercode/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/Launch",
-     "edge": "supercode/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Launch",
-      "value": "ok",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/CodeRequirementConflictHold",
-     "edge": "supercode/super-code/CodeRequirementConflictHold/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodeRequirementConflictHold",
-      "path": "Code#1",
-      "output": ""
-     }
-    },
-    {
-     "state": "supercode/super-code/CloseReady",
-     "edge": "supercode/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot",
-     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot",
-      "path": "Code#1",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
-     }
-    },
-    {
-     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-      "path": "Code#1",
-      "output": {
-       "failed": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Code",
-     "edge": "supercode/Code/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "supercode/Code",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@774 (7264 bytes, sha256:b9e0a29397b6d28b)"
-     }
-    },
-    {
-     "state": "supercode/FixGateCheck",
-     "edge": "supercode/FixGateCheck/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixGateCheck",
-      "output": "nothing-to-file"
-     }
-    },
-    {
-     "state": "supercode/LedgerCheck",
-     "edge": "supercode/LedgerCheck/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerCheck",
-      "output": {
-       "route": "decide",
-       "decide": [
-        "\u003centry id\u003e"
-       ]
-      },
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/LedgerDecisionGated",
-     "edge": "supercode/LedgerDecisionGated/edge[1]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerDecisionGated",
-      "value": "true",
-      "partial": true
-     }
-    }
-   ],
-   "targetEdges": [
-    "supercode/LedgerDecisionGateRepair/edge[0]",
-    "supercode/LedgerDecisionGateRepair/edge[1]",
-    "supercode/LedgerDecisionGateRepair/edge[2]"
-   ]
-  },
-  {
-   "target": "supercode/LedgerFixerGateRepair",
-   "recorded": false,
-   "stubs": 1,
-   "script": [
-    {
-     "state": "supercode/PreflightTracker",
-     "edge": "supercode/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "supercode/Flags",
-     "edge": "supercode/Flags/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Flags",
-      "output": {
-       "autonomous": true,
-       "planOneShot": false,
-       "skipCodeRoast": false,
-       "skipPlanRoast": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "output": {
-       "base": "main",
-       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
-       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
-       "workdir": ".worktrees/super-auto/lf2-eoe"
-      }
-     }
-    },
-    {
-     "state": "supercode/WriteRunMD",
-     "edge": "supercode/WriteRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/WriteRunMD",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/CreateRunMD",
-     "edge": "supercode/CreateRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/CreateRunMD",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CodePaths",
-     "edge": "supercode/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/Preflight",
-     "edge": "supercode/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/LedgerRead",
-     "edge": "supercode/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/Launch",
-     "edge": "supercode/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Launch",
-      "value": "ok",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/CodeRequirementConflictHold",
-     "edge": "supercode/super-code/CodeRequirementConflictHold/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodeRequirementConflictHold",
-      "path": "Code#1",
-      "output": ""
-     }
-    },
-    {
-     "state": "supercode/super-code/CloseReady",
-     "edge": "supercode/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot",
-     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot",
-      "path": "Code#1",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
-     }
-    },
-    {
-     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-      "path": "Code#1",
-      "output": {
-       "failed": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Code",
-     "edge": "supercode/Code/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "supercode/Code",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@774 (7264 bytes, sha256:b9e0a29397b6d28b)"
-     }
-    },
-    {
-     "state": "supercode/FixGateCheck",
-     "edge": "supercode/FixGateCheck/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixGateCheck",
-      "output": "nothing-to-file"
-     }
-    },
-    {
-     "state": "supercode/LedgerCheck",
-     "edge": "supercode/LedgerCheck/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerCheck",
-      "output": {
-       "route": "decide",
-       "decide": [
-        "\u003centry id\u003e"
-       ]
-      },
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/LedgerDecisionGated",
-     "edge": "supercode/LedgerDecisionGated/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerDecisionGated",
-      "value": "false",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/FindingDecision",
-     "edge": "supercode/FindingDecision/edge[0]",
-     "step": {
-      "op": "answer",
-      "state": "supercode/FindingDecision",
-      "value": "keep-and-file"
-     }
-    },
-    {
-     "state": "supercode/LedgerKeep",
-     "edge": "supercode/LedgerKeep/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerKeep",
-      "output": {
-       "route": "fix",
-       "routeBack": [
-        "\u003centry id\u003e"
-       ],
-       "file": []
-      },
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/LedgerFixerGated",
-     "edge": "supercode/LedgerFixerGated/edge[1]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerFixerGated",
-      "value": "true",
-      "partial": true
-     }
-    }
-   ],
-   "targetEdges": [
-    "supercode/LedgerFixerGateRepair/edge[0]",
-    "supercode/LedgerFixerGateRepair/edge[1]",
-    "supercode/LedgerFixerGateRepair/edge[2]"
-   ]
-  },
-  {
-   "target": "supercode/LedgerOnwardGateRepair",
-   "recorded": false,
-   "stubs": 1,
-   "script": [
-    {
-     "state": "supercode/PreflightTracker",
-     "edge": "supercode/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "supercode/Flags",
-     "edge": "supercode/Flags/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Flags",
-      "output": {
-       "autonomous": true,
-       "planOneShot": false,
-       "skipCodeRoast": false,
-       "skipPlanRoast": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "output": {
-       "base": "main",
-       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
-       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
-       "workdir": ".worktrees/super-auto/lf2-eoe"
-      }
-     }
-    },
-    {
-     "state": "supercode/WriteRunMD",
-     "edge": "supercode/WriteRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/WriteRunMD",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/CreateRunMD",
-     "edge": "supercode/CreateRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/CreateRunMD",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CodePaths",
-     "edge": "supercode/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/Preflight",
-     "edge": "supercode/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/LedgerRead",
-     "edge": "supercode/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/Launch",
-     "edge": "supercode/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Launch",
-      "value": "ok",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/CodeRequirementConflictHold",
-     "edge": "supercode/super-code/CodeRequirementConflictHold/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodeRequirementConflictHold",
-      "path": "Code#1",
-      "output": ""
-     }
-    },
-    {
-     "state": "supercode/super-code/CloseReady",
-     "edge": "supercode/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot",
-     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot",
-      "path": "Code#1",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
-     }
-    },
-    {
-     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-      "path": "Code#1",
-      "output": {
-       "failed": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Code",
-     "edge": "supercode/Code/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "supercode/Code",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@774 (7264 bytes, sha256:b9e0a29397b6d28b)"
-     }
-    },
-    {
-     "state": "supercode/FixGateCheck",
-     "edge": "supercode/FixGateCheck/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixGateCheck",
-      "output": "nothing-to-file"
-     }
-    },
-    {
-     "state": "supercode/LedgerCheck",
-     "edge": "supercode/LedgerCheck/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerCheck",
-      "output": {
-       "decide": null,
-       "ledger": {
-        "counts": {},
-        "entries": [],
-        "rounds": [],
-        "seq": 0,
-        "version": 2
-       },
-       "route": "onward",
-       "routeBack": null,
-       "site": "final-review"
-      }
-     }
-    },
-    {
-     "state": "supercode/LedgerOnwardGated",
-     "edge": "supercode/LedgerOnwardGated/edge[1]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerOnwardGated",
-      "value": "true",
-      "partial": true
-     }
-    }
-   ],
-   "targetEdges": [
-    "supercode/LedgerOnwardGateRepair/edge[0]",
-    "supercode/LedgerOnwardGateRepair/edge[1]",
-    "supercode/LedgerOnwardGateRepair/edge[2]"
-   ]
-  },
-  {
-   "target": "supercode/finish/LedgerDecisionGateRepair",
+   "target": "supercode/Design",
    "recorded": false,
    "stubs": 2,
    "script": [
     {
-     "state": "supercode/PreflightTracker",
-     "edge": "supercode/PreflightTracker/edge[2]",
+     "state": "supercode/Preflight",
+     "edge": "supercode/Preflight/edge[0]",
+     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "supercode/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "supercode/Flags",
-     "edge": "supercode/Flags/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Flags",
-      "output": {
-       "autonomous": true,
-       "planOneShot": false,
-       "skipCodeRoast": false,
-       "skipPlanRoast": false
-      }
+      "state": "supercode/Preflight",
+      "partial": true
      }
     },
     {
      "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[3]",
+     "edge": "supercode/Workspace/edge[0]",
+     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/Workspace",
-      "output": {
-       "base": "main",
-       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
-       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
-       "workdir": ".worktrees/super-auto/lf2-eoe"
-      }
-     }
-    },
-    {
-     "state": "supercode/WriteRunMD",
-     "edge": "supercode/WriteRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/WriteRunMD",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/CreateRunMD",
-     "edge": "supercode/CreateRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/CreateRunMD",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CodePaths",
-     "edge": "supercode/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/Preflight",
-     "edge": "supercode/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/LedgerRead",
-     "edge": "supercode/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/Launch",
-     "edge": "supercode/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Launch",
-      "value": "ok",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/CodeRequirementConflictHold",
-     "edge": "supercode/super-code/CodeRequirementConflictHold/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodeRequirementConflictHold",
-      "path": "Code#1",
-      "output": ""
-     }
-    },
-    {
-     "state": "supercode/super-code/CloseReady",
-     "edge": "supercode/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot",
-     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot",
-      "path": "Code#1",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
-     }
-    },
-    {
-     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-      "path": "Code#1",
-      "output": {
-       "failed": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Code",
-     "edge": "supercode/Code/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "supercode/Code",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@774 (7264 bytes, sha256:b9e0a29397b6d28b)"
-     }
-    },
-    {
-     "state": "supercode/FixGateCheck",
-     "edge": "supercode/FixGateCheck/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixGateCheck",
-      "output": "nothing-to-file"
-     }
-    },
-    {
-     "state": "supercode/LedgerCheck",
-     "edge": "supercode/LedgerCheck/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerCheck",
-      "output": {
-       "decide": null,
-       "ledger": {
-        "counts": {},
-        "entries": [],
-        "rounds": [],
-        "seq": 0,
-        "version": 2
-       },
-       "route": "onward",
-       "routeBack": null,
-       "site": "final-review"
-      }
-     }
-    },
-    {
-     "state": "supercode/LedgerOnwardGated",
-     "edge": "supercode/LedgerOnwardGated/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerOnwardGated",
-      "output": {
-       "refused": false
-      }
-     }
-    },
-    {
-     "state": "supercode/ReportEntry",
-     "edge": "supercode/ReportEntry/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ReportEntry",
-      "output": {
-       "measurement": {
-        "after": {
-         "artifactDirectory": "",
-         "available": false,
-         "client": {
-          "clean": false,
-          "revision": "",
-          "root": ""
-         },
-         "engine": {
-          "clean": false,
-          "revision": "",
-          "root": ""
-         },
-         "engineTarget": ""
-        },
-        "before": {
-         "artifactDirectory": "",
-         "available": false,
-         "client": {
-          "clean": false,
-          "revision": "",
-          "root": ""
-         },
-         "engine": {
-          "clean": false,
-          "revision": "",
-          "root": ""
-         },
-         "engineTarget": ""
-        },
-        "command": "",
-        "durationMs": 0,
-        "exit": 0,
-        "status": "unavailable",
-        "tip": ""
-       }
-      }
-     }
-    },
-    {
-     "state": "supercode/ReportStatusSnapshot",
-     "edge": "supercode/ReportStatusSnapshot/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/ReportStatusSnapshot",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/ReportInputs",
-     "edge": "supercode/ReportInputs/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ReportInputs",
-      "output": {
-       "contextGaps": "Code/Round/lf2-eoe.12/Review#1 (unrecorded); Code/Round/lf2-eoe.14/Review#1 (unrecorded); Code/Round/lf2-eoe.11/Review#1 (unrecorded); Code/Round/lf2-eoe.10/Review#1 (unrecorded); Code/Round/lf2-eoe.7/Review#1 (unrecorded); Code/Round/lf2-eoe.6/Review#1 (unrecorded); Code/Round/lf2-eoe.5/Review#1 (unrecorded); Code/Round/lf2-eoe.4/Review#1 (unrecorded); Code/Round/lf2-eoe.3/Review#1 (unrecorded); Code/Round/lf2-eoe.9/Review#1 (unrecorded); Code/Round/lf2-eoe.8/Review#1 (unrecorded); Code/Round/lf2-eoe.2/Review#1 (unrecorded); Code/Round/lf2-eoe.13/Review#1 (unrecorded); Code/Round/lf2-eoe.1/Review#1 (unrecorded)",
-       "contextSnapshot": true,
-       "friction": [
-        ": tiers: harness \"generic\" has no model for tier(s) standard, strong -\u003e not applied: those children run on the session's model; --model-map \u003ctier\u003e=\u003cmodel\u003e names one"
-       ],
-       "lastRoastReport": "none: no code roast ran",
-       "lastRoundUnwritten": false,
-       "readiness": {
-        "acceptance": {
-         "reason": "",
-         "state": ""
-        },
-        "checks": null,
-        "findings": null,
-        "notes": "",
-        "ready": false,
-        "readyReasons": [
-         "no final review ran"
-        ]
-       },
-       "roastResultPath": ""
-      }
-     }
-    },
-    {
-     "state": "supercode/ReportHead",
-     "edge": "supercode/ReportHead/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ReportHead",
-      "output": {
-       "tip": "95c48fd6e6315a612dd52ef78460cb9520d04368"
-      }
-     }
-    },
-    {
-     "state": "supercode/ReportRender",
-     "edge": "supercode/ReportRender/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ReportRender",
-      "outputRef": "fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:6b636c5a103d67a9)"
-     }
-    },
-    {
-     "state": "supercode/Report",
-     "edge": "supercode/Report/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/Report",
-      "exit": 0,
-      "stdout": "status: clean\n"
-     }
-    },
-    {
-     "state": "supercode/finish/FinishReady",
-     "edge": "supercode/finish/FinishReady/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/FinishReady",
-      "path": "Finish#1",
-      "output": {
-       "reportExists": true,
-       "phase": "report",
-       "status": "clean",
-       "ready": true,
-       "reviewReady": true,
-       "reviewAcceptance": "pending"
-      }
-     }
-    },
-    {
-     "state": "supercode/finish/VerifyTests",
-     "edge": "supercode/finish/VerifyTests/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/finish/VerifyTests",
-      "path": "Finish#1",
-      "exit": 10,
-      "stdout": "skipped: green at 95c48fd6e6315a612dd52ef78460cb9520d04368\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":318,\"tip\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\"}\n"
-     }
-    },
-    {
-     "state": "supercode/finish/VerifyRecorded",
-     "edge": "supercode/finish/VerifyRecorded/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/VerifyRecorded",
-      "value": "10",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/finish/LedgerCheck",
-     "edge": "supercode/finish/LedgerCheck/edge[3]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/LedgerCheck",
-      "output": {
-       "route": "decide",
-       "decide": [
-        "\u003centry id\u003e"
-       ]
-      },
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/finish/LedgerDecisionGated",
-     "edge": "supercode/finish/LedgerDecisionGated/edge[1]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/LedgerDecisionGated",
-      "value": "true",
       "partial": true
      }
     }
    ],
    "targetEdges": [
-    "supercode/finish/LedgerDecisionGateRepair/edge[0]",
-    "supercode/finish/LedgerDecisionGateRepair/edge[1]",
-    "supercode/finish/LedgerDecisionGateRepair/edge[2]"
+    "supercode/Design/edge[0]",
+    "supercode/Design/edge[1]",
+    "supercode/Design/edge[2]",
+    "supercode/Design/edge[3]",
+    "supercode/Design/edge[4]"
    ]
   },
   {
-   "target": "supercode/finish/LedgerOnwardGateRepair",
+   "target": "supercode/DesignRefine",
    "recorded": false,
-   "stubs": 1,
+   "stubs": 9,
    "script": [
     {
-     "state": "supercode/PreflightTracker",
-     "edge": "supercode/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "supercode/Flags",
-     "edge": "supercode/Flags/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Flags",
-      "output": {
-       "autonomous": true,
-       "planOneShot": false,
-       "skipCodeRoast": false,
-       "skipPlanRoast": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "output": {
-       "base": "main",
-       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
-       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
-       "workdir": ".worktrees/super-auto/lf2-eoe"
-      }
-     }
-    },
-    {
-     "state": "supercode/WriteRunMD",
-     "edge": "supercode/WriteRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/WriteRunMD",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/CreateRunMD",
-     "edge": "supercode/CreateRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/CreateRunMD",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CodePaths",
-     "edge": "supercode/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/Preflight",
-     "edge": "supercode/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/LedgerRead",
-     "edge": "supercode/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/Launch",
-     "edge": "supercode/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Launch",
-      "value": "ok",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/CodeRequirementConflictHold",
-     "edge": "supercode/super-code/CodeRequirementConflictHold/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodeRequirementConflictHold",
-      "path": "Code#1",
-      "output": ""
-     }
-    },
-    {
-     "state": "supercode/super-code/CloseReady",
-     "edge": "supercode/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RootState",
-      "value": "closed",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/DrainedSnapshot",
-     "edge": "supercode/super-code/DrainedSnapshot/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/DrainedSnapshot",
-      "path": "Code#1",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@765 (2814 bytes, sha256:a816d5b7085314ef)"
-     }
-    },
-    {
-     "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-     "edge": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/codeSnapshotWritten[DrainedSnapshot]",
-      "path": "Code#1",
-      "output": {
-       "failed": false
-      }
-     }
-    },
-    {
-     "state": "supercode/Code",
-     "edge": "supercode/Code/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "supercode/Code",
-      "outputRef": "p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/journal.jsonl@774 (7264 bytes, sha256:b9e0a29397b6d28b)"
-     }
-    },
-    {
-     "state": "supercode/FixGateCheck",
-     "edge": "supercode/FixGateCheck/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/FixGateCheck",
-      "output": "nothing-to-file"
-     }
-    },
-    {
-     "state": "supercode/LedgerCheck",
-     "edge": "supercode/LedgerCheck/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerCheck",
-      "output": {
-       "decide": null,
-       "ledger": {
-        "counts": {},
-        "entries": [],
-        "rounds": [],
-        "seq": 0,
-        "version": 2
-       },
-       "route": "onward",
-       "routeBack": null,
-       "site": "final-review"
-      }
-     }
-    },
-    {
-     "state": "supercode/LedgerOnwardGated",
-     "edge": "supercode/LedgerOnwardGated/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/LedgerOnwardGated",
-      "output": {
-       "refused": false
-      }
-     }
-    },
-    {
-     "state": "supercode/ReportEntry",
-     "edge": "supercode/ReportEntry/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ReportEntry",
-      "output": {
-       "measurement": {
-        "after": {
-         "artifactDirectory": "",
-         "available": false,
-         "client": {
-          "clean": false,
-          "revision": "",
-          "root": ""
-         },
-         "engine": {
-          "clean": false,
-          "revision": "",
-          "root": ""
-         },
-         "engineTarget": ""
-        },
-        "before": {
-         "artifactDirectory": "",
-         "available": false,
-         "client": {
-          "clean": false,
-          "revision": "",
-          "root": ""
-         },
-         "engine": {
-          "clean": false,
-          "revision": "",
-          "root": ""
-         },
-         "engineTarget": ""
-        },
-        "command": "",
-        "durationMs": 0,
-        "exit": 0,
-        "status": "unavailable",
-        "tip": ""
-       }
-      }
-     }
-    },
-    {
-     "state": "supercode/ReportStatusSnapshot",
-     "edge": "supercode/ReportStatusSnapshot/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/ReportStatusSnapshot",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/ReportInputs",
-     "edge": "supercode/ReportInputs/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ReportInputs",
-      "output": {
-       "contextGaps": "Code/Round/lf2-eoe.12/Review#1 (unrecorded); Code/Round/lf2-eoe.14/Review#1 (unrecorded); Code/Round/lf2-eoe.11/Review#1 (unrecorded); Code/Round/lf2-eoe.10/Review#1 (unrecorded); Code/Round/lf2-eoe.7/Review#1 (unrecorded); Code/Round/lf2-eoe.6/Review#1 (unrecorded); Code/Round/lf2-eoe.5/Review#1 (unrecorded); Code/Round/lf2-eoe.4/Review#1 (unrecorded); Code/Round/lf2-eoe.3/Review#1 (unrecorded); Code/Round/lf2-eoe.9/Review#1 (unrecorded); Code/Round/lf2-eoe.8/Review#1 (unrecorded); Code/Round/lf2-eoe.2/Review#1 (unrecorded); Code/Round/lf2-eoe.13/Review#1 (unrecorded); Code/Round/lf2-eoe.1/Review#1 (unrecorded)",
-       "contextSnapshot": true,
-       "friction": [
-        ": tiers: harness \"generic\" has no model for tier(s) standard, strong -\u003e not applied: those children run on the session's model; --model-map \u003ctier\u003e=\u003cmodel\u003e names one"
-       ],
-       "lastRoastReport": "none: no code roast ran",
-       "lastRoundUnwritten": false,
-       "readiness": {
-        "acceptance": {
-         "reason": "",
-         "state": ""
-        },
-        "checks": null,
-        "findings": null,
-        "notes": "",
-        "ready": false,
-        "readyReasons": [
-         "no final review ran"
-        ]
-       },
-       "roastResultPath": ""
-      }
-     }
-    },
-    {
-     "state": "supercode/ReportHead",
-     "edge": "supercode/ReportHead/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ReportHead",
-      "output": {
-       "tip": "95c48fd6e6315a612dd52ef78460cb9520d04368"
-      }
-     }
-    },
-    {
-     "state": "supercode/ReportRender",
-     "edge": "supercode/ReportRender/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ReportRender",
-      "outputRef": "fanout-sweep/models/hp-smoke/hermes/supercode-finish-UpstreamFeedback/probes/0001/state/runs/supercode-5aa8e9e06936/journal.jsonl@1285 (3084 bytes, sha256:6b636c5a103d67a9)"
-     }
-    },
-    {
-     "state": "supercode/Report",
-     "edge": "supercode/Report/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/Report",
-      "exit": 0,
-      "stdout": "status: clean\n"
-     }
-    },
-    {
-     "state": "supercode/finish/FinishReady",
-     "edge": "supercode/finish/FinishReady/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/FinishReady",
-      "path": "Finish#1",
-      "output": {
-       "reportExists": true,
-       "phase": "report",
-       "status": "clean",
-       "ready": true,
-       "reviewReady": true,
-       "reviewAcceptance": "pending"
-      }
-     }
-    },
-    {
-     "state": "supercode/finish/VerifyTests",
-     "edge": "supercode/finish/VerifyTests/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/finish/VerifyTests",
-      "path": "Finish#1",
-      "exit": 10,
-      "stdout": "skipped: green at 95c48fd6e6315a612dd52ef78460cb9520d04368\nsuite-measurement: {\"before\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"after\":{\"client\":{\"root\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.worktrees/super-auto/idea-harbor-notes-a-small-website\",\"revision\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\",\"clean\":true},\"engine\":{\"root\":\"\",\"revision\":\"\",\"clean\":true},\"engineTarget\":\"\",\"available\":true,\"artifactDirectory\":\"/var/home/alepar/AleCode/super-workflow-e2e/runs/p1r4-design-claude/.superpowers/state/supercode/runs/supercode-f1f1e04f1b22/records\"},\"command\":\"go test ./...\",\"exit\":0,\"status\":\"pass\",\"durationMs\":318,\"tip\":\"95c48fd6e6315a612dd52ef78460cb9520d04368\"}\n"
-     }
-    },
-    {
-     "state": "supercode/finish/VerifyRecorded",
-     "edge": "supercode/finish/VerifyRecorded/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/VerifyRecorded",
-      "value": "10",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/finish/LedgerCheck",
-     "edge": "supercode/finish/LedgerCheck/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/finish/LedgerCheck",
-      "path": "Finish#1",
-      "output": {
-       "decide": null,
-       "ledger": {
-        "counts": {},
-        "entries": [],
-        "rounds": [],
-        "seq": 0,
-        "version": 2
-       },
-       "route": "onward",
-       "routeBack": null,
-       "site": "finish"
-      }
-     }
-    },
-    {
-     "state": "supercode/finish/LedgerOnwardGated",
-     "edge": "supercode/finish/LedgerOnwardGated/edge[1]",
+     "state": "supercode/Preflight",
+     "edge": "supercode/Preflight/edge[0]",
      "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "supercode/finish/LedgerOnwardGated",
-      "value": "true",
+      "state": "supercode/Preflight",
       "partial": true
-     }
-    }
-   ],
-   "targetEdges": [
-    "supercode/finish/LedgerOnwardGateRepair/edge[0]",
-    "supercode/finish/LedgerOnwardGateRepair/edge[1]",
-    "supercode/finish/LedgerOnwardGateRepair/edge[2]"
-   ]
-  },
-  {
-   "target": "supercode/super-code/FinalRev",
-   "recorded": false,
-   "stubs": 0,
-   "script": [
-    {
-     "state": "supercode/PreflightTracker",
-     "edge": "supercode/PreflightTracker/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/PreflightTracker",
-      "output": true
-     }
-    },
-    {
-     "state": "supercode/Flags",
-     "edge": "supercode/Flags/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Flags",
-      "output": {
-       "autonomous": true,
-       "planOneShot": false,
-       "skipCodeRoast": false,
-       "skipPlanRoast": false
-      }
      }
     },
     {
      "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[3]",
+     "edge": "supercode/Workspace/edge[0]",
+     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/Workspace",
-      "output": {
-       "base": "main",
-       "commit": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
-       "integrationWorktree": ".worktrees/super-auto/lf2-eoe",
-       "workdir": ".worktrees/super-auto/lf2-eoe"
-      }
-     }
-    },
-    {
-     "state": "supercode/WriteRunMD",
-     "edge": "supercode/WriteRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/WriteRunMD",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/CreateRunMD",
-     "edge": "supercode/CreateRunMD/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/CreateRunMD",
-      "exit": 0,
-      "stdout": "run-marker: no session id — skipped\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/CodePaths",
-     "edge": "supercode/super-code/CodePaths/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/CodePaths",
-      "path": "Code#1",
-      "output": {
-       "codeProgressPath": "sdd/lf2-eoe-plan/progress.md"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/Preflight",
-     "edge": "supercode/super-code/Preflight/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Preflight",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/LedgerRead",
-     "edge": "supercode/super-code/LedgerRead/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/LedgerRead",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "# ledger-status: missing\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/Launch",
-     "edge": "supercode/super-code/Launch/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/Launch",
-      "value": "ok",
       "partial": true
      }
     },
     {
-     "state": "supercode/super-code/CodeRequirementConflictHold",
-     "edge": "supercode/super-code/CodeRequirementConflictHold/edge[0]",
+     "state": "supercode/Design",
+     "edge": "supercode/Design/edge[3]"
+    },
+    {
+     "state": "supercode/super-roast/RoastPreFlight",
+     "edge": "supercode/super-roast/RoastPreFlight/edge[3]",
+     "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "supercode/super-code/CodeRequirementConflictHold",
-      "path": "Code#1",
-      "output": ""
-     }
-    },
-    {
-     "state": "supercode/super-code/CloseReady",
-     "edge": "supercode/super-code/CloseReady/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/CloseReady",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"rootClosed\":false,\"closedThisRun\":[]}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/RootState",
-     "edge": "supercode/super-code/RootState/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RootState",
-      "path": "Code#1",
-      "output": "open"
-     }
-    },
-    {
-     "state": "supercode/super-code/ReadyProbe",
-     "edge": "supercode/super-code/ReadyProbe/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/ReadyProbe",
-      "path": "Code#1",
-      "exit": 0,
-      "stdout": "{\"ids\":[\"lf2-eoe.1\",\"lf2-eoe.13\"],\"reviews\":[]}\n"
-     }
-    },
-    {
-     "state": "supercode/super-code/task/TaskBrief",
-     "edge": "supercode/super-code/task/TaskBrief/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/task/TaskBrief",
-      "path": "Code#1/Round[lf2-eoe.1]",
-      "output": {
-       "description": "Create package internal/canvas: the in-memory cell grid every frame is drawn into (spec: \"Canvas (the in-memory screen)\" in docs/superpowers/specs/idea-lanternfall-a-five-minute-space/idea-lanternfall-a-five-minute-space-design.md).\n\nowns: canvas.Canvas (Canvas{W,H,Cells}, Cell{Ch,FG,BG,Bold}, RGB with Set=false meaning terminal default, NewCanvas(w,h), Put, Text, CenterText, Sprite with space transparent, Fill, glyph-only String())\n\nKey abstraction entry (canvas.Canvas): new struct, the in-memory cell grid every frame is drawn into.\n- Owns: the W x H cells, the Cell/RGB value types (including unset = terminal default), clipping, and the glyph-only String() dump used by goldens.\n- Hides: bounds handling. Every helper clips silently, so no scene ever checks w/h against an index.\n- Must not: know about time, scenes, color modes or tcell. Color downsampling and mono belong to the presenter; layout belongs to the scenes.\n- Relationships: a leaf. film, player and screen depend on it; it depends on nothing in the project.\n- Lifecycle: film.Render creates a fresh one per frame; the player hands it to the presenter, and it is dropped after Present. Never shared across goroutines, never reused between frames.\n- Errors: none. Out-of-range writes are clipped, not reported.\n\nBottleneck bead: lands only the type, helpers and their own unit tests.\n\nFiles: internal/canvas/canvas.go, internal/canvas/canvas_test.go",
-       "id": "lf2-eoe.1",
-       "title": "Seam contract: canvas.Canvas in-memory cell grid"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/task/TaskPrepare",
-     "edge": "supercode/super-code/task/TaskPrepare/edge[3]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/task/TaskPrepare",
-      "path": "Code#1/Round[lf2-eoe.1]",
-      "output": {
-       "integrationBranch": "super-auto/lf2-eoe",
-       "taskBase": "e12c95f494d4b3b503d77eb18eb27dbb6341c0bc",
-       "taskWorktree": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1",
-       "workdir": ".worktrees/super-auto/lf2-eoe--task-lf2-eoe.1"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/task/Implement",
-     "edge": "supercode/super-code/task/Implement/edge[3]",
-     "step": {
-      "op": "submit",
-      "state": "supercode/super-code/task/Implement",
-      "path": "Code#1/Round[lf2-eoe.1]",
-      "output": {
-       "status": "already-merged",
-       "head": "2e9a0b4d2c8926081b29eb5a6e7fd570d5ba27f4",
-       "completionKind": "synthetic",
-       "testPathspecs": "synthetic"
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/task/Close",
-     "edge": "supercode/super-code/task/Close/edge[1]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/task/Close",
-      "value": "superseded",
+      "state": "supercode/super-roast/RoastPreFlight",
       "partial": true
      }
     },
     {
-     "state": "supercode/super-code/Round",
-     "edge": "supercode/super-code/Round/edge[0]",
+     "state": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
+     "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/super-roast/super-roast-scout/RoastScoutRun",
+     "edge": "supercode/super-roast/super-roast-scout/RoastScoutRun/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "supercode/super-roast/super-roast-scout/RoastScoutRun",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "supercode/super-roast/RoastScouts",
+     "edge": "supercode/super-roast/RoastScouts/edge[0]",
      "step": {
       "op": "child",
-      "state": "supercode/super-code/Round",
-      "path": "Code#1",
-      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@752 (2193 bytes, sha256:473ad96579671410)"
+      "state": "supercode/super-roast/RoastScouts",
+      "marker": "join"
      }
     },
     {
-     "state": "supercode/super-code/RoundEnd",
-     "edge": "supercode/super-code/RoundEnd/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RoundEnd",
-      "path": "Code#1",
-      "outputRef": "flash-code-2/.superpowers/state/supercode/runs/supercode-5aa8e9e06936/journal.jsonl@756 (2075 bytes, sha256:d56f435ce59b91fc)"
-     }
-    },
-    {
-     "state": "supercode/super-code/RoundSnapshotWritten",
-     "edge": "supercode/super-code/RoundSnapshotWritten/edge[4]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/RoundSnapshotWritten",
-      "value": "drained",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-code/FinishBuildGate",
-     "edge": "supercode/super-code/FinishBuildGate/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/FinishBuildGate",
-      "path": "Code#1",
-      "output": {
-       "configured": true
-      }
-     }
-    },
-    {
-     "state": "supercode/super-code/FinishBuild",
-     "edge": "supercode/super-code/FinishBuild/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "settle",
-      "state": "supercode/super-code/FinishBuild",
-      "path": "Code#1",
-      "exit": 0
-     }
-    },
-    {
-     "state": "supercode/super-code/FinishSmokeGate",
-     "edge": "supercode/super-code/FinishSmokeGate/edge[0]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/FinishSmokeGate",
-      "path": "Code#1",
-      "output": ""
-     }
-    },
-    {
-     "state": "supercode/super-code/FinishSmoke",
-     "edge": "supercode/super-code/FinishSmoke/edge[0]",
+     "state": "supercode/super-roast/RoastRawPool",
+     "edge": "supercode/super-roast/RoastRawPool/edge[1]",
+     "stub": true,
      "world": "needs-stub"
     },
     {
-     "state": "supercode/super-code/Finish",
-     "edge": "supercode/super-code/Finish/edge[1]",
+     "state": "supercode/super-roast/RoastPanels",
+     "edge": "supercode/super-roast/RoastPanels/edge[0]",
+     "stub": true,
      "world": "needs-stub"
     },
     {
-     "state": "supercode/super-code/ReviewSnapshot",
-     "edge": "supercode/super-code/ReviewSnapshot/edge[0]",
-     "world": "needs-stub",
+     "state": "supercode/super-roast/RoastPanelCollect",
+     "edge": "supercode/super-roast/RoastPanelCollect/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/super-roast/RoastFinalize",
+     "edge": "supercode/super-roast/RoastFinalize/edge[2]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/DesignRoast",
+     "edge": "supercode/DesignRoast/edge[2]",
      "step": {
-      "op": "compute",
-      "state": "supercode/super-code/ReviewSnapshot",
-      "path": "Code#1",
-      "outputRef": "p1r4-code-claude/.superpowers/state/supercode/runs/supercode-d06f71492814/journal.jsonl@357 (2443 bytes, sha256:0d3d0ca934684530)"
+      "op": "child",
+      "state": "supercode/DesignRoast",
+      "marker": "RoastCapped|RoastNotConverged"
      }
     },
     {
-     "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
-     "edge": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]/edge[2]",
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-code/codeSnapshotWritten[ReviewSnapshot]",
-      "path": "Code#1",
-      "output": {
-       "failed": false
-      }
-     }
+     "state": "supercode/DesignRoastGate",
+     "edge": "supercode/DesignRoastGate/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
     }
    ],
    "targetEdges": [
-    "supercode/super-code/FinalRev/edge[0]",
-    "supercode/super-code/FinalRev/edge[1]",
-    "supercode/super-code/FinalRev/edge[2]"
+    "supercode/DesignRefine/edge[0]",
+    "supercode/DesignRefine/edge[1]",
+    "supercode/DesignRefine/edge[2]",
+    "supercode/DesignRefine/edge[3]"
+   ]
+  },
+  {
+   "target": "supercode/StepBack",
+   "recorded": false,
+   "stubs": 6,
+   "script": [
+    {
+     "state": "supercode/Preflight",
+     "edge": "supercode/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Preflight",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Workspace",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Design",
+     "edge": "supercode/Design/edge[4]"
+    },
+    {
+     "state": "supercode/TaskGraph",
+     "edge": "supercode/TaskGraph/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/TaskGraphExit",
+     "edge": "supercode/TaskGraphExit/edge[2]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/super-roast/RoastPreFlight",
+     "edge": "supercode/super-roast/RoastPreFlight/edge[0]",
+     "stub": true,
+     "world": "needs-fault-stub",
+     "step": {
+      "op": "fail",
+      "state": "supercode/super-roast/RoastPreFlight",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "supercode/RoastCode",
+     "edge": "supercode/RoastCode/edge[3]",
+     "step": {
+      "op": "child",
+      "state": "supercode/RoastCode",
+      "marker": "RoastDegraded"
+     }
+    },
+    {
+     "state": "supercode/FixDecision",
+     "edge": "supercode/FixDecision/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    }
+   ],
+   "targetEdges": [
+    "supercode/StepBack/edge[0]",
+    "supercode/StepBack/edge[1]",
+    "supercode/StepBack/edge[2]",
+    "supercode/StepBack/edge[3]",
+    "supercode/StepBack/edge[4]"
    ]
   }
  ]

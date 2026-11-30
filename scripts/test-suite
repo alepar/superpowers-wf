@@ -43,33 +43,13 @@ SUITES=(
   'go|bash go/scripts/test'
   'test-gate.sh|bash tests/test-suite/test-gate.sh'
   'test-inventory.sh|bash tests/test-suite/test-inventory.sh'
-  'progress-ledger.mjs|node tests/super-code/progress-ledger.mjs'
-  'report-views.mjs|node tests/super-code/report-views.mjs'
   'grep-q-pipes.mjs|node tests/super-code/grep-q-pipes.mjs'
-  'test-review-inputs.sh|bash tests/super-code/test-review-inputs.sh'
   'test-codex-policy-refusal.sh|bash tests/super-code/test-codex-policy-refusal.sh'
   'test-setup-cleanup.sh|bash tests/super-code/test-setup-cleanup.sh'
   'test-stop-run-processes-inventory.sh|bash tests/super-code/test-stop-run-processes-inventory.sh'
-  'super-design/test-scripts.sh|bash tests/super-design/test-scripts.sh'
-  'test-findings-ledger.sh|bash tests/super-design/test-findings-ledger.sh'
-  'test-step-back-check.sh|bash tests/super-design/test-step-back-check.sh'
-  'test-amend-check.sh|bash tests/super-design/test-amend-check.sh'
-  'test-redesign-chain.sh|bash tests/super-design/test-redesign-chain.sh'
-  'test-redesign-cycle-filing.sh|bash tests/super-design/test-redesign-cycle-filing.sh'
-  'test-assemble-args.sh|bash tests/super-roast/test-assemble-args.sh'
-  'super-auto/test-scripts.sh|bash tests/super-auto/test-scripts.sh'
-  'multi-source-correspondence.mjs|node tests/super-auto/multi-source-correspondence.mjs'
-  'cluster-state-fixtures.mjs|node tests/super-auto/cluster-state-fixtures.mjs'
-  'test-contract-lint.sh|bash tests/super-auto/test-contract-lint.sh'
-  'review-inputs-range-scope.sh|bash tests/super-auto/review-inputs-range-scope.sh'
-  'review-continuity-e2e.sh|bash tests/super-auto/review-continuity-e2e.sh'
   'test-bash-invocation.sh|bash tests/skill-scripts/test-bash-invocation.sh'
   'test-marketplace-manifest.sh|bash tests/codex/test-marketplace-manifest.sh'
   'test-run-marker.sh|bash tests/super-code/test-run-marker.sh'
-  'test-report-verdict.sh|bash tests/super-code/test-report-verdict.sh'
-  'test-run-digest.sh|bash tests/super-code/test-run-digest.sh'
-  'test-split-oversized.sh|bash tests/super-code/test-split-oversized.sh'
-  'test-bd-hostile.sh|bash tests/super-code/test-bd-hostile.sh'
   'test-context-preflight.sh|bash tests/super-code/test-context-preflight.sh'
   'test-assembled-size.sh|bash tests/super-code/test-assembled-size.sh'
   'test-session-start.sh|bash tests/hooks/test-session-start.sh'
@@ -78,18 +58,6 @@ SUITES=(
   'test-package-codex-plugin.sh|bash tests/codex/test-package-codex-plugin.sh'
   'test-sync-to-codex-plugin.sh|bash tests/codex-plugin-sync/test-sync-to-codex-plugin.sh'
   'test-prompt-text-hermes-brief.sh|bash tests/skill-scripts/test-prompt-text-hermes-brief.sh'
-  'outer-cleanup-r1.sh|bash tests/super-auto/outer-cleanup-r1.sh'
-  'resume-sync-contract.mjs|node tests/super-auto/resume-sync-contract.mjs'
-  'current-review-selection.mjs|node tests/super-auto/current-review-selection.mjs'
-  'failed-assembly-archive.mjs|node tests/super-auto/failed-assembly-archive.mjs'
-  'acceptance-population-correction.mjs|node tests/super-auto/acceptance-population-correction.mjs'
-  'archive-integrity-r1.sh|bash tests/super-auto/archive-integrity-r1.sh'
-  'collection-origin-selection.mjs|node tests/super-auto/collection-origin-selection.mjs'
-  'collection-recovery-correction.sh|bash tests/super-auto/collection-recovery-correction.sh'
-  'collection-symlinks-r1.sh|bash tests/super-auto/collection-symlinks-r1.sh'
-  'generated-review-inputs-r1.sh|bash tests/super-auto/generated-review-inputs-r1.sh'
-  'projection-output-r1.sh|bash tests/super-auto/projection-output-r1.sh'
-  'selection-recovery-correction.mjs|node tests/super-auto/selection-recovery-correction.mjs'
   'kimi/run-tests.sh|bash tests/kimi/run-tests.sh'
   'test-devin-plugin.sh|bash tests/devin/test-devin-plugin.sh'
   'test-lint-shell.sh|bash tests/shell-lint/test-lint-shell.sh'
@@ -130,11 +98,11 @@ fi
 # Probes: exit 0 when the host precondition holds.
 have_shasum() { command -v shasum >/dev/null 2>&1; }
 have_unzip() { command -v unzip >/dev/null 2>&1; }
+have_codex_pkg_tools() { have_unzip && have_shasum; }
 
 # name|probe|reason: the suite cannot run on a host where the probe fails.
 NEEDS=(
-  'review-continuity-e2e.sh|have_shasum|needs shasum, which is not installed'
-  'test-package-codex-plugin.sh|have_unzip|needs unzip, which is not installed'
+  'test-package-codex-plugin.sh|have_codex_pkg_tools|needs unzip and shasum, which are not installed'
 )
 
 # name|probe|check: a check the suite fails by exact `[FAIL]` name while the probe fails.

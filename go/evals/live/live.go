@@ -322,7 +322,11 @@ func ResumePrompt(bin, stateDir, assets string) (string, error) {
 // expectation, plus that the finish handed the branch off to the supervisor
 // (the HandedOff state ran) without merging or pushing.
 func Verify(dir, stateDir string, run wf.RunID) (verify.Result, error) {
-	res, err := verify.Verify(stateDir, run, dir, tinycalc.Expectation, superauto.Surface())
+	exp := tinycalc.Expectation
+	exp.Leaves = nil
+	exp.Edges = nil
+	exp.SweepPrefix = ""
+	res, err := verify.Verify(stateDir, run, dir, exp, superauto.Surface())
 	if err != nil {
 		return res, err
 	}

@@ -9,11 +9,14 @@ description: Use when running an adversarial review of a design doc, or of a bra
 An unattended review run in this repo's workspace. The binary `.superpowers/bin/super` holds every
 step; follow its `next`, which blocks for minutes while units work (that is normal: do not write
 wait loops). Every command is one plain line, exactly as printed: a cd to the run root, then the
-command; no loops, no $(...) or variable expansion, no bash -c. Units, started with the harness's
-own sub-agent tool, run the `wf prompt`, `validate`, `done` and `failed` lines their prompts print,
-and read the target read-only (git status, diff, log, show) to return findings. The run never
-commits, pushes, changes the tracker, touches files outside the repo, changes permissions or
-settings, or starts other agent CLIs other than by the `spawn` command `next` prints (`scouts` under Options).
+command; no loops, no $(...) or variable expansion, no bash -c. Live review state — parallel
+parameterized scouts, dedupe, per-finding `wf.SpawnGraph` judge panels (`ground`, `reproduce`, and
+`refute` tiebreak), and the reporter — lives in SQLite `run.db`; `bd` is never touched. Units,
+started with the harness's own sub-agent tool, run the `wf prompt`, `validate`, `done` and `failed`
+lines their prompts print, and read the target read-only (git status, diff, log, show) to return
+findings. The run never commits, pushes, changes the tracker, touches files outside the repo,
+changes permissions or settings, or starts other agent CLIs other than by the `spawn` command
+`next` prints (`scouts` under Options).
 
 ## When to use
 - A design doc should get an adversarial multi-lane review (`mode=design`).
@@ -31,10 +34,7 @@ Run from the repo root, with one of:
 
 For `mode=pr` a bare branch as target is diffed against base (default: the current branch).
 
-Add `--param profile=<text>` to state the environment profile the findings are
-judged against (for example "internal single-operator tool"). Unset, the
-reporter infers one; the report header shows `profile (assumed): <profile>`
-followed by `(supplied)` or `(inferred)`.
+Add `--param profile=<text>` to state the environment profile the findings are judged against (for example "internal single-operator tool"). Unset, the reporter infers one; the report header shows `profile (assumed): <profile>` followed by `(supplied)` or `(inferred)`.
 
 ## Options
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superroast`
@@ -63,7 +63,6 @@ After an interruption, a new session or a crash, run the same `next` command and
 
 ## Where state lives
 - Status: `.superpowers/bin/super wf status --state-dir .superpowers/state/superroast` (`--json`: JSON).
-- Journal and run state: `.superpowers/state/superroast/runs/<run id>/`.
-- The roast runs in the workspace itself; the report is
-  `<slug>-roast-<mode>-1.md` in the run's records directory.
+- Live run state & journal (`run.db`): `.superpowers/state/superroast/runs/<run id>/`.
+- The roast runs in the workspace itself; the report is `roast-<mode>-1.md` in the run's records directory.
 - The coordinator keeps its helpers and notes in `{records}/coordinator/` (the run's `records/` directory), never in a harness scratchpad.

@@ -6,7 +6,6 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 S="$REPO_ROOT/skills/super-code/scripts/assembled-size"
-RV="$REPO_ROOT/skills/super-code/scripts/report-verdict"
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 FAILURES=0
@@ -40,11 +39,6 @@ run bash "$S" "$D" --threshold 1500
 assert_has "$out" "fits: yes (1500 of 1500)" "total equal to the threshold fits"
 run bash "$S" "$D" --threshold 2000
 assert_lacks "$out" "cluster-fits" "no clusters.json: no cluster-fits lines"
-run bash "$S" "$D" --threshold 2000
-printf '%s\n' "$out" > "$T/o.txt"
-rv=$(bash "$RV" "$T/o.txt")
-assert_has "$rv" "kind: assembled" "output is recognised by report-verdict"
-assert_has "$rv" "verdict: fits: yes (1500 of 2000)" "report-verdict reads the fits verdict"
 
 echo "assembled-size: clusters"
 C="$T/cl"; mkdir -p "$C/slices"
@@ -61,9 +55,6 @@ assert_has "$out" "cluster-fits: lib yes (0 of 1000)" "a missing slice file coun
 order=$(printf '%s\n' "$out" | grep '^cluster-fits:' | awk '{print $2}' | tr '\n' ' ')
 assert_eq "$order" "src lib " "cluster-fits lines are in file order"
 assert_lacks "$out" "size: clusters.json" "clusters.json is not a size line"
-printf '%s\n' "$out" > "$T/o.txt"
-rv=$(bash "$RV" "$T/o.txt")
-assert_has "$rv" "cluster-fits: src no" "report-verdict surfaces a cluster reported no as an item"
 
 cat > "$C/clusters.json" <<'J'
 {"changed":["src/a.js","src/b.js"],

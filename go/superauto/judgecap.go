@@ -17,6 +17,10 @@ const JudgeCapParam = "judge-cap"
 // DefaultJudgeCap is the judged-candidate cap when the run names none.
 const DefaultJudgeCap = 12
 
+// MaxJudgeCap is the upper bound on judged candidates per roast round.
+// PerFindingPanels allows MaxNodes=120 (~4 nodes per finding: ground, reproduce, refute, identity).
+const MaxJudgeCap = 30
+
 var judgeCapParamSpec = wf.ParamSpec{Name: JudgeCapParam, Value: strconv.Itoa(DefaultJudgeCap),
 	Source: "how many candidates one roast round judges: the top N by severity (Blocking, then Should-fix); the rest are reported unjudged"}
 
@@ -27,8 +31,8 @@ func ParseJudgeCap(s string) (int, error) {
 		return DefaultJudgeCap, nil
 	}
 	n, err := strconv.Atoi(v)
-	if err != nil || n < 1 {
-		return 0, fmt.Errorf("judge-cap %q: want a whole number of candidates, at least 1", s)
+	if err != nil || n < 1 || n > MaxJudgeCap {
+		return 0, fmt.Errorf("judge-cap %q: want a whole number between 1 and %d", s, MaxJudgeCap)
 	}
 	return n, nil
 }
@@ -48,7 +52,7 @@ func judgeCapValue(v string) int {
 func judgeCapPreflight() wf.PreflightCheck {
 	return wf.PreflightCheck{Name: "judge-cap", Run: func(c wf.PreflightContext) *wf.Refusal {
 		if _, err := ParseJudgeCap(c.Params[JudgeCapParam]); err != nil {
-			return &wf.Refusal{Cause: err.Error(), Remedy: "pass judge-cap=<N>, for example judge-cap=12"}
+			return &wf.Refusal{Cause: err.Error(), Remedy: fmt.Sprintf("pass judge-cap=<N> (1..%d), for example judge-cap=12", MaxJudgeCap)}
 		}
 		return nil
 	}}

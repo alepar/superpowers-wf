@@ -1,0 +1,256 @@
+package superauto
+
+// Static roast lane and lens catalog replacing assemble-args.mjs.
+// Each lane/lens supplies LANE_NAME, LANE_FOCUS, and LANE_CHECKLIST to
+// skills/super-roast/scout-prompt.tmpl.md.
+
+// RoastLaneSpec describes one static PR lane or design lens.
+type RoastLaneSpec struct {
+	Name      string
+	Core      bool
+	LateOnly  bool
+	Focus     string
+	Checklist string
+}
+
+var (
+	// PRLanes lists all PR-mode scout lanes.
+	PRLanes = []string{
+		"regression", "correctness", "security", "premortem", "simplicity-design",
+		"hot-path-perf", "concurrency-async", "text-formats", "data-migrations", "deploy-safety",
+		"api-contract", "observability", "testing", "test-causality-lifecycle",
+		"test-isolation-environment", "test-suite-cost", "dependency", "hygiene-docs",
+	}
+	// DesignLenses lists all design-mode scout lenses.
+	DesignLenses = []string{
+		"premortem", "completeness", "yagni", "failure-mode", "feasibility",
+		"security", "maintainer", "regression",
+	}
+	// JudgeSeats lists the three judge seats of judge-seat-prompts.tmpl.md.
+	JudgeSeats = []string{"reproduce", "refute", "ground"}
+)
+
+var prLaneSpecs = []RoastLaneSpec{
+	{
+		Name:     "regression",
+		Core:     false,
+		LateOnly: true,
+		Focus:    "The prior round's fixes are the change under review. Identify commits/hunks from those fixes and hunt for damage or incomplete fixes.",
+		Checklist: "1. Fix-introduced defects breaking invariants or original cases.\n" +
+			"2. Claimed-but-absent fixes missing from one or more paths.\n" +
+			"3. Contradictions where callers, docs, or tests still assume the old behavior.\n" +
+			"4. Unreviewed behavior introduced by the fix.",
+	},
+	{
+		Name:  "correctness",
+		Core:  true,
+		Focus: "Does the change do what it intends across the full input domain — boundaries, error paths, encoding, time, numbers?",
+		Checklist: "1. Boundary/off-by-one: <= vs <, loop bounds, slice indices, empty/single-element collections.\n" +
+			"2. Null/undefined: unchecked dereferences, dropped errors.\n" +
+			"3. Error paths: swallowed errors, partial failure leaving inconsistent state.\n" +
+			"4. Missing input validation at system boundaries; trusting client-supplied IDs.\n" +
+			"5. Numeric: overflow, float equality, division-by-zero, rounding.\n" +
+			"6. Time/encoding/idempotency/TOCTOU/collection mutation during iteration.",
+	},
+	{
+		Name:  "security",
+		Core:  true,
+		Focus: "Does the change introduce or fail to close a security hole — input handling, authN/authZ, secrets, or crypto?",
+		Checklist: "1. Injection (SQL/OS/command/LDAP), eval/exec on untrusted data.\n" +
+			"2. XSS/output encoding, AuthZ/IDOR/mass-assignment.\n" +
+			"3. Hardcoded secrets or secrets logged/committed.\n" +
+			"4. Unsafe deserialization, SSRF, weak crypto, XXE, path traversal, sensitive data in errors.",
+	},
+	{
+		Name:  "premortem",
+		Core:  true,
+		Focus: "Assume this PR shipped and broke badly in production: trace dependency failures, resource exhaustion, and blast radius under real runtime conditions.",
+		Checklist: "1. Missing timeouts or retries without backoff+jitter or on non-idempotent ops.\n" +
+			"2. Missing fallback/circuit breaker; cascading failure.\n" +
+			"3. Unbounded queues/caches/goroutines/file descriptors; resource leaks on error paths.",
+	},
+	{
+		Name:  "simplicity-design",
+		Core:  true,
+		Focus: "Is the change as simple as the problem justifies, cleanly factored by responsibility, and respecting abstraction boundaries?",
+		Checklist: "1. Duplicated logic or shallow pass-through abstractions.\n" +
+			"2. Information leakage across modules or logic at the wrong abstraction level.\n" +
+			"3. Over-engineering or reimplementing an existing helper/stdlib primitive.",
+	},
+	{
+		Name:  "hot-path-perf",
+		Core:  true,
+		Focus: "Does the change add allocation/GC pressure, I/O, or algorithmic cost on a hot path?",
+		Checklist: "1. Allocations/chatty I/O/N+1 queries inside loops.\n" +
+			"2. Accidental O(n^2) scans or missing pagination/preallocation.\n" +
+			"3. Cache invalidation/stampede or redundant recomputation.",
+	},
+	{
+		Name:  "concurrency-async",
+		Core:  true,
+		Focus: "Does the change introduce a data race, deadlock, or async lifecycle bug?",
+		Checklist: "1. Unsynchronized shared mutable state or inconsistent lock ordering.\n" +
+			"2. Locks held across I/O or callbacks; missing cancellation/deadline propagation.\n" +
+			"3. Unbounded parallelism, leaked goroutines/timers, or assumed ordering.",
+	},
+	{
+		Name:  "text-formats",
+		Core:  true,
+		Focus: "Text that carries structure (IDs, keys, paths, command lines, templates, markup): check producer/parser agreement and unneutralized embedding.",
+		Checklist: "1. Ad hoc framing (Join/Split on delimiters content can contain).\n" +
+			"2. Unneutralized embedding into shell, SQL, path, regex, or template.\n" +
+			"3. Unstable derived identifiers, non-canonical path/hash comparisons, format drift, or parsing prose meant for people.",
+	},
+	{
+		Name:  "data-migrations",
+		Core:  false,
+		Focus: "Does a schema or persistence change preserve backward compatibility, transactional integrity, and recoverability?",
+		Checklist: "1. Non-backward-compatible DDL/schema change or locking DDL.\n" +
+			"2. Missing transaction boundary, non-idempotent backfill, or irreversible migration.",
+	},
+	{
+		Name:      "deploy-safety",
+		Core:      false,
+		Focus:     "Can this ship and roll back safely under rolling deploy and version skew?",
+		Checklist: "1. Unflagged risky behavior change, wire-format skew, or rollout ordering assumptions.",
+	},
+	{
+		Name:      "api-contract",
+		Core:      false,
+		Focus:     "Does the change preserve consumer-facing signatures, error shapes, and wire compatibility?",
+		Checklist: "1. Breaking exported symbol/response change, leaky internals, or inconsistent error contracts.",
+	},
+	{
+		Name:      "observability",
+		Core:      false,
+		Focus:     "If this change fails in production, do logs, metrics, and errors surface it without leaking secrets?",
+		Checklist: "1. Silent failure paths, PII/secrets in logs, or high-cardinality labels.",
+	},
+	{
+		Name:  "testing",
+		Core:  true,
+		Focus: "Does test coverage track actual risk (error branches, edge cases, determinism) rather than line-count theater?",
+		Checklist: "1. Risky production paths missing tests or weak assertions/over-mocking.\n" +
+			"2. Flakiness (sleeps, real clock, shared state) or removed/weakened spec assertions.",
+	},
+	{
+		Name:      "test-causality-lifecycle",
+		Core:      false,
+		Focus:     "Can affected tests pass or fail without the happens-before ordering or resource lifetime they claim to test?",
+		Checklist: "1. Fixed sleeps, stale-event waits, observer-readiness races, or premature teardown.",
+	},
+	{
+		Name:      "test-isolation-environment",
+		Core:      false,
+		Focus:     "Can affected tests interfere with each other or depend on ambient host state?",
+		Checklist: "1. Shared mutable state, fixed ports/temp paths, unrestored env/cwd, or ambient clock/network.",
+	},
+	{
+		Name:      "test-suite-cost",
+		Core:      false,
+		Focus:     "Does verification pay for avoidable idle time, repeated setup, or oversized fixtures?",
+		Checklist: "1. Fixed sleeps on passing paths, repeated builds, unnecessary serialization, or leaked processes.",
+	},
+	{
+		Name:      "dependency",
+		Core:      false,
+		Focus:     "Is any new or changed third-party dependency justified, maintained, compatibly licensed, and pinned?",
+		Checklist: "1. Redundant dependency vs stdlib, unmaintained/vulnerable/incompatible license, or unpinned version.",
+	},
+	{
+		Name:      "hygiene-docs",
+		Core:      false,
+		Focus:     "Is the change cohesive and does it keep docs/comments current for what it touches?",
+		Checklist: "1. Unrelated changes bundled, stale docs/comments after code removal, or undocumented invariants.",
+	},
+}
+
+var designLensSpecs = []RoastLaneSpec{
+	{
+		Name:      "premortem",
+		Core:      true,
+		Focus:     "Assume this shipped and failed badly in a month. Write the failure stories.",
+		Checklist: "1. Trace realistic operational/user failures, data corruption, and broken assumptions.",
+	},
+	{
+		Name:  "completeness",
+		Core:  true,
+		Focus: "Missing requirements, undefined interfaces, unhandled error/edge cases, and fragile text formats.",
+		Checklist: "1. Unspecified interfaces, missing error handling, or integration gaps.\n" +
+			"2. Ad hoc text formats, derived IDs, or non-canonical comparisons without a single producer/parser.",
+	},
+	{
+		Name:      "yagni",
+		Core:      true,
+		Focus:     "Over-engineering, unjustified complexity, and speculative generality.",
+		Checklist: "1. Unused abstractions, speculative hooks, or multi-stage ceremony where a direct path suffices.",
+	},
+	{
+		Name:      "failure-mode",
+		Core:      true,
+		Focus:     "Assume each component or dependency fails — trace the blast radius and recovery path.",
+		Checklist: "1. Partial failures, crash recovery, retries, and clean degradation.",
+	},
+	{
+		Name:  "feasibility",
+		Core:  true,
+		Focus: "Surface every load-bearing assumption and verify environment vs behavioral requirements.",
+		Checklist: "1. Unverified external API/scaling assumptions.\n" +
+			"2. Requirements naming the execution host (network/cache/sandbox) rather than observable behavior.",
+	},
+	{
+		Name:      "security",
+		Core:      false,
+		Focus:     "Security risks, trust boundaries, authN/authZ, injection, and secret handling in the design.",
+		Checklist: "1. Trust boundaries, untrusted input embedding, path traversal, and privilege escalation.",
+	},
+	{
+		Name:      "maintainer",
+		Core:      false,
+		Focus:     "Long-term maintainability, module boundaries, and testability of the design.",
+		Checklist: "1. Tight coupling, hidden global state, and structural testability.",
+	},
+	{
+		Name:      "regression",
+		Core:      false,
+		LateOnly:  true,
+		Focus:     "The prior round's design fixes are under review: check for contradictions, ownership collisions, or missed fixes.",
+		Checklist: "1. Contradictions with unchanged sections, ownership collisions, or claimed-but-absent fixes.",
+	},
+}
+
+func prLaneSpec(name string) RoastLaneSpec {
+	for _, s := range prLaneSpecs {
+		if s.Name == name {
+			return s
+		}
+	}
+	return RoastLaneSpec{Name: name, Focus: "Review the change under lane " + name + ".", Checklist: "1. Report concrete, evidence-backed issues."}
+}
+
+func designLensSpec(name string) RoastLaneSpec {
+	for _, s := range designLensSpecs {
+		if s.Name == name {
+			return s
+		}
+	}
+	return RoastLaneSpec{Name: name, Focus: "Review the design under lens " + name + ".", Checklist: "1. Report concrete, evidence-backed gaps or assumptions."}
+}
+
+// activeRoastLanes returns the static lanes/lenses for a roast round.
+// Round >= 2 includes the regression lane.
+func activeRoastLanes(mode RoastMode, round int) []RoastLaneSpec {
+	var src []RoastLaneSpec
+	if mode == ModeDesign {
+		src = designLensSpecs
+	} else {
+		src = prLaneSpecs
+	}
+	var out []RoastLaneSpec
+	for _, s := range src {
+		if s.Core || (s.LateOnly && round >= 2) {
+			out = append(out, s)
+		}
+	}
+	return out
+}

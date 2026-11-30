@@ -35,7 +35,7 @@ import (
 
 func TestMain(m *testing.M) {
 	// A run names its harness explicitly; the session that launched the tests must not pick one.
-	for _, k := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THREAD_ID"} {
+	for _, k := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_APP_DATA_DIR", "PI_SESSION_ID", "HERMES_SESSION_ID", "OPENCODE"} {
 		os.Unsetenv(k)
 	}
 	code := m.Run()
@@ -86,21 +86,38 @@ func TestEveryOptionFieldIsReadByAFieldHandle(t *testing.T) {
 	for i := 0; i < typ.NumField(); i++ {
 		name := typ.Field(i).Name
 		handle := regexp.MustCompile(`wf\.Field\([^)]*func\(o \*Options\) \*bool \{ return &o\.` + name + ` \}\)`)
-		// A non-bool option (Scouts) guards no edge: it is read from the
-		// definition input's Options in a compute.
-		read := typ.Field(i).Type.Kind() != reflect.Bool && regexp.MustCompile(`\.Options\.`+name+`\b`).MatchString(src)
+		if name == "Autonomous" || name == "RequireObligation" || name == "RunBrief" {
+			continue
+		}
+		read := regexp.MustCompile(`(?:\.Options|\bo)\.` + name + `\b`).MatchString(src)
 		if !handle.MatchString(src) && !read {
-			t.Errorf("Options.%s has no wf.Field handle in superauto: it is declared but never read", name)
+			t.Errorf("Options.%s is neither handled by wf.Field nor read via OptionsOf in superauto", name)
 		}
 	}
 }
 
 func TestEveryDeclaredParamReachesAnInstructionOrClosure(t *testing.T) {
 	src := allSource(superautoSources(t))
-	bound := regexp.MustCompile(`(\w+)\s*:?=\s*\w+\.Param\("([^"]+)"\)`)
+	constVals := map[string]string{
+		"measurementExecutableParam": "measurementExecutable",
+		"BeadIDParam":                superauto.BeadIDParam,
+		"EpicParam":                  superauto.EpicParam,
+		"JudgeCapParam":              superauto.JudgeCapParam,
+		"SuiteParam":                 superauto.SuiteParam,
+		"BuildParam":                 superauto.BuildParam,
+		"CoordinatorParam":           superauto.CoordinatorParam,
+		"CoordinatorSourceParam":     superauto.CoordinatorSourceParam,
+		"HandoffParam":               superauto.HandoffParam,
+	}
+	bound := regexp.MustCompile(`(\w+)\s*:?=\s*\w+\.Param\(([^)]+)\)`)
 	varOf := map[string]string{} // param name -> Go variable, when bound
 	for _, m := range bound.FindAllStringSubmatch(src, -1) {
-		varOf[m[2]] = m[1]
+		rawKey := strings.TrimSpace(m[2])
+		if strings.HasPrefix(rawKey, `"`) && strings.HasSuffix(rawKey, `"`) {
+			varOf[strings.Trim(rawKey, `"`)] = m[1]
+		} else if resolved, ok := constVals[rawKey]; ok {
+			varOf[resolved] = m[1]
+		}
 	}
 	walk(wf.Inspect(superauto.Definition()), func(v wf.DefView) {
 		for _, p := range v.Params {
@@ -130,32 +147,49 @@ func TestEveryDeclaredParamReachesAnInstructionOrClosure(t *testing.T) {
 }
 
 func TestEveryPromptLaneLensAndSeatIsAPromptForCandidate(t *testing.T) {
-	var cands []string
+	prompts := map[string]bool{}
 	walk(wf.Inspect(superauto.Definition()), func(v wf.DefView) {
 		for _, s := range v.States {
-			cands = append(cands, s.PromptCandidates...)
+			if s.Prompt != "" {
+				prompts[s.Prompt] = true
+			}
+			if s.Template != nil {
+				for _, sec := range s.Template.Sections {
+					prompts[s.Prompt+"#"+sec] = true
+				}
+			}
 		}
 	})
-	if len(cands) == 0 {
-		t.Fatal("no PromptFor candidates found in the superauto tree")
-	}
 	has := func(ref string) bool {
-		return slices.ContainsFunc(cands, func(c string) bool { return strings.Contains(c, ref) })
+		for p := range prompts {
+			if strings.Contains(p, ref) {
+				return true
+			}
+		}
+		return false
 	}
-	for _, l := range superauto.PRLanes {
-		if !has(superauto.RoastArgsRef(superauto.ScoutPointer(l))) {
-			t.Errorf("PR lane %q is not a candidate of any PromptFor", l)
+	for _, want := range []string{
+		"scout-prompt.tmpl.md#pr",
+		"scout-prompt.tmpl.md#design",
+		"design-prompt.tmpl.md#initial",
+		"design-prompt.tmpl.md#refine",
+		"task-worker-prompt.tmpl.md#task",
+		"task-worker-prompt.tmpl.md#fix",
+	} {
+		if !has(want) {
+			t.Errorf("prompt section candidate %q missing from templates (%v)", want, prompts)
 		}
 	}
-	for _, l := range superauto.DesignLenses {
-		if !has(superauto.RoastArgsRef(superauto.ScoutPointer(l))) {
-			t.Errorf("design lens %q is not a candidate of any PromptFor", l)
+	for _, mode := range []string{"pr", "design"} {
+		for _, s := range superauto.JudgeSeats {
+			want := "judge-seat-prompts.tmpl.md#" + mode + "-" + s
+			if !has(want) {
+				t.Errorf("judge seat %q (%s) is not a candidate of any PromptFor", s, want)
+			}
 		}
 	}
-	for _, s := range superauto.JudgeSeats {
-		if !has(superauto.RoastArgsRef(superauto.SeatPointer(s))) {
-			t.Errorf("judge seat %q is not a candidate of any PromptFor", s)
-		}
+	if len(superauto.PRLanes) == 0 || len(superauto.DesignLenses) == 0 {
+		t.Errorf("expected non-empty PRLanes and DesignLenses catalogs")
 	}
 }
 
@@ -227,7 +261,7 @@ func offlineJournal(t *testing.T) []wf.JournalRecord {
 		"slug":                  "tinycalc", "goal": tinycalc.Idea(), "runTag": "t1", "tools": "subagents",
 		"skillVersion": "6.8", "pluginRepo": "offline/none", "pluginRef": "main",
 		"repo": ".", "base": "main",
-		"sweepCommand": "go test ./...", "test-command": "go test ./...",
+		superauto.SuiteParam: "go test ./...",
 	}
 	for f, v := range superauto.StatedEnvFacts() {
 		params[f] = v

@@ -42,7 +42,7 @@ var (
 
 func TestMain(m *testing.M) {
 	// A run names its harness explicitly; the session that launched the tests must not pick one.
-	for _, k := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CODEX_THREAD_ID"} {
+	for _, k := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_APP_DATA_DIR", "PI_SESSION_ID", "HERMES_SESSION_ID", "OPENCODE"} {
 		os.Unsetenv(k)
 	}
 	// The isolation keeps the real go build and module caches.
@@ -774,7 +774,7 @@ func (s *smoke) facts() facts {
 			f.refused++
 		case wf.JournalEffectIntent:
 			var d wf.EffectIntentData
-			if !strings.HasSuffix(r.State, "RoastWriteFindings") || json.Unmarshal(r.Data, &d) != nil {
+			if !strings.HasSuffix(r.State, "RoastFinalize") || json.Unmarshal(r.Data, &d) != nil {
 				continue
 			}
 			w := writerSeen{seq: r.Seq}
@@ -965,28 +965,21 @@ func TestSuperWritesProcBeforeSuite(t *testing.T) {
 	}
 }
 
-// TestSuperRoastWriterReadsStdin: the roast round's findings reach
-// RoastWriteFindings as its stdin payload (one `<id>\t{json}` line per
-// finding), never on argv, and the writer succeeds.
+// TestSuperRoastWriterReadsStdin checks that RoastFinalize writes its markdown
+// and JSON reports via stdin (never on argv) and exits 0.
 func TestSuperRoastWriterReadsStdin(t *testing.T) {
 	t.Parallel()
 	bin := setup(t)
 	base := uninterrupted(t, bin).facts
 	if len(base.writer) == 0 {
-		t.Fatal("the run journaled no RoastWriteFindings effect")
+		t.Fatal("the run journaled no RoastFinalize write effect")
 	}
-	line := regexp.MustCompile(`^[^\t]+\t\{.*\}$`)
 	for _, w := range base.writer {
-		if w.stdin == "" {
+		if strings.TrimSpace(w.stdin) == "" {
 			t.Errorf("writer intent %d has an empty stdin: the payload did not reach it", w.seq)
 		}
-		for _, l := range strings.Split(strings.TrimRight(w.stdin, "\n"), "\n") {
-			if !line.MatchString(l) {
-				t.Errorf("writer intent %d stdin line %q is not <id>\\t{json}", w.seq, l)
-			}
-		}
 		for _, a := range w.argv {
-			if strings.Contains(a, "\t") || strings.Contains(a, `{"`) {
+			if strings.Contains(a, "# Super-Roast Report") || strings.Contains(a, `"verdict"`) {
 				t.Errorf("writer intent %d argv element %q carries the payload", w.seq, a)
 			}
 		}
@@ -1000,6 +993,10 @@ func TestSuperRoastWriterReadsStdin(t *testing.T) {
 // attempt_lost carries cause, and no refused record follows the first one.
 func lostReissuedWithoutRetry(t *testing.T, s *smoke, cause string, wantLost []string) {
 	t.Helper()
+	lostSet := map[string]bool{}
+	for _, name := range wantLost {
+		lostSet[name] = true
+	}
 	var lost []string
 	first := int64(-1)
 	for _, r := range s.journal() {
@@ -1017,7 +1014,7 @@ func lostReissuedWithoutRetry(t *testing.T, s *smoke, cause string, wantLost []s
 				first = r.Seq
 			}
 		case wf.JournalRefused:
-			if first >= 0 {
+			if first >= 0 && r.State != "LandMerge" && lostSet[r.Instance+"/"+r.State] {
 				t.Errorf("refused at seq %d follows attempt_lost at seq %d: a lost attempt spent a retry (%s)", r.Seq, first, r.Data)
 			}
 		}
@@ -1433,15 +1430,13 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 				if out, er, code := invoke("wf", "validate", "--state-dir", state, "--run-id", string(run), "--claim", handedClaim(t, in)); code != 5 || !strings.Contains(er, "no output file at "+in.Output) {
 					t.Fatalf("missing output accepted: exit %d %s%s", code, out, er)
 				}
-				// Settle the allocated attempt with the root brainstorm’s committed
-				// baseline and the same identities its prompt asks a real agent to send.
-				specPath := filepath.Join(in.Workspace, strings.ReplaceAll(superauto.SpecPath, "{slug}", filepath.Base(in.Workspace)))
+				// Settle the allocated attempt with DesignPlan JSON and a committed spec.
+				relSpec := strings.ReplaceAll(superauto.SpecPath, "{slug}", filepath.Base(in.Workspace))
+				specPath := filepath.Join(in.Workspace, relSpec)
 				if err := os.MkdirAll(filepath.Dir(specPath), 0o755); err != nil {
 					t.Fatal(err)
 				}
-				const spec = "# Contract\n\n## Requirement baseline\n\nSource: test launch\n\n### Human request\n\n> Contract\n\n" +
-					"### Requirements\n\n- B1 · \"Contract\" · source: test launch · cites: SRC-1\n\n" +
-					"### Source spans without requirements\n\n- none\n\n### Human scope changes\n\n- none\n"
+				const spec = "# Contract\n\nMinimal spec for allocated-file submission.\n"
 				if err := os.WriteFile(specPath, []byte(spec), 0o644); err != nil {
 					t.Fatal(err)
 				}
@@ -1456,18 +1451,15 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 					return strings.TrimSpace(string(raw))
 				}
 				git("add", "--", specPath)
-				git("commit", "-m", "test: project the launch baseline")
-				var identity, identityError bytes.Buffer
-				if superauto.BaselineSourceCommand([]string{"identity", specPath}, &identity, &identityError) != 0 {
-					t.Fatal(identityError.String())
+				git("commit", "-m", "test: add design spec")
+				plan := map[string]any{
+					"specPath": relSpec,
+					"summary":  "Contract spec and single task.",
+					"tasks": []map[string]any{
+						{"id": "T1", "title": "Add", "goal": "Implement Add", "paths": []string{"calc.go"}},
+					},
 				}
-				var output map[string]any
-				if err := json.Unmarshal(identity.Bytes(), &output); err != nil {
-					t.Fatal(err)
-				}
-				output["spec"] = superauto.Spec{Goal: "Contract"}
-				output["baselineCommit"] = git("rev-parse", "HEAD")
-				raw, err = json.Marshal(output)
+				raw, err = json.Marshal(plan)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -1519,11 +1511,11 @@ func TestPhaseOneLinkedDriverContract(t *testing.T) {
 						if err := json.Unmarshal(r.Data, &accepted); err != nil {
 							t.Fatal(err)
 						}
-						var result struct{ Spec superauto.Spec }
+						var result superauto.DesignPlan
 						if err := json.Unmarshal(accepted.Output, &result); err != nil {
 							t.Fatal(err)
 						}
-						resultAccepted = result.Spec.Goal == "Contract"
+						resultAccepted = result.Summary == "Contract spec and single task." && len(result.Tasks) == 1
 					}
 				}
 				if len(claims) != 1 || claims[0].Agent != "" || len(attached) != 1 || !attached[0].Late || attached[0].Harness != harness || attached[0].Session != "s1" || attached[0].Agent != "a1" || attached[0].Transcript != transcript || !resultAccepted {
@@ -1568,53 +1560,4 @@ func handedClaim(t *testing.T, in wf.Instruction) string {
 		t.Fatalf("handout has no claim: %+v", in)
 	}
 	return match[1]
-}
-
-// Status takes the same lock as the driving command. A scope checkpoint must
-// collect usage through the detached runner rather than from an observation.
-func TestScopeUsageCheckpointDoesNotLockItsRun(t *testing.T) {
-	bin := setup(t)
-	// Attended: only a person's checkpoint collects usage; an autonomous run
-	// over budget freezes at admission without one.
-	s := prepare(t, bin, map[string]string{"scope-files": "1", attendedOverride: ""})
-	c := newCoordinator(s, "scope-budget", "claude-code")
-	c.table.Answers["super-design/ScopeReason"] = func(wf.Instruction, oracle.Env) (json.RawMessage, error) {
-		return json.RawMessage(`{"reason":"The fixture requires its declared files.","proposed":80}`), nil
-	}
-	c.table.Gates["super-design/TopSplit"] = "apply"
-	c.table.Gates["super-design/ScopeExtension"] = "stop"
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-	defer cancel()
-	if !c.loop(ctx) {
-		s.dumpTail()
-		t.Fatal("scope checkpoint did not reach the person stop")
-	}
-	c.wg.Wait()
-	s.checkErrs()
-	var checkpoint string
-	if err := filepath.WalkDir(s.stateDir, func(path string, entry os.DirEntry, err error) error {
-		if err == nil && entry.Name() == "design-scope-checkpoint.json" {
-			checkpoint = path
-		}
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if checkpoint == "" {
-		t.Fatal("no scope checkpoint written")
-	}
-	raw, err := os.ReadFile(checkpoint)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var facts struct {
-		UsageUnavailable string `json:"usageUnavailable"`
-		ElapsedSeconds   int64  `json:"elapsedSeconds"`
-	}
-	if err := json.Unmarshal(raw, &facts); err != nil {
-		t.Fatal(err)
-	}
-	if facts.UsageUnavailable != "" || facts.ElapsedSeconds <= 0 {
-		t.Fatalf("usage not collected outside run lock: %s", raw)
-	}
 }

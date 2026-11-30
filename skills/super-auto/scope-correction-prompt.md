@@ -1,9 +1,0 @@
-Return the exact tracker delta for the bounded scope correction. Read the recorded scope decision supplied with this task and the current root epic {{ROOT_EPIC_ID}}. Submit the proposed operations. Keep tracker and repository access read-only.
-
-Each scoped task description uses one `Deliverable: <observable behavior or artifact>` line per independently shippable operation. Put executable checks on separate `- [ ] <direct check>` lines under `Acceptance:` inside the description itself. Keep that checklist in `item.description` when the operation also supplies a separate `acceptance` field. Set `size.criteria` to the checklist count and declare all files, ownership, consumption, and stub tests in their typed fields. Put rationale under `## Rationale` after the operative records.
-
-Preserve kept operations, their ownership, dependencies and required verification. Update or drop only tasks containing replaced operations. Name at most one new replacement task. Use the original product behavior and direct check in the scope decision. Give each operation its exact existing or proposed task ID, parent, behavior and acceptance. For creates and updates, use the standard work-item shape. If the task roles cannot be preserved in a bounded delta, return an empty operations list so the workflow can hand back.
-
-When a scope redirect is supplied, keep the indicated independent work exactly as proposed, revise only the replaced operations in line with its replacement and direct check, and leave the deferred ones out.
-
-When graph gate findings on your applied correction are supplied, the correction is already in the tracker. Return the operations that clear those findings on the tasks you corrected: give each named boundary one owner or drop it from the consumer's consumes when it already exists outside the tree, state needs as os:, arch:, network, device: or service:, and keep every kept operation as it is.

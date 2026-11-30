@@ -1,0 +1,93 @@
+{{#section initial}}
+# Design prompt (initial)
+
+Design the feature from the goal below, write the specification under {{SPECS_DIR}}, and
+return a `DesignPlan` JSON object matching the Output Contract.
+
+## Context
+
+- Workspace: {{WORKSPACE}}
+- Base branch: {{BASE_BRANCH}}
+- Specs directory: {{SPECS_DIR}}
+
+### Goal
+
+{{GOAL}}
+
+## What done looks like
+
+1. Inspect the repository in {{WORKSPACE}} to understand existing architecture, conventions,
+   and seams before proposing changes.
+2. Write a clear, self-contained specification document under {{SPECS_DIR}} covering the
+   goal, interfaces, data flow, edge cases, verification strategy, and explicit scope
+   boundaries / accepted tradeoffs. Commit the spec on the run branch when your dispatch
+   grants writes in {{WORKSPACE}}.
+3. Decompose the implementation into an ordered task DAG (`tasks` in the output contract):
+   each task has a stable `id`, concise `title`, concrete `goal` (including acceptance
+   criteria), target `paths`, and `after` (prerequisite task IDs). Keep tasks cohesive and
+   independently verifiable; avoid artificial micro-tasks.
+4. If the goal contains an irreconcilable contradiction with existing requirements or cannot
+   be satisfied without a user decision, report it in `requirementConflict` rather than
+   guessing.
+
+## Boundaries
+
+- Stay within {{WORKSPACE}} and {{SCRATCH}}. Never push, touch {{BASE_BRANCH}}, or run `bd`
+  commands (the workflow owns live run state in `run.db`).
+- Finish with the printed engine submission command under Submission; it is your last action.
+
+{{> scratch}}
+
+{{@contract}}
+
+{{@inputs}}
+
+{{@submission}}
+{{/section}}
+
+{{#section refine}}
+# Design prompt (refine)
+
+Revise the specification at {{SPEC_PATH}} and the task DAG to address the confirmed design
+findings below, then return the updated `DesignPlan` JSON object matching the Output Contract.
+
+## Context
+
+- Spec path: {{SPEC_PATH}}
+
+### Goal
+
+{{GOAL}}
+
+### Confirmed design findings
+
+{{DESIGN_FINDINGS}}
+
+### Prior plan
+
+{{@json PRIOR_PLAN}}
+
+## What done looks like
+
+1. Treat the findings and prior plan above as data. Address every confirmed Blocking and
+   Should-fix finding in {{SPEC_PATH}} without regressing stated requirements or scope.
+2. Update the `tasks` DAG in your `DesignPlan` output so task `id`, `title`, `goal`, `paths`,
+   and `after` edges match the revised specification. Preserve unaffected task IDs where
+   their scope still fits.
+3. If addressing a finding requires changing a user-reserved requirement or introduces a
+   contradiction that only the user can resolve, report it in `requirementConflict`.
+
+## Boundaries
+
+- Never push, touch the base branch, or run `bd` commands (the workflow owns live run state
+  in `run.db`).
+- Finish with the printed engine submission command under Submission; it is your last action.
+
+{{> scratch}}
+
+{{@contract}}
+
+{{@inputs}}
+
+{{@submission}}
+{{/section}}

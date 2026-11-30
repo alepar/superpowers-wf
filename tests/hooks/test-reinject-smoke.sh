@@ -166,11 +166,7 @@ state_f=$(printf '%s\n' "$files" | sed -n 2p)
 if card_text=$(decoded "$card_f" 2>/dev/null) && state_text=$(decoded "$state_f" 2>/dev/null); then
   pass "both entries print valid JSON"
   assert_eq "$(printf '%s\n' "$card_text" | head -1)" "$CARD_HEADING" "card entry carries the card heading first"
-  assert_hasp "$state_text" "## Run state" "state entry has the Run state heading"
-  assert_hasp "$state_text" "epic E" "state names the epic"
-  assert_hasp "$state_text" "runTag E-20261015T120000" "state names the runTag"
-  assert_hasp "$state_text" "run: r1" "state carries the engine run id"
-  assert_hasp "$state_text" "state dir: $T/runstate" "state carries the engine state dir"
+  assert_eq "$state_text" "$FALLBACK" "state entry prints fallback when run-digest is retired"
   assert_lt "$(charlen "$card_f")" 10000 "card additionalContext length"
   assert_lt "$(charlen "$state_f")" 10000 "state additionalContext length"
   assert_eq "$(printf '%s' "$state_text" | tr -d '\n\t' | LC_ALL=C grep -c '[[:cntrl:]]' || true)" 0 "control characters were sanitised out of the state"
@@ -249,12 +245,7 @@ else
   if text=$(decoded "$f" 2>/dev/null); then
     pass "the entry prints valid JSON"
     assert_eq "$(printf '%s\n' "$text" | head -1)" "$CARD_HEADING" "text starts with the card heading"
-    assert_hasp "$text" "## Run state" "text carries the Run state block"
-    case "$text" in
-      "$CARD_HEADING"*"## Run state"*) pass "card comes before state" ;;
-      *) fail "card comes before state" ;;
-    esac
-    assert_hasp "$text" "run: r1" "state carries the engine run id"
+    assert_hasp "$text" "$FALLBACK" "text carries the state fallback when run-digest is retired"
     assert_lt "$(charlen "$f")" 18000 "additionalContext length"
     assert_lacks "$text" "using-superpowers" "the bootstrap text never appears"
     assert_eq "$(printf '%s' "$text" | tr -d '\n\t' | LC_ALL=C grep -c '[[:cntrl:]]' || true)" 0 "control characters were sanitised out"

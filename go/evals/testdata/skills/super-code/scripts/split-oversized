@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# Stub of skills/super-code/scripts/split-oversized: same name and arguments, deterministic success path.
-# STUB_EXIT_SPLIT_OVERSIZED forces an exit code.
-set -euo pipefail
-. "$(dirname "$0")/../../_stub/lib.sh"
-stub_begin split-oversized
-echo "{\"filed\":[]}"

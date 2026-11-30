@@ -11,10 +11,10 @@ import (
 // describedCodeStates are the super-code agent states whose every result
 // field carries a description tag: the text renders into the prompt the
 // agent sees.
-var describedCodeStates = []string{"Sweep", "FinalRev", "RederiveConflictTasks", "Implement", "Review", "Fix", "Rebase", "Triage"}
+var describedCodeStates = []string{"TaskWorker", "RebaseFix"}
 
 func isDescribedCodeState(statePath string) bool {
-	if !strings.Contains(statePath, "super-code/") {
+	if !strings.Contains(statePath, "task-worker/") && !strings.Contains(statePath, "land-task/") {
 		return false
 	}
 	leaf := path.Base(statePath)
@@ -62,14 +62,9 @@ func TestSuperCodeResultFieldsHaveDescriptions(t *testing.T) {
 var describedRoastStates = []string{
 	"RoastScoutRun",
 	"RoastScoutRunOther",
-	"RoastScoutFixReview",
-	"RoastScoutFixReviewOther",
-	"RoastReporter",
+	"RoastReport",
 	"RoastDedupe",
 	"RoastSeatJudge",
-	"RoastProvenanceJudge",
-	"RoastAssembler",
-	"RoastTriage",
 	"RoastIdentityJudge",
 }
 

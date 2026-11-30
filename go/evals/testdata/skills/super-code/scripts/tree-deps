@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# Stub of skills/super-code/scripts/tree-deps: same name and arguments, deterministic success path.
-# STUB_EXIT_TREE_DEPS forces an exit code.
-set -euo pipefail
-. "$(dirname "$0")/../../_stub/lib.sh"
-stub_begin tree-deps
-echo "{\"beads\":[]}"

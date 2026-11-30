@@ -75,6 +75,7 @@ func TestRegistrationsDoNotAdvertiseAssetRootParam(t *testing.T) {
 
 func deriveWithAssets(t *testing.T, ws, root string) (map[string]string, int, string) {
 	t.Helper()
+	isolate(t)
 	state := t.TempDir()
 	cfg := wf.MainConfig{Adapters: wf.NewAdapters(), Binary: "super", Defs: []wf.Registration{registration(t, EntrySuperAuto)}}
 	args := []string{"run", EntrySuperAuto, "--state-dir", state, "--workspace", ws, "--harness", "claude", "--assets", root, "--param", "goal=g", "--param", "suite-command=c"}

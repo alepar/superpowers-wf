@@ -25,6 +25,9 @@ import (
 const (
 	NetworkParam        = "network"
 	ToolchainCacheParam = "toolchainCache"
+	HostOSParam         = "hostOS"
+	HostArchParam       = "hostArch"
+	DevicesParam        = "devices"
 
 	networkAvailable   = "available"
 	networkUnavailable = "unavailable"
@@ -36,6 +39,17 @@ const (
 	probeTimeout   = 3 * time.Second
 	goEnvTimeout   = 2 * time.Second
 )
+
+func hostFactParams() []wf.ParamSpec {
+	return []wf.ParamSpec{
+		{Name: HostOSParam, Value: "<goos>", Source: "the host the run executes on (runtime.GOOS)",
+			AtCreation: true, Derive: func(wf.RunContext) (string, error) { return runtime.GOOS, nil }},
+		{Name: HostArchParam, Value: "<goarch>", Source: "the host the run executes on (runtime.GOARCH)",
+			AtCreation: true, Derive: func(wf.RunContext) (string, error) { return runtime.GOARCH, nil }},
+		{Name: DevicesParam, Value: "<device,...>", Source: "declared: the devices or services the run can reach; none unless given",
+			AtCreation: true, Derive: func(wf.RunContext) (string, error) { return "", nil }},
+	}
+}
 
 // networkInput binds the network fact into the design prompts (F2): the
 // brainstorms and the decompositions, root and local.

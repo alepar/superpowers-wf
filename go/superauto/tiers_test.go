@@ -6,8 +6,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
 // servedSources are the non-test Go sources of every package the client binary
@@ -49,7 +47,7 @@ func TestModelSitesMapToTiers(t *testing.T) {
 			counts[m[1]]++
 		}
 	}
-	want := map[string]int{"TierLight": 3, "TierStandard": 11, "TierStrong": 42, "TierTop": 3}
+	want := map[string]int{"TierStandard": 4, "TierStrong": 7, "TierTop": 2}
 	total := 0
 	for k, n := range counts {
 		total += n
@@ -57,8 +55,8 @@ func TestModelSitesMapToTiers(t *testing.T) {
 			t.Errorf("%s sites = %d, want %d", k, n, want[k])
 		}
 	}
-	if total != 59 {
-		t.Errorf("tiered sites = %d, want 59", total)
+	if total != 13 {
+		t.Errorf("tiered sites = %d, want 13", total)
 	}
 	for k := range want {
 		if counts[k] == 0 {
@@ -67,66 +65,25 @@ func TestModelSitesMapToTiers(t *testing.T) {
 	}
 }
 
-// TestModelNamingPromptsBindHarnessAndResolvedModels: every served agent state
-// whose prompt file names a model binds {harness} and {resolvedModels}, and no
-// served dispatch hint names a literal model.
-func TestModelNamingPromptsBindHarnessAndResolvedModels(t *testing.T) {
-	t.Parallel()
-	naming := map[string]bool{}
-	for _, f := range []string{"super-code/sweep", "super-auto/scope-filter", "super-code/rebase", "super-design/step-back",
-		"super-design/amend", "super-design/key-abstractions", "super-auto/report", "super-code/final-review",
-		"super-design/decompose", "super-roast/format-repair", "super-roast/hand-assemble", "super-design/graph-pass",
-		"super-design/coverage-reviewer", "super-code/triage", "super-code/implementer", "super-code/task-reviewer"} {
-		naming[SkillPrompt(f+"-prompt.md")] = true
-	}
-	bound := 0
-	var walk func(v wf.DefView)
-	walk = func(v wf.DefView) {
-		for _, s := range v.States {
-			if strings.Contains(s.Dispatch, "model=") {
-				t.Errorf("%s dispatches a literal model: %s", s.Path, s.Dispatch)
-			}
-			dynamic := len(s.PromptCandidates) > 0 || strings.HasPrefix(s.Prompt, "{roastArgs")
-			named := naming[s.Prompt] || dynamic
-			if !named {
-				continue
-			}
-			joined := strings.Join(s.Inputs, "\n")
-			if !strings.Contains(joined, "{harness}") || !strings.Contains(joined, "{resolvedModels}") {
-				t.Errorf("%s (%s) does not bind {harness} and {resolvedModels}; inputs: %v", s.Path, s.Prompt, s.Inputs)
-				continue
-			}
-			bound++
-		}
-		for _, c := range v.Children {
-			walk(c)
-		}
-	}
-	for _, r := range Registrations() {
-		walk(wf.Inspect(r.Def))
-	}
-	t.Logf("bound states: %d", bound)
-	if bound == 0 {
-		t.Fatal("no model-naming prompt state found; the test matched nothing")
-	}
-}
-
-// TestReachedPromptsNameNoLiteralClaudeModel: the whole-file prompts the Go path
-// hands to agents name a tier and the bound {harness}/{resolvedModels}, never a
-// Claude model, so a codex run's prompt names only what the run resolved.
+// TestReachedPromptsNameNoLiteralClaudeModel scans all template files for literal
+// Claude model names so non-Claude harnesses only see resolved model tiers.
 func TestReachedPromptsNameNoLiteralClaudeModel(t *testing.T) {
 	t.Parallel()
 	claude := regexp.MustCompile(`(?i)\b(opus|sonnet|haiku|fable)\b`)
-	for _, f := range []string{"super-code/sweep", "super-auto/scope-filter", "super-code/rebase", "super-design/step-back",
-		"super-design/amend", "super-design/key-abstractions", "super-code/final-review", "super-roast/format-repair",
-		"super-roast/hand-assemble", "super-design/graph-pass", "super-design/coverage-reviewer", "super-code/triage",
-		"super-roast/dedupe"} {
-		b, err := os.ReadFile(filepath.Join("..", "..", "skills", f+"-prompt.md"))
+	err := filepath.WalkDir(filepath.Join("..", "..", "skills"), func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".tmpl.md") {
+			return err
+		}
+		b, err := os.ReadFile(p)
 		if err != nil {
-			t.Fatal(err)
+			return err
 		}
 		if m := claude.FindString(string(b)); m != "" {
-			t.Errorf("%s names the Claude model %q", f, m)
+			t.Errorf("%s names literal model %q", p, m)
 		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

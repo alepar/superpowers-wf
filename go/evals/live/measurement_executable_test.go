@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
 func TestPrepareMeasurementExecutableBinding(t *testing.T) {
@@ -30,10 +29,9 @@ func TestPrepareMeasurementExecutableBinding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The suite script is the measurer: the sweep's own result carries the
-	// measurement line, and no verb of the binary produces one.
+	// VerifySuite ran cleanly via shell effect.
 	for _, r := range records {
-		if r.State != "ReportSweep" || r.Kind != wf.JournalEffectResult {
+		if r.State != "VerifySuite" || r.Kind != wf.JournalEffectResult {
 			continue
 		}
 		var result wf.EffectResultData
@@ -41,14 +39,10 @@ func TestPrepareMeasurementExecutableBinding(t *testing.T) {
 		if json.Unmarshal(r.Data, &result) != nil || !result.OK || json.Unmarshal(result.Result, &output) != nil {
 			t.Fatalf("suite result: %s", r.Data)
 		}
-		m, err := superauto.ParseSuiteReceipt(output)
-		if err != nil {
-			continue // the receipt write on the same edge
-		}
-		if output.Exit != 0 || m.Status != "pass" || m.Tip == "" {
-			t.Fatalf("measurement: %+v exit %d", m, output.Exit)
+		if output.Exit != 0 {
+			t.Fatalf("VerifySuite exit %d (stdout=%s stderr=%s)", output.Exit, output.Stdout, output.Stderr)
 		}
 		return
 	}
-	t.Fatal("prepare run never printed a suite measurement")
+	t.Fatal("prepare run never completed VerifySuite")
 }

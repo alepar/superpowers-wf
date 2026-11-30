@@ -5,11 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
-
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
-	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
 )
 
 // The first usable GOPROXY entry is what `go get` would reach; off means no
@@ -125,27 +121,5 @@ func TestGoWorkspaceProxyOff(t *testing.T) {
 	t.Setenv("PATH", t.TempDir()) // no go: the environment answers
 	if got := deriveNetworkFact(ws); got != networkUnavailable {
 		t.Errorf("GOPROXY=off, no go on PATH: %q, want %q", got, networkUnavailable)
-	}
-}
-
-// The network fact reaches the text of the design prompts that choose
-// dependencies: the root brainstorm and the decomposition.
-func TestNetworkFactReachesDesignPrompts(t *testing.T) {
-	t.Parallel()
-	w := designWorld()
-	params := map[string]string{measurementExecutableParam: "/super", "slug": "demo", "records": "/records", NetworkParam: "unavailable", HostOSParam: "linux", HostArchParam: "amd64", DevicesParam: "", "workdir": "/wt"}
-	tr := wftest.New(designHarness(""), wftest.WithOptions(Options{Autonomous: true}), wftest.WithAssets(skillsRootFor(t)), wftest.WithParams(params),
-		wftest.WithWorld(w), wftest.WithTB(t)).Run(designThroughCoverage()[:2]...)
-	seen := map[string]bool{}
-	for _, r := range records(tr, wf.JournalInstructionIssued) {
-		p := issuedAt(t, r).Prompt
-		if (r.State == "RootBrainstorm" || r.State == "Decompose") && strings.Contains(p, "NETWORK") && strings.Contains(p, "unavailable") {
-			seen[r.State] = true
-		}
-	}
-	for _, s := range []string{"RootBrainstorm", "Decompose"} {
-		if !seen[s] {
-			t.Errorf("%s prompt does not carry NETWORK=unavailable", s)
-		}
 	}
 }

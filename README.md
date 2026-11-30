@@ -22,11 +22,11 @@ Superpowers for large-scope autonomous software development. Give it a vision an
 - **Redesign step-backs.** Before each fix round, a fresh agent asks whether a higher-level change to the design would remove findings that local fixes keep failing to close, and if so the run redesigns instead of patching again.
 - **Parallel execution with task splitting.** Each task runs in its own git worktree, so up to 14 run at once (the harness runs at most 16 agents, fewer on small machines, and two slots stay free for merges). A task's dependents start as soon as it is implemented. Tasks too large for one session are split before dispatch, and `super-design` cuts dependencies that only fix an order, so the longest chain gets shorter.
 - **Test reliability and cost.** When a reviewed change touches tests or test infrastructure, `super-roast` adds reviewers for timing-dependent tests, tests that interfere with each other, and avoidable test overhead such as idle sleeps and repeated setup. Their fixes keep what each test checks: no retries, skips or weaker assertions.
-- **State is stored in beads.** The task tree and run state are kept in [beads](https://github.com/gastownhall/beads) (`bd`), an issue tracker built for coding agents, rather than in the conversation, so a run survives context compaction and session restarts.
+- **Run state is stored in SQLite.** Each run keeps its live task graph and journal in `run.db` under the selected state directory. Beads remains an input for workflows that start from an epic.
 
 ## Quick start
 
-**Prerequisite for `super-auto` and `super-code`:** install [beads](https://github.com/gastownhall/beads) (`bd`), for example `brew install beads`, then run `bd init` in the repository you want to work on. Every `super-*` skill (including `super-roast`) starts through `.superpowers/bin/super`, which `super install --into <repo>` puts in the target repository; build and install it as described in [go/README.md](go/README.md). A plugin-only install has no binary to install from, so these skills do not work from the plugin alone yet (known gap, see "Gaps to report" item 3 in `docs/superpowers/runs/2026-11-09-superpowers-wf-reimplementation/2026-11-09-superpowers-wf-reimplementation--driver-skills-design.md`).
+**Prerequisite for `super-code`:** install [beads](https://github.com/gastownhall/beads) (`bd`) and prepare an epic with child tasks in the project. Every `super-*` skill (including `super-roast`) starts through `.superpowers/bin/super`, which `super install --into <repo>` puts in the target repository; build and install it as described in [go/README.md](go/README.md). A plugin-only install has no binary to install from, so these skills do not work from the plugin alone yet (known gap, see "Gaps to report" item 3 in `docs/superpowers/runs/2026-11-09-superpowers-wf-reimplementation/2026-11-09-superpowers-wf-reimplementation--driver-skills-design.md`).
 
 **Claude Code** (slash commands, typed inside Claude Code):
 
@@ -46,6 +46,10 @@ codex plugin add superpowers@superpowers-wf
 
 1. **Review code you already have.** Ask your agent: *"Use super-roast to review this branch against main."* Nothing is changed. You get a report of verified findings ranked by severity.
 2. **Hand over a small project.** Write a short vision doc (what to build, for whom, what done looks like), then ask: *"Use super-auto on docs/vision.md."* Expect the run to take hours. It ends with a report and asks you whether to merge.
+
+## Resuming a run after the v2 cutover
+
+Start new runs with the updated binary and skill assets. For an existing run started before the choreography overhaul, keep the binary and assets from the revision that started it. If those are missing, rebuild from that revision in a separate checkout. Use that binary and its assets with the existing state directory. The v2 definitions remove historical migrations, so keep pre-v2 runs on their original pin.
 
 ## Other harnesses (best effort)
 
@@ -71,7 +75,7 @@ Skills are used when you ask for them, for example *"Use super-roast…"*. Routi
 |---|---|
 | **Added by this fork** | |
 | `super-auto` | Runs the whole lifecycle above from one goal, autonomous by default |
-| `super-design` | Turns a goal into a recursively designed task tree in beads |
+| `super-design` | Turns a goal into a spec and a task plan |
 | `super-roast` | Adversarial review of a design doc, or of a PR, branch or diff |
 | `super-code` | Executes a beads epic with parallel tasks in separate worktrees |
 | `upstream-feedback` | Drafts an issue for the skill repository about problems a run hit with the skills, filed only with your approval |
