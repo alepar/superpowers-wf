@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -95,6 +96,15 @@ func fixtureAssets(t *testing.T) string {
 		// the progress writer imports and the vocabulary they load are the
 		// real files, whichever of them the walk meets first (a placeholder
 		// never overwrites one).
+		// A typed template is checked when its state issues, so it keeps
+		// its real bytes, as do the files it includes.
+		if strings.HasSuffix(rel, ".tmpl.md") {
+			data, err := os.ReadFile(filepath.Join(filepath.Dir(source), "..", "..", "skills", rel))
+			if err != nil {
+				t.Fatal(err)
+			}
+			body = data
+		}
 		if slices.Contains(realFixtureAssets, rel) {
 			for _, real := range realFixtureAssets {
 				data, err := os.ReadFile(filepath.Join(filepath.Dir(source), "..", "..", "skills", real))

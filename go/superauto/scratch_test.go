@@ -46,6 +46,12 @@ func TestEveryAgentPromptBindsScratch(t *testing.T) {
 			if v.Name == "super-roast-identity" {
 				dir += "-{mode}-{round}-{key}"
 			}
+			// A typed template binds the dir alone, as a path; scratch.tmpl.md
+			// carries the instruction.
+			if got == "bound SCRATCH = "+strings.TrimPrefix(dir, "`") {
+				bound++
+				continue
+			}
 			dir += "/`"
 			if !strings.Contains(got, "Use "+dir+" for temporary files.") ||
 				!strings.Contains(got, "When the dispatch grants writes in the assigned worktree, you may edit or delete files there as the task requires.") ||

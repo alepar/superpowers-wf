@@ -207,6 +207,19 @@ func tieredPromptFor[I any](state string, sel func(item I) string, candidates []
 	return wf.PromptFor(sel, candidates, withScratch(state, inputs)...)
 }
 
+// tieredPromptTemplate is tieredPromptFile for a typed .tmpl.md prompt
+// (wf.PromptTemplate): the state's scratch dir is the SCRATCH path that
+// scratch.tmpl.md renders where the template includes it.
+func tieredPromptTemplate(state, path string, inputs ...wf.Input) wf.Prompt {
+	return wf.PromptTemplate(path, withTypedScratch(state, inputs)...)
+}
+
+// tieredPromptTemplateFor is tieredPromptFor for a typed multi-section .tmpl.md
+// prompt (wf.PromptTemplateFor).
+func tieredPromptTemplateFor[I any](state string, sel func(item I) string, path string, sections []string, inputs ...wf.Input) wf.Prompt {
+	return wf.PromptTemplateFor(sel, path, sections, withTypedScratch(state, inputs)...)
+}
+
 // tieredPromptText is tieredPromptFile for an inline wf.PromptText prompt.
 func tieredPromptText(state, template string, inputs ...wf.Input) wf.Prompt {
 	return wf.PromptText(template, withScratch(state, inputs)...)
@@ -232,4 +245,11 @@ const scratchInstruction = "Use `{records}/scratch/%s/` for temporary files. " +
 func withScratch(state string, inputs []wf.Input) []wf.Input {
 	out := append(slices.Clone(inputs), tierBindings()...)
 	return append(out, wf.Bound("SCRATCH", fmt.Sprintf(scratchInstruction, state)))
+}
+
+// withTypedScratch is withScratch for a typed template: SCRATCH is the
+// scratch dir alone, a path. The instruction around it is scratch.tmpl.md,
+// scratchInstruction's twin.
+func withTypedScratch(state string, inputs []wf.Input) []wf.Input {
+	return append(slices.Clone(inputs), wf.BoundPath("SCRATCH", "{records}/scratch/"+state))
 }

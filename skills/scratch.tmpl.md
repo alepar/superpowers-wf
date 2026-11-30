@@ -1,0 +1,1 @@
+Use {{SCRATCH}} for temporary files. When the dispatch grants writes in the assigned worktree, you may edit or delete files there as the task requires. Write required artifacts at their assigned paths. Protect engine state and coordinator files. Stay within your granted write scope.

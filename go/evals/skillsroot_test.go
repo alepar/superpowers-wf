@@ -1645,3 +1645,25 @@ func TestRequiredFieldsWalksNesting(t *testing.T) {
 		t.Errorf("requiredFields = %v, want %v", got, want)
 	}
 }
+
+// TestStubTemplatesAreTheRealOnes: a typed template is checked when its state
+// issues, so the stub root carries the real .tmpl.md bytes; this fails when a
+// real template changes without its stub copy.
+func TestStubTemplatesAreTheRealOnes(t *testing.T) {
+	root := realRootOrSkip(t)
+	stubs, err := filepath.Glob(filepath.Join(stubRoot, "*", "*.tmpl.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	more, _ := filepath.Glob(filepath.Join(stubRoot, "*.tmpl.md"))
+	stubs = append(stubs, more...)
+	if len(stubs) == 0 {
+		t.Fatal("the stub root holds no typed template")
+	}
+	for _, stub := range stubs {
+		rel, _ := filepath.Rel(stubRoot, stub)
+		if readAll(stub) != readAll(filepath.Join(root, rel)) {
+			t.Errorf("%s differs from the real template: copy skills/%s into testdata/skills", rel, rel)
+		}
+	}
+}

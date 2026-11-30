@@ -258,10 +258,18 @@ func readOr(path, fallback string) string {
 
 var schemaRE = regexp.MustCompile(`(?s)JSON schema:\s*\n\n(\{.*?\n\})\n\nThen run`)
 
+// contractRE is a typed template's output contract: the fenced JSON Schema
+// under "## Output Contract".
+var contractRE = regexp.MustCompile("(?s)## Output Contract\n\nWrite JSON matching this contract\\.\n\n```json\n(\\{.*?\n\\})\n```")
+
 // shape returns a minimal value that satisfies the output schema shown in the
-// instruction's Submission block; an answer overlays the fields that matter.
+// instruction (a file prompt's Submission block, or a typed template's output
+// contract); an answer overlays the fields that matter.
 func shape(in wf.Instruction) (map[string]any, error) {
 	m := schemaRE.FindStringSubmatch(in.Prompt)
+	if m == nil {
+		m = contractRE.FindStringSubmatch(in.Prompt)
+	}
 	if m == nil {
 		return nil, fmt.Errorf("no output schema in the instruction prompt")
 	}
