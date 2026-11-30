@@ -28,6 +28,7 @@ type (
 		Mode     RoastMode `json:"mode"`
 		Target   string    `json:"target"`
 		SpecPath string    `json:"specPath,omitempty"`
+		Worktree string    `json:"worktree,omitempty"`
 		Base     string    `json:"base"`
 		Profile  string    `json:"profile,omitempty"`
 		Cap      int       `json:"cap"`
@@ -244,6 +245,7 @@ func SuperRoast() *wf.Def {
 	opts := wf.Options[Options](d)
 	modeP := d.Param("mode")
 	targetP := d.Param("target")
+	worktreeP := d.Param("worktree")
 	profileP := d.Param("profile")
 	judgeCapP := d.Param(JudgeCapParam)
 	slugP := d.Param("slug")
@@ -275,10 +277,15 @@ func SuperRoast() *wf.Def {
 		if m == ModeDesign {
 			specPath = strings.TrimPrefix(t, "./")
 		}
+		wt := strings.TrimSpace(c.Param(worktreeP))
+		if wt == "" {
+			wt = "."
+		}
 		return roastPre{
 			Mode:     m,
 			Target:   t,
 			SpecPath: specPath,
+			Worktree: wt,
 			Base:     c.Param(baseP),
 			Profile:  strings.TrimSpace(c.Param(profileP)),
 			Cap:      judgeCapValue(c.Param(judgeCapP)),
@@ -291,7 +298,7 @@ func SuperRoast() *wf.Def {
 			SinglePass: true,
 			Mode:       p.Mode,
 			SpecPath:   p.SpecPath,
-			Worktree:   ".",
+			Worktree:   p.Worktree,
 			Base:       p.Base,
 			Target:     p.Target,
 			Iteration:  1,

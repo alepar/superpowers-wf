@@ -199,6 +199,7 @@ type RoastPlan struct {
 	CapturedHead string           `json:"capturedHead,omitempty"`
 	Target       string           `json:"target,omitempty"`
 	SpecPath     string           `json:"specPath,omitempty"`
+	Workdir      string           `json:"workdir,omitempty" pattern:"^[^-\\x00\\n][^\\x00\\n]*$|^$"`
 	InputsText   string           `json:"inputsText"`
 	DiffExcludes string           `json:"diffExcludes"`
 	Lanes        []RoastScoutItem `json:"lanes"`
@@ -779,6 +780,10 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			addItems(true)
 		}
 		reportFile := strings.NewReplacer("{mode}", string(in.Mode), "{round}", itoa(round)).Replace(RoastReportPath)
+		workdir := ""
+		if in.Worktree != "" && in.Worktree != "." {
+			workdir = in.Worktree
+		}
 		return RoastPlan{
 			Mode:         in.Mode,
 			Round:        round,
@@ -787,6 +792,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			CapturedHead: headSHA,
 			Target:       target,
 			SpecPath:     specPath,
+			Workdir:      workdir,
 			InputsText:   inputsText,
 			DiffExcludes: diffExcludes,
 			Lanes:        items,

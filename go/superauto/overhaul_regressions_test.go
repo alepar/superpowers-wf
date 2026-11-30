@@ -871,3 +871,398 @@ func TestTaskWorkerConflictStopsDownstreamAndPreservesAssessment(t *testing.T) {
 		t.Fatalf("report.md missing TaskGraph dropped line for B:\n%s", reportText)
 	}
 }
+
+func TestTaskWorkerAndRebaseFixUseTaskWorkdirWhileLandAndBuildUseIntegrationTree(t *testing.T) {
+	t.Parallel()
+	isolate(t)
+
+	repo := preflightReadyRepo(t, "main")
+	if err := os.WriteFile(filepath.Join(repo, "shared.txt"), []byte("base\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testGitCmd(t, repo, "add", "shared.txt")
+	testGitCmd(t, repo, "commit", "-q", "-m", "add shared.txt")
+
+	reg := wf.NewAdapters()
+	for _, rt := range []wf.AdapterRuntime{fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{})} {
+		if err := reg.Register(rt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stateDir := filepath.Join(t.TempDir(), "state")
+	def := Definition()
+	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
+		Defs:      []*wf.Def{def},
+		Assets:    skillsRootDir(t),
+		Harness:   "claude",
+		Workspace: repo,
+		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
+	})
+	eng := x.(*wf.Engine)
+
+	intWtRel := ".worktrees/super-auto/workdir-fix"
+	intWtAbs := filepath.Join(repo, intWtRel)
+	// BuildCheck executes BuildCommand directly; assert its working directory is intWtAbs at runtime too.
+	buildCmd := fmt.Sprintf(`test "$(pwd)" = %q`, intWtAbs)
+
+	runID, err := x.Run(def, map[string]string{
+		"goal":          "Concurrent shared file tasks",
+		"slug":          "workdir-fix",
+		"base":          "main",
+		"repo":          ".",
+		"suite-command": "true",
+		"build-command": buildCmd,
+	}, Options{Autonomous: true, SkipPlanRoast: true, SkipCodeRoast: true})
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+
+	coord := wf.Coordinator{Harness: "claude", Session: "coord"}
+	assertTaskWorkdir := func(label string, in wf.Instruction, pf wf.PromptFetch, wantRel string) {
+		t.Helper()
+		wantAbs := filepath.Join(repo, wantRel)
+		if !strings.Contains(wantRel, "-task-") {
+			t.Fatalf("%s: expected task worktree path containing -task-, got %q", label, wantRel)
+		}
+		if in.Workspace != wantAbs {
+			t.Errorf("%s: Instruction.Workspace = %q, want %q (integration tree is %q)", label, in.Workspace, wantAbs, intWtAbs)
+		}
+		if !strings.Contains(pf.Prompt, "Work in "+wantAbs+".") {
+			t.Errorf("%s: PromptFetch.Prompt Submission line missing %q:\n%s", label, "Work in "+wantAbs+".", pf.Prompt)
+		}
+		if strings.Contains(pf.Prompt, "Work in "+intWtAbs+".") {
+			t.Errorf("%s: PromptFetch.Prompt Submission line leaked integration worktree %q:\n%s", label, intWtAbs, pf.Prompt)
+		}
+	}
+
+	var designHead string
+	type heldTask struct {
+		name  string
+		wtRel string
+	}
+	var pendingT2 *heldTask
+	var t2Handled bool
+	var t1Handled bool
+	var t1Landed bool
+	taskWorkerOffers := 0
+	rebaseFixOffers := 0
+	ended := false
+	var endOutcome wf.Outcome
+
+	for range 250 {
+		if pendingT2 != nil && t1Landed {
+			t2Wt := filepath.Join(repo, pendingT2.wtRel)
+			if err := os.WriteFile(filepath.Join(t2Wt, "shared.txt"), []byte("from-t2\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			testGitCmd(t, t2Wt, "add", "shared.txt")
+			testGitCmd(t, t2Wt, "commit", "-q", "-m", "t2 edit")
+			sha := testGitCmd(t, t2Wt, "rev-parse", "HEAD")
+			out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "t2 done"})
+			if _, err := eng.Done(runID, pendingT2.name, wf.Submission{Output: out}); err != nil {
+				t.Fatalf("submit T2 TaskWorker: %v", err)
+			}
+			pendingT2 = nil
+		}
+
+		ins, err := eng.HandOutAs(runID, wf.NextAuto, coord)
+		if err != nil {
+			t.Fatalf("HandOutAs: %v", err)
+		}
+		if len(ins) == 0 {
+			if designHead != "" && !t1Landed && testGitCmd(t, intWtAbs, "rev-parse", "HEAD") != designHead {
+				t1Landed = true
+			}
+			continue
+		}
+		if ins[0].Kind == wf.InstructionEnded {
+			ended = true
+			endOutcome = ins[0].Outcome
+			break
+		}
+		for _, in := range ins {
+			switch in.Kind {
+			case wf.InstructionHumanGate, wf.InstructionStopped:
+				if in.Question == "" {
+					t.Fatalf("stopped unexpectedly at %s: %+v", in.State, in)
+				}
+				if err := x.Answer(runID, in.State, "coordinator"); err != nil {
+					t.Fatalf("answer %s: %v", in.State, err)
+				}
+			case wf.InstructionAgent:
+				pf, err := eng.PromptFetch(runID, in.Name, in.Claim)
+				if err != nil {
+					t.Fatalf("PromptFetch(%s, %q): %v", in.State, in.Name, err)
+				}
+				switch {
+				case in.State == "Design":
+					specRel := "docs/superpowers/specs/workdir-fix/design.md"
+					_ = os.MkdirAll(filepath.Dir(filepath.Join(intWtAbs, specRel)), 0o755)
+					_ = os.WriteFile(filepath.Join(intWtAbs, specRel), []byte("# Spec\n"), 0o644)
+					testGitCmd(t, intWtAbs, "add", specRel)
+					testGitCmd(t, intWtAbs, "commit", "-q", "-m", "add spec")
+					designHead = testGitCmd(t, intWtAbs, "rev-parse", "HEAD")
+					out := json.RawMessage(`{
+						"specPath": "` + specRel + `",
+						"summary": "two tasks touching shared.txt",
+						"tasks": [
+							{"id":"T1","title":"task 1","goal":"g1","paths":["shared.txt"]},
+							{"id":"T2","title":"task 2","goal":"g2","paths":["shared.txt"]}
+						]
+					}`)
+					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: out}); err != nil {
+						t.Fatalf("submit Design: %v", err)
+					}
+				case strings.HasSuffix(in.State, "TaskWorker"):
+					taskID := strings.TrimSpace(pf.Inputs["TASK_ID"])
+					wtRel := strings.TrimSpace(pf.Inputs["WORKTREE"])
+					if taskID == "T2" {
+						if !t2Handled {
+							t2Handled = true
+							taskWorkerOffers++
+							assertTaskWorkdir("TaskWorker/"+taskID, in, pf, wtRel)
+							pendingT2 = &heldTask{name: in.Name, wtRel: wtRel}
+						}
+						continue
+					}
+					if t1Handled {
+						continue
+					}
+					t1Handled = true
+					taskWorkerOffers++
+					assertTaskWorkdir("TaskWorker/"+taskID, in, pf, wtRel)
+					wtAbs := filepath.Join(repo, wtRel)
+					if err := os.WriteFile(filepath.Join(wtAbs, "shared.txt"), []byte("from-t1\n"), 0o644); err != nil {
+						t.Fatal(err)
+					}
+					testGitCmd(t, wtAbs, "add", "shared.txt")
+					testGitCmd(t, wtAbs, "commit", "-q", "-m", "t1 edit")
+					sha := testGitCmd(t, wtAbs, "rev-parse", "HEAD")
+					out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "t1 done"})
+					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: out}); err != nil {
+						t.Fatalf("submit T1 TaskWorker: %v", err)
+					}
+				case strings.HasSuffix(in.State, "RebaseFix"):
+					if rebaseFixOffers > 0 {
+						continue
+					}
+					rebaseFixOffers++
+					taskID := strings.TrimSpace(pf.Inputs["TASK_ID"])
+					wtRel := strings.TrimSpace(pf.Inputs["WORKTREE"])
+					assertTaskWorkdir("RebaseFix/"+taskID, in, pf, wtRel)
+					wtAbs := filepath.Join(repo, wtRel)
+					intHead := strings.TrimSpace(pf.Inputs["INTEGRATION_HEAD"])
+					_ = testGitCmd(t, wtAbs, "status")
+					// Reset onto integration head with both edits so LandMerge fast-forwards/merges cleanly.
+					testGitCmd(t, wtAbs, "reset", "--hard", intHead)
+					if err := os.WriteFile(filepath.Join(wtAbs, "shared.txt"), []byte("from-t1\nfrom-t2\n"), 0o644); err != nil {
+						t.Fatal(err)
+					}
+					testGitCmd(t, wtAbs, "add", "shared.txt")
+					testGitCmd(t, wtAbs, "commit", "-q", "-m", "t2 rebased")
+					newHead := testGitCmd(t, wtAbs, "rev-parse", "HEAD")
+					out, _ := json.Marshal(RebaseFixOutput{Head: newHead, TestsPassed: true, Summary: "rebased onto integration head"})
+					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: out}); err != nil {
+						t.Fatalf("submit RebaseFix: %v", err)
+					}
+				default:
+					t.Fatalf("unexpected agent state offer: %s", in.State)
+				}
+			}
+		}
+		if designHead != "" && !t1Landed && testGitCmd(t, intWtAbs, "rev-parse", "HEAD") != designHead {
+			t1Landed = true
+		}
+	}
+	if !ended || endOutcome != wf.Success {
+		recs, _ := wf.ReadJournal(stateDir, runID)
+		for _, r := range recs {
+			if r.Kind == wf.JournalChildSettled || r.Kind == wf.JournalRefused || r.Kind == wf.JournalRunEnded || r.Kind == wf.JournalTransition || r.Kind == wf.JournalDegraded {
+				t.Logf("rec: kind=%s inst=%s state=%s data=%s", r.Kind, r.Instance, r.State, string(r.Data))
+			}
+		}
+		t.Fatalf("run ended=%v outcome=%s, want Success", ended, endOutcome)
+	}
+	if taskWorkerOffers != 2 || rebaseFixOffers != 1 {
+		t.Fatalf("offers: TaskWorker=%d (want 2), RebaseFix=%d (want 1)", taskWorkerOffers, rebaseFixOffers)
+	}
+
+	// Verify LandMerge, BuildCheck, and LandReset all ran in {integrationTree}, never in a task worktree.
+	recs, err := wf.ReadJournal(stateDir, runID)
+	if err != nil {
+		t.Fatalf("read journal: %v", err)
+	}
+	mergeDirs := 0
+	buildDirs := 0
+	resetDirs := 0
+	for _, r := range recs {
+		if r.Kind != wf.JournalEffectIntent {
+			continue
+		}
+		var ei wf.EffectIntentData
+		if err := json.Unmarshal(r.Data, &ei); err != nil {
+			continue
+		}
+		switch {
+		case ei.Effect.Adapter == "git" && ei.Effect.Op == "merge" && strings.HasPrefix(ei.Effect.Key, "land-merge/"):
+			mergeDirs++
+			wt, _ := ei.Effect.Args["worktree"].(string)
+			if wt != intWtRel {
+				t.Errorf("LandMerge %s worktree = %q, want %q", ei.Effect.Key, wt, intWtRel)
+			}
+		case ei.Effect.Adapter == "shell" && strings.HasPrefix(ei.Effect.Key, "land-reset/"):
+			resetDirs++
+			dir, _ := ei.Effect.Args["dir"].(string)
+			if dir != intWtRel {
+				t.Errorf("LandReset %s dir = %q, want %q", ei.Effect.Key, dir, intWtRel)
+			}
+		case ei.Effect.Adapter == "shell" && r.State == "BuildCheck":
+			buildDirs++
+			dir, _ := ei.Effect.Args["dir"].(string)
+			if dir != intWtRel {
+				t.Errorf("BuildCheck dir = %q, want %q", dir, intWtRel)
+			}
+		}
+	}
+	if mergeDirs < 3 {
+		t.Errorf("expected >= 3 LandMerge intents (T1, T2 conflict, T2 retry), got %d", mergeDirs)
+	}
+	if buildDirs < 2 {
+		t.Errorf("expected >= 2 BuildCheck intents (T1, T2 retry), got %d", buildDirs)
+	}
+	if resetDirs != 1 {
+		t.Errorf("expected 1 LandReset intent, got %d", resetDirs)
+	}
+}
+
+func TestSuperRoastWorktreeParamBindsWorkdir(t *testing.T) {
+	t.Parallel()
+	isolate(t)
+
+	for _, tc := range []struct {
+		name         string
+		passWorktree bool
+		wantWorkdir  string
+	}{
+		{name: "with_worktree_param", passWorktree: true, wantWorkdir: ".worktrees/roast-wt"},
+		{name: "omitted_worktree_param", passWorktree: false, wantWorkdir: ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := preflightReadyRepo(t, "main")
+			if err := os.WriteFile(filepath.Join(repo, "f.txt"), []byte("base\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			testGitCmd(t, repo, "add", "f.txt")
+			testGitCmd(t, repo, "commit", "-q", "-m", "base")
+
+			wtRel := ".worktrees/roast-wt"
+			wtAbs := filepath.Join(repo, wtRel)
+			testGitCmd(t, repo, "worktree", "add", "-q", "-b", "feat", wtAbs, "main")
+			if err := os.WriteFile(filepath.Join(wtAbs, "f.txt"), []byte("feat\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			testGitCmd(t, wtAbs, "add", "f.txt")
+			testGitCmd(t, wtAbs, "commit", "-q", "-m", "feat")
+
+			reg := wf.NewAdapters()
+			for _, rt := range []wf.AdapterRuntime{fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{})} {
+				if err := reg.Register(rt); err != nil {
+					t.Fatal(err)
+				}
+			}
+			stateDir := filepath.Join(t.TempDir(), "state")
+			def := SuperRoast()
+			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
+				Defs:      []*wf.Def{def},
+				Assets:    skillsRootDir(t),
+				Harness:   "claude",
+				Workspace: repo,
+				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
+			})
+			eng := x.(*wf.Engine)
+			params := map[string]string{
+				"mode":   "pr",
+				"target": "feat",
+				"slug":   tc.name,
+				"base":   "main",
+				"repo":   ".",
+			}
+			if tc.passWorktree {
+				params["worktree"] = wtRel
+			}
+			runID, err := x.Run(def, params, Options{})
+			if err != nil {
+				t.Fatalf("run: %v", err)
+			}
+
+			wantAbs := repo
+			if tc.wantWorkdir != "" {
+				wantAbs = filepath.Join(repo, tc.wantWorkdir)
+			}
+			coord := wf.Coordinator{Harness: "claude", Session: "coord"}
+			checkedScout := false
+			ended := false
+			for range 120 {
+				ins, err := eng.HandOutAs(runID, wf.NextAuto, coord)
+				if err != nil {
+					t.Fatalf("HandOutAs: %v", err)
+				}
+				if len(ins) == 0 {
+					continue
+				}
+				if ins[0].Kind == wf.InstructionEnded {
+					ended = true
+					break
+				}
+				for _, in := range ins {
+					if in.Kind != wf.InstructionAgent {
+						continue
+					}
+					pf, err := eng.PromptFetch(runID, in.Name, in.Claim)
+					if err != nil {
+						t.Fatalf("PromptFetch(name=%q): %v", in.Name, err)
+					}
+					if strings.HasSuffix(in.State, "RoastScoutRun") && !checkedScout {
+						checkedScout = true
+						if in.Workspace != wantAbs {
+							t.Errorf("scout Workspace = %q, want %q", in.Workspace, wantAbs)
+						}
+						if !strings.Contains(pf.Prompt, "Work in "+wantAbs+".") {
+							t.Errorf("scout Prompt Submission missing %q:\n%s", "Work in "+wantAbs+".", pf.Prompt)
+						}
+					}
+					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: json.RawMessage(`{"findings":[]}`)}); err != nil {
+						t.Fatalf("submit %s: %v", in.State, err)
+					}
+				}
+			}
+			if !ended || !checkedScout {
+				t.Fatalf("ended=%v checkedScout=%v", ended, checkedScout)
+			}
+			recs, err := wf.ReadJournal(stateDir, runID)
+			if err != nil {
+				t.Fatalf("read journal: %v", err)
+			}
+			var gotWorkdir string
+			var foundPlan bool
+			for _, r := range recs {
+				if r.Kind == wf.JournalAccepted && r.State == "RoastPreFlight" {
+					var ad wf.AcceptedData
+					if err := json.Unmarshal(r.Data, &ad); err == nil {
+						var plan RoastPlan
+						if err := json.Unmarshal(ad.Output, &plan); err == nil {
+							foundPlan = true
+							gotWorkdir = plan.Workdir
+						}
+					}
+				}
+			}
+			if !foundPlan {
+				t.Fatal("missing RoastPreFlight computed record in journal")
+			}
+			if gotWorkdir != tc.wantWorkdir {
+				t.Errorf("RoastPlan.Workdir = %q, want %q", gotWorkdir, tc.wantWorkdir)
+			}
+		})
+	}
+}

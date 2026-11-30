@@ -42,6 +42,7 @@ type TaskWorkerInput struct {
 type TaskPrepareOut struct {
 	TaskID            string `json:"taskId"`
 	Worktree          string `json:"worktree" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
+	Workdir           string `json:"workdir" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 	Branch            string `json:"branch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	IntegrationBranch string `json:"integrationBranch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	BaseSHA           string `json:"baseSha" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
@@ -105,6 +106,7 @@ type landResetOut struct {
 	Attempt         int    `json:"resetAttempt"`
 	TaskID          string `json:"taskId"`
 	Worktree        string `json:"worktree" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
+	Workdir         string `json:"workdir" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 	Branch          string `json:"branch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	IntegrationHead string `json:"integrationHead" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
 	FailureKind     string `json:"failureKind"`
@@ -162,6 +164,7 @@ func taskWorkerChild() *wf.Def {
 		return TaskPrepareOut{
 			TaskID:            in.TaskID,
 			Worktree:          wt,
+			Workdir:           wt,
 			Branch:            branch,
 			IntegrationBranch: in.IntegrationBranch,
 			BaseSHA:           baseSHA,
@@ -364,6 +367,7 @@ fi`
 			Attempt:         c.Count(attempts),
 			TaskID:          in.TaskID,
 			Worktree:        in.Worktree,
+			Workdir:         in.Worktree,
 			Branch:          in.Branch,
 			IntegrationHead: st.IntegrationHead,
 			FailureKind:     kind,

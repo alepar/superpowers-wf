@@ -150,6 +150,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	roast := commonParams("target", []wf.ParamSpec{
 		{Name: "mode", Required: true, Value: "design|pr", Source: "what is roasted: a design doc or a change"},
 		{Name: "target", Required: true, Value: "<doc>|<base>..<head>|<branch>", Source: "the doc path (design) or the range (pr)"},
+		{Name: "worktree", Value: ".", Source: "optional worktree path relative to the workspace"},
 		{Name: "profile", Value: "", Source: "optional environment profile for the report header and severity"},
 		judgeCapParamSpec,
 	}, deriveRoastBase)
