@@ -29,7 +29,7 @@ active research or replay tabs open.
 
 ## Cutting a release (alepar/superpowers-wf)
 
-Versions are `<upstream version>-alepar<major>.<minor>`, e.g. `6.4.2-alepar6.8`. Bump the minor by default. Bump the major only when your human partner asks.
+Use semantic versioning (`MAJOR.MINOR.PATCH`) for this fork's releases. Prefix Git tags with `v`. Bump the major only when your human partner asks.
 
 1. **Verify on a clean `main`.** Run `bash scripts/test-suite`; it owns the suite list.
 2. **Bump every manifest:** `./scripts/bump-version.sh <version>`. It updates all files listed in `.version-bump.json` and audits the repo for stragglers; `--check` reports drift. Never hand-edit a single manifest.
