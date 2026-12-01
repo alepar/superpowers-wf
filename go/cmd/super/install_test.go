@@ -92,7 +92,7 @@ func TestInstallWritesSkillsBinaryAndIgnore(t *testing.T) {
 		}
 		want = append(want, dir+"/helper/SKILL.md", dir+"/helper/helper-prompt.md", dir+"/helper/scripts/run")
 	}
-	want = append(want, ".codex/rules/super-workflow.rules", ".gitignore", ".superpowers/bin/super", ".superpowers/install-manifest.json", "AGENTS.md")
+	want = append(want, agentsRuleRel, ".codex/rules/super-workflow.rules", ".gitignore", ".superpowers/bin/super", ".superpowers/install-manifest.json", "AGENTS.md")
 	slices.Sort(want)
 	for round := range 2 { // the second install changes nothing
 		written, err := installInto(repo, exe, root)
@@ -112,7 +112,7 @@ func TestInstallWritesSkillsBinaryAndIgnore(t *testing.T) {
 				}
 				wantWritten = append(wantWritten, dir+"/helper/")
 			}
-			wantWritten = append(wantWritten, ".codex/rules/super-workflow.rules", ".superpowers/install-manifest.json", "AGENTS.md")
+			wantWritten = append(wantWritten, agentsRuleRel, ".codex/rules/super-workflow.rules", ".superpowers/install-manifest.json", "AGENTS.md")
 		}
 		slices.Sort(wantWritten)
 		if slices.Sort(written); !slices.Equal(written, wantWritten) {
@@ -683,7 +683,7 @@ func TestInstallUpgradeRemovesRetiredSkillFiles(t *testing.T) {
 		}
 		want = append(want, dir+"/helper/SKILL.md", dir+"/helper/helper-prompt.md", dir+"/helper/scripts/run")
 	}
-	want = append(want, ".agents/skills/retired/retired-notes.md", ".codex/rules/super-workflow.rules", ".gitignore", ".superpowers/bin/super", ".superpowers/install-manifest.json", "AGENTS.md")
+	want = append(want, agentsRuleRel, ".agents/skills/retired/retired-notes.md", ".codex/rules/super-workflow.rules", ".gitignore", ".superpowers/bin/super", ".superpowers/install-manifest.json", "AGENTS.md")
 	slices.Sort(want)
 	if got := files(t, repo); !slices.Equal(got, want) {
 		t.Errorf("files after the upgrade\n%v\nwant\n%v", got, want)
@@ -739,5 +739,131 @@ func TestInstallNamesCompanionsBare(t *testing.T) {
 func TestConfigInstallsBinaryOnFork(t *testing.T) {
 	if got := config().InstalledBinary; got != installBinPath {
 		t.Errorf("MainConfig.InstalledBinary = %q, want %q", got, installBinPath)
+	}
+}
+
+func TestInstallWritesAgentsRuleAndKeepsProjectsFile(t *testing.T) {
+	root := withCompanion(t, skillsRootWith(t))
+	repo := t.TempDir()
+	if _, err := installInto(repo, fakeExe(t), root); err != nil {
+		t.Fatal(err)
+	}
+	ruleRaw, err := os.ReadFile(filepath.Join(repo, agentsRuleRel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rule := string(ruleRaw)
+	for _, want := range []string{".superpowers/bin/super", "git status", "git add", `git commit -m "..."`, "git rebase"} {
+		if !strings.Contains(rule, want) {
+			t.Errorf("%s lacks %q:\n%s", agentsRuleRel, want, rule)
+		}
+	}
+
+	// Uninstall leaves the committed .agents/rules/super-workflow.md in place.
+	if _, err := uninstallFrom(repo); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(repo, agentsRuleRel)); err != nil {
+		t.Errorf("uninstall removed %s: %v", agentsRuleRel, err)
+	}
+
+	// An older managed rule is upgraded in place.
+	stale := agentsRuleBeginMarker + "\nold rule\n" + agentsRuleEndMarker + "\n"
+	writeTree(t, repo, map[string]string{agentsRuleRel: stale})
+	written, err := installInto(repo, fakeExe(t), root)
+	if err != nil || !slices.Contains(written, agentsRuleRel) {
+		t.Fatalf("upgrade stale agents rule: written=%v err=%v", written, err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(repo, agentsRuleRel)); string(got) != agentsRuleContent {
+		t.Errorf("stale agents rule not replaced: %q", got)
+	}
+
+	// An unowned .agents/rules/super-workflow.md is refused before writing anything.
+	customRepo := t.TempDir()
+	custom := "# Project custom rule\n"
+	writeTree(t, customRepo, map[string]string{agentsRuleRel: custom})
+	if written, err := installInto(customRepo, fakeExe(t), root); err == nil || len(written) != 0 || !strings.Contains(err.Error(), "not written by install") {
+		t.Fatalf("install over custom agents rule: written=%v err=%v", written, err)
+	}
+	if got := files(t, customRepo); !slices.Equal(got, []string{agentsRuleRel}) {
+		t.Errorf("refused install wrote %v", got)
+	}
+}
+
+func TestInstallGitignoreNarrowsSuperpowersAndAgentsIgnores(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not on PATH")
+	}
+	root := withCompanion(t, skillsRootWith(t))
+	repo := gitRepo(t, false)
+	if err := os.WriteFile(filepath.Join(repo, ".gitignore"), []byte(".superpowers/\n.agents/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for round := range 2 {
+		if _, err := installInto(repo, fakeExe(t), root); err != nil {
+			t.Fatalf("round %d: %v", round, err)
+		}
+		ignore, err := os.ReadFile(filepath.Join(repo, ".gitignore"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := string(ignore)
+		for _, want := range []string{
+			".superpowers/*\n",
+			"!" + installManifest + "\n",
+			".agents/*\n",
+			"!.agents/skills/\n",
+			"!.agents/rules/\n",
+			".agents/rules/*\n",
+			"!" + agentsRuleRel + "\n",
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("round %d: .gitignore missing %q:\n%s", round, want, got)
+			}
+		}
+		if strings.Contains(got, "\n.superpowers/\n") || strings.HasPrefix(got, ".superpowers/\n") {
+			t.Errorf("round %d: broad .superpowers/ still present:\n%s", round, got)
+		}
+	}
+
+	if err := os.WriteFile(filepath.Join(repo, ".agents/rules/private-local.md"), []byte("# private\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	checkIgnored := func(rel string, wantIgnored bool) {
+		t.Helper()
+		cmd := exec.Command("git", "-C", repo, "check-ignore", "--no-index", rel)
+		out, err := cmd.CombinedOutput()
+		ignored := err == nil
+		if ignored != wantIgnored {
+			t.Errorf("git check-ignore %q = %v (want %v)\n%s", rel, ignored, wantIgnored, out)
+		}
+	}
+	checkIgnored(installManifest, false)
+	checkIgnored(agentsRuleRel, false)
+	checkIgnored(".agents/skills/super-auto/SKILL.md", false)
+	checkIgnored(".agents/rules/private-local.md", true)
+	checkIgnored(installBinPath, true)
+	checkIgnored(".superpowers/state/run.db", true)
+}
+
+func TestInstallNotesGitInfoExcludeIgnoringSuperpowers(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not on PATH")
+	}
+	root := withCompanion(t, skillsRootWith(t))
+	repo := gitRepo(t, false)
+	excludePath := filepath.Join(repo, ".git", "info", "exclude")
+	if err := os.MkdirAll(filepath.Dir(excludePath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(excludePath, []byte(".superpowers/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out, er bytes.Buffer
+	if code := install([]string{"--into", repo, "--skills-root", root}, &out, &er); code != 0 {
+		t.Fatalf("install exit %d: %s", code, er.String())
+	}
+	if !strings.Contains(out.String(), "info/exclude") || !strings.Contains(out.String(), installManifest) {
+		t.Errorf("expected actionable note about info/exclude and %s, got:\n%s", installManifest, out.String())
 	}
 }

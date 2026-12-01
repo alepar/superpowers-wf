@@ -104,7 +104,9 @@ type landState struct {
 
 type landResetOut struct {
 	Attempt         int    `json:"resetAttempt"`
+	InfraAttempt    int    `json:"infraAttempt"`
 	TaskID          string `json:"taskId"`
+	TaskSlug        string `json:"taskSlug" pattern:"^[a-z0-9][a-z0-9-]*$"`
 	Worktree        string `json:"worktree" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 	Workdir         string `json:"workdir" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
 	Branch          string `json:"branch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
@@ -114,6 +116,13 @@ type landResetOut struct {
 	BuildCommand    string `json:"buildCommand"`
 	SuiteCommand    string `json:"suiteCommand"`
 }
+
+type LandInfraAnswer string
+
+const (
+	LandInfraRetry LandInfraAnswer = "retry"
+	LandInfraAbort LandInfraAnswer = "abort"
+)
 
 type RebaseFixOutput struct {
 	Head        string `json:"head" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$" description:"Full lowercase commit SHA on your rebased task branch."`
@@ -286,27 +295,41 @@ func taskWorkerChild() *wf.Def {
 	return wf.Typed[TaskWorkerInput, TaskWorkerResult](d).Def()
 }
 
+const (
+	landFailureMergeConflict = "merge-conflict"
+	landFailureBuildRed      = "build-red"
+	landFailureInfra         = "infra-error"
+)
+
 // landTaskChild builds the "land-task" SpawnGraph template:
 // LandMerge -> BuildCheck -> RemoveWorktree -> Landed.
 // On conflict or red build (C08): workflow runs LandReset (git merge --abort /
 // git reset --hard HEAD^1 — NEVER agent-run), dispatches 1 bounded RebaseFix
 // (Agent) in the task worktree, retries LandMerge -> BuildCheck once; 2nd
-// failure -> LandReset -> LandFailed.
+// failure -> LandReset -> LandFailed. Git infrastructure/sandbox failures
+// (EROFS, EACCES, EPERM, unavailable git) route to LandInfraGate (wf.Reserved)
+// so the operator can fix permissions and retry without burning RebaseFix or
+// dropping downstream SpawnGraph dependents, or explicitly abort to LandBlocked.
 func landTaskChild() *wf.Def {
 	type (
 		LandMerge      struct{}
 		BuildCheck     struct{}
 		RemoveWorktree struct{}
 		LandReset      struct{}
+		LandInfraGate  struct{}
 		RebaseFix      struct{}
 		Landed         struct{}
 		LandFailed     struct{}
+		LandBlocked    struct{}
 	)
 	d := wf.New("land-task")
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
+	d.OnFailureAs(wf.Unavailable, wf.Blocked)
 
 	attempts := d.Counter("landAttempts")
+	infraRetries := d.Counter("infraRetries")
 	buildFailed := d.Counter("buildFailed")
+	infraAnsEnum := wf.NewEnum(d, "land-infra-decision", LandInfraRetry, LandInfraAbort)
 	intHeadObs := git.RevParse("{integrationTree}", "HEAD")
 
 	var rebaseFix *wf.Agent[RebaseFix, RebaseFixOutput]
@@ -350,8 +373,9 @@ fi`
 	landReset := wf.NewCompute[LandReset](d, func(c wf.Ctx) (landResetOut, error) {
 		in := wf.InputOf[LandTaskInput](c)
 		st := wf.ComputedOf(c, landMerge)
-		kind := "merge-conflict"
-		diag := "merge failed on integration branch"
+		kind := landFailureMergeConflict
+		const defaultMergeDiag = "merge failed on integration branch"
+		diag := defaultMergeDiag
 		eo := wf.EdgeOutcome(c)
 		for _, ef := range eo.Effects {
 			if ef.Error != "" {
@@ -359,13 +383,22 @@ fi`
 				break
 			}
 		}
+		if diag == defaultMergeDiag {
+			if cause := strings.TrimSpace(wf.BlockedCause(c)); cause != "" {
+				diag = truncateTail(cause, 3000)
+			}
+		}
 		if c.Count(buildFailed) > 0 {
-			kind = "build-red"
+			kind = landFailureBuildRed
 			diag = "build command failed on integration branch: " + in.BuildCommand
+		} else if isGitInfraFailure(diag) {
+			kind = landFailureInfra
 		}
 		return landResetOut{
 			Attempt:         c.Count(attempts),
+			InfraAttempt:    c.Count(infraRetries),
 			TaskID:          in.TaskID,
+			TaskSlug:        sanitizeTaskSlug(in.TaskID),
 			Worktree:        in.Worktree,
 			Workdir:         in.Worktree,
 			Branch:          in.Branch,
@@ -376,20 +409,27 @@ fi`
 			SuiteCommand:    in.SuiteCommand,
 		}, nil
 	})
+	infraDiagArt := wf.NewArtifact[string](landReset, "land-infra-diagnostics", inRecords(LandInfraDiagPath))
 
 	removeWorktree := wf.NewCompute[RemoveWorktree](d, func(wf.Ctx) (bool, error) { return true, nil })
 
 	rebaseFix = wf.NewAgent[RebaseFix, RebaseFixOutput](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
+	landInfraGate := wf.NewGate[LandInfraGate, LandInfraAnswer](
+		d,
+		"Landing hit a git infrastructure or sandbox error. Fix the repository or sandbox permissions and choose retry, or abort landing this task.",
+		infraAnsEnum,
+		wf.Reserved,
+	).Presents(infraDiagArt)
 	landed := wf.NewTerminal[Landed](d, wf.Success)
 	landFailed := wf.NewTerminal[LandFailed](d, wf.Stopped)
+	landBlocked := wf.NewTerminal[LandBlocked](d, wf.Stopped)
 
 	// LandMerge -> BuildCheck via git.Merge; merge failure routes directly to LandReset.
 	landMerge.Then(landMerge.To(buildCheck, "merge into integration branch").With(
 		git.Merge(wf.KeyOf("land-merge", "{taskId}", "{attempt}"), "{integrationTree}", "{currentHead}", "", true),
 	))
 	landMerge.Retry(wf.Attempts(1, landMerge.To(landReset, "merge conflict or failure: reset")).
-		OnClass(wf.Blocked, landMerge.To(landReset, "merge conflict: reset")).
-		OnClass(wf.Unavailable, landMerge.To(landReset, "merge unavailable: reset")))
+		OnClass(wf.Blocked, landMerge.To(landReset, "merge conflict or failure: reset")))
 
 	// BuildCheck -> RemoveWorktree on exit 0, else LandReset.
 	buildOK := buildCheck.To(removeWorktree, "build green")
@@ -409,24 +449,44 @@ fi`
 		git.WorktreeRemove(wf.KeyOf("rm-wt", "{taskId}"), "{worktree}"),
 	))
 
-	// LandReset runs deterministic git reset on its outgoing edge (C08: never agent-run).
+	// LandReset runs deterministic git reset on its outgoing edge (C08: never agent-run),
+	// except on infrastructure/sandbox failures which write diagnostics and pause at LandInfraGate.
 	resetEff := func() wf.Effect {
 		return shell.Effect(wf.KeyOf("land-reset", "{taskId}", "{resetAttempt}"),
 			shell.RunWith("bash", "-c", resetScript, "land-reset", wf.Template("{currentHead}"), wf.Template("{integrationHead}")).InTemplate(wf.Template("{integrationTree}")))
 	}
+	const writeDiagScript = `set -euo pipefail
+mkdir -p "$(dirname "$1")"
+cat > "$1.tmp" && mv "$1.tmp" "$1"`
 	toRebase := landReset.To(rebaseFix, "first failure: reset and dispatch RebaseFix").With(resetEff(), attempts.Inc())
 	toFail := landReset.To(landFailed, "second failure: reset and fail").With(resetEff())
-	wf.MaxVisits(wf.Const(2), toFail)
+	toInfraGate := landReset.To(landInfraGate, "git infrastructure or sandbox failure: pause for operator").Optional().With(
+		infraRetries.Inc(),
+		shell.Effect(
+			wf.KeyOf("land-infra-diag", "{taskSlug}", "{infraAttempt}"),
+			shell.RunWith("bash", "-c", writeDiagScript, "land-infra-diag", wf.PathText(inRecords(LandInfraDiagPath))).WithStdinTemplate(wf.Template("{diagnostics}")),
+		),
+	)
 	toFailClean := landReset.To(landFailed, "land reset failed")
-	landReset.Route(func(_ landResetOut, c wf.Ctx) wf.Edge[LandReset] {
+	landReset.Route(func(o landResetOut, c wf.Ctx) wf.Edge[LandReset] {
+		if o.FailureKind == landFailureInfra {
+			return toInfraGate
+		}
 		if c.Count(attempts) == 0 {
 			return toRebase
 		}
 		return toFail
-	}, toRebase, toFail)
+	}, toRebase, toFail, toInfraGate)
 	landReset.Retry(wf.Attempts(1, toFailClean).
 		OnClass(wf.Blocked, toFailClean).
 		OnClass(wf.Unavailable, toFailClean))
+
+	landInfraGate.Answers(
+		wf.On(LandInfraRetry, landInfraGate.To(landMerge, "retry landing after infra fix")),
+		wf.On(LandInfraAbort, landInfraGate.To(landBlocked, "operator aborted landing").Ends(wf.Stopped, endsEnvironment)),
+	)
+
+	wf.MaxVisits(wf.Const(1), rebaseFix.To(landFailed, "rebase fix limit reached"))
 
 	rebaseExampleSHA := "fedcba9876543210fedcba9876543210fedcba98"
 	rebaseCommitCheck := commitSubmissionCheck("head", "{worktree}",
@@ -473,6 +533,15 @@ fi`
 	wf.Yield(landFailed, func(c wf.Ctx) LandTaskResult {
 		in := wf.InputOf[LandTaskInput](c)
 		return LandTaskResult{TaskID: in.TaskID, Landed: false, Reason: "landing failed after bounded rebase retry"}
+	})
+	wf.Yield(landBlocked, func(c wf.Ctx) LandTaskResult {
+		in := wf.InputOf[LandTaskInput](c)
+		lr := wf.ComputedOf(c, landReset)
+		return LandTaskResult{
+			TaskID: in.TaskID,
+			Landed: false,
+			Reason: "landing blocked by git infrastructure/sandbox error: " + lr.Diagnostics,
+		}
 	})
 
 	return wf.Typed[LandTaskInput, LandTaskResult](d).Def()
@@ -708,6 +777,11 @@ func summarizeTaskGraph(res wf.GraphResult) taskGraphSummary {
 		if n.Terminal != "" {
 			reason += " (" + n.Terminal + ")"
 		}
+		if n.Template == "land-task" {
+			if out, err := wf.DecodeNodeResult[LandTaskResult](n); err == nil && out.Reason != "" {
+				reason += ": " + out.Reason
+			}
+		}
 		s.Failed = append(s.Failed, fmt.Sprintf("%s [%s]: %s", n.ID, n.Template, reason))
 	}
 	for _, d := range res.Dropped {
@@ -718,6 +792,33 @@ func summarizeTaskGraph(res wf.GraphResult) taskGraphSummary {
 		s.Dropped = append(s.Dropped, msg)
 	}
 	return s
+}
+
+// isGitInfraFailure reports whether a git.merge failure diagnostic reflects an
+// infrastructure or sandbox error (EROFS/EACCES/EPERM, lockfile/object-store
+// write refusal, or unavailable git binary) rather than a merge conflict.
+func isGitInfraFailure(diag string) bool {
+	low := strings.ToLower(diag)
+	for _, pat := range []string{
+		"read-only file system",
+		"operation not permitted",
+		"permission denied",
+		"insufficient permission",
+		"git.merge: record ownership:",
+		"git.merge unavailable:",
+		"unable to create '",
+		"cannot lock ref",
+		"no space left on device",
+		"input/output error",
+		": erofs",
+		": eacces",
+		": eperm",
+	} {
+		if strings.Contains(low, pat) {
+			return true
+		}
+	}
+	return false
 }
 
 func truncateTail(s string, max int) string {

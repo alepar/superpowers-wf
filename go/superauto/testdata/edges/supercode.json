@@ -1,36 +1,36 @@
 {
  "definition": "supercode",
- "hash": "sha256:497c9a8a5d02651a",
+ "hash": "sha256:b03ea9cf0957c7c0",
  "sources": {},
  "summary": {
-  "states": 75,
-  "edges": 172,
-  "denominator": 160,
+  "states": 77,
+  "edges": 177,
+  "denominator": 165,
   "triggers": {
-   "derived": 118,
+   "derived": 120,
    "n/a": 12,
-   "unknown": 42
+   "unknown": 45
   },
   "drivers": {
    "budget": 3,
    "child-exit": 12,
    "command-exit": 10,
-   "failure-class": 36,
-   "observation": 48,
-   "person-gate": 6,
+   "failure-class": 37,
+   "observation": 50,
+   "person-gate": 8,
    "retry-exhausted": 27,
    "unit-result": 18
   },
   "covered": {},
   "tiers": {
    "engine": {
-    "edges": 113,
-    "known": 80,
+    "edges": 115,
+    "known": 79,
     "covered": 0
    },
    "model": {
-    "edges": 47,
-    "known": 38,
+    "edges": 50,
+    "known": 41,
     "covered": 0
    }
   }
@@ -3386,7 +3386,7 @@
      "id": "supercode/land-task/LandMerge/edge[2]",
      "from": "supercode/land-task/LandMerge",
      "to": "LandReset",
-     "label": "merge conflict: reset",
+     "label": "merge conflict or failure: reset",
      "index": 2,
      "driver": "failure-class",
      "tier": "engine",
@@ -3409,18 +3409,18 @@
      "id": "supercode/land-task/LandMerge/edge[3]",
      "from": "supercode/land-task/LandMerge",
      "to": "LandReset",
-     "label": "merge unavailable: reset",
+     "label": "uncertain as blocked: merge conflict or failure: reset",
      "index": 3,
      "driver": "failure-class",
      "tier": "engine",
-     "guard": "attempt fails with class unavailable",
+     "guard": "attempt fails with class uncertain",
      "world": "needs-fault-stub",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "fail",
        "state": "supercode/land-task/LandMerge",
-       "class": "unavailable",
+       "class": "uncertain",
        "times": 1
       }
      },
@@ -3432,18 +3432,18 @@
      "id": "supercode/land-task/LandMerge/edge[4]",
      "from": "supercode/land-task/LandMerge",
      "to": "LandReset",
-     "label": "uncertain as blocked: merge conflict: reset",
+     "label": "unavailable as blocked: merge conflict or failure: reset",
      "index": 4,
      "driver": "failure-class",
      "tier": "engine",
-     "guard": "attempt fails with class uncertain",
+     "guard": "attempt fails with class unavailable",
      "world": "needs-fault-stub",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "fail",
        "state": "supercode/land-task/LandMerge",
-       "class": "uncertain",
+       "class": "unavailable",
        "times": 1
       }
      },
@@ -3546,14 +3546,7 @@
    "kind": "compute",
    "output": "landResetOut",
    "retry": "1",
-   "maxVisits": "2",
-   "default": {
-    "op": "compute",
-    "state": "supercode/land-task/LandReset",
-    "partial": true
-   },
    "defaultEdge": "supercode/land-task/LandReset/edge[0]",
-   "defaultSource": "derived",
    "edges": [
     {
      "id": "supercode/land-task/LandReset/edge[0]",
@@ -3563,19 +3556,16 @@
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure's only candidate: any accepted result",
+     "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
       "shell.run key=land-reset/{taskId}/{resetAttempt} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nhead_commit=$1\\npre_head=$2\\nif [ -e \\\"$(git rev-parse --git-path MERGE_HEAD)\\\" ]; then\\n  git merge --abort || exit 1\\nfi\\np2=$(git rev-parse --verify -q HEAD^2 || true)\\nif [ \\\"$p2\\\" = \\\"$head_commit\\\" ] || { [ -n \\\"$pre_head\\\" ] \u0026\u0026 [ \\\"$(git rev-parse HEAD)\\\" != \\\"$pre_head\\\" ]; }; then\\n  if [ -n \\\"$pre_head\\\" ]; then\\n    git reset --hard \\\"$pre_head\\\" || exit 1\\n  else\\n    git reset --hard HEAD^1 || exit 1\\n  fi\\nfi\", \"land-reset\", \"{currentHead}\", \"{integrationHead}\"] dir=\"{integrationTree}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{currentHead}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{integrationHead}\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationTree}\",\"Expand\":true}]}]",
       "inc landAttempts"
      ],
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "compute",
-       "state": "supercode/land-task/LandReset",
-       "partial": true
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:461"
      },
      "coverage": {
       "checker": false
@@ -3587,19 +3577,17 @@
      "to": "LandFailed",
      "label": "second failure: reset and fail",
      "index": 1,
-     "driver": "budget",
+     "driver": "observation",
      "tier": "engine",
-     "guard": "MaxVisits 2 spent",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
      "effects": [
       "shell.run key=land-reset/{taskId}/{resetAttempt} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nhead_commit=$1\\npre_head=$2\\nif [ -e \\\"$(git rev-parse --git-path MERGE_HEAD)\\\" ]; then\\n  git merge --abort || exit 1\\nfi\\np2=$(git rev-parse --verify -q HEAD^2 || true)\\nif [ \\\"$p2\\\" = \\\"$head_commit\\\" ] || { [ -n \\\"$pre_head\\\" ] \u0026\u0026 [ \\\"$(git rev-parse HEAD)\\\" != \\\"$pre_head\\\" ]; }; then\\n  if [ -n \\\"$pre_head\\\" ]; then\\n    git reset --hard \\\"$pre_head\\\" || exit 1\\n  else\\n    git reset --hard HEAD^1 || exit 1\\n  fi\\nfi\", \"land-reset\", \"{currentHead}\", \"{integrationHead}\"] dir=\"{integrationTree}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{currentHead}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{integrationHead}\",\"Expand\":true}]},{\"Path\":[\"dir\"],\"Spans\":[{\"Text\":\"{integrationTree}\",\"Expand\":true}]}]"
      ],
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "visit",
-       "state": "supercode/land-task/LandReset",
-       "times": 2
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:462"
      },
      "coverage": {
       "checker": false
@@ -3608,9 +3596,32 @@
     {
      "id": "supercode/land-task/LandReset/edge[2]",
      "from": "supercode/land-task/LandReset",
+     "to": "LandInfraGate",
+     "label": "git infrastructure or sandbox failure: pause for operator",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc infraRetries",
+      "shell.run key=land-infra-diag/{taskSlug}/{infraAttempt} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"land-infra-diag\", \"{records}/land-infra-{taskSlug}.txt\"] dir=\"\" stdin=\"{diagnostics}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/land-infra-{taskSlug}.txt\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{diagnostics}\",\"Expand\":true}]}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:463"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/land-task/LandReset/edge[3]",
+     "from": "supercode/land-task/LandReset",
      "to": "LandFailed",
      "label": "land reset failed",
-     "index": 2,
+     "index": 3,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -3629,11 +3640,11 @@
      }
     },
     {
-     "id": "supercode/land-task/LandReset/edge[3]",
+     "id": "supercode/land-task/LandReset/edge[4]",
      "from": "supercode/land-task/LandReset",
      "to": "LandFailed",
      "label": "uncertain as blocked: land reset failed",
-     "index": 3,
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",
@@ -3697,12 +3708,13 @@
    "kind": "agent",
    "output": "RebaseFixOutput",
    "retry": "1",
+   "maxVisits": "1",
    "default": {
     "op": "submit",
     "state": "supercode/land-task/RebaseFix",
     "partial": true
    },
-   "defaultEdge": "supercode/land-task/RebaseFix/edge[2]",
+   "defaultEdge": "supercode/land-task/RebaseFix/edge[3]",
    "defaultSource": "derived",
    "outcomes": [
     {
@@ -3737,7 +3749,7 @@
       "class": "transient",
       "times": 1
      },
-     "edge": "supercode/land-task/RebaseFix/edge[0]"
+     "edge": "supercode/land-task/RebaseFix/edge[1]"
     },
     {
      "outcome": "failed",
@@ -3747,7 +3759,7 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "supercode/land-task/RebaseFix/edge[1]"
+     "edge": "supercode/land-task/RebaseFix/edge[2]"
     }
    ],
    "edges": [
@@ -3755,8 +3767,29 @@
      "id": "supercode/land-task/RebaseFix/edge[0]",
      "from": "supercode/land-task/RebaseFix",
      "to": "LandFailed",
-     "label": "rebase fix exhausted",
+     "label": "rebase fix limit reached",
      "index": 0,
+     "driver": "budget",
+     "tier": "model",
+     "guard": "MaxVisits 1 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "supercode/land-task/RebaseFix",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/land-task/RebaseFix/edge[1]",
+     "from": "supercode/land-task/RebaseFix",
+     "to": "LandFailed",
+     "label": "rebase fix exhausted",
+     "index": 1,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -3774,11 +3807,11 @@
      }
     },
     {
-     "id": "supercode/land-task/RebaseFix/edge[1]",
+     "id": "supercode/land-task/RebaseFix/edge[2]",
      "from": "supercode/land-task/RebaseFix",
      "to": "LandFailed",
      "label": "rebase fix blocked",
-     "index": 1,
+     "index": 2,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -3796,11 +3829,11 @@
      }
     },
     {
-     "id": "supercode/land-task/RebaseFix/edge[2]",
+     "id": "supercode/land-task/RebaseFix/edge[3]",
      "from": "supercode/land-task/RebaseFix",
      "to": "LandMerge",
      "label": "retry land after rebase",
-     "index": 2,
+     "index": 3,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure's only candidate: any accepted result",
@@ -3817,11 +3850,11 @@
      }
     },
     {
-     "id": "supercode/land-task/RebaseFix/edge[3]",
+     "id": "supercode/land-task/RebaseFix/edge[4]",
      "from": "supercode/land-task/RebaseFix",
      "to": "LandFailed",
      "label": "uncertain as blocked: rebase fix blocked",
-     "index": 3,
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",
@@ -3829,6 +3862,84 @@
      "trigger": {
       "status": "n/a",
       "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/land-task/RebaseFix/edge[5]",
+     "from": "supercode/land-task/RebaseFix",
+     "to": "LandFailed",
+     "label": "unavailable as blocked: rebase fix blocked",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/land-task/RebaseFix",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/land-task/LandInfraGate",
+   "kind": "gate",
+   "default": {
+    "op": "answer",
+    "state": "supercode/land-task/LandInfraGate",
+    "value": "retry"
+   },
+   "defaultEdge": "supercode/land-task/LandInfraGate/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/land-task/LandInfraGate/edge[0]",
+     "from": "supercode/land-task/LandInfraGate",
+     "to": "LandMerge",
+     "label": "retry landing after infra fix",
+     "index": 0,
+     "driver": "person-gate",
+     "tier": "model",
+     "guard": "case land-infra-decision = retry",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "answer",
+       "state": "supercode/land-task/LandInfraGate",
+       "value": "retry"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/land-task/LandInfraGate/edge[1]",
+     "from": "supercode/land-task/LandInfraGate",
+     "to": "LandBlocked",
+     "label": "operator aborted landing",
+     "index": 1,
+     "driver": "person-gate",
+     "tier": "model",
+     "guard": "case land-infra-decision = abort",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "answer",
+       "state": "supercode/land-task/LandInfraGate",
+       "value": "abort"
+      }
      },
      "coverage": {
       "checker": false
@@ -3842,6 +3953,10 @@
   },
   {
    "path": "supercode/land-task/LandFailed",
+   "kind": "terminal"
+  },
+  {
+   "path": "supercode/land-task/LandBlocked",
    "kind": "terminal"
   },
   {
@@ -4016,7 +4131,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:242"
+      "source": "go/superauto/code.go:251"
      },
      "coverage": {
       "checker": false
@@ -4034,7 +4149,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:243"
+      "source": "go/superauto/code.go:252"
      },
      "coverage": {
       "checker": false

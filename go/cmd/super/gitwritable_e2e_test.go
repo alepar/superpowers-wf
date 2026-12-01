@@ -135,6 +135,42 @@ func TestReadOnlyGitRefusedThroughTheBinary(t *testing.T) {
 	}
 }
 
+func TestReadOnlyWorktreesDirRefusedForSuperAutoAndSuperCode(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root ignores directory permission bits")
+	}
+	bin := setup(t)
+	repo := gitRepo(t, false)
+	wtDir := filepath.Join(repo, ".git", "worktrees")
+	if err := os.MkdirAll(wtDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(wtDir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(wtDir, 0o755) })
+
+	for _, tc := range []struct {
+		entry string
+		args  []string
+	}{
+		{"superauto", superautoArgs(t, repo, filepath.Join(t.TempDir(), "state-auto"), "--harness", "claude")},
+		{"supercode", []string{"run", "supercode", "--state-dir", filepath.Join(t.TempDir(), "state-code"), "--workspace", repo,
+			"--assets", stubAssets(t), "--harness", "claude", "--param", "skillVersion=6.8",
+			"--param", "epic=en-none", "--param", "suite-command=true"}},
+	} {
+		t.Run(tc.entry, func(t *testing.T) {
+			_, stderr, code := superBin(t, bin, repo, tc.args...)
+			if code != 2 {
+				t.Fatalf("%s: exit %d, want 2; stderr:\n%s", tc.entry, code, stderr)
+			}
+			if !strings.Contains(stderr, "refused: git-writable:") {
+				t.Errorf("%s: stderr lacks git-writable refusal:\n%s", tc.entry, stderr)
+			}
+		})
+	}
+}
+
 // A worktree add that git itself refuses stops the real superauto run hard, and
 // the ended cause names git's error, not just the edge label.
 func TestWorktreeAddGitErrorIsTheEndedCause(t *testing.T) {

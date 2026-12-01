@@ -71,6 +71,7 @@ const (
 	AssessmentPath      = "assessment.json"
 	StatusSnapshotPath  = "status.json"
 	HandbackPath        = "handback.md"
+	LandInfraDiagPath   = "land-infra-{taskSlug}.txt"
 	BaseRecordPath      = RunMDPath + "#base"
 	WorktreeRecordPath  = RunMDPath + "#integrationWorktree"
 	CleanupFactsPath    = RunMDPath + "#cleanup"

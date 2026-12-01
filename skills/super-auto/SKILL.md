@@ -63,6 +63,6 @@ After an interruption, a new session or a crash, run the same `next` command and
 - Status: `.superpowers/bin/super wf status --state-dir .superpowers/state/superauto` (`--json`: JSON).
 - Live run state & journal (`run.db`): `.superpowers/state/superauto/runs/<run id>/`.
 - The work: `.worktrees/super-auto/<slug>` on branch `super-auto/<slug>`.
-- run.md and the reports: the run's `records/` directory beside its journal, outside the worktree.
+- `report.md`, `handback.md`, `assessment.json`, and `roast-*.md`: the run's `records/` directory beside its journal, outside the worktree.
 - The coordinator keeps its helpers and notes in `{records}/coordinator/` (the run's `records/` directory), never in a harness scratchpad.
 - The spec: `docs/superpowers/specs/<slug>/` in that worktree.

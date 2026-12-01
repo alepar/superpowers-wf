@@ -41,16 +41,20 @@ func WriteRootsCheck() wf.PreflightCheck {
 		case len(bad) > 0:
 			return &wf.Refusal{
 				Cause: "not writable here, and the run writes them routinely: " + strings.Join(bad, "; "),
-				Remedy: "add each as a writable root of the session's sandbox (Codex: --add-dir <path>, or " +
-					"sandbox_workspace_write.writable_roots), or point TMPDIR inside the roots, then start the run again",
+				Remedy: "grant write access to each path in your harness sandbox " +
+					"(Codex: --add-dir <path> or sandbox_workspace_write.writable_roots; " +
+					"Antigravity/sandboxed harnesses where .git or external dirs are mounted read-only: " +
+					"run outside the read-only .git sandbox or allow writes to those paths), " +
+					"or point TMPDIR inside writable roots, then start the run again",
 			}
 		case len(soft) > 0:
 			// A populated read-only cache builds offline: a build that does need
 			// to write it fails visibly in the child, where the fix loop sees it.
 			return &wf.Refusal{Warn: true,
 				Cause: "not writable here, so a build that must fill them will fail: " + strings.Join(soft, "; "),
-				Remedy: "add each as a writable root of the session's sandbox (Codex: --add-dir <path>), or point " +
-					"GOCACHE and GOMODCACHE inside the roots",
+				Remedy: "grant write access to each path in your harness sandbox " +
+					"(Codex: --add-dir <path>; Antigravity/sandboxed harnesses: allow writes to those cache paths), " +
+					"or point GOCACHE and GOMODCACHE inside writable roots",
 			}
 		}
 		return nil

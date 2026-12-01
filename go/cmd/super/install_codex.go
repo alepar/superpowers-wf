@@ -63,9 +63,9 @@ func planCodexRule(repo string) (codexRuleWrite, error) {
 }
 
 // uninstall removes what install put in the repo outside git: the Codex
-// project rule and the binary. The committed skills, their manifest and the
-// git-authority section stay: they are the project's history, removed by a
-// commit.
+// project rule and the binary. The committed skills, their manifest,
+// .agents/rules/super-workflow.md, and the git-authority section stay: they
+// are the project's history, removed by a commit.
 func uninstall(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet(uninstallVerb, flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -88,7 +88,7 @@ func uninstall(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "uninstall: %v\n", err)
 		return 6
 	}
-	fmt.Fprintln(stdout, "uninstall leaves the committed skills, "+installManifest+" and the git-authority section: remove them with a commit if the project no longer wants them.")
+	fmt.Fprintln(stdout, "uninstall leaves the committed skills, "+installManifest+", "+agentsRuleRel+" and the git-authority section: remove them with a commit if the project no longer wants them.")
 	return 0
 }
 

@@ -80,8 +80,15 @@ func TestWriteRootsRefusesALinkedWorktreesGitDir(t *testing.T) {
 	gitDir := gitIn(t, linked, "rev-parse", "--absolute-git-dir")
 	readOnly(t, gitDir)
 	r := runWriteRoots(linked)
-	if r == nil || !strings.Contains(r.Cause, "git dir "+gitDir) || !strings.Contains(r.Remedy, "--add-dir") {
-		t.Fatalf("refusal = %+v, want the git dir named and --add-dir in the remedy", r)
+	if r == nil || !strings.Contains(r.Cause, "git dir "+gitDir) ||
+		!strings.Contains(r.Remedy, "--add-dir") ||
+		!strings.Contains(r.Remedy, "Antigravity") ||
+		!strings.Contains(r.Remedy, "read-only") {
+		t.Fatalf("refusal = %+v, want git dir named and Codex/Antigravity guidance in remedy", r)
+	}
+	// Harness-agnostic check: agy receives the same guidance without hardcoded harness switching.
+	if rAgy := WriteRootsCheck().Run(wf.PreflightContext{Workspace: linked, Harness: "agy"}); rAgy == nil || rAgy.Remedy != r.Remedy {
+		t.Fatalf("agy refusal = %+v, want same harness-agnostic remedy as %+v", rAgy, r)
 	}
 }
 

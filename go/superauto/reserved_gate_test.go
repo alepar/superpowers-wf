@@ -96,8 +96,58 @@ func TestReservedFinishGateDelivery(t *testing.T) {
 	}
 }
 
+func landInfraTestHarness() *wf.Def {
+	type (
+		RunLand struct{}
+		Done    struct{}
+	)
+	d := wf.New("land-infra-harness")
+	d.Param("slug")
+	sg := wf.NewSpawnGraph[RunLand](d, func(wf.Ctx) (wf.GraphSpec, error) {
+		return wf.GraphSpec{
+			Nodes: []wf.NodeSpec{{
+				ID:       "T2-land",
+				Template: "land-task",
+				Writes:   []string{"integration-branch"},
+				Input: LandTaskInput{
+					TaskID:            "T2",
+					Worktree:          ".worktrees/super-auto/demo-task-t2",
+					Branch:            "super-auto/demo-task-t2",
+					Head:              "1111111111111111111111111111111111111111",
+					IntegrationTree:   ".worktrees/super-auto/demo",
+					IntegrationBranch: "super-auto/demo",
+					SuiteCommand:      "true",
+					BuildCommand:      "",
+				},
+			}},
+		}, nil
+	}).
+		Template("land-task", landTaskChild()).
+		Bounds(wf.GraphBounds{MaxNodes: 4, MaxDepth: 2, MaxExpandRounds: 2}).
+		OnSiblingFailure(wf.ContinueSiblings)
+	done := wf.NewTerminal[Done](d, wf.Success)
+	sg.Join(wf.AllSettled(), sg.To(done, "settled"), sg.To(done, "partial"))
+	return d
+}
+
+func TestReservedLandInfraGateDelivery(t *testing.T) {
+	t.Parallel()
+	factory := func() *wftest.Sim {
+		w := wftest.NewWorld()
+		wftest.Set(w, git.RevParse(".worktrees/super-auto/demo", "HEAD"), "2222222222222222222222222222222222222222")
+		wftest.FailApply(w, "git", "merge", "git.merge: record ownership: open .git/worktrees/demo/workflow-merge-owner: read-only file system")
+		return wftest.New(landInfraTestHarness(),
+			wftest.WithParams(map[string]string{"slug": "demo"}),
+			wftest.WithWorld(w))
+	}
+	report := wftest.CheckReservedGateDelivery(factory, "land-task/LandInfraGate", string(LandInfraAbort))
+	if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
+		t.Fatal(report)
+	}
+}
+
 // All four entry graphs must only contain the finish Menu and ConfirmDiscard
-// wf.Reserved gates covered above.
+// and land-task LandInfraGate wf.Reserved gates covered above.
 func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 	t.Parallel()
 	tested := map[string]wf.StateView{}
@@ -108,6 +158,16 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 	}
 	if len(tested) != 2 {
 		t.Fatalf("add delivery scenarios for changed finish gates: %v", tested)
+	}
+	landGates := 0
+	for _, state := range wf.Inspect(landTaskChild()).States {
+		if state.Reservation == "reserved" {
+			tested[state.Name] = state
+			landGates++
+		}
+	}
+	if landGates != 1 {
+		t.Fatalf("add delivery scenarios for changed land-task gates: %v", tested)
 	}
 	for _, entry := range Registrations() {
 		var walk func(wf.DefView)

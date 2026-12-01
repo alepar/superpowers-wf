@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/alepar/superpowers-wf/go/superauto"
@@ -78,7 +80,10 @@ func install(args []string, stdout, stderr io.Writer) int {
 		return 6
 	}
 	fmt.Fprintln(stdout, codexRuleRel+" lets Codex run this repository's "+installBinPath+" spawn verb outside its sandbox; Codex loads it only for a session in this repository while it trusts the repository (`super uninstall --from <repo>` removes it with the binary).")
-	fmt.Fprintln(stdout, "install does not commit: commit the installed skills with "+installManifest+" (which records the files install owns, so a later install may update or remove them), and the git-authority section (AGENTS.md, and CLAUDE.md if listed above) before `.superpowers/bin/super run`; the preflight reads the committed base ref.")
+	fmt.Fprintln(stdout, "install does not commit: commit the installed skills with "+installManifest+" (which records the files install owns, so a later install may update or remove them), "+agentsRuleRel+", and the git-authority section (AGENTS.md, and CLAUDE.md if listed above) before `.superpowers/bin/super run`; the preflight reads the committed base ref.")
+	for _, note := range checkGitInfoExclude(*into) {
+		fmt.Fprintln(stdout, note)
+	}
 	return 0
 }
 
@@ -105,6 +110,10 @@ func installInto(repo, exe, root string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	agentsRule, err := planAgentsRule(repo)
+	if err != nil {
+		return nil, err
+	}
 	written, err := installSkills(repo, files)
 	if err != nil {
 		return written, err
@@ -118,6 +127,12 @@ func installInto(repo, exe, root string) ([]string, error) {
 			return written, err
 		}
 		written = append(written, codexRuleRel)
+	}
+	if agentsRule.change {
+		if err := writeFile(agentsRule.file, []byte(agentsRule.content), 0o644); err != nil {
+			return written, err
+		}
+		written = append(written, agentsRuleRel)
 	}
 	if err := ensureIgnored(filepath.Join(repo, ".gitignore"), ignored); err != nil {
 		return written, err
@@ -204,19 +219,69 @@ func copyBinary(src, dst string) error {
 	return writeFile(dst, raw, 0o755)
 }
 
-// ensureIgnored appends each line missing from the .gitignore at path,
-// creating the file when absent.
+// ensureIgnored updates the .gitignore at path (creating it when absent): it
+// narrows broad .superpowers/ or .agents/ directory ignores to wildcard form so
+// committed install artifacts (.superpowers/install-manifest.json and
+// .agents/rules/super-workflow.md) are not shadowed, and appends each missing
+// ignore line.
 func ensureIgnored(path string, lines []string) error {
 	raw, err := os.ReadFile(path)
 	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
+	orig := string(raw)
+	existing := strings.Split(orig, "\n")
+	var needUnignore []string
+	addUnignore := func(neg string) {
+		if !slices.Contains(needUnignore, neg) {
+			needUnignore = append(needUnignore, neg)
+		}
+	}
+	for i, line := range existing {
+		trimmed := strings.TrimSpace(line)
+		switch trimmed {
+		case ".superpowers/", ".superpowers":
+			existing[i] = ".superpowers/*"
+			addUnignore("!" + installManifest)
+		case "/.superpowers/", "/.superpowers":
+			existing[i] = "/.superpowers/*"
+			addUnignore("!" + installManifest)
+		case ".superpowers/*", "/.superpowers/*":
+			addUnignore("!" + installManifest)
+		case ".agents/", ".agents":
+			existing[i] = ".agents/*"
+			addUnignore("!.agents/skills/")
+			addUnignore("!.agents/rules/")
+			addUnignore(".agents/rules/*")
+			addUnignore("!" + agentsRuleRel)
+		case "/.agents/", "/.agents":
+			existing[i] = "/.agents/*"
+			addUnignore("!.agents/skills/")
+			addUnignore("!.agents/rules/")
+			addUnignore(".agents/rules/*")
+			addUnignore("!" + agentsRuleRel)
+		case ".agents/*", "/.agents/*":
+			addUnignore("!.agents/skills/")
+			addUnignore("!.agents/rules/")
+			addUnignore(".agents/rules/*")
+			addUnignore("!" + agentsRuleRel)
+		case ".agents/rules/", ".agents/rules":
+			existing[i] = ".agents/rules/*"
+			addUnignore("!" + agentsRuleRel)
+		case "/.agents/rules/", "/.agents/rules":
+			existing[i] = "/.agents/rules/*"
+			addUnignore("!" + agentsRuleRel)
+		case ".agents/rules/*", "/.agents/rules/*":
+			addUnignore("!" + agentsRuleRel)
+		}
+	}
+	out := strings.Join(existing, "\n")
 	have := map[string]bool{}
-	for _, l := range strings.Split(string(raw), "\n") {
+	for _, l := range existing {
 		have[strings.TrimSpace(l)] = true
 	}
-	out := string(raw)
-	for _, l := range lines {
+	toAdd := append(slices.Clone(lines), needUnignore...)
+	for _, l := range toAdd {
 		if have[l] {
 			continue
 		}
@@ -224,9 +289,66 @@ func ensureIgnored(path string, lines []string) error {
 			out += "\n"
 		}
 		out += l + "\n"
+		have[l] = true
 	}
-	if out == string(raw) {
+	if out == orig {
 		return nil
 	}
 	return writeFile(path, []byte(out), 0o644)
+}
+
+// checkGitInfoExclude inspects repo's .git/info/exclude (including linked
+// worktrees) and returns actionable notes if it broadly ignores .superpowers/
+// or .agents/ without unignoring the committed install files.
+func checkGitInfoExclude(repo string) []string {
+	dotGit := filepath.Join(repo, ".git")
+	st, err := os.Stat(dotGit)
+	if err != nil {
+		return nil
+	}
+	excludePath := filepath.Join(dotGit, "info", "exclude")
+	if !st.IsDir() {
+		cmd := exec.Command("git", "-C", repo, "rev-parse", "--git-path", "info/exclude")
+		out, err := cmd.Output()
+		if err != nil {
+			return nil
+		}
+		p := strings.TrimSpace(string(out))
+		if p == "" {
+			return nil
+		}
+		if !filepath.IsAbs(p) {
+			p = filepath.Join(repo, p)
+		}
+		excludePath = p
+	}
+	raw, err := os.ReadFile(excludePath)
+	if err != nil {
+		return nil
+	}
+	var hasSuperpowers, hasManifestNegation, hasAgents, hasAgentsRuleNegation bool
+	for _, line := range strings.Split(string(raw), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		switch trimmed {
+		case ".superpowers/", "/.superpowers/", ".superpowers", "/.superpowers", ".superpowers/*", "/.superpowers/*":
+			hasSuperpowers = true
+		case "!" + installManifest, "!/" + installManifest:
+			hasManifestNegation = true
+		case ".agents/", "/.agents/", ".agents", "/.agents", ".agents/*", "/.agents/*", ".agents/rules/", "/.agents/rules/", ".agents/rules", "/.agents/rules":
+			hasAgents = true
+		case "!" + agentsRuleRel, "!/" + agentsRuleRel, "!.agents/rules/", "!/.agents/rules/":
+			hasAgentsRuleNegation = true
+		}
+	}
+	var notes []string
+	if hasSuperpowers && !hasManifestNegation {
+		notes = append(notes, fmt.Sprintf("note: %s ignores .superpowers/, which shadows %s; replace .superpowers/ with .superpowers/* and !%s (or stage with `git add -f %s`).", excludePath, installManifest, installManifest, installManifest))
+	}
+	if hasAgents && !hasAgentsRuleNegation {
+		notes = append(notes, fmt.Sprintf("note: %s ignores .agents/, which shadows %s; narrow it with !.agents/rules/ and !.agents/skills/ (or stage with `git add -f %s`).", excludePath, agentsRuleRel, agentsRuleRel))
+	}
+	return notes
 }

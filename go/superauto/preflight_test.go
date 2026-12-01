@@ -144,6 +144,50 @@ func TestGitWritableCleansRefWhenWorktreesStepFails(t *testing.T) {
 	}
 }
 
+func TestGitWritableRefusesReadOnlyWorktreesDirAndObjects(t *testing.T) {
+	t.Parallel()
+	if os.Geteuid() == 0 {
+		t.Skip("root ignores directory permission bits")
+	}
+	dir := probeRepo(t)
+	linked := filepath.Join(t.TempDir(), "linked")
+	gitIn(t, dir, "worktree", "add", "-q", "--detach", linked)
+	wtDir := filepath.Join(dir, ".git", "worktrees")
+	if err := os.Chmod(wtDir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(wtDir, 0o755) })
+	for _, ws := range []struct {
+		name string
+		path string
+	}{{"main", dir}, {"linked", linked}} {
+		r := runGitWritable(ws.path, "claude")
+		if r == nil {
+			t.Fatalf("%s: accepted a repo whose common worktrees dir is read-only", ws.name)
+		}
+		if refs := gitIn(t, dir, "for-each-ref", "refs/superpowers/"); refs != "" {
+			t.Errorf("%s: probe ref left behind: %q", ws.name, refs)
+		}
+	}
+
+	objRepo := probeRepo(t)
+	objDir := filepath.Join(objRepo, ".git", "objects")
+	if err := filepath.WalkDir(objDir, func(p string, d os.DirEntry, err error) error {
+		if err == nil && d.IsDir() {
+			if cerr := os.Chmod(p, 0o555); cerr != nil {
+				return cerr
+			}
+			t.Cleanup(func() { _ = os.Chmod(p, 0o755) })
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if r := runGitWritable(objRepo, "agy"); r == nil || !strings.Contains(r.Cause, "hash-object") {
+		t.Fatalf("read-only objects dir: refusal = %+v, want hash-object failure", r)
+	}
+}
+
 func TestGitWritableRegistrations(t *testing.T) {
 	t.Parallel()
 	want := map[string]bool{"superauto": true, "supercode": true, "superdesign": true, "superroast": false}
