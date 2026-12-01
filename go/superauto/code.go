@@ -638,11 +638,16 @@ type fixGroup struct {
 	Paths    []string
 }
 
-// assignFixGroups groups confirmed Blocking and Should-fix findings by overlapping
-// file paths and assigns deterministic fix-r{round}-{i} task IDs, returning both the
-// ordered groups and a map from original findings slice index to assigned task ID.
+const maxFixGroupSize = 3
+
+// assignFixGroups groups confirmed Blocking and Should-fix findings directly by
+// primary file path (with at most maxFixGroupSize findings per group so hub
+// files fan out in parallel) and assigns deterministic fix-r{round}-{i} task IDs,
+// returning both the ordered groups and a map from original findings slice index
+// to assigned task ID.
 func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]string) {
 	type group struct {
+		primary  string
 		findings []ReportFinding
 		indices  []int
 		paths    map[string]bool
@@ -652,49 +657,34 @@ func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]s
 		if f.Severity != SeverityBlocking && f.Severity != SeverityShouldFix {
 			continue
 		}
-		fPaths := map[string]bool{}
+		primary := ""
+		if len(f.Paths) > 0 {
+			primary = f.Paths[0].String()
+		}
+		fPaths := make(map[string]bool, len(f.Paths))
 		for _, p := range f.Paths {
 			fPaths[p.String()] = true
 		}
-		// Transitive union: find ALL existing groups that share at least one path with f.
-		var matches []int
+		target := -1
 		for i := range groups {
-			for p := range fPaths {
-				if groups[i].paths[p] {
-					matches = append(matches, i)
-					break
-				}
+			if groups[i].primary == primary && len(groups[i].findings) < maxFixGroupSize {
+				target = i
+				break
 			}
 		}
-		if len(matches) == 0 {
-			if len(fPaths) == 0 {
-				for i := range groups {
-					if len(groups[i].paths) == 0 {
-						matches = append(matches, i)
-						break
-					}
-				}
-			}
-			if len(matches) == 0 {
-				groups = append(groups, group{findings: []ReportFinding{f}, indices: []int{idx}, paths: fPaths})
-				continue
-			}
+		if target < 0 {
+			groups = append(groups, group{
+				primary:  primary,
+				findings: []ReportFinding{f},
+				indices:  []int{idx},
+				paths:    fPaths,
+			})
+			continue
 		}
-		target := matches[0]
 		groups[target].findings = append(groups[target].findings, f)
 		groups[target].indices = append(groups[target].indices, idx)
 		for p := range fPaths {
 			groups[target].paths[p] = true
-		}
-		// Merge any additional matching groups transitively into groups[target].
-		for k := len(matches) - 1; k >= 1; k-- {
-			src := matches[k]
-			groups[target].findings = append(groups[target].findings, groups[src].findings...)
-			groups[target].indices = append(groups[target].indices, groups[src].indices...)
-			for p := range groups[src].paths {
-				groups[target].paths[p] = true
-			}
-			groups = append(groups[:src], groups[src+1:]...)
 		}
 	}
 	// Deterministically fold overflow groups beyond MaxJudgeCap so FixTasks never exceeds MaxNodes/2.
@@ -731,8 +721,8 @@ func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]s
 	return out, taskByIndex
 }
 
-// groupFindingsIntoFixTasks groups confirmed Blocking and Should-fix findings by
-// overlapping file paths so concurrent fix workers do not collide on the same files.
+// groupFindingsIntoFixTasks groups confirmed Blocking and Should-fix findings directly
+// by primary file path (capped at maxFixGroupSize per worker) so fix tasks fan out in parallel.
 func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd string) wf.GraphSpec {
 	groups, _ := assignFixGroups(findings, round)
 	nodes := make([]wf.NodeSpec, 0, len(groups))

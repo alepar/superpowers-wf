@@ -114,23 +114,27 @@ func TestJudgeCapBoundAndFixTasksTransitiveOverlap(t *testing.T) {
 	pB := form.MustParse[form.RepoPath]("b.go")
 	spec := "docs/superpowers/specs/demo/demo-design.md"
 
-	// Transitive overlap: [a.go] + [b.go] + [a.go, b.go] -> 1 group.
-	trans := groupFindingsIntoFixTasks([]ReportFinding{
+	// Direct primary-file grouping: [a.go] + [a.go, b.go] share primary a.go; [b.go] stays separate (no transitive collapse).
+	direct := groupFindingsIntoFixTasks([]ReportFinding{
 		{Severity: SeverityBlocking, Location: "a.go:1", Paths: []form.Of[form.RepoPath]{pA}, Claim: "f1", Evidence: "e1"},
 		{Severity: SeverityBlocking, Location: "b.go:1", Paths: []form.Of[form.RepoPath]{pB}, Claim: "f2", Evidence: "e2"},
 		{Severity: SeverityShouldFix, Location: "a.go:2", Paths: []form.Of[form.RepoPath]{pA, pB}, Claim: "f3", Evidence: "e3"},
 	}, 1, "", "demo", spec, ".worktrees/super-auto/demo", "super-auto/demo", "1111111111111111111111111111111111111111", "true", "")
-	if len(trans.Nodes) != 1 {
-		t.Fatalf("transitive overlap groups = %d, want 1", len(trans.Nodes))
+	if len(direct.Nodes) != 2 {
+		t.Fatalf("direct primary-file groups = %d, want 2", len(direct.Nodes))
 	}
-	in := trans.Nodes[0].Input.(TaskWorkerInput)
-	if !slices.Equal(in.Paths, []string{"a.go", "b.go"}) {
-		t.Errorf("merged paths = %v, want [a.go b.go]", in.Paths)
+	in0 := direct.Nodes[0].Input.(TaskWorkerInput)
+	if !slices.Equal(in0.Paths, []string{"a.go", "b.go"}) {
+		t.Errorf("group 0 paths = %v, want [a.go b.go]", in0.Paths)
 	}
-	for _, wantClaim := range []string{"f1", "f2", "f3"} {
-		if !strings.Contains(in.FindingsSummary, wantClaim) {
-			t.Errorf("merged summary missing %q:\n%s", wantClaim, in.FindingsSummary)
+	for _, wantClaim := range []string{"f1", "f3"} {
+		if !strings.Contains(in0.FindingsSummary, wantClaim) {
+			t.Errorf("group 0 summary missing %q:\n%s", wantClaim, in0.FindingsSummary)
 		}
+	}
+	in1 := direct.Nodes[1].Input.(TaskWorkerInput)
+	if !slices.Equal(in1.Paths, []string{"b.go"}) || !strings.Contains(in1.FindingsSummary, "f2") {
+		t.Errorf("group 1 = (%v, %q), want ([b.go], f2)", in1.Paths, in1.FindingsSummary)
 	}
 
 	// Disjoint 35 and >MaxJudgeCap findings stay bounded cleanly within FixTasks capacity.

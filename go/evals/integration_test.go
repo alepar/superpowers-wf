@@ -103,6 +103,7 @@ func TestEveryDeclaredParamReachesAnInstructionOrClosure(t *testing.T) {
 		"BeadIDParam":                superauto.BeadIDParam,
 		"EpicParam":                  superauto.EpicParam,
 		"JudgeCapParam":              superauto.JudgeCapParam,
+		"ParallelParam":              superauto.ParallelParam,
 		"DepthParam":                 superauto.DepthParam,
 		"DesignRoastParam":           superauto.DesignRoastParam,
 		"CodeRoastParam":             superauto.CodeRoastParam,

@@ -37,6 +37,7 @@ type preflightInfo struct {
 	SuiteCommand      string `json:"suiteCmd"`
 	BuildCommand      string `json:"buildCmd"`
 	JudgeCap          int    `json:"judgeCap"`
+	Parallel          int    `json:"parallel"`
 	MaxRoastRounds    int    `json:"maxRoastRounds"`
 	SingleJudge       bool   `json:"singleJudge"`
 	DesignSingleJudge bool   `json:"designSingleJudge,omitempty"`
@@ -149,6 +150,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	baseP := d.Param("base")
 	toolsP := d.Param("tools")
 	judgeCapP := d.Param(JudgeCapParam)
+	parallelP := d.Param(ParallelParam)
 	depthP := d.Param(DepthParam)
 	codeRoastP := d.Param(CodeRoastParam)
 	minSevP := d.Param(MinSeverityParam)
@@ -209,6 +211,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			SuiteCommand:      c.Param(suiteP),
 			BuildCommand:      strings.TrimSpace(c.Param(buildP)),
 			JudgeCap:          judgeCapValue(c.Param(judgeCapP)),
+			Parallel:          parallelValue(c.Param(parallelP)),
 			MaxRoastRounds:    codeCfg.MaxRoastRounds,
 			SingleJudge:       codeCfg.SingleJudge,
 			DesignSingleJudge: designCfg.SingleJudge,
@@ -313,12 +316,14 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	taskGraph := wf.NewSpawnGraph[TaskGraph](d, func(c wf.Ctx) (wf.GraphSpec, error) {
 		pf := wf.ComputedOf(c, preflight)
 		plan := activeDesignPlan(c)
-		return buildInitialTaskGraph(plan, c.Param(slugP), pf.WorktreePath, pf.IntegrationBr, pf.BaseCommit, pf.SuiteCommand, pf.BuildCommand), nil
+		spec := buildInitialTaskGraph(plan, c.Param(slugP), pf.WorktreePath, pf.IntegrationBr, pf.BaseCommit, pf.SuiteCommand, pf.BuildCommand)
+		spec.Parallel = pf.Parallel
+		return spec, nil
 	}).
 		Template("task-worker", taskWorkerDef).
 		Template("land-task", landTaskDef).
 		Bounds(wf.GraphBounds{MaxNodes: 2*MaxTaskNodes + 20, MaxDepth: 2*MaxTaskDepth + 2, MaxExpandRounds: MaxTaskNodes + 4}).
-		Parallel(4).
+		Parallel(16).
 		OnSiblingFailure(wf.ContinueSiblings).
 		OnNodeSettled(onTaskNodeSettled)
 
@@ -432,7 +437,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		rr := wf.ChildResult(c, roastCode)
 		plan := activeDesignPlan(c)
 		guidance := wf.OutputOf(c, stepBack).Guidance
-		return groupFindingsIntoFixTasks(
+		spec := groupFindingsIntoFixTasks(
 			rr.Report.Confirmed,
 			1+c.Count(fixRound),
 			guidance,
@@ -443,12 +448,14 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			pf.BaseCommit,
 			pf.SuiteCommand,
 			pf.BuildCommand,
-		), nil
+		)
+		spec.Parallel = pf.Parallel
+		return spec, nil
 	}).
 		Template("task-worker", taskWorkerDef).
 		Template("land-task", landTaskDef).
 		Bounds(wf.GraphBounds{MaxNodes: 2 * MaxJudgeCap, MaxDepth: 6, MaxExpandRounds: MaxJudgeCap + 2}).
-		Parallel(4).
+		Parallel(16).
 		OnSiblingFailure(wf.ContinueSiblings).
 		OnNodeSettled(onTaskNodeSettled)
 

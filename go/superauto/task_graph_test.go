@@ -6,12 +6,15 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/fsx"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
@@ -611,5 +614,331 @@ func TestLandTaskInfraErrorGateRetryPreservesDownstreamNodes(t *testing.T) {
 		if r.Kind == wf.JournalGraphNodeDropped {
 			t.Fatalf("unexpected dropped SpawnGraph node after LandInfraGate retry: %s", string(r.Data))
 		}
+	}
+}
+
+func TestAssignFixGroupsNoTransitiveHubCollapse(t *testing.T) {
+	t.Parallel()
+	pA := form.MustParse[form.RepoPath]("a.go")
+	pHub := form.MustParse[form.RepoPath]("hub.go")
+	pB := form.MustParse[form.RepoPath]("b.go")
+	pC := form.MustParse[form.RepoPath]("c.go")
+
+	// {a, hub} + {hub, b} + {b, c} must NOT collapse transitively through hub/b.
+	findings := []ReportFinding{
+		{Severity: SeverityBlocking, Location: "a.go:1", Paths: []form.Of[form.RepoPath]{pA, pHub}, Claim: "f0", Evidence: "e0"},
+		{Severity: SeverityBlocking, Location: "hub.go:1", Paths: []form.Of[form.RepoPath]{pHub, pB}, Claim: "f1", Evidence: "e1"},
+		{Severity: SeverityShouldFix, Location: "b.go:1", Paths: []form.Of[form.RepoPath]{pB, pC}, Claim: "f2", Evidence: "e2"},
+	}
+	groups, byIdx := assignFixGroups(findings, 1)
+	if len(groups) != 3 {
+		t.Fatalf("groups = %d, want 3 (no transitive hub collapse); got %+v", len(groups), groups)
+	}
+	wantIDs := []string{"fix-r1-1", "fix-r1-2", "fix-r1-3"}
+	for i, wantID := range wantIDs {
+		if groups[i].TaskID != wantID {
+			t.Errorf("groups[%d].TaskID = %q, want %q", i, groups[i].TaskID, wantID)
+		}
+		if byIdx[i] != wantID {
+			t.Errorf("byIdx[%d] = %q, want %q", i, byIdx[i], wantID)
+		}
+	}
+
+	// Findings sharing the exact same primary file ARE grouped directly (up to 3).
+	samePrimary := []ReportFinding{
+		{Severity: SeverityBlocking, Location: "hub.go:10", Paths: []form.Of[form.RepoPath]{pHub, pA}, Claim: "s0", Evidence: "e0"},
+		{Severity: SeverityShouldFix, Location: "hub.go:20", Paths: []form.Of[form.RepoPath]{pHub, pB}, Claim: "s1", Evidence: "e1"},
+	}
+	directGroups, directIdx := assignFixGroups(samePrimary, 2)
+	if len(directGroups) != 1 {
+		t.Fatalf("same-primary groups = %d, want 1", len(directGroups))
+	}
+	if directGroups[0].TaskID != "fix-r2-1" || directIdx[0] != "fix-r2-1" || directIdx[1] != "fix-r2-1" {
+		t.Errorf("unexpected direct grouping: groups=%+v byIdx=%v", directGroups, directIdx)
+	}
+	if !slices.Equal(directGroups[0].Paths, []string{"a.go", "b.go", "hub.go"}) {
+		t.Errorf("direct group paths = %v, want [a.go b.go hub.go]", directGroups[0].Paths)
+	}
+}
+
+func TestAssignFixGroupsMaxThreePerGroupAndTaskByIndex(t *testing.T) {
+	t.Parallel()
+	pHub := form.MustParse[form.RepoPath]("hub.go")
+
+	// 7 findings on hub.go (plus 1 Nit that should be skipped) -> groups of 3, 3, 1.
+	var findings []ReportFinding
+	for i := range 7 {
+		findings = append(findings, ReportFinding{
+			Severity: SeverityBlocking,
+			Location: fmt.Sprintf("hub.go:%d", i+1),
+			Paths:    []form.Of[form.RepoPath]{pHub},
+			Claim:    fmt.Sprintf("hub finding %d", i),
+			Evidence: "ev",
+		})
+		if i == 2 {
+			findings = append(findings, ReportFinding{
+				Severity: SeverityNit,
+				Location: "hub.go:99",
+				Paths:    []form.Of[form.RepoPath]{pHub},
+				Claim:    "nit",
+				Evidence: "ev",
+			})
+		}
+	}
+	groups, byIdx := assignFixGroups(findings, 3)
+	if len(groups) != 3 {
+		t.Fatalf("groups = %d, want 3 (sizes 3, 3, 1)", len(groups))
+	}
+	wantSizes := []int{3, 3, 1}
+	for i, want := range wantSizes {
+		if len(groups[i].Findings) != want {
+			t.Errorf("groups[%d] has %d findings, want %d", i, len(groups[i].Findings), want)
+		}
+		wantID := fmt.Sprintf("fix-r3-%d", i+1)
+		if groups[i].TaskID != wantID {
+			t.Errorf("groups[%d].TaskID = %q, want %q", i, groups[i].TaskID, wantID)
+		}
+	}
+	wantMap := map[int]string{
+		0: "fix-r3-1",
+		1: "fix-r3-1",
+		2: "fix-r3-1",
+		4: "fix-r3-2",
+		5: "fix-r3-2",
+		6: "fix-r3-2",
+		7: "fix-r3-3",
+	}
+	if len(byIdx) != len(wantMap) {
+		t.Fatalf("len(byIdx) = %d, want %d (%v)", len(byIdx), len(wantMap), byIdx)
+	}
+	for idx, wantID := range wantMap {
+		if byIdx[idx] != wantID {
+			t.Errorf("byIdx[%d] = %q, want %q", idx, byIdx[idx], wantID)
+		}
+	}
+	if _, hasNit := byIdx[3]; hasNit {
+		t.Errorf("Nit finding index 3 should not be assigned a fix task, got %q", byIdx[3])
+	}
+
+	// Overflow folding beyond MaxJudgeCap still maps every index to a valid fix-r{round}-{i} group.
+	var overflow []ReportFinding
+	for i := range MaxJudgeCap + 4 {
+		p := form.MustParse[form.RepoPath](fmt.Sprintf("f%03d.go", i))
+		overflow = append(overflow, ReportFinding{
+			Severity: SeverityShouldFix,
+			Location: fmt.Sprintf("f%03d.go:1", i),
+			Paths:    []form.Of[form.RepoPath]{p},
+			Claim:    fmt.Sprintf("c%d", i),
+			Evidence: "ev",
+		})
+	}
+	overGroups, overByIdx := assignFixGroups(overflow, 1)
+	if len(overGroups) != MaxJudgeCap {
+		t.Fatalf("overflow groups = %d, want %d", len(overGroups), MaxJudgeCap)
+	}
+	if overByIdx[MaxJudgeCap] != "fix-r1-1" || overByIdx[MaxJudgeCap+3] != "fix-r1-4" {
+		t.Errorf("overflow folding attribution mismatch: idx %d=%q, idx %d=%q", MaxJudgeCap, overByIdx[MaxJudgeCap], MaxJudgeCap+3, overByIdx[MaxJudgeCap+3])
+	}
+}
+
+func TestParallelParam(t *testing.T) {
+	t.Parallel()
+	wantDefault := min(MaxParallel, max(4, runtime.NumCPU()*2))
+	if got := DefaultParallel(); got != wantDefault {
+		t.Fatalf("DefaultParallel() = %d, want %d", got, wantDefault)
+	}
+	if got, err := ParseParallel(""); err != nil || got != wantDefault {
+		t.Errorf("ParseParallel(\"\") = (%d, %v), want (%d, nil)", got, err, wantDefault)
+	}
+	if got, err := ParseParallel("16"); err != nil || got != 16 {
+		t.Errorf("ParseParallel(\"16\") = (%d, %v), want (16, nil)", got, err)
+	}
+	for _, bad := range []string{"0", "-1", "65", "abc"} {
+		if _, err := ParseParallel(bad); err == nil {
+			t.Errorf("ParseParallel(%q) expected error, got nil", bad)
+		}
+		if got := parallelValue(bad); got != wantDefault {
+			t.Errorf("parallelValue(%q) = %d, want %d", bad, got, wantDefault)
+		}
+	}
+	if got := parallelValue("12"); got != 12 {
+		t.Errorf("parallelValue(\"12\") = %d, want 12", got)
+	}
+
+	wantHasParallel := map[string]bool{
+		EntrySuperAuto:   true,
+		EntrySuperCode:   true,
+		EntrySuperDesign: false,
+		EntrySuperRoast:  false,
+	}
+	for _, reg := range Registrations() {
+		name := reg.Def.Name()
+		var spec *wf.ParamSpec
+		for i := range reg.Params {
+			if reg.Params[i].Name == ParallelParam {
+				spec = &reg.Params[i]
+				break
+			}
+		}
+		var pre *wf.PreflightCheck
+		for i := range reg.Preflight {
+			if reg.Preflight[i].Name == ParallelParam {
+				pre = &reg.Preflight[i]
+				break
+			}
+		}
+		want := wantHasParallel[name]
+		if (spec != nil) != want || (pre != nil) != want {
+			t.Errorf("%s: param=%v preflight=%v, want both=%v", name, spec != nil, pre != nil, want)
+		}
+		if spec != nil {
+			derived, err := spec.Derive(wf.RunContext{})
+			if err != nil || derived != strconv.Itoa(wantDefault) {
+				t.Errorf("%s: Derive() = (%q, %v), want (%q, nil)", name, derived, err, strconv.Itoa(wantDefault))
+			}
+		}
+		if pre != nil {
+			if r := pre.Run(wf.PreflightContext{Params: map[string]string{ParallelParam: "0"}}); r == nil {
+				t.Errorf("%s: parallel preflight accepted 0", name)
+			}
+			if r := pre.Run(wf.PreflightContext{Params: map[string]string{ParallelParam: "16"}}); r != nil {
+				t.Errorf("%s: parallel preflight rejected 16: %+v", name, r)
+			}
+		}
+	}
+}
+
+func TestTaskGraphEnforcesParallelParam(t *testing.T) {
+	t.Parallel()
+	isolate(t)
+
+	for _, tc := range []struct {
+		parallel       string
+		wantMaxWorkers int
+	}{
+		{parallel: "1", wantMaxWorkers: 1},
+		{parallel: "3", wantMaxWorkers: 3},
+	} {
+		t.Run("parallel="+tc.parallel, func(t *testing.T) {
+			t.Parallel()
+			repo := preflightReadyRepo(t, "main")
+			reg := wf.NewAdapters()
+			for _, rt := range []wf.AdapterRuntime{fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{})} {
+				if err := reg.Register(rt); err != nil {
+					t.Fatal(err)
+				}
+			}
+			stateDir := filepath.Join(t.TempDir(), "state")
+			def := Definition()
+			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
+				Defs:      []*wf.Def{def},
+				Assets:    skillsRootDir(t),
+				Harness:   "claude",
+				Workspace: repo,
+				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
+			})
+			runID, err := x.Run(def, map[string]string{
+				"goal":           "Parallel task graph check",
+				"slug":           "par-check",
+				"base":           "main",
+				"repo":           ".",
+				ParallelParam:    tc.parallel,
+				DesignRoastParam: string(DepthOff),
+				CodeRoastParam:   string(DepthOff),
+				"suite-command":  "true",
+				"build-command":  "",
+			}, Options{Autonomous: true, SkipPlanRoast: true, SkipCodeRoast: true})
+			if err != nil {
+				t.Fatalf("run: %v", err)
+			}
+
+			maxTaskWorkers := 0
+			var seenTasks []string
+			ended := false
+			for range 200 {
+				ins, err := x.Next(runID, "")
+				if err != nil {
+					t.Fatalf("next: %v", err)
+				}
+				if len(ins) == 0 {
+					continue
+				}
+				if ins[0].Kind == wf.InstructionEnded {
+					ended = true
+					break
+				}
+				var taskWorkerIns []wf.Instruction
+				for _, in := range ins {
+					if in.Kind == wf.InstructionAgent && strings.HasSuffix(in.State, "TaskWorker") {
+						taskWorkerIns = append(taskWorkerIns, in)
+					}
+				}
+				if len(taskWorkerIns) > maxTaskWorkers {
+					maxTaskWorkers = len(taskWorkerIns)
+				}
+				for _, in := range ins {
+					switch in.Kind {
+					case wf.InstructionHumanGate:
+						if err := x.Answer(runID, in.State, "coordinator"); err != nil {
+							t.Fatalf("answer %s: %v", in.State, err)
+						}
+					case wf.InstructionAgent:
+						switch {
+						case in.State == "Design":
+							wt := filepath.Join(repo, ".worktrees/super-auto/par-check")
+							specRel := "docs/superpowers/specs/par-check/design.md"
+							if err := os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755); err != nil {
+								t.Fatal(err)
+							}
+							if err := os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec\n"), 0o644); err != nil {
+								t.Fatal(err)
+							}
+							testGitCmd(t, wt, "add", specRel)
+							testGitCmd(t, wt, "commit", "-q", "-m", "add spec")
+							out := json.RawMessage(`{"specPath":"` + specRel + `","summary":"spec","tasks":[` +
+								`{"id":"T1","title":"task 1","goal":"g1","paths":["t1.txt"]},` +
+								`{"id":"T2","title":"task 2","goal":"g2","paths":["t2.txt"]},` +
+								`{"id":"T3","title":"task 3","goal":"g3","paths":["t3.txt"]}]}`)
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit Design: %v", err)
+							}
+						case strings.HasSuffix(in.State, "TaskWorker"):
+							taskID := strings.TrimSpace(in.Inputs["TASK_ID"])
+							seenTasks = append(seenTasks, taskID)
+							wt := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
+							fname := taskID + ".txt"
+							if err := os.WriteFile(filepath.Join(wt, fname), []byte(taskID+"\n"), 0o644); err != nil {
+								t.Fatal(err)
+							}
+							testGitCmd(t, wt, "add", fname)
+							testGitCmd(t, wt, "commit", "-q", "-m", taskID)
+							sha := testGitCmd(t, wt, "rev-parse", "HEAD")
+							out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done " + taskID})
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit %s: %v", taskID, err)
+							}
+						default:
+							t.Fatalf("unexpected agent instruction %s", in.State)
+						}
+					}
+				}
+			}
+			if !ended {
+				t.Fatal("run did not end")
+			}
+			if maxTaskWorkers != tc.wantMaxWorkers {
+				t.Fatalf("max concurrent TaskWorker batch = %d, want %d (parallel=%s)", maxTaskWorkers, tc.wantMaxWorkers, tc.parallel)
+			}
+			slices.Sort(seenTasks)
+			if !slices.Equal(seenTasks, []string{"T1", "T2", "T3"}) {
+				t.Fatalf("seenTasks = %v, want [T1 T2 T3]", seenTasks)
+			}
+			intWT := filepath.Join(repo, ".worktrees/super-auto/par-check")
+			for _, id := range []string{"T1", "T2", "T3"} {
+				if got := testGitCmd(t, intWT, "show", "HEAD:"+id+".txt"); got != id {
+					t.Errorf("integration branch %s.txt = %q, want %q", id, got, id)
+				}
+			}
+		})
 	}
 }
