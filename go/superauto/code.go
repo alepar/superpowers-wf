@@ -632,15 +632,23 @@ func buildInitialTaskGraph(plan DesignPlan, slug, integrationTree, integrationBr
 	return wf.GraphSpec{Nodes: nodes, Edges: edges}
 }
 
-// groupFindingsIntoFixTasks groups confirmed Blocking and Should-fix findings by
-// overlapping file paths so concurrent fix workers do not collide on the same files.
-func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd string) wf.GraphSpec {
+type fixGroup struct {
+	TaskID   string
+	Findings []ReportFinding
+	Paths    []string
+}
+
+// assignFixGroups groups confirmed Blocking and Should-fix findings by overlapping
+// file paths and assigns deterministic fix-r{round}-{i} task IDs, returning both the
+// ordered groups and a map from original findings slice index to assigned task ID.
+func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]string) {
 	type group struct {
 		findings []ReportFinding
+		indices  []int
 		paths    map[string]bool
 	}
 	var groups []group
-	for _, f := range findings {
+	for idx, f := range findings {
 		if f.Severity != SeverityBlocking && f.Severity != SeverityShouldFix {
 			continue
 		}
@@ -668,12 +676,13 @@ func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuid
 				}
 			}
 			if len(matches) == 0 {
-				groups = append(groups, group{findings: []ReportFinding{f}, paths: fPaths})
+				groups = append(groups, group{findings: []ReportFinding{f}, indices: []int{idx}, paths: fPaths})
 				continue
 			}
 		}
 		target := matches[0]
 		groups[target].findings = append(groups[target].findings, f)
+		groups[target].indices = append(groups[target].indices, idx)
 		for p := range fPaths {
 			groups[target].paths[p] = true
 		}
@@ -681,6 +690,7 @@ func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuid
 		for k := len(matches) - 1; k >= 1; k-- {
 			src := matches[k]
 			groups[target].findings = append(groups[target].findings, groups[src].findings...)
+			groups[target].indices = append(groups[target].indices, groups[src].indices...)
 			for p := range groups[src].paths {
 				groups[target].paths[p] = true
 			}
@@ -692,6 +702,7 @@ func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuid
 		for i := MaxJudgeCap; i < len(groups); i++ {
 			dst := i % MaxJudgeCap
 			groups[dst].findings = append(groups[dst].findings, groups[i].findings...)
+			groups[dst].indices = append(groups[dst].indices, groups[i].indices...)
 			for p := range groups[i].paths {
 				groups[dst].paths[p] = true
 			}
@@ -699,11 +710,35 @@ func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuid
 		groups = groups[:MaxJudgeCap]
 	}
 
-	nodes := make([]wf.NodeSpec, 0, len(groups))
+	out := make([]fixGroup, 0, len(groups))
+	taskByIndex := make(map[int]string, len(findings))
 	for i, g := range groups {
 		taskID := fmt.Sprintf("fix-r%d-%d", round, i+1)
+		var pathList []string
+		for p := range g.paths {
+			pathList = append(pathList, p)
+		}
+		slices.Sort(pathList)
+		out = append(out, fixGroup{
+			TaskID:   taskID,
+			Findings: g.findings,
+			Paths:    pathList,
+		})
+		for _, idx := range g.indices {
+			taskByIndex[idx] = taskID
+		}
+	}
+	return out, taskByIndex
+}
+
+// groupFindingsIntoFixTasks groups confirmed Blocking and Should-fix findings by
+// overlapping file paths so concurrent fix workers do not collide on the same files.
+func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd string) wf.GraphSpec {
+	groups, _ := assignFixGroups(findings, round)
+	nodes := make([]wf.NodeSpec, 0, len(groups))
+	for _, g := range groups {
 		var sum strings.Builder
-		for j, f := range g.findings {
+		for j, f := range g.Findings {
 			if j > 0 {
 				sum.WriteString("\n\n")
 			}
@@ -712,20 +747,15 @@ func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuid
 				fmt.Fprintf(&sum, "\n  Suggested shape: %s", f.FixShape)
 			}
 		}
-		var pathList []string
-		for p := range g.paths {
-			pathList = append(pathList, p)
-		}
-		slices.Sort(pathList)
 		nodes = append(nodes, wf.NodeSpec{
-			ID:       taskID,
+			ID:       g.TaskID,
 			Template: "task-worker",
 			Tier:     wf.TierStandard,
 			Input: TaskWorkerInput{
 				Mode:              WorkerModeFix,
-				TaskID:            taskID,
+				TaskID:            g.TaskID,
 				Slug:              slug,
-				Paths:             pathList,
+				Paths:             g.Paths,
 				FindingsSummary:   sum.String(),
 				StepBackGuidance:  stepBackGuidance,
 				SpecPath:          specPath,
@@ -741,10 +771,11 @@ func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuid
 }
 
 type taskGraphSummary struct {
-	Conflicts []ReportedConflict `json:"conflicts,omitempty"`
-	Failed    []string           `json:"failed,omitempty"`
-	Dropped   []string           `json:"dropped,omitempty"`
-	Landed    int                `json:"landed"`
+	Conflicts     []ReportedConflict `json:"conflicts,omitempty"`
+	Failed        []string           `json:"failed,omitempty"`
+	Dropped       []string           `json:"dropped,omitempty"`
+	Landed        int                `json:"landed"`
+	LandedTaskIDs []string           `json:"landedTaskIds,omitempty"`
 }
 
 func summarizeTaskGraph(res wf.GraphResult) taskGraphSummary {
@@ -763,6 +794,11 @@ func summarizeTaskGraph(res wf.GraphResult) taskGraphSummary {
 			out, err := wf.DecodeNodeResult[LandTaskResult](n)
 			if err == nil && out.Landed {
 				s.Landed++
+				taskID := out.TaskID
+				if taskID == "" {
+					taskID = strings.TrimSuffix(n.ID, "-land")
+				}
+				s.LandedTaskIDs = append(s.LandedTaskIDs, taskID)
 			}
 		}
 	}

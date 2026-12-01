@@ -27,6 +27,7 @@ type RoastScoutItem struct {
 	DiffExcludes  string    `json:"diffExcludes,omitempty"`
 	SpecPath      string    `json:"specPath,omitempty"`
 	PriorReport   string    `json:"priorReport,omitempty"`
+	NFR           string    `json:"nfr,omitempty"`
 	Other         bool      `json:"other,omitempty"`
 }
 
@@ -156,6 +157,7 @@ type RoastSeat struct {
 	Round      int               `json:"round"`
 	Mode       RoastMode         `json:"mode"`
 	InputsText string            `json:"inputsText"`
+	NFR        string            `json:"nfr,omitempty"`
 	Finding    RoastBlindFinding `json:"finding"`
 	PriorVotes []RoastSeatVote   `json:"priorVotes,omitempty"`
 }
@@ -195,6 +197,9 @@ type RoastPlan struct {
 	Mode         RoastMode        `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
 	Round        int              `json:"round"`
 	Cap          int              `json:"cap"`
+	SingleJudge  bool             `json:"singleJudge,omitempty"`
+	MinSeverity  string           `json:"minSeverity,omitempty"`
+	NFR          string           `json:"nfr,omitempty"`
 	CapturedBase string           `json:"capturedBase,omitempty"`
 	CapturedHead string           `json:"capturedHead,omitempty"`
 	Target       string           `json:"target,omitempty"`
@@ -209,7 +214,9 @@ type RoastPlan struct {
 type PanelGraphMeta struct {
 	Mode             RoastMode                       `json:"mode"`
 	Round            int                             `json:"round"`
+	SingleJudge      bool                            `json:"singleJudge,omitempty"`
 	InputsText       string                          `json:"inputsText"`
+	NFR              string                          `json:"nfr,omitempty"`
 	Items            map[string]RoastFinding         `json:"items"`
 	LedgerCandidates map[string]RoastLedgerCandidate `json:"ledgerCandidates,omitempty"`
 }
@@ -317,6 +324,7 @@ func scoutChild(name string) wf.Child[RoastScoutItem, RoastScoutResult] {
 			wf.OptionalInput(wf.Untrusted("DIFF_EXCLUDES", wf.OutField(pick, "diffExcludes"))),
 			wf.OptionalInput(wf.Untrusted("SPEC_PATH", wf.OutField(pick, "specPath"))),
 			wf.OptionalInput(wf.Untrusted("PRIOR_REPORT", wf.OutField(pick, "priorReport"))),
+			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(pick, "nfr"))),
 		)
 	}
 
@@ -393,6 +401,7 @@ func seatChild() *wf.Def {
 			[]string{"pr-ground", "pr-reproduce", "pr-refute", "design-ground", "design-reproduce", "design-refute"},
 			wf.As("FINDING_JSON", wf.Out(prep)),
 			wf.Untrusted("INPUTS", wf.OutField(prep, "inputsText")),
+			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(prep, "nfr"))),
 		),
 		wf.Attempts(2, judge.To(dead, "seat dead twice: judge lost")).
 			OnClass(wf.Blocked, judge.To(dead, "seat blocked: judge lost")),
@@ -496,9 +505,20 @@ func completedSeatVote(v wf.GraphNodeView) (RoastSeatVote, bool) {
 	return sv, true
 }
 
+func singleJudgeSeat(mode RoastMode) string {
+	if mode == ModeDesign {
+		return "ground"
+	}
+	return "reproduce"
+}
+
 // onPanelNodeSettled is the pure OnNodeSettled hook for PerFindingPanels.
-//   - When both initial seats (ground, reproduce) settle and disagree (or one failed),
-//     emits F{i}-refute ("judge-seat", TierStrong) with edges ONLY from GraphNodeCompleted seat(s).
+//   - When meta.SingleJudge is true, waits for the single initial seat
+//     (ground for design, reproduce for PR), never spawns refute, computes
+//     verdict with quorum 1, and emits F{i}-identity if eligible.
+//   - Otherwise (3-judge panel): when both initial seats (ground, reproduce)
+//     settle and disagree (or one failed), emits F{i}-refute ("judge-seat", TierStrong)
+//     with edges ONLY from GraphNodeCompleted seat(s).
 //   - Once panel is decided (agreement or refute settled), if LedgerCandidates[fid] exists
 //     and identityEligibleVerdict(v) holds, immediately emits F{i}-identity ("identity-judge",
 //     TierStandard) with edges ONLY from GraphNodeCompleted seat(s) — zero global barrier.
@@ -521,6 +541,23 @@ func onPanelNodeSettled(snap wf.GraphSnapshot, settled wf.SettledNode) (wf.Graph
 		return wf.GraphDelta{}, nil
 	}
 
+	_, hasID := snap.Nodes[fid+"-identity"]
+	if meta.SingleJudge {
+		seatView, hasS := snap.Nodes[fid+"-"+singleJudgeSeat(meta.Mode)]
+		if !hasS || !isPanelNodeSettled(seatView.Status) || hasID {
+			return wf.GraphDelta{}, nil
+		}
+		sv, ok := completedSeatVote(seatView)
+		if !ok {
+			return wf.GraphDelta{}, nil
+		}
+		verdict := roastPanelVerdict(fid, []RoastSeatVote{sv}, 1)
+		if cand, ok := meta.LedgerCandidates[fid]; ok && identityEligibleVerdict(verdict) {
+			return emitIdentityDelta(fid, meta, finding, cand, []string{seatView.ID}), nil
+		}
+		return wf.GraphDelta{}, nil
+	}
+
 	gView, hasG := snap.Nodes[fid+"-ground"]
 	rView, hasR := snap.Nodes[fid+"-reproduce"]
 	if !hasG || !hasR || !isPanelNodeSettled(gView.Status) || !isPanelNodeSettled(rView.Status) {
@@ -539,7 +576,6 @@ func onPanelNodeSettled(snap wf.GraphSnapshot, settled wf.SettledNode) (wf.Graph
 	}
 
 	refView, hasRef := snap.Nodes[fid+"-refute"]
-	_, hasID := snap.Nodes[fid+"-identity"]
 
 	if !hasRef {
 		// Both initial seats settled.
@@ -566,6 +602,7 @@ func onPanelNodeSettled(snap wf.GraphSnapshot, settled wf.SettledNode) (wf.Graph
 					Round:      meta.Round,
 					Mode:       meta.Mode,
 					InputsText: meta.InputsText,
+					NFR:        meta.NFR,
 					Finding:    finding.blind(),
 					PriorVotes: initialVotes,
 				},
@@ -635,6 +672,7 @@ type (
 		Iteration     string                  `json:"iteration"`
 		Profile       string                  `json:"profile"`
 		Inputs        string                  `json:"inputs"`
+		NFR           string                  `json:"nfr,omitempty"`
 		PriorReport   string                  `json:"priorReport"`
 		PunchListed   string                  `json:"punchListed"`
 		Unlanded      string                  `json:"unlanded"`
@@ -647,6 +685,7 @@ type (
 		PriorPath   string                 `json:"priorPath,omitempty"`
 		AmendScope  string                 `json:"amendScope,omitempty"`
 		PriorReport string                 `json:"priorReport,omitempty"`
+		NFR         string                 `json:"nfr,omitempty"`
 	}
 	dedupedOut struct {
 		Items      []RoastFinding `json:"items"`
@@ -753,6 +792,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			target = specPath
 		}
 		inputsText := fmt.Sprintf("mode: %s\ntarget: %s\nbase: %s\nhead: %s\nspec: %s", in.Mode, target, baseSHA, headSHA, specPath)
+		nfr := strings.TrimSpace(in.NFR)
+		minSev := minSeverityValue(in.MinSeverity)
 		diffExcludes := strings.Join(ReviewExcludes, ", ")
 		specs := activeRoastLanes(in.Mode, round)
 		var items []RoastScoutItem
@@ -771,6 +812,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 					DiffExcludes:  diffExcludes,
 					SpecPath:      specPath,
 					PriorReport:   in.PriorReport,
+					NFR:           nfr,
 					Other:         other,
 				})
 			}
@@ -788,6 +830,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			Mode:         in.Mode,
 			Round:        round,
 			Cap:          capN,
+			SingleJudge:  in.SingleJudge,
+			MinSeverity:  minSev,
+			NFR:          nfr,
 			CapturedBase: baseSHA,
 			CapturedHead: headSHA,
 			Target:       target,
@@ -819,6 +864,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			Mode:        string(plan.Mode),
 			PriorPath:   in.PriorPath,
 			PriorReport: in.PriorReport,
+			NFR:         plan.NFR,
 		}, nil
 	})
 
@@ -827,7 +873,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		plan := wf.ComputedOf(c, pre)
 		prep := wf.ComputedOf(c, rawPool)
 		items := fallbackDedupeFindings(prep.Pool)
-		judged, unjudged, overflowed := judgeSelect(items, plan.Cap)
+		judged, unjudged, overflowed := judgeSelect(items, plan.Cap, plan.MinSeverity)
 		return dedupedOut{Items: items, Judged: judged, Unjudged: unjudged, Overflowed: overflowed}, nil
 	})
 
@@ -839,7 +885,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		if len(wf.ComputedOf(c, rawPool).Pool) > 0 {
 			if wf.OutputOf(c, dedupe).Groups != nil {
 				items := mergeDedupeGroups(wf.ComputedOf(c, rawPool).Pool, wf.OutputOf(c, dedupe).Groups)
-				j, u, o := judgeSelect(items, plan.Cap)
+				j, u, o := judgeSelect(items, plan.Cap, plan.MinSeverity)
 				dOut = dedupedOut{Items: items, Judged: j, Unjudged: u, Overflowed: o}
 			} else {
 				dOut = wf.ComputedOf(c, dedupeFallback)
@@ -868,6 +914,10 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			gaps = append(gaps, fmt.Sprintf("panel node %s dropped (%s)", dn.ID, dn.Reason))
 		}
 
+		quorum := 2
+		if plan.SingleJudge {
+			quorum = 1
+		}
 		var packets []map[string]any
 		confirmedN, rejectedN, unverifiedN, agreedN, disagreedN := 0, 0, 0, 0, 0
 		for _, f := range dOut.Judged {
@@ -883,12 +933,14 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 					lostSeat = true
 				}
 			}
-			v := roastPanelVerdict(f.ID, votes, 2)
+			v := roastPanelVerdict(f.ID, votes, quorum)
 			v.LostSeat = lostSeat
-			if len(votes) >= 2 && roastVotesAgree(votes[:2]) {
-				agreedN++
-			} else if len(votes) >= 2 {
-				disagreedN++
+			if !plan.SingleJudge {
+				if len(votes) >= 2 && roastVotesAgree(votes[:2]) {
+					agreedN++
+				} else if len(votes) >= 2 {
+					disagreedN++
+				}
 			}
 			if idNode, ok := completedByID[f.ID+"-identity"]; ok {
 				if iv, err := wf.DecodeNodeResult[RoastIdentityVote](idNode); err == nil && iv.SameDefect == sameDefectYes {
@@ -915,9 +967,19 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			gaps = append(gaps, fmt.Sprintf("finding %s overflowed judge cap %d", f.ID, plan.Cap))
 		}
 
-		seatAgreement := fmt.Sprintf("%d/%d initial seats agreed, %d refuted", agreedN, agreedN+disagreedN, disagreedN)
-		if agreedN+disagreedN == 0 {
-			seatAgreement = "not available"
+		var seatAgreement string
+		if plan.SingleJudge {
+			if len(dOut.Judged) == 0 {
+				seatAgreement = "not available"
+			} else {
+				seatAgreement = fmt.Sprintf("single-judge (%s): %d confirmed, %d rejected, %d unverified",
+					singleJudgeSeat(plan.Mode), confirmedN, rejectedN, unverifiedN)
+			}
+		} else {
+			seatAgreement = fmt.Sprintf("%d/%d initial seats agreed, %d refuted", agreedN, agreedN+disagreedN, disagreedN)
+			if agreedN+disagreedN == 0 {
+				seatAgreement = "not available"
+			}
 		}
 		covObj := map[string]any{
 			"qualifiers":        []string{},
@@ -948,6 +1010,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			Iteration:     itoa(plan.Round),
 			Profile:       prof,
 			Inputs:        plan.InputsText,
+			NFR:           plan.NFR,
 			PriorReport:   in.PriorReport,
 			PunchListed:   "none",
 			Unlanded:      "none",
@@ -965,10 +1028,10 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		var judged []RoastFinding
 		if wf.OutputOf(c, dedupe).Groups != nil {
 			items := mergeDedupeGroups(prep.Pool, wf.OutputOf(c, dedupe).Groups)
-			judged, _, _ = judgeSelect(items, plan.Cap)
+			judged, _, _ = judgeSelect(items, plan.Cap, plan.MinSeverity)
 		} else {
 			items := fallbackDedupeFindings(prep.Pool)
-			judged, _, _ = judgeSelect(items, plan.Cap)
+			judged, _, _ = judgeSelect(items, plan.Cap, plan.MinSeverity)
 		}
 		itemsMap := make(map[string]RoastFinding, len(judged))
 		candByID := make(map[string]RoastLedgerCandidate)
@@ -976,7 +1039,11 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		for _, cand := range prep.Candidates {
 			priorByID[cand.ID] = cand
 		}
-		nodes := make([]wf.NodeSpec, 0, len(judged)*2)
+		seats := []string{"ground", "reproduce"}
+		if plan.SingleJudge {
+			seats = []string{singleJudgeSeat(plan.Mode)}
+		}
+		nodes := make([]wf.NodeSpec, 0, len(judged)*len(seats))
 		for _, f := range judged {
 			itemsMap[f.ID] = f
 			if f.LedgerID != "" {
@@ -984,7 +1051,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 					candByID[f.ID] = cand
 				}
 			}
-			for _, seat := range []string{"ground", "reproduce"} {
+			for _, seat := range seats {
 				nodes = append(nodes, wf.NodeSpec{
 					ID:       f.ID + "-" + seat,
 					Template: "judge-seat",
@@ -994,6 +1061,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 						Round:      plan.Round,
 						Mode:       plan.Mode,
 						InputsText: plan.InputsText,
+						NFR:        plan.NFR,
 						Finding:    f.blind(),
 					},
 				})
@@ -1003,7 +1071,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		metaRaw, err := json.Marshal(PanelGraphMeta{
 			Mode:             plan.Mode,
 			Round:            plan.Round,
+			SingleJudge:      plan.SingleJudge,
 			InputsText:       plan.InputsText,
+			NFR:              plan.NFR,
 			Items:            itemsMap,
 			LedgerCandidates: candByID,
 		})
@@ -1014,7 +1084,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	}).
 		Template("judge-seat", seatChild()).
 		Template("identity-judge", identityChild()).
-		Bounds(wf.GraphBounds{MaxNodes: 120, MaxDepth: 4, MaxExpandRounds: 40}).
+		Bounds(wf.GraphBounds{MaxNodes: 4 * MaxJudgeCap, MaxDepth: 4, MaxExpandRounds: 2*MaxJudgeCap + 4}).
 		Parallel(8).
 		OnSiblingFailure(wf.ContinueSiblings).
 		OnNodeSettled(onPanelNodeSettled)
@@ -1156,6 +1226,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			wf.OptionalInput(wf.AuthorText("PRIOR_PATH", wf.OutField(rawPool, "priorPath"))),
 			wf.OptionalInput(wf.Untrusted("AMEND_SCOPE", wf.OutField(rawPool, "amendScope"))),
 			wf.OptionalInput(wf.Untrusted("PRIOR_REPORT", wf.OutField(rawPool, "priorReport"))),
+			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(rawPool, "nfr"))),
 		),
 		wf.Attempts(2, dedupe.To(dedupeFallback, "dedupe exhausted: fallback")).
 			OnClass(wf.Blocked, dedupe.To(dedupeFallback, "dedupe blocked: fallback")),
@@ -1191,6 +1262,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			wf.AuthorText("COVERAGE_LINE", wf.OutField(panelCollect, "coverageLine")),
 			wf.AuthorText("SEAT_AGREEMENT", wf.OutField(panelCollect, "seatAgreement")),
 			wf.Untrusted("INPUTS", wf.OutField(panelCollect, "inputs")),
+			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(panelCollect, "nfr"))),
 			wf.Untrusted("COVERAGE_JSON", wf.OutField(panelCollect, "coverageJson")),
 			wf.Untrusted("PRIOR_REPORT", wf.OutField(panelCollect, "priorReport")),
 			wf.Untrusted("PUNCH_LISTED", wf.OutField(panelCollect, "punchListed")),

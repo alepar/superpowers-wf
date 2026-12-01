@@ -15,11 +15,11 @@ import (
 const JudgeCapParam = "judge-cap"
 
 // DefaultJudgeCap is the judged-candidate cap when the run names none.
-const DefaultJudgeCap = 12
+const DefaultJudgeCap = 100
 
 // MaxJudgeCap is the upper bound on judged candidates per roast round.
-// PerFindingPanels allows MaxNodes=120 (~4 nodes per finding: ground, reproduce, refute, identity).
-const MaxJudgeCap = 30
+// PerFindingPanels allows MaxNodes=4*MaxJudgeCap (4 nodes per finding: ground, reproduce, refute, identity).
+const MaxJudgeCap = 100
 
 var judgeCapParamSpec = wf.ParamSpec{Name: JudgeCapParam, Value: strconv.Itoa(DefaultJudgeCap),
 	Source: "how many candidates one roast round judges: the top N by severity (Blocking, then Should-fix); the rest are reported unjudged"}

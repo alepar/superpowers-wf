@@ -37,8 +37,8 @@ For `mode=pr` a bare branch as target is diffed against base (default: the curre
 Add `--param profile=<text>` to state the environment profile the findings are judged against (for example "internal single-operator tool"). Unset, the reporter infers one; the report header shows `profile (assumed): <profile>` followed by `(supplied)` or `(inferred)`.
 
 ## Options
-- `--param k=v` overrides a default. `.superpowers/bin/super run --help superroast`
-  lists each param with its default and source.
+- `--param k=v` overrides a default. `.superpowers/bin/super run --help superroast` lists each param with its default and source.
+- `--param depth=quick|standard|deep` (default `standard`; `quick`/`standard`: 1 judge; `deep`: 3-judge panel). `--param min-severity=blocking|should-fix|nit` (default `should-fix`). `--param judge-cap=<1..100>` (default `100`). `--param nfr='<text or @path>'` sets NFRs for materiality and severity.
 - `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on.
 - `"scouts": "both"` in it also runs each scout lane on the other model family (Claude or Codex), started by the `spawn` command `next` prints, run as printed; findings carry the families that raised them. The default `"same"` runs scouts on your harness only. A family that cannot run shows as `[other family unavailable]`; `wf status` names the fix.
 - The binary resolves prompts and scripts; old `skillsRoot` params do not select them.

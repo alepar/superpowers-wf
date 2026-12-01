@@ -16,6 +16,7 @@ const (
 	DefaultTools      = "subagents"
 	BeadIDParam       = "bead-id"
 	EpicParam         = "epic"
+	NFRParam          = "nfr"
 )
 
 const slugMax = 40
@@ -113,6 +114,7 @@ var (
 	buildParam  = wf.ParamSpec{Name: BuildParam, Value: "", Source: "optional command (for example `go build ./...`) that must pass on the integration branch after every merge", Derive: func(rc wf.RunContext) (string, error) { return rc.Params[BuildParam], nil }}
 	beadIDParam = wf.ParamSpec{Name: BeadIDParam, Value: "", Source: "optional external bead ID to mark at run edges"}
 	epicOptSpec = wf.ParamSpec{Name: EpicParam, Value: "", Source: "optional external epic ID to mark at run edges"}
+	nfrParam    = wf.ParamSpec{Name: NFRParam, Value: "", Source: "optional non-functional requirements; @<path> reads it from a file in the workspace", File: true}
 )
 
 func DefaultOptions() Options { return Options{Autonomous: true} }
@@ -127,39 +129,48 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		bc = BuildCheckout{}
 	}
 	auto := append(commonParams("goal", []wf.ParamSpec{
-		goalParam, suiteParam, buildParam, beadIDParam, epicOptSpec, measurementExecutableSpec(),
+		goalParam, suiteParam, buildParam, beadIDParam, epicOptSpec, nfrParam, measurementExecutableSpec(),
 	}, deriveBase),
 		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
 		wf.ParamSpec{Name: "pluginRepo", Value: DefaultPluginRepo, Source: "the Superpowers fork the skill version is checked against"},
 		wf.ParamSpec{Name: "pluginRef", Value: "v<version>", Source: "the release tag of that version", Derive: derivePluginRef},
 		judgeCapParamSpec,
+		depthParamSpec,
+		minSeverityParamSpec,
 	)
 	code := commonParams("epic", []wf.ParamSpec{
 		{Name: EpicParam, Required: true, Value: "<id>", Source: "the external epic or task ID to execute"},
-		beadIDParam, suiteParam, buildParam, measurementExecutableSpec(),
+		beadIDParam, suiteParam, buildParam, nfrParam, measurementExecutableSpec(),
 		{Name: "goal", Value: "<text>", Source: `"Execute epic <epic>"`,
 			Derive: func(rc wf.RunContext) (string, error) { return "Execute epic " + rc.Params[EpicParam], nil }},
 		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
 		judgeCapParamSpec,
+		depthParamSpec,
+		minSeverityParamSpec,
 	}, deriveBase)
 	design := commonParams("goal", []wf.ParamSpec{
-		goalParam, beadIDParam, epicOptSpec, measurementExecutableSpec(),
+		goalParam, beadIDParam, epicOptSpec, nfrParam, measurementExecutableSpec(),
 		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
 		judgeCapParamSpec,
+		depthParamSpec,
+		minSeverityParamSpec,
 	}, deriveBase)
 	roast := commonParams("target", []wf.ParamSpec{
 		{Name: "mode", Required: true, Value: "design|pr", Source: "what is roasted: a design doc or a change"},
 		{Name: "target", Required: true, Value: "<doc>|<base>..<head>|<branch>", Source: "the doc path (design) or the range (pr)"},
 		{Name: "worktree", Value: ".", Source: "optional worktree path relative to the workspace"},
 		{Name: "profile", Value: "", Source: "optional environment profile for the report header and severity"},
+		nfrParam,
 		judgeCapParamSpec,
+		depthParamSpec,
+		minSeverityParamSpec,
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	registrations := []wf.Registration{
-		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), WorkspaceTopLevelCheck()}},
+		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck()}},
 	}
 	for i := range registrations {
 		registrations[i].Def.Assets(bc.SkillsDir)

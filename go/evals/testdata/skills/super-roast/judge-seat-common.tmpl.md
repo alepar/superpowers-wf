@@ -14,6 +14,12 @@ run `bd` commands.
 
 {{INPUTS}}
 
+{{#if present NFR}}
+### Non-functional requirements (NFRs)
+
+{{NFR}}
+{{/if}}
+
 ## The finding to verify
 
 {{@json FINDING_JSON}}
@@ -46,6 +52,9 @@ Additional PR checks (run on every finding):
   fetched documentation or vendored repo sources and cite URL + quote. Without network, note
   that and mark recall as `from memory`; return UNVERIFIED if neither source nor repo settles it.
 - Verify internal claims against the spec/code itself.
+- When NFRs are stated above, use them to calibrate materiality and severity: `Blocking`
+  for violations of stated NFRs or core guarantees, `Should-fix` for degraded NFR
+  compliance or non-critical defects, and `Nit` for minor polish.
 - For REJECT or UNVERIFIED, set `severity` to `FYI`. A requirement naming host execution
   environment instead of behaviour is `Should-fix`.
 - Write full reasoning to the allocated `vote.md` artifact (`## Evidence`, plus `## Command`

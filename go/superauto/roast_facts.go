@@ -157,14 +157,33 @@ func roastDedupeCandidates(raw []RoastRawFinding, prior []RoastLedgerEntry) []Ro
 	return out
 }
 
-func judgeSelect(fs []RoastFinding, cap int) (judged, unjudged, overflowed []RoastFinding) {
+func judgeSelect(fs []RoastFinding, cap int, minSeverity string) (judged, unjudged, overflowed []RoastFinding) {
 	if cap <= 0 {
 		cap = DefaultJudgeCap
 	}
-	rank := map[string]int{"Blocking": 0, "Should-fix": 1, "": 2}
+	ms := strings.ToLower(strings.TrimSpace(minSeverity))
+	if ms == "" {
+		ms = DefaultMinSeverity
+	}
+	eligible := map[string]bool{
+		string(SeverityBlocking): true,
+		"":                       true,
+	}
+	if ms == "should-fix" || ms == "nit" {
+		eligible[string(SeverityShouldFix)] = true
+	}
+	if ms == "nit" {
+		eligible[string(SeverityNit)] = true
+	}
+	rank := map[string]int{
+		string(SeverityBlocking):  0,
+		string(SeverityShouldFix): 1,
+		string(SeverityNit):       2,
+		"":                        3,
+	}
 	var candidates []RoastFinding
 	for _, f := range fs {
-		if _, ok := rank[f.SuggestedSeverity]; ok {
+		if eligible[f.SuggestedSeverity] {
 			candidates = append(candidates, f)
 		} else {
 			unjudged = append(unjudged, f)
@@ -215,6 +234,9 @@ func confirmedSeverity(votes []RoastSeatVote) string {
 }
 
 func roastPanelVerdict(id string, votes []RoastSeatVote, quorum int) RoastPanelVerdict {
+	if quorum < 1 {
+		quorum = 1
+	}
 	out := RoastPanelVerdict{Finding: id, Votes: votes, NotVerified: true}
 	if countVerdict(votes, "CONFIRM") >= quorum {
 		out.Confirmed, out.NotVerified = true, false

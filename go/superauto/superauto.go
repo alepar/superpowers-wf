@@ -37,6 +37,10 @@ type preflightInfo struct {
 	SuiteCommand    string `json:"suiteCmd"`
 	BuildCommand    string `json:"buildCmd"`
 	JudgeCap        int    `json:"judgeCap"`
+	MaxRoastRounds  int    `json:"maxRoastRounds"`
+	SingleJudge     bool   `json:"singleJudge"`
+	MinSeverity     string `json:"minSeverity"`
+	NFR             string `json:"nfr,omitempty"`
 	SkillVersion    string `json:"skillVersion"`
 	PluginRepo      string `json:"pluginRepo"`
 	PluginRef       string `json:"pluginRef"`
@@ -45,6 +49,13 @@ type preflightInfo struct {
 	Tools           string `json:"tools"`
 	RunTag          string `json:"runTag"`
 	MeasurementExec string `json:"measurementExecutable"`
+}
+
+func (pf preflightInfo) maxRoastRounds() int {
+	if pf.MaxRoastRounds > 0 {
+		return pf.MaxRoastRounds
+	}
+	return 2
 }
 
 type fixDecisionOut struct {
@@ -130,6 +141,9 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	baseP := d.Param("base")
 	toolsP := d.Param("tools")
 	judgeCapP := d.Param(JudgeCapParam)
+	depthP := d.Param(DepthParam)
+	minSevP := d.Param(MinSeverityParam)
+	nfrP := d.Param(NFRParam)
 	skillVerP := d.Param("skillVersion")
 	var pluginRepoP, pluginRefP wf.Param
 	if !epicRequired {
@@ -166,6 +180,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			pRepo = c.Param(pluginRepoP)
 			pRef = c.Param(pluginRefP)
 		}
+		dCfg := depthValue(c.Param(depthP))
 		return preflightInfo{
 			BaseBranch:      c.Param(baseP),
 			BaseCommit:      strings.TrimSpace(mb),
@@ -176,6 +191,10 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			SuiteCommand:    c.Param(suiteP),
 			BuildCommand:    strings.TrimSpace(c.Param(buildP)),
 			JudgeCap:        judgeCapValue(c.Param(judgeCapP)),
+			MaxRoastRounds:  dCfg.MaxRoastRounds,
+			SingleJudge:     dCfg.SingleJudge,
+			MinSeverity:     minSeverityValue(c.Param(minSevP)),
+			NFR:             strings.TrimSpace(c.Param(nfrP)),
 			SkillVersion:    c.Param(skillVerP),
 			PluginRepo:      pRepo,
 			PluginRef:       pRef,
@@ -207,15 +226,18 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		pf := wf.ComputedOf(c, preflight)
 		plan := wf.OutputOf(c, design)
 		return RoastInput{
-			SinglePass: true,
-			Mode:       ModeDesign,
-			SpecPath:   plan.SpecPathString(),
-			Worktree:   pf.WorktreePath,
-			Base:       pf.BaseBranch,
-			Iteration:  1,
-			RoundCap:   1,
-			Cap:        pf.JudgeCap,
-			Options:    wf.OptionsOf(c, opts),
+			SinglePass:  true,
+			SingleJudge: pf.SingleJudge,
+			Mode:        ModeDesign,
+			SpecPath:    plan.SpecPathString(),
+			Worktree:    pf.WorktreePath,
+			Base:        pf.BaseBranch,
+			Iteration:   1,
+			RoundCap:    1,
+			Cap:         pf.JudgeCap,
+			MinSeverity: pf.MinSeverity,
+			NFR:         pf.NFR,
+			Options:     wf.OptionsOf(c, opts),
 		}
 	})
 	designRoastGate := wf.NewCompute[DesignRoastGate](d, func(c wf.Ctx) (designRoastGateOut, error) {
@@ -261,6 +283,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		round := 1 + c.Count(roastRound)
 		prev := wf.ChildResult(c, roastCode)
 		return RoastInput{
+			SingleJudge: pf.SingleJudge,
 			Mode:        ModePR,
 			SpecPath:    plan.SpecPathString(),
 			Worktree:    pf.WorktreePath,
@@ -269,8 +292,10 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			PriorReport: prev.ReportMarkdown,
 			PriorPath:   prev.ReportPath,
 			PriorLedger: prev.LedgerEntries,
-			RoundCap:    3,
+			RoundCap:    pf.maxRoastRounds(),
 			Cap:         pf.JudgeCap,
+			MinSeverity: pf.MinSeverity,
+			NFR:         pf.NFR,
 			Options:     wf.OptionsOf(c, opts),
 		}
 	})
@@ -297,7 +322,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 
 		hasWork := rr.Blocking > 0 || rr.ShouldFix > 0
-		if !hasWork || fixesDone >= 2 {
+		if !hasWork || fixesDone >= pf.maxRoastRounds() {
 			out.Route = "verify"
 			return out, nil
 		}
@@ -430,18 +455,37 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			}
 		}
 
-		var openBlocking, openShouldFix []ReportFinding
-		for _, cf := range rr.Report.Confirmed {
-			switch cf.Severity {
-			case SeverityBlocking:
-				openBlocking = append(openBlocking, cf)
-			case SeverityShouldFix:
-				openShouldFix = append(openShouldFix, cf)
-			}
-		}
-
 		tgSum := wf.ComputedOf(c, taskGraphExit)
 		ftSum := wf.ComputedOf(c, fixTasksExit)
+
+		fixRanAfterLastRoast := c.Count(fixRound) > c.Count(roastRound)
+		landedSet := make(map[string]bool, len(ftSum.LandedTaskIDs))
+		for _, id := range ftSum.LandedTaskIDs {
+			landedSet[id] = true
+		}
+		var taskByFindingIdx map[int]string
+		if fixRanAfterLastRoast {
+			_, taskByFindingIdx = assignFixGroups(rr.Report.Confirmed, c.Count(fixRound))
+		}
+		var openBlocking, openShouldFix []ReportFinding
+		var addressedBlocking, addressedShouldFix int
+		for i, cf := range rr.Report.Confirmed {
+			addressed := fixRanAfterLastRoast && landedSet[taskByFindingIdx[i]]
+			switch cf.Severity {
+			case SeverityBlocking:
+				if addressed {
+					addressedBlocking++
+				} else {
+					openBlocking = append(openBlocking, cf)
+				}
+			case SeverityShouldFix:
+				if addressed {
+					addressedShouldFix++
+				} else {
+					openShouldFix = append(openShouldFix, cf)
+				}
+			}
+		}
 
 		var conflicts []ReportedConflict
 		if p := wf.OutputOf(c, design); p.RequirementConflict != nil {
@@ -475,37 +519,39 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		recordsDir := filepath.Dir(reportRef.Path)
 
 		facts := ReadinessFacts{
-			Slug:                 c.Param(slugP),
-			Goal:                 c.Param(goalP),
-			Summary:              plan.Summary,
-			Branch:               pf.IntegrationBr,
-			BaseBranch:           pf.BaseBranch,
-			Worktree:             pf.WorktreePath,
-			TipSHA:               tipSHA,
-			RecordsDir:           recordsDir,
-			BeadOrEpicID:         pf.BeadOrEpicID,
-			SuiteGreen:           suiteGreen,
-			BuildConfigured:      buildConfigured,
-			BuildGreen:           buildGreen,
-			SuiteError:           suiteErr,
-			SkipCodeRoast:        o.SkipCodeRoast,
-			RoastRan:             roastRan,
-			ReviewedSHA:          reviewedSHA,
-			ReviewedAncestor:     reviewedAncestor,
-			RoastDegraded:        rr.Verdict == Degraded,
-			RoastDegradedWhy:     rr.DegradedReason,
-			OpenBlocking:         openBlocking,
-			OpenShouldFix:        openShouldFix,
-			NitCount:             len(rr.Report.Nits),
-			PanelGaps:            rr.PanelGaps,
-			TaskGraphFailed:      tgSum.Failed,
-			TaskGraphDropped:     tgSum.Dropped,
-			FixTasksFailed:       ftSum.Failed,
-			FixTasksDropped:      ftSum.Dropped,
-			RequirementConflicts: conflicts,
-			StatusReadable:       statusReadable,
-			StatusReadError:      statusErr,
-			Degraded:             degraded,
+			Slug:                    c.Param(slugP),
+			Goal:                    c.Param(goalP),
+			Summary:                 plan.Summary,
+			Branch:                  pf.IntegrationBr,
+			BaseBranch:              pf.BaseBranch,
+			Worktree:                pf.WorktreePath,
+			TipSHA:                  tipSHA,
+			RecordsDir:              recordsDir,
+			BeadOrEpicID:            pf.BeadOrEpicID,
+			SuiteGreen:              suiteGreen,
+			BuildConfigured:         buildConfigured,
+			BuildGreen:              buildGreen,
+			SuiteError:              suiteErr,
+			SkipCodeRoast:           o.SkipCodeRoast,
+			RoastRan:                roastRan,
+			ReviewedSHA:             reviewedSHA,
+			ReviewedAncestor:        reviewedAncestor,
+			RoastDegraded:           rr.Verdict == Degraded,
+			RoastDegradedWhy:        rr.DegradedReason,
+			OpenBlocking:            openBlocking,
+			OpenShouldFix:           openShouldFix,
+			AddressedBlockingCount:  addressedBlocking,
+			AddressedShouldFixCount: addressedShouldFix,
+			NitCount:                len(rr.Report.Nits),
+			PanelGaps:               rr.PanelGaps,
+			TaskGraphFailed:         tgSum.Failed,
+			TaskGraphDropped:        tgSum.Dropped,
+			FixTasksFailed:          ftSum.Failed,
+			FixTasksDropped:         ftSum.Dropped,
+			RequirementConflicts:    conflicts,
+			StatusReadable:          statusReadable,
+			StatusReadError:         statusErr,
+			Degraded:                degraded,
 		}
 		assessment := ComputeAssessment(facts)
 		return RenderReport(facts, assessment), nil
@@ -570,6 +616,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			stateOf(d, "Design"),
 			SkillPrompt("super-design/design-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
+			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
 			wf.BoundBranch("BASE_BRANCH", "{base}"),
 			wf.BoundPath("SPECS_DIR", "{integrationWorktree}/docs/superpowers/specs/{slug}"),
@@ -614,6 +661,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			stateOf(d, "DesignRefine"),
 			SkillPrompt("super-design/design-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
+			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
 			wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRoastGate, "report")),
 			wf.As("PRIOR_PLAN", wf.Out(design)),
@@ -695,16 +743,21 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return sbToFix
 	}, sbToConflict, sbToFix)
 
-	// FixTasks -> FixTasksExit -> (Assess | RoastCode)
+	// FixTasks -> FixTasksExit -> (Assess | VerifySuite | RoastCode)
 	fixTasks.Join(wf.AllSettled(), fixTasks.To(fixTasksExit, "fix tasks settled"), fixTasks.To(fixTasksExit, "fix tasks partial"))
 	ftToConflict := fixTasksExit.To(assess, "requirement conflict in fix tasks").Optional().With(statusSnapEff())
+	ftToVerify := fixTasksExit.To(verifySuite, "final fix round settled: verify suite").With(fixRound.Inc())
 	ftToRoast := fixTasksExit.To(roastCode, "re-roast after fixes").With(fixRound.Inc(), roastRound.Inc())
-	fixTasksExit.Route(func(s taskGraphSummary, _ wf.Ctx) wf.Edge[FixTasksExit] {
+	fixTasksExit.Route(func(s taskGraphSummary, c wf.Ctx) wf.Edge[FixTasksExit] {
 		if len(s.Conflicts) > 0 {
 			return ftToConflict
 		}
+		pf := wf.ComputedOf(c, preflight)
+		if 1+c.Count(fixRound) >= pf.maxRoastRounds() {
+			return ftToVerify
+		}
 		return ftToRoast
-	}, ftToConflict, ftToRoast)
+	}, ftToConflict, ftToVerify, ftToRoast)
 
 	// VerifySuite -> (VerifyBuild -> Assess | Assess) (always proceeds to Assess with status snapshot)
 	vsToBuildGreen := verifySuite.To(verifyBuild, "verify suite passed: run build check").With(verifyRan.Inc())

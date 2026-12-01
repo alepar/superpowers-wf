@@ -40,6 +40,12 @@ otherwise group all findings with no drops.
 {{PRIOR_REPORT}}
 {{/if}}
 
+{{#if present NFR}}
+### Non-functional requirements (NFRs)
+
+{{NFR}}
+{{/if}}
+
 When late-round materiality applies:
 - Always retain `failedFix` leads (a fix regressed or left a prior confirmed defect in place).
 - For other leads, retain when the lead identifies a new issue (not a restatement/re-slicing
@@ -55,10 +61,15 @@ When late-round materiality applies:
    shared claim differently.
 2. **Prior identity**: copy a candidate's `id` into `ledgerId` when both describe the same
    underlying defect (at most one group per ledger ID; omit when new or uncertain).
-3. **Suggest severity**: pick one severity from the Output Contract for routing (Blocking
-   and Should-fix go to judge panels; Nit and FYI remain unjudged). A requirement that
-   specifies host execution environment rather than product behaviour is Should-fix.
-4. **Rank**: assign `rank` starting at 1 (Blocking/Should-fix first, then Nit/FYI by impact).
+3. **Suggest severity**: pick one severity from the Output Contract for routing (`Blocking`,
+   `Should-fix`, `Nit`, or `FYI`; findings below the run's `min-severity` remain unjudged).
+   When NFRs are stated above, treat violations of stated NFRs as `Blocking` (or
+   `Should-fix` when degraded rather than broken), and polish unrelated to stated
+   requirements or NFRs as `Nit`. A requirement that specifies host execution environment
+   rather than product behaviour is `Should-fix`.
+4. **Rank**: assign `rank` starting at 1 (1 = most important). Order strictly by severity
+   tier (`Blocking`, then `Should-fix`, then `Nit`, then `FYI`) AND by importance/impact
+   within each severity tier so the highest-impact findings are always at the top.
 
 {{> scratch}}
 

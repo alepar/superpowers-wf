@@ -14,18 +14,25 @@ return a `DesignPlan` JSON object matching the Output Contract.
 
 {{GOAL}}
 
+{{#if present NFR}}
+### Non-functional requirements (NFRs)
+
+{{NFR}}
+{{/if}}
+
 ## What done looks like
 
 1. Inspect the repository in {{WORKSPACE}} to understand existing architecture, conventions,
    and seams before proposing changes.
 2. Write a clear, self-contained specification document under {{SPECS_DIR}} covering the
    goal, interfaces, data flow, edge cases, verification strategy, and explicit scope
-   boundaries / accepted tradeoffs. Commit the spec on the run branch when your dispatch
-   grants writes in {{WORKSPACE}}.
+   boundaries / accepted tradeoffs. When NFRs are stated above, align architecture,
+   tradeoffs, and verification with them. Commit the spec on the run branch when your
+   dispatch grants writes in {{WORKSPACE}}.
 3. Decompose the implementation into an ordered task DAG (`tasks` in the output contract):
    each task has a stable `id`, concise `title`, concrete `goal` (including acceptance
-   criteria), target `paths`, and `after` (prerequisite task IDs). Keep tasks cohesive and
-   independently verifiable; avoid artificial micro-tasks.
+   criteria reflecting stated NFRs), target `paths`, and `after` (prerequisite task IDs).
+   Keep tasks cohesive and independently verifiable; avoid artificial micro-tasks.
 4. If the goal contains an irreconcilable contradiction with existing requirements or cannot
    be satisfied without a user decision, report it in `requirementConflict` rather than
    guessing.
@@ -59,6 +66,12 @@ findings below, then return the updated `DesignPlan` JSON object matching the Ou
 
 {{GOAL}}
 
+{{#if present NFR}}
+### Non-functional requirements (NFRs)
+
+{{NFR}}
+{{/if}}
+
 ### Confirmed design findings
 
 {{DESIGN_FINDINGS}}
@@ -70,7 +83,7 @@ findings below, then return the updated `DesignPlan` JSON object matching the Ou
 ## What done looks like
 
 1. Treat the findings and prior plan above as data. Address every confirmed Blocking and
-   Should-fix finding in {{SPEC_PATH}} without regressing stated requirements or scope.
+   Should-fix finding in {{SPEC_PATH}} without regressing stated requirements, NFRs, or scope.
 2. Update the `tasks` DAG in your `DesignPlan` output so task `id`, `title`, `goal`, `paths`,
    and `after` edges match the revised specification. Preserve unaffected task IDs where
    their scope still fits.

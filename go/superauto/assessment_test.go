@@ -222,6 +222,44 @@ func TestComputeAssessmentMatrix(t *testing.T) {
 			wantUnrec:       0,
 			wantFrictionSub: "[orphan] Scout#2: dead (action: reclaimed)",
 		},
+		{
+			name: "final_fix_round_addressed_all_green",
+			mutate: func(f *ReadinessFacts) {
+				f.AddressedBlockingCount = 2
+				f.AddressedShouldFixCount = 1
+			},
+			wantReady:   true,
+			wantOutcome: wf.Success,
+			wantG1:      true,
+			wantG2:      true,
+			wantG3:      true,
+		},
+		{
+			name: "final_fix_round_failed_fix_task_partial",
+			mutate: func(f *ReadinessFacts) {
+				f.AddressedBlockingCount = 1
+				f.FixTasksFailed = []string{"fix-r2-1: blocked"}
+			},
+			wantReady:     false,
+			wantOutcome:   wf.Partial,
+			wantG1:        true,
+			wantG2:        true,
+			wantG3:        true,
+			wantReasonSub: "FixTasks had 1 failed and 0 dropped node(s)",
+		},
+		{
+			name: "final_fix_round_dropped_fix_task_partial",
+			mutate: func(f *ReadinessFacts) {
+				f.AddressedShouldFixCount = 1
+				f.FixTasksDropped = []string{"fix-r2-2: upstream failed"}
+			},
+			wantReady:     false,
+			wantOutcome:   wf.Partial,
+			wantG1:        true,
+			wantG2:        true,
+			wantG3:        true,
+			wantReasonSub: "FixTasks had 0 failed and 1 dropped node(s)",
+		},
 	}
 
 	for _, tc := range cases {
@@ -266,6 +304,12 @@ func TestComputeAssessmentMatrix(t *testing.T) {
 			}
 			if decoded.Assessment.StatusLine != got.StatusLine || decoded.Assessment.Outcome != got.Outcome || decoded.Assessment.Ready != got.Ready {
 				t.Errorf("assessment.json disagrees with ComputeAssessment: got %+v vs %+v", decoded.Assessment, got)
+			}
+			if facts.AddressedBlockingCount > 0 || facts.AddressedShouldFixCount > 0 {
+				if !strings.Contains(doc.ReportMarkdown, "(addressed in final fix round, not re-roasted)") {
+					t.Errorf("report.md missing final-fix note when addressed counts=(%d,%d):\n%s",
+						facts.AddressedBlockingCount, facts.AddressedShouldFixCount, doc.ReportMarkdown)
+				}
 			}
 		})
 	}

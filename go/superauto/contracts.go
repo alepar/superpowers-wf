@@ -271,6 +271,7 @@ type FindingDisposition struct {
 
 type RoastInput struct {
 	SinglePass  bool               `json:"singlePass,omitempty"`
+	SingleJudge bool               `json:"singleJudge,omitempty"`
 	RoundCap    int                `json:"roundCap,omitempty"`
 	Mode        RoastMode          `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
 	SpecPath    string             `json:"specPath"`
@@ -284,7 +285,9 @@ type RoastInput struct {
 	PriorLedger []RoastLedgerEntry `json:"priorLedger,omitempty"`
 	Options     Options            `json:"options"`
 	Cap         int                `json:"cap"`
+	MinSeverity string             `json:"minSeverity,omitempty"`
 	Profile     string             `json:"profile,omitempty"`
+	NFR         string             `json:"nfr,omitempty"`
 }
 
 type RoastLedgerEntry struct {

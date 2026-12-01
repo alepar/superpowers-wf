@@ -25,13 +25,16 @@ type (
 		RootAcceptance string `json:"rootAcceptance,omitempty"`
 	}
 	roastPre struct {
-		Mode     RoastMode `json:"mode"`
-		Target   string    `json:"target"`
-		SpecPath string    `json:"specPath,omitempty"`
-		Worktree string    `json:"worktree,omitempty"`
-		Base     string    `json:"base"`
-		Profile  string    `json:"profile,omitempty"`
-		Cap      int       `json:"cap"`
+		Mode        RoastMode `json:"mode"`
+		Target      string    `json:"target"`
+		SpecPath    string    `json:"specPath,omitempty"`
+		Worktree    string    `json:"worktree,omitempty"`
+		Base        string    `json:"base"`
+		Profile     string    `json:"profile,omitempty"`
+		Cap         int       `json:"cap"`
+		SingleJudge bool      `json:"singleJudge,omitempty"`
+		MinSeverity string    `json:"minSeverity,omitempty"`
+		NFR         string    `json:"nfr,omitempty"`
 	}
 )
 
@@ -68,6 +71,9 @@ func SuperDesign() *wf.Def {
 	baseP := d.Param("base")
 	toolsP := d.Param("tools")
 	judgeCapP := d.Param(JudgeCapParam)
+	depthP := d.Param(DepthParam)
+	minSevP := d.Param(MinSeverityParam)
+	nfrP := d.Param(NFRParam)
 	skillVerP := d.Param("skillVersion")
 	networkP := d.Param("network")
 	cacheP := d.Param("toolchainCache")
@@ -88,6 +94,7 @@ func SuperDesign() *wf.Def {
 		}
 		slug := c.Param(slugP)
 		_ = c.Param(repoP)
+		dCfg := depthValue(c.Param(depthP))
 		return preflightInfo{
 			BaseBranch:      c.Param(baseP),
 			BaseCommit:      strings.TrimSpace(mb),
@@ -95,6 +102,10 @@ func SuperDesign() *wf.Def {
 			WorktreePath:    path.Join(".worktrees/super-auto", slug),
 			IntegrationBr:   topSkillBranchPrefix + slug,
 			JudgeCap:        judgeCapValue(c.Param(judgeCapP)),
+			MaxRoastRounds:  dCfg.MaxRoastRounds,
+			SingleJudge:     dCfg.SingleJudge,
+			MinSeverity:     minSeverityValue(c.Param(minSevP)),
+			NFR:             strings.TrimSpace(c.Param(nfrP)),
 			SkillVersion:    c.Param(skillVerP),
 			Network:         c.Param(networkP),
 			ToolchainCache:  c.Param(cacheP),
@@ -120,15 +131,18 @@ func SuperDesign() *wf.Def {
 		pf := wf.ComputedOf(c, preflight)
 		plan := wf.OutputOf(c, design)
 		return RoastInput{
-			SinglePass: true,
-			Mode:       ModeDesign,
-			SpecPath:   plan.SpecPathString(),
-			Worktree:   pf.WorktreePath,
-			Base:       pf.BaseBranch,
-			Iteration:  1,
-			RoundCap:   1,
-			Cap:        pf.JudgeCap,
-			Options:    wf.OptionsOf(c, opts),
+			SinglePass:  true,
+			SingleJudge: pf.SingleJudge,
+			Mode:        ModeDesign,
+			SpecPath:    plan.SpecPathString(),
+			Worktree:    pf.WorktreePath,
+			Base:        pf.BaseBranch,
+			Iteration:   1,
+			RoundCap:    1,
+			Cap:         pf.JudgeCap,
+			MinSeverity: pf.MinSeverity,
+			NFR:         pf.NFR,
+			Options:     wf.OptionsOf(c, opts),
 		}
 	})
 	designRoastGate := wf.NewCompute[DesignRoastGate](d, func(c wf.Ctx) (designRoastGateOut, error) {
@@ -175,6 +189,7 @@ func SuperDesign() *wf.Def {
 			stateOf(d, "Design"),
 			SkillPrompt("super-design/design-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
+			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
 			wf.BoundBranch("BASE_BRANCH", "{base}"),
 			wf.BoundPath("SPECS_DIR", "{integrationWorktree}/docs/superpowers/specs/{slug}"),
@@ -217,6 +232,7 @@ func SuperDesign() *wf.Def {
 			stateOf(d, "DesignRefine"),
 			SkillPrompt("super-design/design-prompt.tmpl.md"),
 			wf.Untrusted("GOAL", goalP),
+			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
 			wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRoastGate, "report")),
 			wf.As("PRIOR_PLAN", wf.Out(design)),
@@ -248,6 +264,9 @@ func SuperRoast() *wf.Def {
 	worktreeP := d.Param("worktree")
 	profileP := d.Param("profile")
 	judgeCapP := d.Param(JudgeCapParam)
+	depthP := d.Param(DepthParam)
+	minSevP := d.Param(MinSeverityParam)
+	nfrP := d.Param(NFRParam)
 	slugP := d.Param("slug")
 	runTagP := d.Param("runTag")
 	repoP := d.Param("repo")
@@ -281,31 +300,38 @@ func SuperRoast() *wf.Def {
 		if wt == "" {
 			wt = "."
 		}
+		dCfg := depthValue(c.Param(depthP))
 		return roastPre{
-			Mode:     m,
-			Target:   t,
-			SpecPath: specPath,
-			Worktree: wt,
-			Base:     c.Param(baseP),
-			Profile:  strings.TrimSpace(c.Param(profileP)),
-			Cap:      judgeCapValue(c.Param(judgeCapP)),
+			Mode:        m,
+			Target:      t,
+			SpecPath:    specPath,
+			Worktree:    wt,
+			Base:        c.Param(baseP),
+			Profile:     strings.TrimSpace(c.Param(profileP)),
+			Cap:         judgeCapValue(c.Param(judgeCapP)),
+			SingleJudge: dCfg.SingleJudge,
+			MinSeverity: minSeverityValue(c.Param(minSevP)),
+			NFR:         strings.TrimSpace(c.Param(nfrP)),
 		}, nil
 	})
 
 	roastRun := wf.NewSub[RoastRun](d, roastChild, func(c wf.Ctx) RoastInput {
 		p := wf.ComputedOf(c, pre)
 		return RoastInput{
-			SinglePass: true,
-			Mode:       p.Mode,
-			SpecPath:   p.SpecPath,
-			Worktree:   p.Worktree,
-			Base:       p.Base,
-			Target:     p.Target,
-			Iteration:  1,
-			RoundCap:   1,
-			Cap:        p.Cap,
-			Profile:    p.Profile,
-			Options:    wf.OptionsOf(c, opts),
+			SinglePass:  true,
+			SingleJudge: p.SingleJudge,
+			Mode:        p.Mode,
+			SpecPath:    p.SpecPath,
+			Worktree:    p.Worktree,
+			Base:        p.Base,
+			Target:      p.Target,
+			Iteration:   1,
+			RoundCap:    1,
+			Cap:         p.Cap,
+			MinSeverity: p.MinSeverity,
+			Profile:     p.Profile,
+			NFR:         p.NFR,
+			Options:     wf.OptionsOf(c, opts),
 		}
 	})
 

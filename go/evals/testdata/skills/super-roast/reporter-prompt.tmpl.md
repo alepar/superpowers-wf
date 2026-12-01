@@ -31,6 +31,12 @@ place.
 
 {{INPUTS}}
 
+{{#if present NFR}}
+### Non-functional requirements (NFRs)
+
+{{NFR}}
+{{/if}}
+
 ## Coverage (engine-computed)
 
 {{COVERAGE_JSON}}

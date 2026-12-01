@@ -35,10 +35,12 @@ type ReadinessFacts struct {
 	RoastDegradedWhy string `json:"roastDegradedWhy,omitempty"`
 
 	// Guard 3: zero open/dropped Blocking findings or panel gaps.
-	OpenBlocking  []ReportFinding `json:"openBlocking,omitempty"`
-	OpenShouldFix []ReportFinding `json:"openShouldFix,omitempty"`
-	NitCount      int             `json:"nitCount"`
-	PanelGaps     []string        `json:"panelGaps,omitempty"`
+	OpenBlocking            []ReportFinding `json:"openBlocking,omitempty"`
+	OpenShouldFix           []ReportFinding `json:"openShouldFix,omitempty"`
+	AddressedBlockingCount  int             `json:"addressedBlockingCount,omitempty"`
+	AddressedShouldFixCount int             `json:"addressedShouldFixCount,omitempty"`
+	NitCount                int             `json:"nitCount"`
+	PanelGaps               []string        `json:"panelGaps,omitempty"`
 
 	// SpawnGraph failed/dropped accounting across TaskGraph and FixTasks.
 	TaskGraphFailed  []string `json:"taskGraphFailed,omitempty"`
@@ -271,6 +273,10 @@ func RenderReport(f ReadinessFacts, a ReadinessAssessment) ReportDocument {
 		for _, pg := range f.PanelGaps {
 			fmt.Fprintf(&md, "- [PanelGap] %s\n", pg)
 		}
+	}
+	if f.AddressedBlockingCount > 0 || f.AddressedShouldFixCount > 0 {
+		md.WriteString(fmt.Sprintf("- %d Blocking, %d Should-fix finding(s) (addressed in final fix round, not re-roasted)\n",
+			f.AddressedBlockingCount, f.AddressedShouldFixCount))
 	}
 
 	if a.SpawnGraphFailures > 0 {

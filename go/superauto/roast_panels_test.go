@@ -324,3 +324,360 @@ func TestPerFindingPanelsTwelveFindingsSynthetic(t *testing.T) {
 	}
 	_ = panelsBeforeAllRefutesDone
 }
+
+func TestJudgeSelectMinSeverityAndWithinTierRank(t *testing.T) {
+	t.Parallel()
+
+	// Build raw findings whose pooled order differs from dedupe Rank order to
+	// verify mergeDedupeGroups sorts by Rank and judgeSelect preserves within-tier Rank order.
+	pool := []RoastRawFinding{
+		{ID: 1, RoastScoutFinding: RoastScoutFinding{Claim: "nit-low", Location: "n1.go:1", Evidence: "e"}},
+		{ID: 2, RoastScoutFinding: RoastScoutFinding{Claim: "sf-2", Location: "s2.go:1", Evidence: "e"}},
+		{ID: 3, RoastScoutFinding: RoastScoutFinding{Claim: "blk-2", Location: "b2.go:1", Evidence: "e"}},
+		{ID: 4, RoastScoutFinding: RoastScoutFinding{Claim: "sf-1", Location: "s1.go:1", Evidence: "e"}},
+		{ID: 5, RoastScoutFinding: RoastScoutFinding{Claim: "blk-1", Location: "b1.go:1", Evidence: "e"}},
+		{ID: 6, RoastScoutFinding: RoastScoutFinding{Claim: "fyi-1", Location: "f1.go:1", Evidence: "e"}},
+	}
+	groups := []RoastDedupeGroup{
+		{IDs: []int{5}, SuggestedSeverity: SeverityBlocking, Rank: 1},
+		{IDs: []int{3}, SuggestedSeverity: SeverityBlocking, Rank: 2},
+		{IDs: []int{4}, SuggestedSeverity: SeverityShouldFix, Rank: 3},
+		{IDs: []int{2}, SuggestedSeverity: SeverityShouldFix, Rank: 4},
+		{IDs: []int{1}, SuggestedSeverity: SeverityNit, Rank: 5},
+		{IDs: []int{6}, SuggestedSeverity: SeverityFYI, Rank: 6},
+	}
+	items := mergeDedupeGroups(pool, groups)
+	// Also append an empty-severity fallback item to verify fallback eligibility.
+	items = append(items, RoastFinding{ID: "F_empty", Claim: "fallback-empty", SuggestedSeverity: ""})
+
+	claims := func(fs []RoastFinding) []string {
+		out := make([]string, len(fs))
+		for i, f := range fs {
+			out[i] = f.Claim
+		}
+		return out
+	}
+
+	j, u, o := judgeSelect(items, 10, "blocking")
+	if !slices.Equal(claims(j), []string{"blk-1", "blk-2", "fallback-empty"}) {
+		t.Errorf("blocking judged = %v", claims(j))
+	}
+	if !slices.Equal(claims(u), []string{"sf-1", "sf-2", "nit-low", "fyi-1"}) || len(o) != 0 {
+		t.Errorf("blocking unjudged=%v overflowed=%v", claims(u), claims(o))
+	}
+
+	j, u, o = judgeSelect(items, 10, "should-fix")
+	if !slices.Equal(claims(j), []string{"blk-1", "blk-2", "sf-1", "sf-2", "fallback-empty"}) {
+		t.Errorf("should-fix judged = %v", claims(j))
+	}
+	if !slices.Equal(claims(u), []string{"nit-low", "fyi-1"}) || len(o) != 0 {
+		t.Errorf("should-fix unjudged=%v overflowed=%v", claims(u), claims(o))
+	}
+
+	j, u, o = judgeSelect(items, 10, "nit")
+	if !slices.Equal(claims(j), []string{"blk-1", "blk-2", "sf-1", "sf-2", "nit-low", "fallback-empty"}) {
+		t.Errorf("nit judged = %v", claims(j))
+	}
+	if !slices.Equal(claims(u), []string{"fyi-1"}) || len(o) != 0 {
+		t.Errorf("nit unjudged=%v overflowed=%v", claims(u), claims(o))
+	}
+
+	// Cap preserves severity tier + within-tier Rank order.
+	j, _, o = judgeSelect(items, 3, "should-fix")
+	if !slices.Equal(claims(j), []string{"blk-1", "blk-2", "sf-1"}) {
+		t.Errorf("capped judged = %v, want [blk-1 blk-2 sf-1]", claims(j))
+	}
+	if !slices.Equal(claims(o), []string{"sf-2", "fallback-empty"}) {
+		t.Errorf("capped overflowed = %v, want [sf-2 fallback-empty]", claims(o))
+	}
+}
+
+func TestRoastPanelVerdictQuorumOne(t *testing.T) {
+	t.Parallel()
+
+	vConfirm := roastPanelVerdict("F1", []RoastSeatVote{{Seat: "reproduce", Verdict: "CONFIRM", Severity: "Blocking"}}, 1)
+	if !vConfirm.Confirmed || vConfirm.NotVerified || vConfirm.Severity != "Blocking" {
+		t.Errorf("confirm verdict = %+v", vConfirm)
+	}
+	vReject := roastPanelVerdict("F2", []RoastSeatVote{{Seat: "reproduce", Verdict: "REJECT", Severity: "FYI"}}, 1)
+	if vReject.Confirmed || vReject.NotVerified {
+		t.Errorf("reject verdict = %+v", vReject)
+	}
+	vUnv := roastPanelVerdict("F3", []RoastSeatVote{{Seat: "reproduce", Verdict: "UNVERIFIED", Severity: "FYI"}}, 1)
+	if vUnv.Confirmed || !vUnv.NotVerified {
+		t.Errorf("unverified verdict = %+v", vUnv)
+	}
+	vLost := roastPanelVerdict("F4", nil, 1)
+	if vLost.Confirmed || !vLost.NotVerified {
+		t.Errorf("lost seat verdict = %+v", vLost)
+	}
+}
+
+func TestSingleJudgeAndDeepPanelModes(t *testing.T) {
+	t.Parallel()
+	isolate(t)
+
+	for _, tc := range []struct {
+		name              string
+		mode              RoastMode
+		singleJudge       bool
+		wantSeats         []string
+		wantRefute        bool
+		wantSeatAgreePref string
+	}{
+		{
+			name:              "single_judge_design_ground_only",
+			mode:              ModeDesign,
+			singleJudge:       true,
+			wantSeats:         []string{"ground"},
+			wantRefute:        false,
+			wantSeatAgreePref: "single-judge (ground):",
+		},
+		{
+			name:              "single_judge_pr_reproduce_only",
+			mode:              ModePR,
+			singleJudge:       true,
+			wantSeats:         []string{"reproduce"},
+			wantRefute:        false,
+			wantSeatAgreePref: "single-judge (reproduce):",
+		},
+		{
+			name:              "deep_three_judge_pr",
+			mode:              ModePR,
+			singleJudge:       false,
+			wantSeats:         []string{"ground", "reproduce", "refute"},
+			wantRefute:        true,
+			wantSeatAgreePref: "0/1 initial seats agreed, 1 refuted",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			priorID := RoastID("pkg/F1.go:10", "defect F1")
+			priorLedger := []RoastLedgerEntry{{
+				ID:       priorID,
+				Anchor:   "pkg/F1.go:10",
+				Claim:    "defect F1",
+				Severity: string(SeverityBlocking),
+				Status:   "open",
+				Round:    1,
+			}}
+
+			type (
+				RunRoast struct{}
+				Done     struct{}
+			)
+			d := wf.New("panel-mode-harness")
+			d.Param("slug")
+			d.Param("repo")
+			roastDef := Roast()
+			sub := wf.NewSub[RunRoast](d, roastDef, func(wf.Ctx) RoastInput {
+				in := RoastInput{
+					SinglePass:  true,
+					SingleJudge: tc.singleJudge,
+					Mode:        tc.mode,
+					Worktree:    "",
+					Base:        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+					Head:        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+					Target:      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa..bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+					Iteration:   2,
+					PriorLedger: priorLedger,
+					Cap:         12,
+					Options:     Options{Autonomous: true},
+				}
+				if tc.mode == ModeDesign {
+					in.SpecPath = "docs/spec.md"
+					in.Target = "docs/spec.md"
+				}
+				return in
+			})
+			done := wf.NewTerminal[Done](d, wf.Success)
+			sub.Exits(
+				wf.OnExit[RoastConverged](sub.To(done, "converged")),
+				wf.OnExit[RoastNotConverged](sub.To(done, "not-converged")),
+				wf.OnExit[RoastCapped](sub.To(done, "capped")),
+				wf.OnExit[RoastDegraded](sub.To(done, "degraded")),
+			)
+
+			repo := preflightReadyRepo(t, "main")
+			reg := wf.NewAdapters()
+			for _, rt := range []wf.AdapterRuntime{fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{})} {
+				if err := reg.Register(rt); err != nil {
+					t.Fatal(err)
+				}
+			}
+			stateDir := filepath.Join(t.TempDir(), "state")
+			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
+				Defs:      []*wf.Def{d},
+				Assets:    skillsRootDir(t),
+				Harness:   "claude",
+				Workspace: repo,
+				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
+			})
+			runID, err := x.Run(d, map[string]string{"slug": "demo", "repo": "."}, Options{Autonomous: true})
+			if err != nil {
+				t.Fatalf("start run: %v", err)
+			}
+
+			seenSeats := map[string]bool{}
+			var identities []string
+			scoutPosted := false
+			for range 200 {
+				ins, err := x.Next(runID, "")
+				if err != nil {
+					t.Fatalf("next: %v", err)
+				}
+				if len(ins) == 0 {
+					continue
+				}
+				if ins[0].Kind == wf.InstructionEnded {
+					break
+				}
+				for _, in := range ins {
+					if in.Kind != wf.InstructionAgent {
+						continue
+					}
+					var out json.RawMessage
+					switch {
+					case strings.HasSuffix(in.State, "RoastScoutRun"):
+						if !scoutPosted {
+							scoutPosted = true
+							if tc.singleJudge {
+								out = json.RawMessage(`{"findings":[
+									{"claim":"defect F1","location":"pkg/F1.go:10","category":"correctness","external":false,"evidence":"e1","kind":"ISSUE"},
+									{"claim":"defect F2","location":"pkg/F2.go:10","category":"correctness","external":false,"evidence":"e2","kind":"ISSUE"},
+									{"claim":"defect F3","location":"pkg/F3.go:10","category":"correctness","external":false,"evidence":"e3","kind":"ISSUE"},
+									{"claim":"defect F4","location":"pkg/F4.go:10","category":"correctness","external":false,"evidence":"e4","kind":"ISSUE"}
+								]}`)
+							} else {
+								out = json.RawMessage(`{"findings":[
+									{"claim":"defect F1","location":"pkg/F1.go:10","category":"correctness","external":false,"evidence":"e1","kind":"ISSUE"}
+								]}`)
+							}
+						} else {
+							out = json.RawMessage(`{"findings":[]}`)
+						}
+					case strings.HasSuffix(in.State, "RoastDedupe"):
+						var pool []struct {
+							ID    int    `json:"id"`
+							Claim string `json:"claim"`
+						}
+						_ = json.Unmarshal([]byte(in.Inputs["FINDINGS_JSON"]), &pool)
+						var groups []map[string]any
+						for i, p := range pool {
+							g := map[string]any{
+								"ids":               []int{p.ID},
+								"suggestedSeverity": "Blocking",
+								"rank":              i + 1,
+							}
+							if p.Claim == "defect F1" {
+								g["ledgerId"] = priorID
+							}
+							groups = append(groups, g)
+						}
+						out, _ = json.Marshal(map[string]any{"groups": groups})
+					case strings.HasSuffix(in.State, "RoastSeatJudge"):
+						writeAllocatedVoteMD(t, in)
+						var seat RoastSeat
+						_ = json.Unmarshal([]byte(in.Inputs["FINDING_JSON"]), &seat)
+						seenSeats[seat.Name] = true
+						fid := seat.Finding.ID
+						if tc.singleJudge {
+							switch fid {
+							case "F1":
+								out = json.RawMessage(`{"verdict":"CONFIRM","severity":"Blocking","evidence":"confirmed single"}`)
+							case "F2":
+								out = json.RawMessage(`{"verdict":"REJECT","severity":"FYI","evidence":"rejected single"}`)
+							case "F3":
+								out = json.RawMessage(`{"verdict":"UNVERIFIED","severity":"FYI","evidence":"unverified single"}`)
+							case "F4":
+								if _, serr := x.FailedAs(runID, in.Name, "seat dead", wf.FailBlocked); serr != nil {
+									t.Fatalf("submit dead seat: %v", serr)
+								}
+								continue
+							}
+						} else {
+							switch seat.Name {
+							case "ground":
+								out = json.RawMessage(`{"verdict":"CONFIRM","severity":"Blocking","evidence":"ground confirmed"}`)
+							case "reproduce":
+								out = json.RawMessage(`{"verdict":"REJECT","severity":"FYI","evidence":"reproduce rejected"}`)
+							case "refute":
+								out = json.RawMessage(`{"verdict":"CONFIRM","severity":"Blocking","evidence":"refute confirmed"}`)
+							}
+						}
+					case strings.HasSuffix(in.State, "RoastIdentityJudge"):
+						var pair RoastIdentityPair
+						_ = json.Unmarshal([]byte(in.Inputs["IDENTITY_JSON"]), &pair)
+						identities = append(identities, pair.Key)
+						out = json.RawMessage(`{"sameDefect":"yes"}`)
+					case strings.HasSuffix(in.State, "RoastReport"):
+						var pkts []struct {
+							Finding      RoastFinding    `json:"finding"`
+							Votes        []RoastSeatVote `json:"votes"`
+							DefaultRoute string          `json:"defaultRoute"`
+							Severity     string          `json:"severity"`
+							LedgerID     string          `json:"ledgerId"`
+						}
+						_ = json.Unmarshal([]byte(in.Inputs["PACKETS_JSON"]), &pkts)
+						var verdicts []RoastPanelVerdict
+						for _, p := range pkts {
+							verdicts = append(verdicts, RoastPanelVerdict{
+								Finding:          p.Finding.ID,
+								Confirmed:        p.DefaultRoute == "confirmed",
+								NotVerified:      p.DefaultRoute == "unverified",
+								Severity:         p.Severity,
+								Votes:            p.Votes,
+								ApprovedLedgerID: p.LedgerID,
+							})
+						}
+						var itemsMap map[string]RoastFinding
+						_ = json.Unmarshal([]byte(in.Inputs["ITEMS_JSON"]), &itemsMap)
+						fb := buildFallbackReport(verdicts, itemsMap, nil, nil, in.Inputs["SEAT_AGREEMENT"], false)
+						out, _ = json.Marshal(fb)
+					}
+					if _, serr := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); serr != nil {
+						t.Fatalf("submit %s: %v", in.State, serr)
+					}
+				}
+			}
+
+			var gotSeats []string
+			for s := range seenSeats {
+				gotSeats = append(gotSeats, s)
+			}
+			slices.Sort(gotSeats)
+			slices.Sort(tc.wantSeats)
+			if !slices.Equal(gotSeats, tc.wantSeats) {
+				t.Errorf("spawned seats = %v, want %v", gotSeats, tc.wantSeats)
+			}
+			if seenSeats["refute"] != tc.wantRefute {
+				t.Errorf("refute spawned = %v, want %v", seenSeats["refute"], tc.wantRefute)
+			}
+			if !slices.Equal(identities, []string{"F1"}) {
+				t.Errorf("identities = %v, want [F1]", identities)
+			}
+
+			recs, err := wf.ReadJournal(stateDir, runID)
+			if err != nil {
+				t.Fatalf("read journal: %v", err)
+			}
+			var rr RoastResult
+			for _, r := range recs {
+				var d wf.ChildSettledData
+				if r.Kind == wf.JournalChildSettled && json.Unmarshal(r.Data, &d) == nil && d.State == "RunRoast" {
+					_ = json.Unmarshal(d.Result, &rr)
+				}
+			}
+			if !strings.HasPrefix(rr.Report.SeatAgreement, tc.wantSeatAgreePref) {
+				t.Errorf("SeatAgreement = %q, want prefix %q", rr.Report.SeatAgreement, tc.wantSeatAgreePref)
+			}
+			if tc.singleJudge {
+				if rr.Blocking != 1 || len(rr.Report.Confirmed) != 1 || len(rr.Report.Rejected) != 1 {
+					t.Errorf("single-judge counts: blocking=%d confirmed=%d rejected=%d", rr.Blocking, len(rr.Report.Confirmed), len(rr.Report.Rejected))
+				}
+				if len(rr.PanelGaps) < 2 {
+					t.Errorf("expected panel gaps for F3 (unverified) and F4 (dead seat), got %v", rr.PanelGaps)
+				}
+			}
+		})
+	}
+}
