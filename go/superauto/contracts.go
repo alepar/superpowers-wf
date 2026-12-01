@@ -71,6 +71,8 @@ const (
 	AssessmentPath      = "assessment.json"
 	StatusSnapshotPath  = "status.json"
 	HandbackPath        = "handback.md"
+	DesignGateBriefPath = "design-gate-{visit}.md"
+	DesignFeedbackPath  = "design-feedback-{visit}.md"
 	LandInfraDiagPath   = "land-infra-{taskSlug}.txt"
 	BaseRecordPath      = RunMDPath + "#base"
 	WorktreeRecordPath  = RunMDPath + "#integrationWorktree"
@@ -331,6 +333,16 @@ const (
 )
 
 var DesignOutcomes = []DesignOutcome{DesignReadyOutcome, DesignStoppedOutcome}
+
+type DesignGateAnswer string
+
+const (
+	DesignGateApprove DesignGateAnswer = "approve"
+	DesignGateRevise  DesignGateAnswer = "revise"
+	DesignGateAbort   DesignGateAnswer = "abort"
+)
+
+var DesignGateAnswers = []DesignGateAnswer{DesignGateApprove, DesignGateRevise, DesignGateAbort}
 
 type DesignResult struct {
 	Outcome  DesignOutcome `json:"outcome"`

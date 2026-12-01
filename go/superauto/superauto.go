@@ -28,27 +28,31 @@ const (
 )
 
 type preflightInfo struct {
-	BaseBranch      string `json:"baseBranch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
-	BaseCommit      string `json:"baseCommit" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
-	BeadOrEpicID    string `json:"beadOrEpicId"`
-	ReviewedHead    string `json:"reviewedHead" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
-	WorktreePath    string `json:"worktreePath" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
-	IntegrationBr   string `json:"integrationBr" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
-	SuiteCommand    string `json:"suiteCmd"`
-	BuildCommand    string `json:"buildCmd"`
-	JudgeCap        int    `json:"judgeCap"`
-	MaxRoastRounds  int    `json:"maxRoastRounds"`
-	SingleJudge     bool   `json:"singleJudge"`
-	MinSeverity     string `json:"minSeverity"`
-	NFR             string `json:"nfr,omitempty"`
-	SkillVersion    string `json:"skillVersion"`
-	PluginRepo      string `json:"pluginRepo"`
-	PluginRef       string `json:"pluginRef"`
-	Network         string `json:"network"`
-	ToolchainCache  string `json:"toolchainCache"`
-	Tools           string `json:"tools"`
-	RunTag          string `json:"runTag"`
-	MeasurementExec string `json:"measurementExecutable"`
+	BaseBranch        string `json:"baseBranch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+	BaseCommit        string `json:"baseCommit" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
+	BeadOrEpicID      string `json:"beadOrEpicId"`
+	ReviewedHead      string `json:"reviewedHead" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
+	WorktreePath      string `json:"worktreePath" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
+	IntegrationBr     string `json:"integrationBr" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+	SuiteCommand      string `json:"suiteCmd"`
+	BuildCommand      string `json:"buildCmd"`
+	JudgeCap          int    `json:"judgeCap"`
+	MaxRoastRounds    int    `json:"maxRoastRounds"`
+	SingleJudge       bool   `json:"singleJudge"`
+	DesignSingleJudge bool   `json:"designSingleJudge,omitempty"`
+	SkipDesignRoast   bool   `json:"skipDesignRoast,omitempty"`
+	SkipCodeRoast     bool   `json:"skipCodeRoast,omitempty"`
+	DesignMode        string `json:"designMode,omitempty"`
+	MinSeverity       string `json:"minSeverity"`
+	NFR               string `json:"nfr,omitempty"`
+	SkillVersion      string `json:"skillVersion"`
+	PluginRepo        string `json:"pluginRepo"`
+	PluginRef         string `json:"pluginRef"`
+	Network           string `json:"network"`
+	ToolchainCache    string `json:"toolchainCache"`
+	Tools             string `json:"tools"`
+	RunTag            string `json:"runTag"`
+	MeasurementExec   string `json:"measurementExecutable"`
 }
 
 func (pf preflightInfo) maxRoastRounds() int {
@@ -104,25 +108,29 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	landTaskDef := landTaskChild()
 
 	type (
-		Preflight       struct{}
-		Workspace       struct{}
-		Design          struct{}
-		DesignRoast     struct{}
-		DesignRoastGate struct{}
-		DesignRefine    struct{}
-		TaskGraph       struct{}
-		TaskGraphExit   struct{}
-		RoastCode       struct{}
-		FixDecision     struct{}
-		StepBack        struct{}
-		FixTasks        struct{}
-		FixTasksExit    struct{}
-		VerifySuite     struct{}
-		VerifyBuild     struct{}
-		Assess          struct{}
-		Finish          struct{}
-		Done            struct{}
-		StopHard        struct{}
+		Preflight          struct{}
+		Workspace          struct{}
+		Design             struct{}
+		DesignRoast        struct{}
+		DesignRoastGate    struct{}
+		DesignFeedbackPrep struct{}
+		DesignRefinePrep   struct{}
+		DesignRefine       struct{}
+		DesignExit         struct{}
+		DesignGate         struct{}
+		TaskGraph          struct{}
+		TaskGraphExit      struct{}
+		RoastCode          struct{}
+		FixDecision        struct{}
+		StepBack           struct{}
+		FixTasks           struct{}
+		FixTasksExit       struct{}
+		VerifySuite        struct{}
+		VerifyBuild        struct{}
+		Assess             struct{}
+		Finish             struct{}
+		Done               struct{}
+		StopHard           struct{}
 	)
 
 	d := wf.New(entryName).Version(2).Assets(buildAssets()).Describe(desc)
@@ -142,13 +150,17 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	toolsP := d.Param("tools")
 	judgeCapP := d.Param(JudgeCapParam)
 	depthP := d.Param(DepthParam)
+	codeRoastP := d.Param(CodeRoastParam)
 	minSevP := d.Param(MinSeverityParam)
 	nfrP := d.Param(NFRParam)
 	skillVerP := d.Param("skillVersion")
 	var pluginRepoP, pluginRefP wf.Param
+	var designRoastP, designModeP wf.Param
 	if !epicRequired {
 		pluginRepoP = d.Param("pluginRepo")
 		pluginRefP = d.Param("pluginRef")
+		designRoastP = d.Param(DesignRoastParam)
+		designModeP = d.Param(DesignModeParam)
 	}
 	networkP := d.Param("network")
 	cacheP := d.Param("toolchainCache")
@@ -158,6 +170,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	fixRound := d.Counter("fixRound")
 	roastRound := d.Counter("roastRound")
 	stepBackCount := d.Counter("stepBackCount")
+	designGateCount := d.Counter("designGateCount")
+	designReviseCount := d.Counter("designReviseCount")
 	verifyRan := d.Counter("verifyRan")
 	verifyFailed := d.Counter("verifyFailed")
 	buildFailed := d.Counter("verifyBuildFailed")
@@ -175,34 +189,42 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		slug := c.Param(slugP)
 		_ = c.Param(repoP)
-		var pRepo, pRef string
+		var pRepo, pRef, drRaw, dmRaw string
 		if !epicRequired {
 			pRepo = c.Param(pluginRepoP)
 			pRef = c.Param(pluginRefP)
+			drRaw = c.Param(designRoastP)
+			dmRaw = c.Param(designModeP)
 		}
-		dCfg := depthValue(c.Param(depthP))
+		depthRaw := c.Param(depthP)
+		designCfg := resolvePhaseRoast(DesignRoastParam, drRaw, depthRaw, DefaultDesignRoast)
+		codeCfg := resolvePhaseRoast(CodeRoastParam, c.Param(codeRoastP), depthRaw, DefaultCodeRoast)
 		return preflightInfo{
-			BaseBranch:      c.Param(baseP),
-			BaseCommit:      strings.TrimSpace(mb),
-			BeadOrEpicID:    beadOrEpic,
-			ReviewedHead:    "",
-			WorktreePath:    path.Join(".worktrees/super-auto", slug),
-			IntegrationBr:   topSkillBranchPrefix + slug,
-			SuiteCommand:    c.Param(suiteP),
-			BuildCommand:    strings.TrimSpace(c.Param(buildP)),
-			JudgeCap:        judgeCapValue(c.Param(judgeCapP)),
-			MaxRoastRounds:  dCfg.MaxRoastRounds,
-			SingleJudge:     dCfg.SingleJudge,
-			MinSeverity:     minSeverityValue(c.Param(minSevP)),
-			NFR:             strings.TrimSpace(c.Param(nfrP)),
-			SkillVersion:    c.Param(skillVerP),
-			PluginRepo:      pRepo,
-			PluginRef:       pRef,
-			Network:         c.Param(networkP),
-			ToolchainCache:  c.Param(cacheP),
-			Tools:           c.Param(toolsP),
-			RunTag:          c.Param(runTagP),
-			MeasurementExec: c.Param(measP),
+			BaseBranch:        c.Param(baseP),
+			BaseCommit:        strings.TrimSpace(mb),
+			BeadOrEpicID:      beadOrEpic,
+			ReviewedHead:      "",
+			WorktreePath:      path.Join(".worktrees/super-auto", slug),
+			IntegrationBr:     topSkillBranchPrefix + slug,
+			SuiteCommand:      c.Param(suiteP),
+			BuildCommand:      strings.TrimSpace(c.Param(buildP)),
+			JudgeCap:          judgeCapValue(c.Param(judgeCapP)),
+			MaxRoastRounds:    codeCfg.MaxRoastRounds,
+			SingleJudge:       codeCfg.SingleJudge,
+			DesignSingleJudge: designCfg.SingleJudge,
+			SkipDesignRoast:   designCfg.Off,
+			SkipCodeRoast:     codeCfg.Off,
+			DesignMode:        normalizeDesignMode(dmRaw),
+			MinSeverity:       minSeverityValue(c.Param(minSevP)),
+			NFR:               strings.TrimSpace(c.Param(nfrP)),
+			SkillVersion:      c.Param(skillVerP),
+			PluginRepo:        pRepo,
+			PluginRef:         pRef,
+			Network:           c.Param(networkP),
+			ToolchainCache:    c.Param(cacheP),
+			Tools:             c.Param(toolsP),
+			RunTag:            c.Param(runTagP),
+			MeasurementExec:   c.Param(measP),
 		}, nil
 	}).Observes(baseProbe)
 
@@ -227,7 +249,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		plan := wf.OutputOf(c, design)
 		return RoastInput{
 			SinglePass:  true,
-			SingleJudge: pf.SingleJudge,
+			SingleJudge: pf.DesignSingleJudge,
 			Mode:        ModeDesign,
 			SpecPath:    plan.SpecPathString(),
 			Worktree:    pf.WorktreePath,
@@ -248,15 +270,44 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}, nil
 	})
 
-	// 5. DesignRefine (conditional, Agent, TierStrong)
+	// 5. DesignRefine (conditional, Agent, TierStrong) and interactive DesignGate
 	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong)).GitAuthority(GitAuthorityFor())
-
 	activeDesignPlan := func(c wf.Ctx) DesignPlan {
 		if rp := wf.OutputOf(c, designRefine); rp.Summary != "" || rp.RequirementConflict != nil {
 			return rp
 		}
 		return wf.OutputOf(c, design)
 	}
+
+	feedbackObs := observeDesignFeedback()
+	designFeedbackPrep := wf.NewCompute[DesignFeedbackPrep](d, func(c wf.Ctx) (designFeedbackOut, error) {
+		return readDesignFeedback(c, feedbackObs)
+	}).Observes(feedbackObs)
+	designRefinePrep := wf.NewCompute[DesignRefinePrep](d, func(c wf.Ctx) (designRefinePrepOut, error) {
+		return buildDesignRefinePrep(activeDesignPlan(c), wf.ComputedOf(c, designRoastGate).Report, c.Count(designReviseCount), wf.ComputedOf(c, designFeedbackPrep).Feedback), nil
+	})
+
+	designExit := wf.NewCompute[DesignExit](d, func(c wf.Ctx) (designExitOut, error) {
+		pf := wf.ComputedOf(c, preflight)
+		interactive := isInteractiveDesign(pf.DesignMode, wf.OptionsOf(c, opts))
+		visit := 1 + c.Count(designGateCount)
+		out := designExitOut{
+			Interactive: interactive,
+			Visit:       visit,
+		}
+		if interactive {
+			out.Brief = renderDesignGateBrief(activeDesignPlan(c), pf.WorktreePath, visit)
+		}
+		return out, nil
+	})
+	designGateArt := wf.NewArtifact[string](designExit, "design-gate-brief", inRecords(DesignGateBriefPath))
+	designGateEnum := wf.NewEnum(d, "design-gate-answer", DesignGateAnswers...)
+	designGate := wf.NewGate[DesignGate, DesignGateAnswer](
+		d,
+		designGateQuestion,
+		designGateEnum,
+		wf.Reserved,
+	).Presents(designGateArt)
 
 	// 6. TaskGraph (wf.SpawnGraph)
 	taskGraph := wf.NewSpawnGraph[TaskGraph](d, func(c wf.Ctx) (wf.GraphSpec, error) {
@@ -532,7 +583,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			BuildConfigured:         buildConfigured,
 			BuildGreen:              buildGreen,
 			SuiteError:              suiteErr,
-			SkipCodeRoast:           o.SkipCodeRoast,
+			SkipCodeRoast:           o.SkipCodeRoast || pf.SkipCodeRoast,
 			RoastRan:                roastRan,
 			ReviewedSHA:             reviewedSHA,
 			ReviewedAncestor:        reviewedAncestor,
@@ -627,35 +678,43 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	)
 	dToConflict := design.To(assess, "requirement conflict in design").Optional().With(statusSnapEff())
 	dToRoast := design.To(designRoast, "design roast")
-	dToGraph := design.To(taskGraph, "skip design roast: task graph")
+	dToExit := design.To(designExit, "skip design roast: check design gate")
 	design.Route(func(p DesignPlan, c wf.Ctx) wf.Edge[Design] {
 		if p.RequirementConflict != nil {
 			return dToConflict
 		}
 		o := wf.OptionsOf(c, opts)
-		if !o.SkipPlanRoast && !o.PlanOneShot {
+		pf := wf.ComputedOf(c, preflight)
+		if !o.SkipPlanRoast && !o.PlanOneShot && !pf.SkipDesignRoast {
 			return dToRoast
 		}
-		return dToGraph
-	}, dToConflict, dToRoast, dToGraph)
+		return dToExit
+	}, dToConflict, dToRoast, dToExit)
 
-	// DesignRoast -> DesignRefine if confirmed Blocking, else TaskGraph
+	// DesignRoast -> DesignRefine if confirmed Blocking, else DesignExit
 	designRoast.Exits(
-		wf.OnExit[RoastConverged](designRoast.To(taskGraph, "design roast converged")),
-		wf.OnExit[RoastDegraded](designRoast.To(taskGraph, "design roast degraded: advisory")),
+		wf.OnExit[RoastConverged](designRoast.To(designExit, "design roast converged")),
+		wf.OnExit[RoastDegraded](designRoast.To(designExit, "design roast degraded: advisory")),
 		wf.OnExit[RoastNotConverged](designRoast.To(designRoastGate, "check blocking findings")),
 		wf.OnExit[RoastCapped](designRoast.To(designRoastGate, "check blocking findings")),
 	)
-	drToRefine := designRoastGate.To(designRefine, "design roast found blocking issues")
-	drToGraph := designRoastGate.To(taskGraph, "design roast advisory only")
+	drToRefine := designRoastGate.To(designRefinePrep, "design roast found blocking issues")
+	drToExit := designRoastGate.To(designExit, "design roast advisory only")
 	designRoastGate.Route(func(g designRoastGateOut, _ wf.Ctx) wf.Edge[DesignRoastGate] {
 		if g.Blocking {
 			return drToRefine
 		}
-		return drToGraph
-	}, drToRefine, drToGraph)
+		return drToExit
+	}, drToRefine, drToExit)
 
-	// DesignRefine
+	// DesignFeedbackPrep -> DesignRefinePrep -> DesignRefine
+	designFeedbackPrep.ThenTo(designRefinePrep, "design feedback read")
+	designFeedbackPrep.Retry(wf.Attempts(1, designFeedbackPrep.To(stopHard, "design feedback read failed").Ends(endsEnvironment)).
+		OnClass(wf.Unavailable, designFeedbackPrep.To(stopHard, "design feedback read unavailable").Ends(endsEnvironment)).
+		OnClass(wf.Blocked, designFeedbackPrep.To(stopHard, "design feedback read blocked").Ends(endsEnvironment)))
+
+	designRefinePrep.ThenTo(designRefine, "design refine inputs ready")
+	wf.MaxVisits(wf.Const(3), designRefine.To(stopHard, "design revision limit reached").Ends(endsCap))
 	designRefine.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "DesignRefine"),
@@ -663,21 +722,44 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
-			wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRoastGate, "report")),
-			wf.As("PRIOR_PLAN", wf.Out(design)),
+			wf.OptionalInput(wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRefinePrep, "findings"))),
+			wf.OptionalInput(wf.Untrusted("DESIGN_FEEDBACK", wf.OutField(designRefinePrep, "feedback"))),
+			wf.As("PRIOR_PLAN", wf.OutField(designRefinePrep, "priorPlan")),
 		).Section("refine"),
-		wf.Attempts(3, designRefine.To(taskGraph, "design refine exhausted: proceed with initial plan")).
-			OnClass(wf.Blocked, designRefine.To(taskGraph, "design refine blocked: proceed with initial plan")),
+		wf.Attempts(3, designRefine.To(designExit, "design refine exhausted: proceed with initial plan")).
+			OnClass(wf.Blocked, designRefine.To(designExit, "design refine blocked: proceed with initial plan")),
 		designPlanCheck(),
 	)
 	drfToConflict := designRefine.To(assess, "requirement conflict in design refine").Optional().With(statusSnapEff())
-	drfToGraph := designRefine.To(taskGraph, "refined design ready")
+	drfToExit := designRefine.To(designExit, "refined design ready")
 	designRefine.Route(func(p DesignPlan, _ wf.Ctx) wf.Edge[DesignRefine] {
 		if p.RequirementConflict != nil {
 			return drfToConflict
 		}
-		return drfToGraph
-	}, drfToConflict, drfToGraph)
+		return drfToExit
+	}, drfToConflict, drfToExit)
+
+	// DesignExit -> (DesignGate | TaskGraph)
+	deToGate := designExit.To(designGate, "interactive design: await approval").With(
+		designGateCount.Inc(),
+		writeDesignGateBriefEffect(),
+	)
+	deToGraph := designExit.To(taskGraph, "autonomous design: task graph")
+	designExit.Route(func(g designExitOut, _ wf.Ctx) wf.Edge[DesignExit] {
+		if g.Interactive {
+			return deToGate
+		}
+		return deToGraph
+	}, deToGate, deToGraph)
+	designExit.Retry(wf.Attempts(1, designExit.To(stopHard, "design gate brief write failed").Ends(endsEnvironment)).
+		OnClass(wf.Blocked, designExit.To(stopHard, "design gate brief write blocked").Ends(endsEnvironment)).
+		OnClass(wf.Unavailable, designExit.To(stopHard, "design gate brief write unavailable").Ends(endsEnvironment)))
+
+	designGate.Answers(
+		wf.On(DesignGateApprove, designGate.To(taskGraph, "design approved")),
+		wf.On(DesignGateRevise, designGate.To(designFeedbackPrep, "revise design").With(designReviseCount.Inc())),
+		wf.On(DesignGateAbort, designGate.To(stopHard, "design aborted").Ends(wf.Stopped, endsHuman)),
+	)
 
 	// TaskGraph -> TaskGraphExit -> (Assess | VerifySuite | RoastCode)
 	taskGraph.Join(wf.AllSettled(), taskGraph.To(taskGraphExit, "task graph settled"), taskGraph.To(taskGraphExit, "task graph partial"))
@@ -688,7 +770,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		if len(s.Conflicts) > 0 {
 			return tgToConflict
 		}
-		if wf.OptionsOf(c, opts).SkipCodeRoast {
+		pf := wf.ComputedOf(c, preflight)
+		if wf.OptionsOf(c, opts).SkipCodeRoast || pf.SkipCodeRoast {
 			return tgToVerify
 		}
 		return tgToRoast
@@ -785,13 +868,10 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	verifyBuild.Retry(wf.Attempts(1, vbToAssessRed).OnClass(wf.Blocked, vbToAssessRed).OnClass(wf.Unavailable, vbToAssessRed))
 
 	// Assess -> Finish (atomic single write of report.md, assessment.json, handback.md)
-	const atomicWriteScript = `set -euo pipefail
-mkdir -p "$(dirname "$1")"
-cat > "$1.tmp" && mv "$1.tmp" "$1"`
 	writeRecordEffect := func(keyName, recPath, tmplField string) wf.Effect {
 		return shell.Effect(
 			wf.KeyWith(keyName, wf.Template("{slug}"), wf.Template("{run}")),
-			shell.RunWith("bash", "-c", atomicWriteScript, keyName, effectRecordPath(recPath)).WithStdinTemplate(wf.Template("{"+tmplField+"}")),
+			shell.RunWith("bash", "-c", atomicWriteRecordScript, keyName, effectRecordPath(recPath)).WithStdinTemplate(wf.Template("{"+tmplField+"}")),
 		)
 	}
 	assess.Then(assess.To(finish, "report and assessment written").With(

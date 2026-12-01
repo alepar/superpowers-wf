@@ -35,7 +35,8 @@ The slug (from the goal), run tag, base (the current branch) and tools are deriv
 
 ## Options
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superdesign` lists each param with its default and source.
-- `--param depth=quick|standard|deep` (default `standard`; `quick`/`standard`: 1 judge; `deep`: 3-judge panel). `--param min-severity=blocking|should-fix|nit` (default `should-fix`). `--param judge-cap=<1..100>` (default `100`). `--param nfr='<text or @path>'` sets NFRs for design and roast severity.
+- `--param design-mode=autonomous|interactive` (default `autonomous`; `interactive` pauses at `DesignGate` for approve/revise/abort). `--param design-roast=off|quick|standard|deep` (default `standard`; `quick`/`standard`: 1 judge; `deep`: 3-judge panel); `--param depth=quick|standard|deep` sets unset roast depth.
+- `--param min-severity=blocking|should-fix|nit` (default `should-fix`). `--param judge-cap=<1..100>` (default `100`). `--param nfr='<text or @path>'` sets NFRs for design and roast severity.
 - Models the person names ("sonnet for everything", "opus for review"): `.superpowers/bin/super models superdesign` prints the run flag, its keys, the steps each tier runs and the steps that keep their own effort. Map their words to keys; before starting, state the map back quoting, for each changed tier, the steps that output lists under it, and get their confirmation when that is broader than their words or names a tier this entry does not use.
 - `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on; `"scouts": "both"` also runs every roast's scouts on the other model family, through the `spawn` command `next` prints (see super-roast).
 - The binary resolves prompts and scripts; old `skillsRoot` params do not select them.

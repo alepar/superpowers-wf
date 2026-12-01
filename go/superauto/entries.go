@@ -47,14 +47,18 @@ func SuperCode() *wf.Def {
 // optional DesignRoast -> conditional DesignRefine -> Done.
 func SuperDesign() *wf.Def {
 	type (
-		Preflight       struct{}
-		Workspace       struct{}
-		Design          struct{}
-		DesignRoast     struct{}
-		DesignRoastGate struct{}
-		DesignRefine    struct{}
-		Done            struct{}
-		StopHard        struct{}
+		Preflight          struct{}
+		Workspace          struct{}
+		Design             struct{}
+		DesignRoast        struct{}
+		DesignRoastGate    struct{}
+		DesignFeedbackPrep struct{}
+		DesignRefinePrep   struct{}
+		DesignRefine       struct{}
+		DesignExit         struct{}
+		DesignGate         struct{}
+		Done               struct{}
+		StopHard           struct{}
 	)
 
 	d := wf.New(EntrySuperDesign).Version(2).Assets(buildAssets()).Describe(describeDesign)
@@ -72,6 +76,8 @@ func SuperDesign() *wf.Def {
 	toolsP := d.Param("tools")
 	judgeCapP := d.Param(JudgeCapParam)
 	depthP := d.Param(DepthParam)
+	designRoastP := d.Param(DesignRoastParam)
+	designModeP := d.Param(DesignModeParam)
 	minSevP := d.Param(MinSeverityParam)
 	nfrP := d.Param(NFRParam)
 	skillVerP := d.Param("skillVersion")
@@ -79,6 +85,9 @@ func SuperDesign() *wf.Def {
 	cacheP := d.Param("toolchainCache")
 	measP := d.Param(measurementExecutableParam)
 	d.RunKey(slugP)
+
+	designGateCount := d.Counter("designGateCount")
+	designReviseCount := d.Counter("designReviseCount")
 
 	roastChild := Roast()
 	baseProbe := git.MergeBase("{repo}", "{base}", "HEAD")
@@ -94,24 +103,27 @@ func SuperDesign() *wf.Def {
 		}
 		slug := c.Param(slugP)
 		_ = c.Param(repoP)
-		dCfg := depthValue(c.Param(depthP))
+		designCfg := resolvePhaseRoast(DesignRoastParam, c.Param(designRoastP), c.Param(depthP), DefaultDesignRoast)
 		return preflightInfo{
-			BaseBranch:      c.Param(baseP),
-			BaseCommit:      strings.TrimSpace(mb),
-			BeadOrEpicID:    beadOrEpic,
-			WorktreePath:    path.Join(".worktrees/super-auto", slug),
-			IntegrationBr:   topSkillBranchPrefix + slug,
-			JudgeCap:        judgeCapValue(c.Param(judgeCapP)),
-			MaxRoastRounds:  dCfg.MaxRoastRounds,
-			SingleJudge:     dCfg.SingleJudge,
-			MinSeverity:     minSeverityValue(c.Param(minSevP)),
-			NFR:             strings.TrimSpace(c.Param(nfrP)),
-			SkillVersion:    c.Param(skillVerP),
-			Network:         c.Param(networkP),
-			ToolchainCache:  c.Param(cacheP),
-			Tools:           c.Param(toolsP),
-			RunTag:          c.Param(runTagP),
-			MeasurementExec: c.Param(measP),
+			BaseBranch:        c.Param(baseP),
+			BaseCommit:        strings.TrimSpace(mb),
+			BeadOrEpicID:      beadOrEpic,
+			WorktreePath:      path.Join(".worktrees/super-auto", slug),
+			IntegrationBr:     topSkillBranchPrefix + slug,
+			JudgeCap:          judgeCapValue(c.Param(judgeCapP)),
+			MaxRoastRounds:    designCfg.MaxRoastRounds,
+			SingleJudge:       designCfg.SingleJudge,
+			DesignSingleJudge: designCfg.SingleJudge,
+			SkipDesignRoast:   designCfg.Off,
+			DesignMode:        normalizeDesignMode(c.Param(designModeP)),
+			MinSeverity:       minSeverityValue(c.Param(minSevP)),
+			NFR:               strings.TrimSpace(c.Param(nfrP)),
+			SkillVersion:      c.Param(skillVerP),
+			Network:           c.Param(networkP),
+			ToolchainCache:    c.Param(cacheP),
+			Tools:             c.Param(toolsP),
+			RunTag:            c.Param(runTagP),
+			MeasurementExec:   c.Param(measP),
 		}, nil
 	}).Observes(baseProbe)
 
@@ -153,6 +165,40 @@ func SuperDesign() *wf.Def {
 		}, nil
 	})
 	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong)).GitAuthority(GitAuthorityFor())
+	activeDesignPlan := func(c wf.Ctx) DesignPlan {
+		if rp := wf.OutputOf(c, designRefine); rp.Summary != "" || rp.RequirementConflict != nil {
+			return rp
+		}
+		return wf.OutputOf(c, design)
+	}
+	feedbackObs := observeDesignFeedback()
+	designFeedbackPrep := wf.NewCompute[DesignFeedbackPrep](d, func(c wf.Ctx) (designFeedbackOut, error) {
+		return readDesignFeedback(c, feedbackObs)
+	}).Observes(feedbackObs)
+	designRefinePrep := wf.NewCompute[DesignRefinePrep](d, func(c wf.Ctx) (designRefinePrepOut, error) {
+		return buildDesignRefinePrep(activeDesignPlan(c), wf.ComputedOf(c, designRoastGate).Report, c.Count(designReviseCount), wf.ComputedOf(c, designFeedbackPrep).Feedback), nil
+	})
+	designExit := wf.NewCompute[DesignExit](d, func(c wf.Ctx) (designExitOut, error) {
+		pf := wf.ComputedOf(c, preflight)
+		interactive := isInteractiveDesign(pf.DesignMode, wf.OptionsOf(c, opts))
+		visit := 1 + c.Count(designGateCount)
+		out := designExitOut{
+			Interactive: interactive,
+			Visit:       visit,
+		}
+		if interactive {
+			out.Brief = renderDesignGateBrief(activeDesignPlan(c), pf.WorktreePath, visit)
+		}
+		return out, nil
+	})
+	designGateArt := wf.NewArtifact[string](designExit, "design-gate-brief", inRecords(DesignGateBriefPath))
+	designGateEnum := wf.NewEnum(d, "design-gate-answer", DesignGateAnswers...)
+	designGate := wf.NewGate[DesignGate, DesignGateAnswer](
+		d,
+		designGateQuestion,
+		designGateEnum,
+		wf.Reserved,
+	).Presents(designGateArt)
 
 	done := wf.NewTerminal[Done](d, wf.Success)
 	done.PartialWhen(func(c wf.Ctx) bool {
@@ -200,33 +246,41 @@ func SuperDesign() *wf.Def {
 	)
 	dToConflict := design.To(done, "requirement conflict in design")
 	dToRoast := design.To(designRoast, "design roast")
-	dToDone := design.To(done, "design complete")
+	dToExit := design.To(designExit, "skip design roast: check design gate")
 	design.Route(func(p DesignPlan, c wf.Ctx) wf.Edge[Design] {
 		if p.RequirementConflict != nil {
 			return dToConflict
 		}
 		o := wf.OptionsOf(c, opts)
-		if !o.SkipPlanRoast && !o.PlanOneShot {
+		pf := wf.ComputedOf(c, preflight)
+		if !o.SkipPlanRoast && !o.PlanOneShot && !pf.SkipDesignRoast {
 			return dToRoast
 		}
-		return dToDone
-	}, dToConflict, dToRoast, dToDone)
+		return dToExit
+	}, dToConflict, dToRoast, dToExit)
 
 	designRoast.Exits(
-		wf.OnExit[RoastConverged](designRoast.To(done, "design roast converged")),
-		wf.OnExit[RoastDegraded](designRoast.To(done, "design roast degraded: advisory")),
+		wf.OnExit[RoastConverged](designRoast.To(designExit, "design roast converged")),
+		wf.OnExit[RoastDegraded](designRoast.To(designExit, "design roast degraded: advisory")),
 		wf.OnExit[RoastNotConverged](designRoast.To(designRoastGate, "check blocking findings")),
 		wf.OnExit[RoastCapped](designRoast.To(designRoastGate, "check blocking findings")),
 	)
-	drToRefine := designRoastGate.To(designRefine, "design roast found blocking issues")
-	drToDone := designRoastGate.To(done, "design roast advisory only")
+	drToRefine := designRoastGate.To(designRefinePrep, "design roast found blocking issues")
+	drToExit := designRoastGate.To(designExit, "design roast advisory only")
 	designRoastGate.Route(func(g designRoastGateOut, _ wf.Ctx) wf.Edge[DesignRoastGate] {
 		if g.Blocking {
 			return drToRefine
 		}
-		return drToDone
-	}, drToRefine, drToDone)
+		return drToExit
+	}, drToRefine, drToExit)
 
+	designFeedbackPrep.ThenTo(designRefinePrep, "design feedback read")
+	designFeedbackPrep.Retry(wf.Attempts(1, designFeedbackPrep.To(stopHard, "design feedback read failed").Ends(endsEnvironment)).
+		OnClass(wf.Unavailable, designFeedbackPrep.To(stopHard, "design feedback read unavailable").Ends(endsEnvironment)).
+		OnClass(wf.Blocked, designFeedbackPrep.To(stopHard, "design feedback read blocked").Ends(endsEnvironment)))
+
+	designRefinePrep.ThenTo(designRefine, "design refine inputs ready")
+	wf.MaxVisits(wf.Const(3), designRefine.To(stopHard, "design revision limit reached").Ends(endsCap))
 	designRefine.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "DesignRefine"),
@@ -234,14 +288,43 @@ func SuperDesign() *wf.Def {
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
-			wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRoastGate, "report")),
-			wf.As("PRIOR_PLAN", wf.Out(design)),
+			wf.OptionalInput(wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRefinePrep, "findings"))),
+			wf.OptionalInput(wf.Untrusted("DESIGN_FEEDBACK", wf.OutField(designRefinePrep, "feedback"))),
+			wf.As("PRIOR_PLAN", wf.OutField(designRefinePrep, "priorPlan")),
 		).Section("refine"),
-		wf.Attempts(3, designRefine.To(done, "design refine exhausted: keep initial plan")).
-			OnClass(wf.Blocked, designRefine.To(done, "design refine blocked: keep initial plan")),
+		wf.Attempts(3, designRefine.To(designExit, "design refine exhausted: keep initial plan")).
+			OnClass(wf.Blocked, designRefine.To(designExit, "design refine blocked: keep initial plan")),
 		designPlanCheck(),
 	)
-	designRefine.ThenTo(done, "refined design ready")
+	drfToConflict := designRefine.To(done, "requirement conflict in design refine")
+	drfToExit := designRefine.To(designExit, "refined design ready")
+	designRefine.Route(func(p DesignPlan, _ wf.Ctx) wf.Edge[DesignRefine] {
+		if p.RequirementConflict != nil {
+			return drfToConflict
+		}
+		return drfToExit
+	}, drfToConflict, drfToExit)
+
+	deToGate := designExit.To(designGate, "interactive design: await approval").With(
+		designGateCount.Inc(),
+		writeDesignGateBriefEffect(),
+	)
+	deToDone := designExit.To(done, "autonomous design: complete")
+	designExit.Route(func(g designExitOut, _ wf.Ctx) wf.Edge[DesignExit] {
+		if g.Interactive {
+			return deToGate
+		}
+		return deToDone
+	}, deToGate, deToDone)
+	designExit.Retry(wf.Attempts(1, designExit.To(stopHard, "design gate brief write failed").Ends(endsEnvironment)).
+		OnClass(wf.Blocked, designExit.To(stopHard, "design gate brief write blocked").Ends(endsEnvironment)).
+		OnClass(wf.Unavailable, designExit.To(stopHard, "design gate brief write unavailable").Ends(endsEnvironment)))
+
+	designGate.Answers(
+		wf.On(DesignGateApprove, designGate.To(done, "design approved").Ends(wf.Success, "human approved the design")),
+		wf.On(DesignGateRevise, designGate.To(designFeedbackPrep, "revise design").With(designReviseCount.Inc())),
+		wf.On(DesignGateAbort, designGate.To(stopHard, "design aborted").Ends(wf.Stopped, endsHuman)),
+	)
 
 	return d
 }

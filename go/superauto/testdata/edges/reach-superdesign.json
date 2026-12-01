@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:e2c0f0ca37e6663d",
+ "hash": "sha256:9c9f285b871c38ca",
  "agents": {
   "total": 8,
   "noStub": 0,
@@ -52,9 +52,8 @@
    "label": "run scouts",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 5,
+   "unblocks": 4,
    "agents": [
-    "superdesign/DesignRefine",
     "superdesign/super-roast/RoastDedupe",
     "superdesign/super-roast/RoastReport",
     "superdesign/super-roast/super-roast-scout/RoastScoutRun",
@@ -68,45 +67,18 @@
    "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 4,
+   "unblocks": 3,
    "agents": [
-    "superdesign/DesignRefine",
     "superdesign/super-roast/RoastDedupe",
     "superdesign/super-roast/RoastReport",
     "superdesign/super-roast/super-roast-scout/RoastScoutRun"
    ]
   },
   {
-   "edge": "superdesign/super-roast/RoastPanels/edge[0]",
-   "from": "superdesign/super-roast/RoastPanels",
-   "to": "RoastPanelCollect",
-   "label": "panels settled",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "superdesign/DesignRefine",
-    "superdesign/super-roast/RoastReport"
-   ]
-  },
-  {
-   "edge": "superdesign/super-roast/RoastRawPool/edge[1]",
-   "from": "superdesign/super-roast/RoastRawPool",
-   "to": "RoastPanels",
-   "label": "empty pool: skip dedupe and panels",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "superdesign/DesignRefine",
-    "superdesign/super-roast/RoastReport"
-   ]
-  },
-  {
-   "edge": "superdesign/DesignRoastGate/edge[0]",
-   "from": "superdesign/DesignRoastGate",
-   "to": "DesignRefine",
-   "label": "design roast found blocking issues",
+   "edge": "superdesign/DesignExit/edge[0]",
+   "from": "superdesign/DesignExit",
+   "to": "DesignGate",
+   "label": "interactive design: await approval",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -115,10 +87,22 @@
    ]
   },
   {
-   "edge": "superdesign/super-roast/RoastFinalize/edge[2]",
-   "from": "superdesign/super-roast/RoastFinalize",
-   "to": "RoastCapped",
-   "label": "capped",
+   "edge": "superdesign/DesignFeedbackPrep/edge[0]",
+   "from": "superdesign/DesignFeedbackPrep",
+   "to": "DesignRefinePrep",
+   "label": "design feedback read",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/DesignRefine"
+   ]
+  },
+  {
+   "edge": "superdesign/DesignRefinePrep/edge[0]",
+   "from": "superdesign/DesignRefinePrep",
+   "to": "DesignRefine",
+   "label": "design refine inputs ready",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -139,15 +123,15 @@
    ]
   },
   {
-   "edge": "superdesign/super-roast/RoastPanelCollect/edge[1]",
-   "from": "superdesign/super-roast/RoastPanelCollect",
-   "to": "RoastFinalize",
-   "label": "empty findings: finalize clean report",
+   "edge": "superdesign/super-roast/RoastPanels/edge[0]",
+   "from": "superdesign/super-roast/RoastPanels",
+   "to": "RoastPanelCollect",
+   "label": "panels settled",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superdesign/DesignRefine"
+    "superdesign/super-roast/RoastReport"
    ]
   },
   {
@@ -160,6 +144,18 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-roast/RoastDedupe"
+   ]
+  },
+  {
+   "edge": "superdesign/super-roast/RoastRawPool/edge[1]",
+   "from": "superdesign/super-roast/RoastRawPool",
+   "to": "RoastPanels",
+   "label": "empty pool: skip dedupe and panels",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/super-roast/RoastReport"
    ]
   },
   {

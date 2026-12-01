@@ -146,7 +146,7 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[TaskWorkerInput](), reflect.TypeFor[TaskPrepareOut](), reflect.TypeFor[TaskWorkerOutput](), reflect.TypeFor[TaskWorkerStatus](), reflect.TypeFor[TaskWorkerResult](),
 	reflect.TypeFor[LandTaskInput](), reflect.TypeFor[LandTaskResult](), reflect.TypeFor[RebaseFixOutput](),
 	reflect.TypeFor[landState](), reflect.TypeFor[landResetOut](),
-	reflect.TypeFor[taskGraphSummary](), reflect.TypeFor[preflightInfo](), reflect.TypeFor[fixDecisionOut](), reflect.TypeFor[stepBackAdvice](), reflect.TypeFor[designRoastGateOut](), reflect.TypeFor[roastPre](),
+	reflect.TypeFor[taskGraphSummary](), reflect.TypeFor[preflightInfo](), reflect.TypeFor[fixDecisionOut](), reflect.TypeFor[stepBackAdvice](), reflect.TypeFor[designRoastGateOut](), reflect.TypeFor[designExitOut](), reflect.TypeFor[designFeedbackOut](), reflect.TypeFor[designRefinePrepOut](), reflect.TypeFor[roastPre](),
 	reflect.TypeFor[RoastInput](), reflect.TypeFor[RoastResult](), reflect.TypeFor[RoastReport](),
 	reflect.TypeFor[RoastScoutItem](), reflect.TypeFor[RoastScoutKind](), reflect.TypeFor[RoastScoutAnswer](), reflect.TypeFor[RoastScoutResult](), reflect.TypeFor[RoastScoutFinding](),
 	reflect.TypeFor[RoastRawFinding](), reflect.TypeFor[RoastDedupeGroup](), reflect.TypeFor[RoastDedupeDrop](), reflect.TypeFor[RoastDedupeGroups](),

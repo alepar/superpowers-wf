@@ -1,6 +1,6 @@
 {
  "definition": "supercode",
- "hash": "sha256:a8d1d3c6874e4a31",
+ "hash": "sha256:4790837a062b1097",
  "agents": {
   "total": 11,
   "noStub": 0,
@@ -56,9 +56,8 @@
    "label": "run scouts",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 5,
+   "unblocks": 4,
    "agents": [
-    "supercode/DesignRefine",
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastReport",
     "supercode/super-roast/super-roast-scout/RoastScoutRun",
@@ -72,45 +71,54 @@
    "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 4,
+   "unblocks": 3,
    "agents": [
-    "supercode/DesignRefine",
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastReport",
     "supercode/super-roast/super-roast-scout/RoastScoutRun"
    ]
   },
   {
-   "edge": "supercode/super-roast/RoastPanels/edge[0]",
-   "from": "supercode/super-roast/RoastPanels",
-   "to": "RoastPanelCollect",
-   "label": "panels settled",
+   "edge": "supercode/DesignExit/edge[0]",
+   "from": "supercode/DesignExit",
+   "to": "DesignGate",
+   "label": "interactive design: await approval",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 2,
+   "unblocks": 1,
    "agents": [
-    "supercode/DesignRefine",
-    "supercode/super-roast/RoastReport"
+    "supercode/DesignRefine"
    ]
   },
   {
-   "edge": "supercode/super-roast/RoastRawPool/edge[1]",
-   "from": "supercode/super-roast/RoastRawPool",
-   "to": "RoastPanels",
-   "label": "empty pool: skip dedupe and panels",
+   "edge": "supercode/DesignExit/edge[1]",
+   "from": "supercode/DesignExit",
+   "to": "TaskGraph",
+   "label": "autonomous design: task graph",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 2,
+   "unblocks": 1,
    "agents": [
-    "supercode/DesignRefine",
-    "supercode/super-roast/RoastReport"
+    "supercode/StepBack"
    ]
   },
   {
-   "edge": "supercode/DesignRoastGate/edge[0]",
-   "from": "supercode/DesignRoastGate",
+   "edge": "supercode/DesignFeedbackPrep/edge[0]",
+   "from": "supercode/DesignFeedbackPrep",
+   "to": "DesignRefinePrep",
+   "label": "design feedback read",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/DesignRefine"
+   ]
+  },
+  {
+   "edge": "supercode/DesignRefinePrep/edge[0]",
+   "from": "supercode/DesignRefinePrep",
    "to": "DesignRefine",
-   "label": "design roast found blocking issues",
+   "label": "design refine inputs ready",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -155,18 +163,6 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/RoastFinalize/edge[2]",
-   "from": "supercode/super-roast/RoastFinalize",
-   "to": "RoastCapped",
-   "label": "capped",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/DesignRefine"
-   ]
-  },
-  {
    "edge": "supercode/super-roast/RoastPanelCollect/edge[0]",
    "from": "supercode/super-roast/RoastPanelCollect",
    "to": "RoastReport",
@@ -179,15 +175,15 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/RoastPanelCollect/edge[1]",
-   "from": "supercode/super-roast/RoastPanelCollect",
-   "to": "RoastFinalize",
-   "label": "empty findings: finalize clean report",
+   "edge": "supercode/super-roast/RoastPanels/edge[0]",
+   "from": "supercode/super-roast/RoastPanels",
+   "to": "RoastPanelCollect",
+   "label": "panels settled",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/DesignRefine"
+    "supercode/super-roast/RoastReport"
    ]
   },
   {
@@ -212,6 +208,18 @@
    "unblocks": 1,
    "agents": [
     "supercode/super-roast/RoastDedupe"
+   ]
+  },
+  {
+   "edge": "supercode/super-roast/RoastRawPool/edge[1]",
+   "from": "supercode/super-roast/RoastRawPool",
+   "to": "RoastPanels",
+   "label": "empty pool: skip dedupe and panels",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-roast/RoastReport"
    ]
   },
   {
@@ -267,121 +275,7 @@
   {
    "target": "supercode/DesignRefine",
    "recorded": false,
-   "stubs": 9,
-   "script": [
-    {
-     "state": "supercode/Preflight",
-     "edge": "supercode/Preflight/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Preflight",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/Design",
-     "edge": "supercode/Design/edge[3]"
-    },
-    {
-     "state": "supercode/super-roast/RoastPreFlight",
-     "edge": "supercode/super-roast/RoastPreFlight/edge[3]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/super-roast/RoastPreFlight",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
-     "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
-    },
-    {
-     "state": "supercode/super-roast/super-roast-scout/RoastScoutRun",
-     "edge": "supercode/super-roast/super-roast-scout/RoastScoutRun/edge[0]",
-     "step": {
-      "op": "fail",
-      "state": "supercode/super-roast/super-roast-scout/RoastScoutRun",
-      "class": "transient",
-      "times": 1
-     }
-    },
-    {
-     "state": "supercode/super-roast/RoastScouts",
-     "edge": "supercode/super-roast/RoastScouts/edge[0]",
-     "step": {
-      "op": "child",
-      "state": "supercode/super-roast/RoastScouts",
-      "marker": "join"
-     }
-    },
-    {
-     "state": "supercode/super-roast/RoastRawPool",
-     "edge": "supercode/super-roast/RoastRawPool/edge[1]",
-     "stub": true,
-     "world": "needs-stub"
-    },
-    {
-     "state": "supercode/super-roast/RoastPanels",
-     "edge": "supercode/super-roast/RoastPanels/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
-    },
-    {
-     "state": "supercode/super-roast/RoastPanelCollect",
-     "edge": "supercode/super-roast/RoastPanelCollect/edge[1]",
-     "stub": true,
-     "world": "needs-stub"
-    },
-    {
-     "state": "supercode/super-roast/RoastFinalize",
-     "edge": "supercode/super-roast/RoastFinalize/edge[2]",
-     "stub": true,
-     "world": "needs-stub"
-    },
-    {
-     "state": "supercode/DesignRoast",
-     "edge": "supercode/DesignRoast/edge[2]",
-     "step": {
-      "op": "child",
-      "state": "supercode/DesignRoast",
-      "marker": "RoastCapped|RoastNotConverged"
-     }
-    },
-    {
-     "state": "supercode/DesignRoastGate",
-     "edge": "supercode/DesignRoastGate/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
-    }
-   ],
-   "targetEdges": [
-    "supercode/DesignRefine/edge[0]",
-    "supercode/DesignRefine/edge[1]",
-    "supercode/DesignRefine/edge[2]",
-    "supercode/DesignRefine/edge[3]"
-   ]
-  },
-  {
-   "target": "supercode/StepBack",
-   "recorded": false,
-   "stubs": 6,
+   "stubs": 5,
    "script": [
     {
      "state": "supercode/Preflight",
@@ -408,6 +302,89 @@
     {
      "state": "supercode/Design",
      "edge": "supercode/Design/edge[4]"
+    },
+    {
+     "state": "supercode/DesignExit",
+     "edge": "supercode/DesignExit/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/DesignGate",
+     "edge": "supercode/DesignGate/edge[1]",
+     "step": {
+      "op": "answer",
+      "state": "supercode/DesignGate",
+      "value": "revise"
+     }
+    },
+    {
+     "state": "supercode/DesignFeedbackPrep",
+     "edge": "supercode/DesignFeedbackPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/DesignFeedbackPrep",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/DesignRefinePrep",
+     "edge": "supercode/DesignRefinePrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/DesignRefinePrep",
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "supercode/DesignRefine/edge[0]",
+    "supercode/DesignRefine/edge[1]",
+    "supercode/DesignRefine/edge[2]",
+    "supercode/DesignRefine/edge[3]",
+    "supercode/DesignRefine/edge[4]"
+   ]
+  },
+  {
+   "target": "supercode/StepBack",
+   "recorded": false,
+   "stubs": 7,
+   "script": [
+    {
+     "state": "supercode/Preflight",
+     "edge": "supercode/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Preflight",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Workspace",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Design",
+     "edge": "supercode/Design/edge[4]"
+    },
+    {
+     "state": "supercode/DesignExit",
+     "edge": "supercode/DesignExit/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
     },
     {
      "state": "supercode/TaskGraph",

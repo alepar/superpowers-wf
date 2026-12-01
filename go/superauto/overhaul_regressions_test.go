@@ -1895,3 +1895,984 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 			decoded.Facts.AddressedBlockingCount, decoded.Assessment.OpenBlockingCount)
 	}
 }
+
+func TestPhaseRoastAndDesignModeParamsAndInheritance(t *testing.T) {
+	t.Parallel()
+
+	// Parsing & defaults.
+	if cfg, err := ParseDesignRoast(""); err != nil || cfg.Depth != DepthStandard || !cfg.SingleJudge || cfg.Off {
+		t.Errorf("ParseDesignRoast(\"\") = (%+v, %v)", cfg, err)
+	}
+	if cfg, err := ParseDesignRoast("off"); err != nil || cfg.Depth != DepthOff || !cfg.Off {
+		t.Errorf("ParseDesignRoast(\"off\") = (%+v, %v)", cfg, err)
+	}
+	if cfg, err := ParseDesignRoast("deep"); err != nil || cfg.Depth != DepthDeep || cfg.SingleJudge || cfg.Off {
+		t.Errorf("ParseDesignRoast(\"deep\") = (%+v, %v)", cfg, err)
+	}
+	if _, err := ParseDesignRoast("turbo"); err == nil {
+		t.Error("ParseDesignRoast(turbo) expected error, got nil")
+	}
+
+	if cfg, err := ParseCodeRoast(""); err != nil || cfg.Depth != DepthQuick || cfg.MaxRoastRounds != 1 || !cfg.SingleJudge || cfg.Off {
+		t.Errorf("ParseCodeRoast(\"\") = (%+v, %v)", cfg, err)
+	}
+	if cfg, err := ParseCodeRoast("off"); err != nil || cfg.Depth != DepthOff || !cfg.Off {
+		t.Errorf("ParseCodeRoast(\"off\") = (%+v, %v)", cfg, err)
+	}
+	if cfg, err := ParseCodeRoast("standard"); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 2 || !cfg.SingleJudge {
+		t.Errorf("ParseCodeRoast(\"standard\") = (%+v, %v)", cfg, err)
+	}
+	if cfg, err := ParseCodeRoast("deep"); err != nil || cfg.Depth != DepthDeep || cfg.MaxRoastRounds != 3 || cfg.SingleJudge {
+		t.Errorf("ParseCodeRoast(\"deep\") = (%+v, %v)", cfg, err)
+	}
+	if _, err := ParseCodeRoast("turbo"); err == nil {
+		t.Error("ParseCodeRoast(turbo) expected error, got nil")
+	}
+
+	if _, err := ParseDepth("off"); err == nil {
+		t.Error("ParseDepth(\"off\") expected error, got nil")
+	}
+
+	if dm, err := ParseDesignMode(""); err != nil || dm != DesignModeAutonomous {
+		t.Errorf("ParseDesignMode(\"\") = (%q, %v)", dm, err)
+	}
+	if dm, err := ParseDesignMode("interactive"); err != nil || dm != DesignModeInteractive {
+		t.Errorf("ParseDesignMode(\"interactive\") = (%q, %v)", dm, err)
+	}
+	if _, err := ParseDesignMode("manual"); err == nil {
+		t.Error("ParseDesignMode(\"manual\") expected error, got nil")
+	}
+
+	// Registrations, defaults, depth shorthand inheritance, and preflight rejections.
+	repo := preflightReadyRepo(t, "main")
+	regs := map[string]*wf.Registration{}
+	for _, r := range Registrations() {
+		reg := r
+		regs[reg.Def.Name()] = &reg
+	}
+
+	// Default resolution without depth.
+	pAuto := map[string]string{"goal": "demo", "suite-command": "true", "skillVersion": "0.1.0"}
+	if err := regs[EntrySuperAuto].ResolveRunParams(pAuto, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+		t.Fatalf("superauto ResolveRunParams: %v", err)
+	}
+	if pAuto[DesignRoastParam] != string(DepthStandard) || pAuto[CodeRoastParam] != string(DepthQuick) {
+		t.Errorf("superauto defaults: design-roast=%q code-roast=%q, want standard/quick", pAuto[DesignRoastParam], pAuto[CodeRoastParam])
+	}
+
+	// Depth shorthand sets unset phase(s); explicit phase param always wins.
+	pInherit := map[string]string{"goal": "demo", "suite-command": "true", "skillVersion": "0.1.0", DepthParam: string(DepthDeep), CodeRoastParam: string(DepthOff)}
+	if err := regs[EntrySuperAuto].ResolveRunParams(pInherit, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+		t.Fatalf("superauto ResolveRunParams inherit: %v", err)
+	}
+	if pInherit[DesignRoastParam] != string(DepthDeep) || pInherit[CodeRoastParam] != string(DepthOff) {
+		t.Errorf("superauto inherit: design-roast=%q code-roast=%q, want deep/off", pInherit[DesignRoastParam], pInherit[CodeRoastParam])
+	}
+
+	pCode := map[string]string{"epic": "e1", "suite-command": "true", "skillVersion": "0.1.0", DepthParam: string(DepthStandard)}
+	if err := regs[EntrySuperCode].ResolveRunParams(pCode, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+		t.Fatalf("supercode ResolveRunParams: %v", err)
+	}
+	if pCode[CodeRoastParam] != string(DepthStandard) {
+		t.Errorf("supercode inherit: code-roast=%q, want standard", pCode[CodeRoastParam])
+	}
+
+	pDesign := map[string]string{"goal": "demo", "skillVersion": "0.1.0", DepthParam: string(DepthDeep)}
+	if err := regs[EntrySuperDesign].ResolveRunParams(pDesign, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+		t.Fatalf("superdesign ResolveRunParams: %v", err)
+	}
+	if pDesign[DesignRoastParam] != string(DepthDeep) {
+		t.Errorf("superdesign inherit: design-roast=%q, want deep", pDesign[DesignRoastParam])
+	}
+
+	// Preflight checks refuse malformed values.
+	checkPreflight := func(entry, checkName, key, badVal string) {
+		t.Helper()
+		for _, c := range regs[entry].Preflight {
+			if c.Name == checkName {
+				if r := c.Run(wf.PreflightContext{Params: map[string]string{key: badVal}}); r == nil {
+					t.Errorf("%s %s preflight accepted %q", entry, checkName, badVal)
+				}
+				return
+			}
+		}
+		t.Errorf("%s missing preflight %q", entry, checkName)
+	}
+	checkPreflight(EntrySuperAuto, DesignRoastParam, DesignRoastParam, "bogus")
+	checkPreflight(EntrySuperAuto, CodeRoastParam, CodeRoastParam, "bogus")
+	checkPreflight(EntrySuperAuto, DesignModeParam, DesignModeParam, "bogus")
+	checkPreflight(EntrySuperCode, CodeRoastParam, CodeRoastParam, "bogus")
+	checkPreflight(EntrySuperDesign, DesignRoastParam, DesignRoastParam, "bogus")
+	checkPreflight(EntrySuperDesign, DesignModeParam, DesignModeParam, "bogus")
+}
+
+func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
+	t.Parallel()
+	isolate(t)
+
+	for _, tc := range []struct {
+		name            string
+		params          map[string]string
+		wantDesignRoast bool
+		wantCodeRoast   bool
+		wantSkipCode    bool
+	}{
+		{
+			name:            "defaults_design_standard_code_quick",
+			params:          map[string]string{},
+			wantDesignRoast: true,
+			wantCodeRoast:   true,
+			wantSkipCode:    false,
+		},
+		{
+			name:            "design_and_code_roast_off",
+			params:          map[string]string{DesignRoastParam: string(DepthOff), CodeRoastParam: string(DepthOff)},
+			wantDesignRoast: false,
+			wantCodeRoast:   false,
+			wantSkipCode:    true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := preflightReadyRepo(t, "main")
+			reg := wf.NewAdapters()
+			for _, rt := range []wf.AdapterRuntime{fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{})} {
+				if err := reg.Register(rt); err != nil {
+					t.Fatal(err)
+				}
+			}
+			stateDir := filepath.Join(t.TempDir(), "state")
+			def := Definition()
+			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
+				Defs:      []*wf.Def{def},
+				Assets:    skillsRootDir(t),
+				Harness:   "claude",
+				Workspace: repo,
+				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
+			})
+			params := map[string]string{
+				"goal":          "Feature with roast toggles",
+				"slug":          "roast-toggles",
+				"base":          "main",
+				"repo":          ".",
+				"suite-command": "true",
+				"build-command": "",
+			}
+			for k, v := range tc.params {
+				params[k] = v
+			}
+			runID, err := x.Run(def, params, Options{Autonomous: true})
+			if err != nil {
+				t.Fatalf("run: %v", err)
+			}
+
+			var sawDesignRoast, sawCodeRoast, sawTaskWorker bool
+			var codeRoastRounds = map[string]bool{}
+			var designSeats = map[string]bool{}
+			var codeSeats = map[string]bool{}
+			scoutSent := map[string]bool{}
+			commitSeq := 0
+			ended := false
+			var endOutcome wf.Outcome
+
+			for range 400 {
+				ins, err := x.Next(runID, "")
+				if err != nil {
+					t.Fatalf("next: %v", err)
+				}
+				if len(ins) == 0 {
+					continue
+				}
+				if ins[0].Kind == wf.InstructionEnded {
+					ended = true
+					endOutcome = ins[0].Outcome
+					break
+				}
+				for _, in := range ins {
+					switch in.Kind {
+					case wf.InstructionHumanGate:
+						if in.State == "DesignGate" {
+							t.Fatalf("unexpected DesignGate offer in autonomous mode")
+						}
+						if err := x.Answer(runID, in.State, "coordinator"); err != nil {
+							t.Fatalf("answer %s: %v", in.State, err)
+						}
+					case wf.InstructionAgent:
+						switch {
+						case in.State == "Design":
+							wt := filepath.Join(repo, ".worktrees/super-auto/roast-toggles")
+							specRel := "docs/superpowers/specs/roast-toggles/design.md"
+							_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
+							_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec\n"), 0o644)
+							testGitCmd(t, wt, "add", specRel)
+							testGitCmd(t, wt, "commit", "-q", "-m", "add spec")
+							out := json.RawMessage(`{"specPath":"` + specRel + `","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit Design: %v", err)
+							}
+						case strings.HasSuffix(in.State, "TaskWorker"):
+							sawTaskWorker = true
+							wt := filepath.Join(repo, in.Inputs["WORKTREE"])
+							commitSeq++
+							file := strings.TrimSpace(in.Inputs["TASK_ID"]) + ".txt"
+							_ = os.WriteFile(filepath.Join(wt, file), []byte(fmt.Sprintf("v%d\n", commitSeq)), 0o644)
+							testGitCmd(t, wt, "add", file)
+							testGitCmd(t, wt, "commit", "-q", "-m", fmt.Sprintf("commit %d", commitSeq))
+							sha := testGitCmd(t, wt, "rev-parse", "HEAD")
+							out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done"})
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit TaskWorker: %v", err)
+							}
+						case strings.HasSuffix(in.State, "RoastScoutRun"):
+							mode := string(ModeDesign)
+							if sawTaskWorker {
+								mode = string(ModePR)
+							}
+							rnd := strings.TrimSpace(in.Inputs["ROUND"])
+							if mode == string(ModeDesign) {
+								sawDesignRoast = true
+							} else {
+								sawCodeRoast = true
+								codeRoastRounds[rnd] = true
+							}
+							key := mode + ":" + rnd
+							var out json.RawMessage
+							if !scoutSent[key] {
+								scoutSent[key] = true
+								out = json.RawMessage(`{"findings":[{"claim":"finding ` + key + `","location":"app.txt:1","paths":["app.txt"],"category":"correctness","external":false,"evidence":"ev","kind":"ISSUE"}]}`)
+							} else {
+								out = json.RawMessage(`{"findings":[]}`)
+							}
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit scout: %v", err)
+							}
+						case strings.HasSuffix(in.State, "RoastDedupe"):
+							out := json.RawMessage(`{"groups":[{"ids":[1],"suggestedSeverity":"Blocking","rank":1}]}`)
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit dedupe: %v", err)
+							}
+						case strings.HasSuffix(in.State, "RoastSeatJudge"):
+							writeAllocatedVoteMD(t, in)
+							var seat RoastSeat
+							_ = json.Unmarshal([]byte(in.Inputs["FINDING_JSON"]), &seat)
+							if seat.Mode == ModeDesign {
+								designSeats[seat.Name] = true
+							} else {
+								codeSeats[seat.Name] = true
+							}
+							out := json.RawMessage(`{"verdict":"CONFIRM","severity":"Blocking","evidence":"confirmed"}`)
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit seat: %v", err)
+							}
+						case strings.HasSuffix(in.State, "RoastReport"):
+							var pkts []struct {
+								Finding      RoastFinding    `json:"finding"`
+								Votes        []RoastSeatVote `json:"votes"`
+								DefaultRoute string          `json:"defaultRoute"`
+								Severity     string          `json:"severity"`
+							}
+							_ = json.Unmarshal([]byte(in.Inputs["PACKETS_JSON"]), &pkts)
+							var verdicts []RoastPanelVerdict
+							itemsMap := map[string]RoastFinding{}
+							for _, p := range pkts {
+								itemsMap[p.Finding.ID] = p.Finding
+								verdicts = append(verdicts, RoastPanelVerdict{Finding: p.Finding.ID, Confirmed: p.DefaultRoute == "confirmed", NotVerified: p.DefaultRoute == "unverified", Severity: p.Severity, Votes: p.Votes})
+							}
+							out, _ := json.Marshal(buildFallbackReport(verdicts, itemsMap, nil, nil, in.Inputs["SEAT_AGREEMENT"], false))
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit report: %v", err)
+							}
+						case in.State == "DesignRefine":
+							out := json.RawMessage(`{"specPath":"docs/superpowers/specs/roast-toggles/design.md","summary":"refined","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit DesignRefine: %v", err)
+							}
+						}
+					}
+				}
+			}
+
+			if !ended || endOutcome != wf.Success {
+				t.Fatalf("ended=%v outcome=%s, want Success", ended, endOutcome)
+			}
+			if sawDesignRoast != tc.wantDesignRoast || sawCodeRoast != tc.wantCodeRoast {
+				t.Errorf("roasts ran: design=%v code=%v, want %v/%v", sawDesignRoast, sawCodeRoast, tc.wantDesignRoast, tc.wantCodeRoast)
+			}
+			if tc.wantDesignRoast && (len(designSeats) != 1 || !designSeats["ground"]) {
+				t.Errorf("default design-roast seats = %v, want single-judge ground", designSeats)
+			}
+			if tc.wantCodeRoast && (len(codeRoastRounds) != 1 || len(codeSeats) != 1 || !codeSeats["reproduce"]) {
+				t.Errorf("default code-roast rounds=%v seats=%v, want 1 round and single-judge reproduce", codeRoastRounds, codeSeats)
+			}
+
+			rawAssess, err := os.ReadFile(filepath.Join(stateDir, "runs", string(runID), "records", AssessmentPath))
+			if err != nil {
+				t.Fatalf("read assessment.json: %v", err)
+			}
+			var decoded struct {
+				Facts      ReadinessFacts      `json:"facts"`
+				Assessment ReadinessAssessment `json:"assessment"`
+			}
+			if err := json.Unmarshal(rawAssess, &decoded); err != nil {
+				t.Fatalf("decode assessment.json: %v", err)
+			}
+			if decoded.Facts.SkipCodeRoast != tc.wantSkipCode {
+				t.Errorf("Facts.SkipCodeRoast = %v, want %v", decoded.Facts.SkipCodeRoast, tc.wantSkipCode)
+			}
+			if !decoded.Assessment.Ready || !decoded.Assessment.Guards.ReviewedAncestor {
+				t.Errorf("assessment = %+v, want Ready=true ReviewedAncestor=true", decoded.Assessment)
+			}
+		})
+	}
+}
+
+func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
+	t.Parallel()
+	isolate(t)
+
+	for _, entryTC := range []struct {
+		name string
+		def  *wf.Def
+	}{
+		{name: EntrySuperAuto, def: Definition()},
+		{name: EntrySuperDesign, def: SuperDesign()},
+	} {
+		for _, tc := range []struct {
+			name            string
+			params          map[string]string
+			opts            Options
+			gateAnswers     []DesignGateAnswer
+			wantGateCount   int
+			wantRefineCount int
+			wantTaskGraph   bool
+			wantEndOutcome  wf.Outcome
+		}{
+			{
+				name:           "interactive_approve",
+				params:         map[string]string{DesignModeParam: string(DesignModeInteractive), DesignRoastParam: string(DepthOff), CodeRoastParam: string(DepthOff)},
+				opts:           Options{Autonomous: true},
+				gateAnswers:    []DesignGateAnswer{DesignGateApprove},
+				wantGateCount:  1,
+				wantTaskGraph:  entryTC.name == EntrySuperAuto,
+				wantEndOutcome: wf.Success,
+			},
+			{
+				name:            "interactive_revise_then_approve",
+				params:          map[string]string{DesignModeParam: string(DesignModeInteractive), DesignRoastParam: string(DepthOff), CodeRoastParam: string(DepthOff)},
+				opts:            Options{Autonomous: true},
+				gateAnswers:     []DesignGateAnswer{DesignGateRevise, DesignGateApprove},
+				wantGateCount:   2,
+				wantRefineCount: 1,
+				wantTaskGraph:   entryTC.name == EntrySuperAuto,
+				wantEndOutcome:  wf.Success,
+			},
+			{
+				name:           "interactive_abort",
+				params:         map[string]string{DesignModeParam: string(DesignModeInteractive), DesignRoastParam: string(DepthOff), CodeRoastParam: string(DepthOff)},
+				opts:           Options{Autonomous: true},
+				gateAnswers:    []DesignGateAnswer{DesignGateAbort},
+				wantGateCount:  1,
+				wantTaskGraph:  false,
+				wantEndOutcome: wf.Stopped,
+			},
+			{
+				name:           "options_non_autonomous_triggers_gate",
+				params:         map[string]string{DesignRoastParam: string(DepthOff), CodeRoastParam: string(DepthOff)},
+				opts:           Options{Autonomous: false},
+				gateAnswers:    []DesignGateAnswer{DesignGateApprove},
+				wantGateCount:  1,
+				wantTaskGraph:  entryTC.name == EntrySuperAuto,
+				wantEndOutcome: wf.Success,
+			},
+			{
+				name:           "autonomous_skips_gate",
+				params:         map[string]string{DesignModeParam: string(DesignModeAutonomous), DesignRoastParam: string(DepthOff), CodeRoastParam: string(DepthOff)},
+				opts:           Options{Autonomous: true},
+				wantGateCount:  0,
+				wantTaskGraph:  entryTC.name == EntrySuperAuto,
+				wantEndOutcome: wf.Success,
+			},
+			{
+				name:           "options_non_autonomous_triggers_gate_even_with_autonomous_param",
+				params:         map[string]string{DesignModeParam: string(DesignModeAutonomous), DesignRoastParam: string(DepthOff), CodeRoastParam: string(DepthOff)},
+				opts:           Options{Autonomous: false},
+				gateAnswers:    []DesignGateAnswer{DesignGateApprove},
+				wantGateCount:  1,
+				wantTaskGraph:  entryTC.name == EntrySuperAuto,
+				wantEndOutcome: wf.Success,
+			},
+		} {
+			t.Run(entryTC.name+"_"+tc.name, func(t *testing.T) {
+				repo := preflightReadyRepo(t, "main")
+				reg := wf.NewAdapters()
+				for _, rt := range []wf.AdapterRuntime{fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{})} {
+					if err := reg.Register(rt); err != nil {
+						t.Fatal(err)
+					}
+				}
+				stateDir := filepath.Join(t.TempDir(), "state")
+				x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
+					Defs:      []*wf.Def{entryTC.def},
+					Assets:    skillsRootDir(t),
+					Harness:   "claude",
+					Workspace: repo,
+					RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
+				})
+				params := map[string]string{
+					"goal":          "Interactive design gate test",
+					"slug":          "dgate",
+					"base":          "main",
+					"repo":          ".",
+					"suite-command": "true",
+					"build-command": "",
+				}
+				for k, v := range tc.params {
+					if entryTC.name == EntrySuperDesign && k == CodeRoastParam {
+						continue
+					}
+					params[k] = v
+				}
+				if entryTC.name == EntrySuperDesign {
+					delete(params, "suite-command")
+					delete(params, "build-command")
+				}
+				runID, err := x.Run(entryTC.def, params, tc.opts)
+				if err != nil {
+					t.Fatalf("run: %v", err)
+				}
+
+				gateCount := 0
+				refineCount := 0
+				sawTaskWorker := false
+				ended := false
+				var endOutcome wf.Outcome
+
+				for range 200 {
+					ins, err := x.Next(runID, "")
+					if err != nil {
+						t.Fatalf("next: %v", err)
+					}
+					if len(ins) == 0 {
+						continue
+					}
+					if ins[0].Kind == wf.InstructionEnded {
+						ended = true
+						endOutcome = ins[0].Outcome
+						break
+					}
+					for _, in := range ins {
+						switch in.Kind {
+						case wf.InstructionHumanGate:
+							if in.State == "DesignGate" {
+								if gateCount >= len(tc.gateAnswers) {
+									t.Fatalf("unexpected DesignGate visit %d", gateCount+1)
+								}
+								ans := tc.gateAnswers[gateCount]
+								gateCount++
+								if err := x.Answer(runID, in.State, string(ans)); err != nil {
+									t.Fatalf("answer DesignGate: %v", err)
+								}
+							} else {
+								if err := x.Answer(runID, in.State, "coordinator"); err != nil {
+									t.Fatalf("answer %s: %v", in.State, err)
+								}
+							}
+						case wf.InstructionAgent:
+							switch {
+							case in.State == "Design":
+								wt := filepath.Join(repo, ".worktrees/super-auto/dgate")
+								specRel := "docs/superpowers/specs/dgate/design.md"
+								_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
+								_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec\n"), 0o644)
+								testGitCmd(t, wt, "add", specRel)
+								testGitCmd(t, wt, "commit", "-q", "-m", "add spec")
+								out := json.RawMessage(`{"specPath":"` + specRel + `","summary":"initial","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+									t.Fatalf("submit Design: %v", err)
+								}
+							case in.State == "DesignRefine":
+								refineCount++
+								out := json.RawMessage(`{"specPath":"docs/superpowers/specs/dgate/design.md","summary":"revised","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+									t.Fatalf("submit DesignRefine: %v", err)
+								}
+							case strings.HasSuffix(in.State, "TaskWorker"):
+								sawTaskWorker = true
+								wt := filepath.Join(repo, in.Inputs["WORKTREE"])
+								_ = os.WriteFile(filepath.Join(wt, "app.txt"), []byte("done\n"), 0o644)
+								testGitCmd(t, wt, "add", "app.txt")
+								testGitCmd(t, wt, "commit", "-q", "-m", "impl")
+								sha := testGitCmd(t, wt, "rev-parse", "HEAD")
+								out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done"})
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+									t.Fatalf("submit TaskWorker: %v", err)
+								}
+							}
+						}
+					}
+				}
+
+				if !ended || endOutcome != tc.wantEndOutcome {
+					recs, _ := wf.ReadJournal(stateDir, runID)
+					for _, r := range recs {
+						if r.Kind == wf.JournalRefused || r.Kind == wf.JournalRunEnded || r.Kind == wf.JournalTransition || r.Kind == wf.JournalDegraded || r.Kind == wf.JournalChildSettled {
+							t.Logf("rec: kind=%s state=%s data=%s", r.Kind, r.State, string(r.Data))
+						}
+					}
+					t.Fatalf("ended=%v outcome=%s, want %s", ended, endOutcome, tc.wantEndOutcome)
+				}
+				if gateCount != tc.wantGateCount {
+					t.Errorf("gateCount = %d, want %d", gateCount, tc.wantGateCount)
+				}
+				if refineCount != tc.wantRefineCount {
+					t.Errorf("refineCount = %d, want %d", refineCount, tc.wantRefineCount)
+				}
+				if sawTaskWorker != tc.wantTaskGraph {
+					t.Errorf("sawTaskWorker = %v, want %v", sawTaskWorker, tc.wantTaskGraph)
+				}
+			})
+		}
+	}
+}
+
+func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
+	t.Parallel()
+	isolate(t)
+
+	regs := map[string]*wf.Registration{}
+	for _, r := range Registrations() {
+		reg := r
+		regs[reg.Def.Name()] = &reg
+	}
+
+	const feedbackA = "Feedback A: split API and tests into T2"
+	const feedbackB = "Feedback B: rename to T3 final scope"
+
+	for _, entryName := range []string{EntrySuperAuto, EntrySuperDesign} {
+		for _, tc := range []struct {
+			name           string
+			secondFeedback string
+		}{
+			{name: "distinct_feedback_each_visit", secondFeedback: feedbackB},
+			{name: "second_revise_without_fresh_feedback", secondFeedback: ""},
+		} {
+			t.Run(entryName+"_"+tc.name, func(t *testing.T) {
+				regEntry := regs[entryName]
+				repo := preflightReadyRepo(t, "main")
+				adapters := wf.NewAdapters()
+				for _, rt := range []wf.AdapterRuntime{fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{})} {
+					if err := adapters.Register(rt); err != nil {
+						t.Fatal(err)
+					}
+				}
+				stateDir := filepath.Join(t.TempDir(), "state")
+				params := map[string]string{
+					"goal":           "Two-revision interactive design",
+					"slug":           "two-rev",
+					"base":           "main",
+					"repo":           ".",
+					"skillVersion":   "0.1.0",
+					DesignRoastParam: string(DepthOff),
+					"suite-command":  "true",
+				}
+				if entryName == EntrySuperAuto {
+					params[CodeRoastParam] = string(DepthOff)
+				} else {
+					delete(params, "suite-command")
+				}
+				if err := regEntry.ResolveRunParams(params, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
+					t.Fatalf("ResolveRunParams: %v", err)
+				}
+				// Verify CLI param resolution sets design-mode=autonomous, yet Options{Autonomous: false}
+				// still activates DesignGate via the OR rule.
+				if params[DesignModeParam] != string(DesignModeAutonomous) {
+					t.Fatalf("resolved design-mode = %q, want %q", params[DesignModeParam], DesignModeAutonomous)
+				}
+
+				x := wf.NewEngine(wf.FileJournal(stateDir), adapters, wf.EngineOptions{
+					Defs:      []*wf.Def{regEntry.Def},
+					Assets:    skillsRootDir(t),
+					Harness:   "claude",
+					Workspace: repo,
+					RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
+				})
+				eng := x.(*wf.Engine)
+				runID, err := x.Run(regEntry.Def, params, Options{Autonomous: false})
+				if err != nil {
+					t.Fatalf("run: %v", err)
+				}
+
+				recordsDir := filepath.Join(stateDir, "runs", string(runID), "records")
+
+				gateVisits := 0
+				refineVisits := 0
+				var seenTasks []string
+				ended := false
+				var endOutcome wf.Outcome
+
+				for range 200 {
+					ins, err := x.Next(runID, "")
+					if err != nil {
+						t.Fatalf("next: %v", err)
+					}
+					if len(ins) == 0 {
+						continue
+					}
+					if ins[0].Kind == wf.InstructionEnded {
+						ended = true
+						endOutcome = ins[0].Outcome
+						break
+					}
+					for _, in := range ins {
+						switch in.Kind {
+						case wf.InstructionHumanGate:
+							if in.State != "DesignGate" {
+								if err := x.Answer(runID, in.State, "coordinator"); err != nil {
+									t.Fatalf("answer %s: %v", in.State, err)
+								}
+								continue
+							}
+							gateVisits++
+							visitBrief := filepath.Join(recordsDir, fmt.Sprintf("design-gate-%d.md", gateVisits))
+							visitFeedbackName := fmt.Sprintf("design-feedback-%d.md", gateVisits)
+							visitFeedback := filepath.Join(recordsDir, visitFeedbackName)
+							if !strings.Contains(in.Prompt, "Presents design-gate-brief: "+visitBrief) {
+								t.Errorf("DesignGate visit %d prompt missing Presents path %s:\n%s", gateVisits, visitBrief, in.Prompt)
+							}
+							briefBytes, err := os.ReadFile(visitBrief)
+							if err != nil {
+								t.Fatalf("DesignGate visit %d: read %s: %v", gateVisits, visitBrief, err)
+							}
+							brief := string(briefBytes)
+							if !strings.Contains(brief, visitFeedbackName) {
+								t.Errorf("DesignGate visit %d brief missing sibling feedback filename %s:\n%s", gateVisits, visitFeedbackName, brief)
+							}
+							var briefSpecRel string
+							for _, line := range strings.Split(brief, "\n") {
+								if after, ok := strings.CutPrefix(line, "- Spec: `"); ok {
+									briefSpecRel = strings.TrimSuffix(after, "`")
+									break
+								}
+							}
+							if !strings.HasPrefix(briefSpecRel, ".worktrees/super-auto/two-rev/") {
+								t.Errorf("DesignGate visit %d brief Spec path %q is not workspace-relative into integration worktree", gateVisits, briefSpecRel)
+							} else {
+								gotSpec, err := os.ReadFile(filepath.Join(repo, briefSpecRel))
+								wantSpec := fmt.Sprintf("# Spec v%d\n", gateVisits)
+								if err != nil || string(gotSpec) != wantSpec {
+									t.Errorf("DesignGate visit %d: ReadFile(%s) = (%q, %v), want %q", gateVisits, briefSpecRel, string(gotSpec), err, wantSpec)
+								}
+							}
+							switch gateVisits {
+							case 1:
+								if !strings.Contains(brief, "plan-v1") || !strings.Contains(brief, "`T1`") {
+									t.Errorf("visit 1 brief missing plan-v1 / T1:\n%s", brief)
+								}
+								if err := os.WriteFile(visitFeedback, []byte(feedbackA+"\n"), 0o644); err != nil {
+									t.Fatal(err)
+								}
+								if err := x.Answer(runID, in.State, string(DesignGateRevise)); err != nil {
+									t.Fatalf("answer revise 1: %v", err)
+								}
+							case 2:
+								if !strings.Contains(brief, "plan-v2") || !strings.Contains(brief, "`T2`") {
+									t.Errorf("visit 2 brief missing updated plan-v2 / T2:\n%s", brief)
+								}
+								if tc.secondFeedback != "" {
+									if err := os.WriteFile(visitFeedback, []byte(tc.secondFeedback+"\n"), 0o644); err != nil {
+										t.Fatal(err)
+									}
+								}
+								if err := x.Answer(runID, in.State, string(DesignGateRevise)); err != nil {
+									t.Fatalf("answer revise 2: %v", err)
+								}
+							case 3:
+								if !strings.Contains(brief, "plan-v3") || !strings.Contains(brief, "`T3`") {
+									t.Errorf("visit 3 brief missing updated plan-v3 / T3:\n%s", brief)
+								}
+								if err := x.Answer(runID, in.State, string(DesignGateApprove)); err != nil {
+									t.Fatalf("answer approve: %v", err)
+								}
+							default:
+								t.Fatalf("unexpected DesignGate visit %d", gateVisits)
+							}
+						case wf.InstructionAgent:
+							switch {
+							case in.State == "Design":
+								wt := filepath.Join(repo, ".worktrees/super-auto/two-rev")
+								specRel := "docs/superpowers/specs/two-rev/design.md"
+								_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
+								_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec v1\n"), 0o644)
+								testGitCmd(t, wt, "add", specRel)
+								testGitCmd(t, wt, "commit", "-q", "-m", "add spec v1")
+								out := json.RawMessage(`{"specPath":"` + specRel + `","summary":"plan-v1","tasks":[{"id":"T1","title":"initial task","goal":"g1","paths":["app.txt"]}]}`)
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+									t.Fatalf("submit Design: %v", err)
+								}
+							case in.State == "DesignRefine":
+								refineVisits++
+								pf, err := eng.PromptFetch(runID, in.Name, in.Claim)
+								if err != nil {
+									t.Fatalf("PromptFetch DesignRefine #%d: %v", refineVisits, err)
+								}
+								switch refineVisits {
+								case 1:
+									if !strings.Contains(pf.Prompt, "plan-v1") || !strings.Contains(pf.Inputs["PRIOR_PLAN"], "plan-v1") {
+										t.Errorf("DesignRefine #1 missing plan-v1 PRIOR_PLAN:\n%s", pf.Inputs["PRIOR_PLAN"])
+									}
+									if !strings.Contains(pf.Prompt, feedbackA) || strings.TrimSpace(pf.Inputs["DESIGN_FEEDBACK"]) != feedbackA {
+										t.Errorf("DesignRefine #1 missing feedback A: input=%q", pf.Inputs["DESIGN_FEEDBACK"])
+									}
+									wt := filepath.Join(repo, ".worktrees/super-auto/two-rev")
+									specV2 := "docs/superpowers/specs/two-rev/design-v2.md"
+									_ = os.WriteFile(filepath.Join(wt, specV2), []byte("# Spec v2\n"), 0o644)
+									testGitCmd(t, wt, "add", specV2)
+									testGitCmd(t, wt, "commit", "-q", "-m", "add spec v2")
+									out := json.RawMessage(`{"specPath":"` + specV2 + `","summary":"plan-v2","tasks":[{"id":"T1","title":"core","goal":"g1","paths":["app.txt"]},{"id":"T2","title":"api tests","goal":"g2","paths":["api_test.go"]}]}`)
+									if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+										t.Fatalf("submit DesignRefine #1: %v", err)
+									}
+								case 2:
+									if !strings.Contains(pf.Prompt, "plan-v2") || !strings.Contains(pf.Inputs["PRIOR_PLAN"], "plan-v2") || strings.Contains(pf.Inputs["PRIOR_PLAN"], "plan-v1") {
+										t.Errorf("DesignRefine #2 should see plan-v2 (not stale plan-v1) as PRIOR_PLAN:\n%s", pf.Inputs["PRIOR_PLAN"])
+									}
+									if tc.secondFeedback == "" {
+										if strings.TrimSpace(pf.Inputs["DESIGN_FEEDBACK"]) != "" || strings.Contains(pf.Prompt, feedbackA) {
+											t.Errorf("DesignRefine #2 should have empty DESIGN_FEEDBACK without repeating feedback A: input=%q", pf.Inputs["DESIGN_FEEDBACK"])
+										}
+									} else if !strings.Contains(pf.Prompt, tc.secondFeedback) || strings.TrimSpace(pf.Inputs["DESIGN_FEEDBACK"]) != tc.secondFeedback {
+										t.Errorf("DesignRefine #2 missing feedback B: input=%q", pf.Inputs["DESIGN_FEEDBACK"])
+									}
+									wt := filepath.Join(repo, ".worktrees/super-auto/two-rev")
+									specV3 := "docs/superpowers/specs/two-rev/design-v3.md"
+									_ = os.WriteFile(filepath.Join(wt, specV3), []byte("# Spec v3\n"), 0o644)
+									testGitCmd(t, wt, "add", specV3)
+									testGitCmd(t, wt, "commit", "-q", "-m", "add spec v3")
+									out := json.RawMessage(`{"specPath":"` + specV3 + `","summary":"plan-v3","tasks":[{"id":"T3","title":"final scoped task","goal":"g3","paths":["app.txt"]}]}`)
+									if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+										t.Fatalf("submit DesignRefine #2: %v", err)
+									}
+								default:
+									t.Fatalf("unexpected DesignRefine visit %d", refineVisits)
+								}
+							case strings.HasSuffix(in.State, "TaskWorker"):
+								seenTasks = append(seenTasks, strings.TrimSpace(in.Inputs["TASK_ID"]))
+								wt := filepath.Join(repo, in.Inputs["WORKTREE"])
+								_ = os.WriteFile(filepath.Join(wt, "app.txt"), []byte("done\n"), 0o644)
+								testGitCmd(t, wt, "add", "app.txt")
+								testGitCmd(t, wt, "commit", "-q", "-m", "impl")
+								sha := testGitCmd(t, wt, "rev-parse", "HEAD")
+								out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done"})
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+									t.Fatalf("submit TaskWorker: %v", err)
+								}
+							}
+						}
+					}
+				}
+
+				if !ended || endOutcome != wf.Success {
+					t.Fatalf("ended=%v outcome=%s, want Success", ended, endOutcome)
+				}
+				if gateVisits != 3 || refineVisits != 2 {
+					t.Errorf("visits: gate=%d refine=%d, want 3/2", gateVisits, refineVisits)
+				}
+				if entryName == EntrySuperAuto && !slices.Equal(seenTasks, []string{"T3"}) {
+					t.Errorf("TaskGraph executed %v, want [T3] from plan-v3", seenTasks)
+				}
+			})
+		}
+	}
+}
+
+func TestDesignGateBriefWriteFailureStopsAtStopHard(t *testing.T) {
+	t.Parallel()
+	isolate(t)
+
+	for _, entryTC := range []struct {
+		name string
+		def  *wf.Def
+	}{
+		{name: EntrySuperAuto, def: Definition()},
+		{name: EntrySuperDesign, def: SuperDesign()},
+	} {
+		t.Run(entryTC.name, func(t *testing.T) {
+			w := wftest.NewWorld()
+			wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "1111111111111111111111111111111111111111")
+			wftest.Set(w, git.WorktreeList("."), []git.Worktree{})
+			wftest.FailApply(w, "shell", "run", "read-only records dir")
+
+			reg := wf.NewAdapters()
+			if err := reg.Register(w); err != nil {
+				t.Fatal(err)
+			}
+			stateDir := filepath.Join(t.TempDir(), "state")
+			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
+				Defs:      []*wf.Def{entryTC.def},
+				Assets:    skillsRootDir(t),
+				Harness:   "claude",
+				Workspace: t.TempDir(),
+				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
+			})
+			params := map[string]string{
+				"goal":           "Fail brief write",
+				"slug":           "brief-fail",
+				"base":           "main",
+				"repo":           ".",
+				DesignModeParam:  string(DesignModeInteractive),
+				DesignRoastParam: string(DepthOff),
+				CodeRoastParam:   string(DepthOff),
+				"suite-command":  "true",
+			}
+			if entryTC.name == EntrySuperDesign {
+				delete(params, CodeRoastParam)
+				delete(params, "suite-command")
+			}
+			runID, err := x.Run(entryTC.def, params, Options{Autonomous: true})
+			if err != nil {
+				t.Fatalf("run: %v", err)
+			}
+
+			var offeredGate bool
+			var endOutcome wf.Outcome
+			var endTerminal string
+			var ended bool
+
+			for range 40 {
+				ins, err := x.Next(runID, "")
+				if err != nil {
+					t.Fatalf("next: %v", err)
+				}
+				if len(ins) == 0 {
+					continue
+				}
+				if ins[0].Kind == wf.InstructionEnded {
+					ended = true
+					endOutcome = ins[0].Outcome
+					endTerminal = ins[0].State
+					break
+				}
+				for _, in := range ins {
+					switch in.Kind {
+					case wf.InstructionHumanGate:
+						if in.State == "DesignGate" {
+							offeredGate = true
+						}
+					case wf.InstructionAgent:
+						if in.State == "Design" {
+							out := json.RawMessage(`{"specPath":"docs/superpowers/specs/brief-fail/design.md","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit Design: %v", err)
+							}
+						}
+					}
+				}
+			}
+
+			if offeredGate {
+				t.Fatalf("DesignGate must not be offered when design-gate-brief write fails")
+			}
+			if !ended || endOutcome != wf.Stopped || endTerminal != "StopHard" {
+				t.Fatalf("ended=%v outcome=%s terminal=%s, want Stopped at StopHard", ended, endOutcome, endTerminal)
+			}
+		})
+	}
+}
+
+func TestDesignGateFeedbackReadFailureStopsAtStopHard(t *testing.T) {
+	t.Parallel()
+	isolate(t)
+
+	for _, entryTC := range []struct {
+		name string
+		def  *wf.Def
+	}{
+		{name: EntrySuperAuto, def: Definition()},
+		{name: EntrySuperDesign, def: SuperDesign()},
+	} {
+		t.Run(entryTC.name, func(t *testing.T) {
+			w := wftest.NewWorld()
+			wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "1111111111111111111111111111111111111111")
+			wftest.Set(w, git.WorktreeList("."), []git.Worktree{})
+			wftest.Exit(w, 1, "bash", "-c", `if [ -f "$1" ]; then cat "$1"; fi`)
+
+			reg := wf.NewAdapters()
+			if err := reg.Register(w); err != nil {
+				t.Fatal(err)
+			}
+			stateDir := filepath.Join(t.TempDir(), "state")
+			x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
+				Defs:      []*wf.Def{entryTC.def},
+				Assets:    skillsRootDir(t),
+				Harness:   "claude",
+				Workspace: t.TempDir(),
+				RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
+			})
+			params := map[string]string{
+				"goal":           "Fail feedback read",
+				"slug":           "fb-fail",
+				"base":           "main",
+				"repo":           ".",
+				DesignModeParam:  string(DesignModeInteractive),
+				DesignRoastParam: string(DepthOff),
+				CodeRoastParam:   string(DepthOff),
+				"suite-command":  "true",
+			}
+			if entryTC.name == EntrySuperDesign {
+				delete(params, CodeRoastParam)
+				delete(params, "suite-command")
+			}
+			runID, err := x.Run(entryTC.def, params, Options{Autonomous: true})
+			if err != nil {
+				t.Fatalf("run: %v", err)
+			}
+
+			var sawDesignRefine bool
+			var endOutcome wf.Outcome
+			var endTerminal string
+			var ended bool
+
+			for range 40 {
+				ins, err := x.Next(runID, "")
+				if err != nil {
+					t.Fatalf("next: %v", err)
+				}
+				if len(ins) == 0 {
+					continue
+				}
+				if ins[0].Kind == wf.InstructionEnded {
+					ended = true
+					endOutcome = ins[0].Outcome
+					endTerminal = ins[0].State
+					break
+				}
+				for _, in := range ins {
+					switch in.Kind {
+					case wf.InstructionHumanGate:
+						if in.State == "DesignGate" {
+							if err := x.Answer(runID, in.State, string(DesignGateRevise)); err != nil {
+								t.Fatalf("answer revise: %v", err)
+							}
+						}
+					case wf.InstructionAgent:
+						switch in.State {
+						case "Design":
+							out := json.RawMessage(`{"specPath":"docs/superpowers/specs/fb-fail/design.md","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit Design: %v", err)
+							}
+						case "DesignRefine":
+							sawDesignRefine = true
+						}
+					}
+				}
+			}
+
+			if sawDesignRefine {
+				t.Fatalf("DesignRefine must not run when read-design-feedback exits nonzero")
+			}
+			if !ended || endOutcome != wf.Stopped || endTerminal != "StopHard" {
+				t.Fatalf("ended=%v outcome=%s terminal=%s, want Stopped at StopHard", ended, endOutcome, endTerminal)
+			}
+		})
+	}
+}

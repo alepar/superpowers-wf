@@ -135,7 +135,10 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		wf.ParamSpec{Name: "pluginRepo", Value: DefaultPluginRepo, Source: "the Superpowers fork the skill version is checked against"},
 		wf.ParamSpec{Name: "pluginRef", Value: "v<version>", Source: "the release tag of that version", Derive: derivePluginRef},
 		judgeCapParamSpec,
-		depthParamSpec,
+		depthShorthandParamSpec,
+		designRoastParamSpec,
+		codeRoastParamSpec,
+		designModeParamSpec,
 		minSeverityParamSpec,
 	)
 	code := commonParams("epic", []wf.ParamSpec{
@@ -145,14 +148,17 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 			Derive: func(rc wf.RunContext) (string, error) { return "Execute epic " + rc.Params[EpicParam], nil }},
 		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
 		judgeCapParamSpec,
-		depthParamSpec,
+		depthShorthandParamSpec,
+		codeRoastParamSpec,
 		minSeverityParamSpec,
 	}, deriveBase)
 	design := commonParams("goal", []wf.ParamSpec{
 		goalParam, beadIDParam, epicOptSpec, nfrParam, measurementExecutableSpec(),
 		wf.ParamSpec{Name: "skillVersion", Value: "<version>", Source: "plugin.json of the effective asset root's checkout", Derive: deriveSkillVersion},
 		judgeCapParamSpec,
-		depthParamSpec,
+		depthShorthandParamSpec,
+		designRoastParamSpec,
+		designModeParamSpec,
 		minSeverityParamSpec,
 	}, deriveBase)
 	roast := commonParams("target", []wf.ParamSpec{
@@ -167,9 +173,9 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	registrations := []wf.Registration{
-		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), designRoastPreflight(), codeRoastPreflight(), designModePreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), codeRoastPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), designRoastPreflight(), designModePreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
 		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck()}},
 	}
 	for i := range registrations {

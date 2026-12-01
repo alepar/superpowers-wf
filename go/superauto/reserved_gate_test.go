@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wftest"
@@ -146,8 +147,68 @@ func TestReservedLandInfraGateDelivery(t *testing.T) {
 	}
 }
 
-// All four entry graphs must only contain the finish Menu and ConfirmDiscard
-// and land-task LandInfraGate wf.Reserved gates covered above.
+// All four entry graphs must only contain the finish Menu and ConfirmDiscard,
+// land-task LandInfraGate, and DesignGate wf.Reserved gates covered above.
+func TestReservedDesignGateDelivery(t *testing.T) {
+	t.Parallel()
+	assets := skillsRootDir(t)
+	spec := form.MustParse[form.RepoPath]("docs/superpowers/specs/demo/design.md")
+	plan := DesignPlan{
+		SpecPath: &spec,
+		Summary:  "demo design",
+		Tasks: []TaskSpec{{
+			ID:    "T1",
+			Title: "impl",
+			Goal:  "implement",
+			Paths: []form.Of[form.RepoPath]{form.MustParse[form.RepoPath]("README.md")},
+		}},
+	}
+	for _, tc := range []struct {
+		name string
+		def  *wf.Def
+		opts Options
+	}{
+		{name: EntrySuperAuto, def: Definition(), opts: Options{Autonomous: true, SkipPlanRoast: true}},
+		{name: EntrySuperDesign, def: SuperDesign(), opts: Options{Autonomous: true, SkipPlanRoast: true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			factory := func() *wftest.Sim {
+				w := wftest.NewWorld()
+				wftest.Set(w, git.MergeBase(".", "main", "HEAD"), "1111111111111111111111111111111111111111")
+				wftest.Set(w, git.WorktreeList("."), []git.Worktree{})
+				params := map[string]string{
+					"goal":                     "demo goal",
+					"slug":                     "demo",
+					"runTag":                   "demo-tag",
+					"repo":                     ".",
+					"base":                     "main",
+					"tools":                    DefaultTools,
+					"skillVersion":             "0.1.0",
+					"suite-command":            "true",
+					"build-command":            "",
+					DesignModeParam:            string(DesignModeInteractive),
+					DesignRoastParam:           string(DepthOff),
+					CodeRoastParam:             string(DepthOff),
+					measurementExecutableParam: "super",
+				}
+				if tc.name == EntrySuperAuto {
+					params["pluginRepo"] = DefaultPluginRepo
+					params["pluginRef"] = "v0.1.0"
+				}
+				return wftest.New(tc.def,
+					wftest.WithAssets(assets),
+					wftest.WithParams(params),
+					wftest.WithOptions(tc.opts),
+					wftest.WithWorld(w))
+			}
+			report := wftest.CheckReservedGateDelivery(factory, "DesignGate", string(DesignGateAbort), wftest.SubmitAt("Design", plan))
+			if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
+				t.Fatal(report)
+			}
+		})
+	}
+}
+
 func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 	t.Parallel()
 	tested := map[string]wf.StateView{}
@@ -169,6 +230,16 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 	if landGates != 1 {
 		t.Fatalf("add delivery scenarios for changed land-task gates: %v", tested)
 	}
+	designGates := 0
+	for _, state := range wf.Inspect(SuperDesign()).States {
+		if state.Reservation == "reserved" {
+			tested[state.Name] = state
+			designGates++
+		}
+	}
+	if designGates != 1 {
+		t.Fatalf("add delivery scenarios for changed design gates: %v", tested)
+	}
 	for _, entry := range Registrations() {
 		var walk func(wf.DefView)
 		walk = func(def wf.DefView) {
@@ -177,7 +248,8 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 					continue
 				}
 				want, ok := tested[state.Name]
-				if !ok || !strings.HasSuffix(state.Path, "/"+want.Path) || state.Question != want.Question || !reflect.DeepEqual(state.Cases, want.Cases) {
+				sameScope := strings.HasSuffix(state.Path, "/"+want.Path) || state.Name == "DesignGate"
+				if !ok || !sameScope || state.Question != want.Question || !reflect.DeepEqual(state.Cases, want.Cases) {
 					t.Errorf("%s: reserved gate needs delivery scenario: %s", entry.Def.Name(), state.Path)
 				}
 			}

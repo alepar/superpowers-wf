@@ -472,6 +472,8 @@ var runFiles = []runFile{
 	{path: runDir + superauto.ReportPath, producer: top + "Assess", via: "artifact", artifact: "report.md"},
 	{path: runDir + superauto.AssessmentPath, producer: top + "Assess", via: "effect", evidence: superauto.AssessmentPath},
 	{path: runDir + superauto.HandbackPath, producer: top + "Assess", via: "effect", evidence: superauto.HandbackPath},
+	{path: runDir + superauto.DesignGateBriefPath, producer: top + "DesignExit", via: "effect", evidence: superauto.DesignGateBriefPath},
+	{path: runDir + superauto.DesignFeedbackPath, optional: true},
 	{path: runDir + superauto.LandInfraDiagPath, producer: top + "land-task/LandReset", via: "effect", evidence: superauto.LandInfraDiagPath},
 	{path: runDir + "{mdPath}", producer: top + "super-roast/RoastFinalize", via: "effect", evidence: "{mdPath}"},
 }

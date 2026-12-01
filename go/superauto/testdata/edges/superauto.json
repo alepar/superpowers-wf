@@ -1,28 +1,28 @@
 {
  "definition": "superauto",
- "hash": "sha256:95023868341b9ffe",
+ "hash": "sha256:11e382aa10970ad2",
  "sources": {
   "replay": [
    "held-r21-terra-68b83877.jsonl.gz"
   ]
  },
  "summary": {
-  "states": 77,
-  "edges": 178,
-  "denominator": 166,
+  "states": 81,
+  "edges": 194,
+  "denominator": 181,
   "triggers": {
-   "derived": 120,
-   "n/a": 12,
-   "unknown": 46
+   "derived": 133,
+   "n/a": 13,
+   "unknown": 48
   },
   "drivers": {
-   "budget": 3,
+   "budget": 4,
    "child-exit": 12,
    "command-exit": 10,
-   "failure-class": 37,
-   "observation": 51,
-   "person-gate": 8,
-   "retry-exhausted": 27,
+   "failure-class": 42,
+   "observation": 55,
+   "person-gate": 11,
+   "retry-exhausted": 29,
    "unit-result": 18
   },
   "covered": {
@@ -31,13 +31,13 @@
   },
   "tiers": {
    "engine": {
-    "edges": 116,
-    "known": 79,
+    "edges": 127,
+    "known": 88,
     "covered": 0
    },
    "model": {
-    "edges": 50,
-    "known": 41,
+    "edges": 54,
+    "known": 45,
     "covered": 1
    }
   }
@@ -69,7 +69,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:166"
+      "source": "go/superauto/entries.go:212"
      },
      "coverage": {
       "checker": false
@@ -91,7 +91,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:167"
+      "source": "go/superauto/entries.go:213"
      },
      "coverage": {
       "checker": false
@@ -434,7 +434,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:201"
+      "source": "go/superauto/entries.go:247"
      },
      "coverage": {
       "checker": false
@@ -452,7 +452,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:202"
+      "source": "go/superauto/entries.go:248"
      },
      "coverage": {
       "checker": false
@@ -461,8 +461,8 @@
     {
      "id": "superauto/Design/edge[4]",
      "from": "superauto/Design",
-     "to": "TaskGraph",
-     "label": "skip design roast: task graph",
+     "to": "DesignExit",
+     "label": "skip design roast: check design gate",
      "index": 4,
      "driver": "unit-result",
      "tier": "model",
@@ -470,7 +470,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:621"
+      "source": "go/superauto/entries.go:249"
      },
      "coverage": {
       "checker": false
@@ -516,7 +516,7 @@
     {
      "id": "superauto/DesignRoast/edge[0]",
      "from": "superauto/DesignRoast",
-     "to": "TaskGraph",
+     "to": "DesignExit",
      "label": "design roast converged",
      "index": 0,
      "driver": "child-exit",
@@ -537,7 +537,7 @@
     {
      "id": "superauto/DesignRoast/edge[1]",
      "from": "superauto/DesignRoast",
-     "to": "TaskGraph",
+     "to": "DesignExit",
      "label": "design roast degraded: advisory",
      "index": 1,
      "driver": "child-exit",
@@ -608,7 +608,7 @@
     {
      "id": "superauto/DesignRoastGate/edge[0]",
      "from": "superauto/DesignRoastGate",
-     "to": "DesignRefine",
+     "to": "DesignRefinePrep",
      "label": "design roast found blocking issues",
      "index": 0,
      "driver": "observation",
@@ -618,7 +618,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:221"
+      "source": "go/superauto/entries.go:268"
      },
      "coverage": {
       "checker": false
@@ -627,7 +627,7 @@
     {
      "id": "superauto/DesignRoastGate/edge[1]",
      "from": "superauto/DesignRoastGate",
-     "to": "TaskGraph",
+     "to": "DesignExit",
      "label": "design roast advisory only",
      "index": 1,
      "driver": "observation",
@@ -637,7 +637,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:222"
+      "source": "go/superauto/entries.go:269"
      },
      "coverage": {
       "checker": false
@@ -650,13 +650,8 @@
    "kind": "agent",
    "output": "DesignPlan",
    "retry": "3",
-   "default": {
-    "op": "submit",
-    "state": "superauto/DesignRefine",
-    "partial": true
-   },
-   "defaultEdge": "superauto/DesignRefine/edge[2]",
-   "defaultSource": "derived via superdesign/DesignRefine",
+   "maxVisits": "3",
+   "defaultEdge": "superauto/DesignRefine/edge[3]",
    "outcomes": [
     {
      "outcome": "refused",
@@ -689,7 +684,7 @@
       "class": "transient",
       "times": 3
      },
-     "edge": "superauto/DesignRefine/edge[0]"
+     "edge": "superauto/DesignRefine/edge[1]"
     },
     {
      "outcome": "failed",
@@ -699,16 +694,37 @@
       "class": "blocked",
       "times": 1
      },
-     "edge": "superauto/DesignRefine/edge[1]"
+     "edge": "superauto/DesignRefine/edge[2]"
     }
    ],
    "edges": [
     {
      "id": "superauto/DesignRefine/edge[0]",
      "from": "superauto/DesignRefine",
-     "to": "TaskGraph",
-     "label": "design refine exhausted: proceed with initial plan",
+     "to": "StopHard",
+     "label": "design revision limit reached",
      "index": 0,
+     "driver": "budget",
+     "tier": "model",
+     "guard": "MaxVisits 3 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "superauto/DesignRefine",
+       "times": 3
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignRefine/edge[1]",
+     "from": "superauto/DesignRefine",
+     "to": "DesignExit",
+     "label": "design refine exhausted: proceed with initial plan",
+     "index": 1,
      "driver": "retry-exhausted",
      "tier": "model",
      "guard": "retry exhausted",
@@ -726,11 +742,11 @@
      }
     },
     {
-     "id": "superauto/DesignRefine/edge[1]",
+     "id": "superauto/DesignRefine/edge[2]",
      "from": "superauto/DesignRefine",
-     "to": "TaskGraph",
+     "to": "DesignExit",
      "label": "design refine blocked: proceed with initial plan",
-     "index": 1,
+     "index": 2,
      "driver": "failure-class",
      "tier": "model",
      "guard": "attempt fails with class blocked",
@@ -748,11 +764,11 @@
      }
     },
     {
-     "id": "superauto/DesignRefine/edge[2]",
+     "id": "superauto/DesignRefine/edge[3]",
      "from": "superauto/DesignRefine",
      "to": "Assess",
      "label": "requirement conflict in design refine",
-     "index": 2,
+     "index": 3,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure returns this candidate",
@@ -762,25 +778,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:664"
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superauto/DesignRefine/edge[3]",
-     "from": "superauto/DesignRefine",
-     "to": "TaskGraph",
-     "label": "refined design ready",
-     "index": 3,
-     "driver": "unit-result",
-     "tier": "model",
-     "guard": "route closure returns this candidate",
-     "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:244"
+      "source": "go/superauto/entries.go:299"
      },
      "coverage": {
       "checker": false
@@ -789,9 +787,27 @@
     {
      "id": "superauto/DesignRefine/edge[4]",
      "from": "superauto/DesignRefine",
-     "to": "TaskGraph",
-     "label": "uncertain as blocked: design refine blocked: proceed with initial plan",
+     "to": "DesignExit",
+     "label": "refined design ready",
      "index": 4,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/entries.go:300"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignRefine/edge[5]",
+     "from": "superauto/DesignRefine",
+     "to": "DesignExit",
+     "label": "uncertain as blocked: design refine blocked: proceed with initial plan",
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",
@@ -803,6 +819,388 @@
        "state": "superauto/DesignRefine",
        "class": "uncertain",
        "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/DesignFeedbackPrep",
+   "kind": "compute",
+   "output": "designFeedbackOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superauto/DesignFeedbackPrep",
+    "partial": true
+   },
+   "defaultEdge": "superauto/DesignFeedbackPrep/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/DesignFeedbackPrep/edge[0]",
+     "from": "superauto/DesignFeedbackPrep",
+     "to": "DesignRefinePrep",
+     "label": "design feedback read",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/DesignFeedbackPrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignFeedbackPrep/edge[1]",
+     "from": "superauto/DesignFeedbackPrep",
+     "to": "StopHard",
+     "label": "design feedback read failed",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignFeedbackPrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignFeedbackPrep/edge[2]",
+     "from": "superauto/DesignFeedbackPrep",
+     "to": "StopHard",
+     "label": "design feedback read unavailable",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignFeedbackPrep",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignFeedbackPrep/edge[3]",
+     "from": "superauto/DesignFeedbackPrep",
+     "to": "StopHard",
+     "label": "design feedback read blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignFeedbackPrep",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignFeedbackPrep/edge[4]",
+     "from": "superauto/DesignFeedbackPrep",
+     "to": "StopHard",
+     "label": "uncertain as blocked: design feedback read blocked",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/DesignRefinePrep",
+   "kind": "compute",
+   "output": "designRefinePrepOut",
+   "default": {
+    "op": "compute",
+    "state": "superauto/DesignRefinePrep",
+    "partial": true
+   },
+   "defaultEdge": "superauto/DesignRefinePrep/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/DesignRefinePrep/edge[0]",
+     "from": "superauto/DesignRefinePrep",
+     "to": "DesignRefine",
+     "label": "design refine inputs ready",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/DesignRefinePrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/DesignExit",
+   "kind": "compute",
+   "output": "designExitOut",
+   "retry": "1",
+   "defaultEdge": "superauto/DesignExit/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/DesignExit/edge[0]",
+     "from": "superauto/DesignExit",
+     "to": "DesignGate",
+     "label": "interactive design: await approval",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc designGateCount",
+      "shell.run key=design-gate-brief/{slug}/{run}/{visit} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"design-gate-brief\", \"{records}/design-gate-{visit}.md\"] dir=\"\" stdin=\"{brief}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/design-gate-{visit}.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{brief}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"design-gate-brief\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{visit}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/entries.go:308"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignExit/edge[1]",
+     "from": "superauto/DesignExit",
+     "to": "TaskGraph",
+     "label": "autonomous design: task graph",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:747"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignExit/edge[2]",
+     "from": "superauto/DesignExit",
+     "to": "StopHard",
+     "label": "design gate brief write failed",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignExit",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignExit/edge[3]",
+     "from": "superauto/DesignExit",
+     "to": "StopHard",
+     "label": "design gate brief write blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignExit",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignExit/edge[4]",
+     "from": "superauto/DesignExit",
+     "to": "StopHard",
+     "label": "design gate brief write unavailable",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignExit",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignExit/edge[5]",
+     "from": "superauto/DesignExit",
+     "to": "StopHard",
+     "label": "uncertain as blocked: design gate brief write blocked",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignExit",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/DesignGate",
+   "kind": "gate",
+   "default": {
+    "op": "answer",
+    "state": "superauto/DesignGate",
+    "value": "approve"
+   },
+   "defaultEdge": "superauto/DesignGate/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/DesignGate/edge[0]",
+     "from": "superauto/DesignGate",
+     "to": "TaskGraph",
+     "label": "design approved",
+     "index": 0,
+     "driver": "person-gate",
+     "tier": "model",
+     "guard": "case design-gate-answer = approve",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "answer",
+       "state": "superauto/DesignGate",
+       "value": "approve"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignGate/edge[1]",
+     "from": "superauto/DesignGate",
+     "to": "DesignFeedbackPrep",
+     "label": "revise design",
+     "index": 1,
+     "driver": "person-gate",
+     "tier": "model",
+     "guard": "case design-gate-answer = revise",
+     "effects": [
+      "inc designReviseCount"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "answer",
+       "state": "superauto/DesignGate",
+       "value": "revise"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignGate/edge[2]",
+     "from": "superauto/DesignGate",
+     "to": "StopHard",
+     "label": "design aborted",
+     "index": 2,
+     "driver": "person-gate",
+     "tier": "model",
+     "guard": "case design-gate-answer = abort",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "answer",
+       "state": "superauto/DesignGate",
+       "value": "abort"
       }
      },
      "coverage": {
@@ -829,7 +1227,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:674"
+      "source": "go/superauto/superauto.go:765"
      },
      "coverage": {
       "checker": false
@@ -848,7 +1246,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:674"
+      "source": "go/superauto/superauto.go:765"
      },
      "coverage": {
       "checker": false
@@ -878,7 +1276,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:675"
+      "source": "go/superauto/superauto.go:766"
      },
      "coverage": {
       "checker": false
@@ -897,7 +1295,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:676"
+      "source": "go/superauto/superauto.go:767"
      },
      "coverage": {
       "checker": false
@@ -916,7 +1314,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:677"
+      "source": "go/superauto/superauto.go:768"
      },
      "coverage": {
       "checker": false
@@ -1066,7 +1464,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:699"
+      "source": "go/superauto/superauto.go:791"
      },
      "coverage": {
       "checker": false
@@ -1085,7 +1483,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:700"
+      "source": "go/superauto/superauto.go:792"
      },
      "coverage": {
       "checker": false
@@ -1221,7 +1619,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:728"
+      "source": "go/superauto/superauto.go:820"
      },
      "coverage": {
       "checker": false
@@ -1239,7 +1637,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:729"
+      "source": "go/superauto/superauto.go:821"
      },
      "coverage": {
       "checker": false
@@ -1288,7 +1686,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:738"
+      "source": "go/superauto/superauto.go:830"
      },
      "coverage": {
       "checker": false
@@ -1307,7 +1705,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:738"
+      "source": "go/superauto/superauto.go:830"
      },
      "coverage": {
       "checker": false
@@ -1337,7 +1735,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:739"
+      "source": "go/superauto/superauto.go:831"
      },
      "coverage": {
       "checker": false
@@ -1359,7 +1757,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:740"
+      "source": "go/superauto/superauto.go:832"
      },
      "coverage": {
       "checker": false
@@ -1382,7 +1780,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:741"
+      "source": "go/superauto/superauto.go:833"
      },
      "coverage": {
       "checker": false
@@ -1412,7 +1810,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:754"
+      "source": "go/superauto/superauto.go:846"
      },
      "coverage": {
       "checker": false
@@ -1435,7 +1833,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:755"
+      "source": "go/superauto/superauto.go:847"
      },
      "coverage": {
       "checker": false
@@ -2493,7 +2891,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:180"
+      "source": "go/superauto/contracts.go:182"
      },
      "coverage": {
       "checker": false
@@ -2515,7 +2913,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:181"
+      "source": "go/superauto/contracts.go:183"
      },
      "coverage": {
       "checker": false
@@ -2537,7 +2935,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:182"
+      "source": "go/superauto/contracts.go:184"
      },
      "coverage": {
       "checker": false
@@ -2559,7 +2957,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:183"
+      "source": "go/superauto/contracts.go:185"
      },
      "coverage": {
       "checker": false

@@ -39,7 +39,8 @@ Also set `--param build-command='<build command>'` (for example `go build ./...`
 
 ## Options
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superauto` lists each param with its default and source.
-- `--param depth=quick|standard|deep` (default `standard`: 2 rounds, 1 judge; `quick`: 1 round, 1 judge; `deep`: 3 rounds, 3 judges). `--param min-severity=blocking|should-fix|nit` (default `should-fix`). `--param judge-cap=<1..100>` (default `100`). `--param nfr='<text or @path>'` sets NFRs for design and roast severity.
+- `--param design-mode=autonomous|interactive` (default `autonomous`; `interactive` pauses at `DesignGate` for approve/revise/abort). `--param design-roast=off|quick|standard|deep` (default `standard`: 1-judge single pass) and `--param code-roast=off|quick|standard|deep` (default `quick`: max 1 round, 1 judge); `--param depth=quick|standard|deep` sets unset roast phases.
+- `--param min-severity=blocking|should-fix|nit` (default `should-fix`). `--param judge-cap=<1..100>` (default `100`). `--param nfr='<text or @path>'` sets NFRs for design and roast severity.
 - For models the person names, run `.superpowers/bin/super models superauto` for the flag, tier keys, steps per tier and effort overrides. Map the request to keys and quote the steps each changed tier covers before starting. Get confirmation if the mapping is broader than the request or names a tier this entry does not use.
 - `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on; `"scouts": "both"` also runs every roast's scouts on the other model family, through the `spawn` command `next` prints (see super-roast).
 - The binary resolves prompts and scripts. For missing or alternate assets, pass `--assets <abs path to skills/>` on run, `resume --adopt`, and later run-driving commands. Emitted commands carry it.
