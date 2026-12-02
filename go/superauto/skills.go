@@ -86,6 +86,6 @@ func stateOf(d *wf.Def, state string) string { return d.Name() + "-" + state }
 
 func taskState(d *wf.Def, state string) string { return stateOf(d, state) + "-{taskId}" }
 
-func withTypedScratch(state string, inputs []wf.Input) []wf.Input {
-	return append(slices.Clone(inputs), wf.BoundPath("SCRATCH", "{records}/scratch/"+state))
+func withTypedScratch(_ string, inputs []wf.Input) []wf.Input {
+	return append(slices.Clone(inputs), wf.BoundPath("SCRATCH", "{scratch}"))
 }

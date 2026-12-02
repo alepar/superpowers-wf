@@ -377,9 +377,6 @@ func neededPaths(v wf.DefView) map[string][]string {
 		}
 		for _, t := range texts {
 			for _, p := range pathRE.FindAllString(t, -1) {
-				if strings.HasPrefix(p, "{records}/scratch/") {
-					continue
-				}
 				if !slices.Contains(out[p], s.Path) {
 					out[p] = append(out[p], s.Path)
 				}
