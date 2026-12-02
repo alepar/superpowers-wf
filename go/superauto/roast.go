@@ -27,6 +27,7 @@ type RoastScoutItem struct {
 	DiffExcludes  string    `json:"diffExcludes,omitempty"`
 	SpecPath      string    `json:"specPath,omitempty"`
 	PriorReport   string    `json:"priorReport,omitempty"`
+	Goal          string    `json:"goal,omitempty"`
 	NFR           string    `json:"nfr,omitempty"`
 	Other         bool      `json:"other,omitempty"`
 }
@@ -157,6 +158,7 @@ type RoastSeat struct {
 	Round      int               `json:"round"`
 	Mode       RoastMode         `json:"mode"`
 	InputsText string            `json:"inputsText"`
+	Goal       string            `json:"goal,omitempty"`
 	NFR        string            `json:"nfr,omitempty"`
 	Finding    RoastBlindFinding `json:"finding"`
 	PriorVotes []RoastSeatVote   `json:"priorVotes,omitempty"`
@@ -199,6 +201,7 @@ type RoastPlan struct {
 	Cap          int              `json:"cap"`
 	SingleJudge  bool             `json:"singleJudge,omitempty"`
 	MinSeverity  string           `json:"minSeverity,omitempty"`
+	Goal         string           `json:"goal,omitempty"`
 	NFR          string           `json:"nfr,omitempty"`
 	CapturedBase string           `json:"capturedBase,omitempty"`
 	CapturedHead string           `json:"capturedHead,omitempty"`
@@ -216,6 +219,7 @@ type PanelGraphMeta struct {
 	Round            int                             `json:"round"`
 	SingleJudge      bool                            `json:"singleJudge,omitempty"`
 	InputsText       string                          `json:"inputsText"`
+	Goal             string                          `json:"goal,omitempty"`
 	NFR              string                          `json:"nfr,omitempty"`
 	Items            map[string]RoastFinding         `json:"items"`
 	LedgerCandidates map[string]RoastLedgerCandidate `json:"ledgerCandidates,omitempty"`
@@ -324,6 +328,7 @@ func scoutChild(name string) wf.Child[RoastScoutItem, RoastScoutResult] {
 			wf.OptionalInput(wf.Untrusted("DIFF_EXCLUDES", wf.OutField(pick, "diffExcludes"))),
 			wf.OptionalInput(wf.Untrusted("SPEC_PATH", wf.OutField(pick, "specPath"))),
 			wf.OptionalInput(wf.Untrusted("PRIOR_REPORT", wf.OutField(pick, "priorReport"))),
+			wf.OptionalInput(wf.Untrusted("GOAL", wf.OutField(pick, "goal"))),
 			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(pick, "nfr"))),
 		)
 	}
@@ -401,6 +406,7 @@ func seatChild() *wf.Def {
 			[]string{"pr-ground", "pr-reproduce", "pr-refute", "design-ground", "design-reproduce", "design-refute"},
 			wf.As("FINDING_JSON", wf.Out(prep)),
 			wf.Untrusted("INPUTS", wf.OutField(prep, "inputsText")),
+			wf.OptionalInput(wf.Untrusted("GOAL", wf.OutField(prep, "goal"))),
 			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(prep, "nfr"))),
 		),
 		wf.Attempts(2, judge.To(dead, "seat dead twice: judge lost")).
@@ -602,6 +608,7 @@ func onPanelNodeSettled(snap wf.GraphSnapshot, settled wf.SettledNode) (wf.Graph
 					Round:      meta.Round,
 					Mode:       meta.Mode,
 					InputsText: meta.InputsText,
+					Goal:       meta.Goal,
 					NFR:        meta.NFR,
 					Finding:    finding.blind(),
 					PriorVotes: initialVotes,
@@ -792,6 +799,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			target = specPath
 		}
 		inputsText := fmt.Sprintf("mode: %s\ntarget: %s\nbase: %s\nhead: %s\nspec: %s", in.Mode, target, baseSHA, headSHA, specPath)
+		goal := strings.TrimSpace(in.Goal)
 		nfr := strings.TrimSpace(in.NFR)
 		minSev := minSeverityValue(in.MinSeverity)
 		diffExcludes := strings.Join(ReviewExcludes, ", ")
@@ -812,6 +820,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 					DiffExcludes:  diffExcludes,
 					SpecPath:      specPath,
 					PriorReport:   in.PriorReport,
+					Goal:          goal,
 					NFR:           nfr,
 					Other:         other,
 				})
@@ -832,6 +841,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			Cap:          capN,
 			SingleJudge:  in.SingleJudge,
 			MinSeverity:  minSev,
+			Goal:         goal,
 			NFR:          nfr,
 			CapturedBase: baseSHA,
 			CapturedHead: headSHA,
@@ -1061,6 +1071,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 						Round:      plan.Round,
 						Mode:       plan.Mode,
 						InputsText: plan.InputsText,
+						Goal:       plan.Goal,
 						NFR:        plan.NFR,
 						Finding:    f.blind(),
 					},
@@ -1073,6 +1084,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			Round:            plan.Round,
 			SingleJudge:      plan.SingleJudge,
 			InputsText:       plan.InputsText,
+			Goal:             plan.Goal,
 			NFR:              plan.NFR,
 			Items:            itemsMap,
 			LedgerCandidates: candByID,

@@ -289,6 +289,7 @@ type RoastInput struct {
 	Cap         int                `json:"cap"`
 	MinSeverity string             `json:"minSeverity,omitempty"`
 	Profile     string             `json:"profile,omitempty"`
+	Goal        string             `json:"goal,omitempty"`
 	NFR         string             `json:"nfr,omitempty"`
 }
 

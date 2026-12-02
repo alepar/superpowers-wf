@@ -261,6 +261,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			RoundCap:    1,
 			Cap:         pf.JudgeCap,
 			MinSeverity: pf.MinSeverity,
+			Goal:        strings.TrimSpace(c.Param(goalP)),
 			NFR:         pf.NFR,
 			Options:     wf.OptionsOf(c, opts),
 		}

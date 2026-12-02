@@ -31,9 +31,14 @@ prescribes (with citations), expected outcome, and actual wrong outcome. Write i
 `## Scenario` in `vote.md`. In an obligation-enabled run (`requireObligation: true`), populate
 `obligation` (`requirement`, `failure`, `directCheck`) when confirming a defect that requires work.
 
-- **CONFIRM**: the worked scenario contradicts a stated requirement.
+- **CONFIRM**: the worked scenario contradicts a stated requirement, or (for an
+  over-engineering `yagni` finding) traces concrete avoidable complexity, cost, or risk in a
+  proposed mechanism that is not required by the original user goal (when present), a stated
+  NFR, or a repository invariant and can be omitted or replaced with a simpler direct path.
 - **REJECT**: a completed scenario disproves the claim.
 - **UNVERIFIED**: the scenario cannot be completed from the spec.
+
+{{> super-roast/judge-seat-common#design}}
 
 {{> super-roast/judge-seat-common#tail}}
 {{/section}}
@@ -70,8 +75,16 @@ to refute the finding across four checks and lead `evidence` with the deciding c
 3. **Out of stated scope**: demands guarantees the spec explicitly bounds away.
 4. **Immaterial**: does not change any outcome the stated requirements care about.
 
+For over-engineering (`yagni`) findings, a choice written into the spec does not by itself
+refute the finding under checks 2 or 3, and the absence of a broken feature outcome does not
+refute it under check 4: test whether the original user goal (when present), a stated NFR, or
+a repository invariant requires the proposed mechanism, and whether it adds avoidable
+complexity, cost, or risk. Preserve checks 1–4 as-is for all other lenses.
+
 CONFIRM only if the finding survives every check; if any refutation lands, REJECT and cite
 it. A pure documentation suggestion is not a confirmed gap.
+
+{{> super-roast/judge-seat-common#design}}
 
 {{> super-roast/judge-seat-common#tail}}
 {{/section}}
@@ -109,6 +122,8 @@ conclusion, citing section and line:
 
 REJECT if a load-bearing premise fails; return UNVERIFIED if an external premise cannot be
 grounded; CONFIRM only if premises hold and the finding is material.
+
+{{> super-roast/judge-seat-common#design}}
 
 {{> super-roast/judge-seat-common#tail}}
 {{/section}}

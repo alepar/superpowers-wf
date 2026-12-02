@@ -180,10 +180,11 @@ var designLensSpecs = []RoastLaneSpec{
 			"2. Ad hoc text formats, derived IDs, or non-canonical comparisons without a single producer/parser.",
 	},
 	{
-		Name:      "yagni",
-		Core:      true,
-		Focus:     "Over-engineering, unjustified complexity, and speculative generality.",
-		Checklist: "1. Unused abstractions, speculative hooks, or multi-stage ceremony where a direct path suffices.",
+		Name:  "yagni",
+		Core:  true,
+		Focus: "Over-engineering, unjustified complexity, and speculative generality relative to what the user goal, stated NFRs, or repository invariants actually require.",
+		Checklist: "1. Unused abstractions, speculative hooks, or multi-stage ceremony where a direct path suffices.\n" +
+			"2. New persistent state stores, sidecars, or orchestration loops invented by the spec rather than required by the original user goal, a stated NFR, or a repository invariant.",
 	},
 	{
 		Name:      "failure-mode",
