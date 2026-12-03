@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"io"
+	"os"
 	"os/exec"
 	"slices"
 	"strings"
@@ -20,7 +21,7 @@ import (
 func cli(cfg wf.MainConfig, args []string, stdout, stderr io.Writer) int {
 	watch := &retiredWatch{w: stderr}
 	cfg.SuccessorNote, cfg.EndedNote = successorNote, endedNote
-	code := wf.CLI(cfg, topLevelWorkspace(args, "."), stdout, watch)
+	code := wf.CLI(cfg, topLevelWorkspace(runDefaults(args, os.Getenv), "."), stdout, watch)
 	if watch.state != "" {
 		stateDir, run := flagValue(args, "state-dir"), flagValue(args, "run-id")
 		if stateDir == "" {

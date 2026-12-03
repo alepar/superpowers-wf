@@ -41,6 +41,9 @@ var (
 )
 
 func TestMain(m *testing.M) {
+	if len(os.Args) > 1 && os.Args[1] == wf.HeadlessSupervisorVerb { // wf spawn re-executes this binary
+		os.Exit(wf.RunHeadlessSupervisor(os.Args[2:], os.Stderr))
+	}
 	// A run names its harness explicitly; the session that launched the tests must not pick one.
 	for _, k := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_APP_DATA_DIR", "PI_SESSION_ID", "HERMES_SESSION_ID", "OPENCODE"} {
 		os.Unsetenv(k)
