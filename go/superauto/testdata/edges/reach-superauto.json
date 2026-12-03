@@ -1,10 +1,10 @@
 {
  "definition": "superauto",
- "hash": "sha256:276b5071e1e254c4",
+ "hash": "sha256:e8813f6655403732",
  "agents": {
-  "total": 11,
+  "total": 12,
   "noStub": 0,
-  "withStubs": 7,
+  "withStubs": 8,
   "unreachable": [
    "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
    "superauto/super-roast/super-roast-judge-seat/RoastSeatJudge",
@@ -20,10 +20,11 @@
    "label": "no bead-id provided",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 7,
+   "unblocks": 8,
    "agents": [
     "superauto/Design",
     "superauto/DesignRefine",
+    "superauto/DesignTrim",
     "superauto/StepBack",
     "superauto/super-roast/RoastDedupe",
     "superauto/super-roast/RoastReport",
@@ -38,11 +39,45 @@
    "label": "worktree ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 7,
+   "unblocks": 8,
    "agents": [
     "superauto/Design",
     "superauto/DesignRefine",
+    "superauto/DesignTrim",
     "superauto/StepBack",
+    "superauto/super-roast/RoastDedupe",
+    "superauto/super-roast/RoastReport",
+    "superauto/super-roast/super-roast-scout/RoastScoutRun",
+    "superauto/super-roast/super-roast-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "superauto/DesignTrimPrep/edge[0]",
+   "from": "superauto/DesignTrimPrep",
+   "to": "DesignTrim",
+   "label": "design trim inputs ready",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 7,
+   "agents": [
+    "superauto/DesignRefine",
+    "superauto/DesignTrim",
+    "superauto/StepBack",
+    "superauto/super-roast/RoastDedupe",
+    "superauto/super-roast/RoastReport",
+    "superauto/super-roast/super-roast-scout/RoastScoutRun",
+    "superauto/super-roast/super-roast-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "superauto/DesignTrimRoute/edge[0]",
+   "from": "superauto/DesignTrimRoute",
+   "to": "DesignRoast",
+   "label": "design roast",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 4,
+   "agents": [
     "superauto/super-roast/RoastDedupe",
     "superauto/super-roast/RoastReport",
     "superauto/super-roast/super-roast-scout/RoastScoutRun",
@@ -76,6 +111,19 @@
     "superauto/super-roast/RoastDedupe",
     "superauto/super-roast/RoastReport",
     "superauto/super-roast/super-roast-scout/RoastScoutRun"
+   ]
+  },
+  {
+   "edge": "superauto/DesignTrimRoute/edge[1]",
+   "from": "superauto/DesignTrimRoute",
+   "to": "DesignExit",
+   "label": "skip design roast: check design gate",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "superauto/DesignRefine",
+    "superauto/StepBack"
    ]
   },
   {
@@ -268,14 +316,13 @@
     "superauto/Design/edge[0]",
     "superauto/Design/edge[1]",
     "superauto/Design/edge[2]",
-    "superauto/Design/edge[3]",
-    "superauto/Design/edge[4]"
+    "superauto/Design/edge[3]"
    ]
   },
   {
    "target": "superauto/DesignRefine",
    "recorded": false,
-   "stubs": 5,
+   "stubs": 7,
    "script": [
     {
      "state": "superauto/Preflight",
@@ -301,7 +348,34 @@
     },
     {
      "state": "superauto/Design",
-     "edge": "superauto/Design/edge[4]"
+     "edge": "superauto/Design/edge[3]"
+    },
+    {
+     "state": "superauto/DesignTrimPrep",
+     "edge": "superauto/DesignTrimPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/DesignTrimPrep",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/DesignTrim",
+     "edge": "superauto/DesignTrim/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "superauto/DesignTrim",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "superauto/DesignTrimRoute",
+     "edge": "superauto/DesignTrimRoute/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
     },
     {
      "state": "superauto/DesignExit",
@@ -350,9 +424,9 @@
    ]
   },
   {
-   "target": "superauto/StepBack",
+   "target": "superauto/DesignTrim",
    "recorded": false,
-   "stubs": 7,
+   "stubs": 3,
    "script": [
     {
      "state": "superauto/Preflight",
@@ -378,7 +452,83 @@
     },
     {
      "state": "superauto/Design",
-     "edge": "superauto/Design/edge[4]"
+     "edge": "superauto/Design/edge[3]"
+    },
+    {
+     "state": "superauto/DesignTrimPrep",
+     "edge": "superauto/DesignTrimPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/DesignTrimPrep",
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "superauto/DesignTrim/edge[0]",
+    "superauto/DesignTrim/edge[1]",
+    "superauto/DesignTrim/edge[3]"
+   ]
+  },
+  {
+   "target": "superauto/StepBack",
+   "recorded": false,
+   "stubs": 9,
+   "script": [
+    {
+     "state": "superauto/Preflight",
+     "edge": "superauto/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Preflight",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[3]"
+    },
+    {
+     "state": "superauto/DesignTrimPrep",
+     "edge": "superauto/DesignTrimPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/DesignTrimPrep",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/DesignTrim",
+     "edge": "superauto/DesignTrim/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "superauto/DesignTrim",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "superauto/DesignTrimRoute",
+     "edge": "superauto/DesignTrimRoute/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
     },
     {
      "state": "superauto/DesignExit",

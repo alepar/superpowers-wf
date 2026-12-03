@@ -50,6 +50,10 @@ func SuperDesign() *wf.Def {
 		Preflight          struct{}
 		Workspace          struct{}
 		Design             struct{}
+		DesignTrimPrep     struct{}
+		DesignTrim         struct{}
+		DesignTrimPromote  struct{}
+		DesignTrimRoute    struct{}
 		DesignRoast        struct{}
 		DesignRoastGate    struct{}
 		DesignFeedbackPrep struct{}
@@ -88,6 +92,9 @@ func SuperDesign() *wf.Def {
 
 	designGateCount := d.Counter("designGateCount")
 	designReviseCount := d.Counter("designReviseCount")
+	designRefineDone := d.Counter("designRefineDone")
+	designTrimVisit := d.Counter("designTrimVisit")
+	designTrimApplied := d.Counter("designTrimApplied")
 
 	roastChild := Roast()
 	baseProbe := git.MergeBase("{repo}", "{base}", "HEAD")
@@ -139,9 +146,54 @@ func SuperDesign() *wf.Def {
 	wf.DoneWhen(workspace, git.WorktreeList("{repo}"), "integration worktree already listed")
 
 	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong)).GitAuthority(GitAuthorityFor())
+	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong)).GitAuthority(GitAuthorityFor())
+	designTrimPrep := wf.NewCompute[DesignTrimPrep](d, func(c wf.Ctx) (designTrimPrepOut, error) {
+		afterRefine := c.Count(designRefineDone) > 0
+		plan := wf.OutputOf(c, design)
+		if afterRefine {
+			plan = wf.OutputOf(c, designRefine)
+		}
+		return buildDesignTrimPrep(plan, afterRefine, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
+	})
+	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	trimStagedSpecObs := observeDesignTrimSpec()
+	designTrimPromote := wf.NewCompute[DesignTrimPromote](d, func(c wf.Ctx) (designTrimPromoteOut, error) {
+		stagedRes, stagedErr := wf.Observed(c, trimStagedSpecObs)
+		stagedPresent := stagedErr == nil && stagedRes.Exit == 0 && strings.TrimSpace(stagedRes.Stdout) == "present"
+		return buildDesignTrimPromote(wf.ComputedOf(c, designTrimPrep), wf.OutputOf(c, designTrim), stagedPresent)
+	}).Observes(trimStagedSpecObs)
+	designTrimRoute := wf.NewCompute[DesignTrimRoute](d, func(c wf.Ctx) (bool, error) {
+		prep := wf.ComputedOf(c, designTrimPrep)
+		if prep.AfterRefine {
+			return false, nil
+		}
+		o := wf.OptionsOf(c, opts)
+		pf := wf.ComputedOf(c, preflight)
+		return !o.SkipPlanRoast && !o.PlanOneShot && !pf.SkipDesignRoast, nil
+	})
+	activeDesignPlan := func(c wf.Ctx) DesignPlan {
+		prep := wf.ComputedOf(c, designTrimPrep)
+		if prep.TargetTrimCount > 0 && c.Count(designTrimApplied) == prep.TargetTrimCount {
+			return wf.OutputOf(c, designTrim).Plan
+		}
+		if prep.PriorPlan.Summary != "" || prep.PriorPlan.RequirementConflict != nil {
+			return prep.PriorPlan
+		}
+		if rp := wf.OutputOf(c, designRefine); rp.Summary != "" || rp.RequirementConflict != nil {
+			return rp
+		}
+		return wf.OutputOf(c, design)
+	}
+	activeTrimDisagreements := func(c wf.Ctx) []string {
+		prep := wf.ComputedOf(c, designTrimPrep)
+		if prep.TargetTrimCount > 0 && c.Count(designTrimApplied) == prep.TargetTrimCount {
+			return wf.OutputOf(c, designTrim).Disagreements
+		}
+		return nil
+	}
 	designRoast := wf.NewSub[DesignRoast](d, roastChild, func(c wf.Ctx) RoastInput {
 		pf := wf.ComputedOf(c, preflight)
-		plan := wf.OutputOf(c, design)
+		plan := activeDesignPlan(c)
 		return RoastInput{
 			SinglePass:  true,
 			SingleJudge: pf.SingleJudge,
@@ -165,13 +217,6 @@ func SuperDesign() *wf.Def {
 			Report:   r.ReportMarkdown,
 		}, nil
 	})
-	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong)).GitAuthority(GitAuthorityFor())
-	activeDesignPlan := func(c wf.Ctx) DesignPlan {
-		if rp := wf.OutputOf(c, designRefine); rp.Summary != "" || rp.RequirementConflict != nil {
-			return rp
-		}
-		return wf.OutputOf(c, design)
-	}
 	feedbackObs := observeDesignFeedback()
 	designFeedbackPrep := wf.NewCompute[DesignFeedbackPrep](d, func(c wf.Ctx) (designFeedbackOut, error) {
 		return readDesignFeedback(c, feedbackObs)
@@ -188,7 +233,7 @@ func SuperDesign() *wf.Def {
 			Visit:       visit,
 		}
 		if interactive {
-			out.Brief = renderDesignGateBrief(activeDesignPlan(c), pf.WorktreePath, visit)
+			out.Brief = renderDesignGateBrief(activeDesignPlan(c), pf.WorktreePath, visit, activeTrimDisagreements(c)...)
 		}
 		return out, nil
 	})
@@ -246,19 +291,59 @@ func SuperDesign() *wf.Def {
 		designPlanCheck(),
 	)
 	dToConflict := design.To(done, "requirement conflict in design")
-	dToRoast := design.To(designRoast, "design roast")
-	dToExit := design.To(designExit, "skip design roast: check design gate")
-	design.Route(func(p DesignPlan, c wf.Ctx) wf.Edge[Design] {
+	dToTrim := design.To(designTrimPrep, "design reverse-coverage check")
+	design.Route(func(p DesignPlan, _ wf.Ctx) wf.Edge[Design] {
 		if p.RequirementConflict != nil {
 			return dToConflict
 		}
-		o := wf.OptionsOf(c, opts)
-		pf := wf.ComputedOf(c, preflight)
-		if !o.SkipPlanRoast && !o.PlanOneShot && !pf.SkipDesignRoast {
-			return dToRoast
+		return dToTrim
+	}, dToConflict, dToTrim)
+
+	designTrimPrep.Then(designTrimPrep.To(designTrim, "design trim inputs ready").With(designTrimVisit.Inc()))
+	designTrim.Spec(
+		tieredPromptTemplate(
+			stateOf(d, "DesignTrim"),
+			SkillPrompt("super-design/design-prompt.tmpl.md"),
+			wf.Untrusted("GOAL", goalP),
+			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
+			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
+			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
+			wf.BoundPath("TRIM_SPEC_PATH", inRecords(DesignTrimSpecPath)),
+			wf.BoundPath("TRIM_SPEC_TARGET", "{trimSpecPath}"),
+			wf.As("PRIOR_PLAN", wf.OutField(designTrimPrep, "priorPlan")),
+		).Section("trim"),
+		wf.Attempts(1, designTrim.To(designTrimRoute, "design trim exhausted: continue with prior plan")).
+			OnClass(wf.Blocked, designTrim.To(designTrimRoute, "design trim blocked: continue with prior plan")).
+			OnClass(wf.Unavailable, designTrim.To(designTrimRoute, "design trim unavailable: continue with prior plan")),
+		designTrimCheck(designTrimPrep),
+	)
+	designTrim.ThenTo(designTrimPromote, "design trim accepted: promote revised spec")
+	dtpPromote := designTrimPromote.To(designTrimRoute, "design trim completed: versioned spec committed").With(
+		designTrimApplied.Inc(),
+		copyTrimSpecEffect(),
+		commitTrimSpecEffect(),
+	)
+	dtpKeep := designTrimPromote.To(designTrimRoute, "design trim completed: spec unchanged").With(
+		designTrimApplied.Inc(),
+	)
+	designTrimPromote.Route(func(p designTrimPromoteOut, _ wf.Ctx) wf.Edge[DesignTrimPromote] {
+		if p.PromoteSpec {
+			return dtpPromote
 		}
-		return dToExit
-	}, dToConflict, dToRoast, dToExit)
+		return dtpKeep
+	}, dtpPromote, dtpKeep)
+	designTrimPromote.Retry(wf.Attempts(1, designTrimPromote.To(designTrimRoute, "design trim spec promote failed: continue with prior plan").With(cleanupTrimSpecEffect())).
+		OnClass(wf.Unavailable, designTrimPromote.To(designTrimRoute, "design trim spec promote unavailable: continue with prior plan").With(cleanupTrimSpecEffect())).
+		OnClass(wf.Blocked, designTrimPromote.To(designTrimRoute, "design trim spec promote blocked: continue with prior plan").With(cleanupTrimSpecEffect())))
+
+	dtToRoast := designTrimRoute.To(designRoast, "design roast")
+	dtToExit := designTrimRoute.To(designExit, "skip design roast: check design gate")
+	designTrimRoute.Route(func(runRoast bool, _ wf.Ctx) wf.Edge[DesignTrimRoute] {
+		if runRoast {
+			return dtToRoast
+		}
+		return dtToExit
+	}, dtToRoast, dtToExit)
 
 	designRoast.Exits(
 		wf.OnExit[RoastConverged](designRoast.To(designExit, "design roast converged")),
@@ -298,13 +383,13 @@ func SuperDesign() *wf.Def {
 		designPlanCheck(),
 	)
 	drfToConflict := designRefine.To(done, "requirement conflict in design refine")
-	drfToExit := designRefine.To(designExit, "refined design ready")
+	drfToTrim := designRefine.To(designTrimPrep, "refined design reverse-coverage check").With(designRefineDone.Inc())
 	designRefine.Route(func(p DesignPlan, _ wf.Ctx) wf.Edge[DesignRefine] {
 		if p.RequirementConflict != nil {
 			return drfToConflict
 		}
-		return drfToExit
-	}, drfToConflict, drfToExit)
+		return drfToTrim
+	}, drfToConflict, drfToTrim)
 
 	deToGate := designExit.To(designGate, "interactive design: await approval").With(
 		designGateCount.Inc(),

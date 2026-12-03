@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
+	"github.com/alepar/super-workflow/docs/proposals/go-api/git"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/shell"
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
@@ -38,6 +39,156 @@ func designPlanCheck() wf.Check[DesignPlan] {
 	}).
 		Accepts(validExample).
 		Refuses(DesignPlan{}, "specPath is required")
+}
+
+// designTrimRequiresStagedSpec reports whether a DesignTrimResult removes any
+// task from prior or marks any mechanism/item as "removed" in decisions.
+func designTrimRequiresStagedSpec(r DesignTrimResult, prior DesignPlan) bool {
+	for _, dec := range r.Decisions {
+		if dec.Action == "removed" {
+			return true
+		}
+	}
+	if len(prior.Tasks) == 0 {
+		return false
+	}
+	present := make(map[string]bool, len(r.Plan.Tasks))
+	for _, task := range r.Plan.Tasks {
+		present[task.ID] = true
+	}
+	for _, task := range prior.Tasks {
+		if !present[task.ID] {
+			return true
+		}
+	}
+	return len(r.Plan.Tasks) != len(prior.Tasks)
+}
+
+func observeDesignTrimSpec() wf.Observation[shell.Result] {
+	return shell.Observe(shell.Run(
+		"bash", "-c",
+		`if [ -s "$1" ]; then printf present; else printf absent; fi`,
+		"check-design-trim-spec",
+		inRecords(DesignTrimSpecPath),
+	).In("."))
+}
+
+// versionedTrimSpecPath derives a unique sibling repo-relative spec path for
+// trimVisit (e.g. "docs/specs/design.md" -> "docs/specs/design-trim-1.md"),
+// stripping any prior "-trim-<N>" suffix so repeated passes do not nest.
+func versionedTrimSpecPath(priorSpec string, trimVisit int) string {
+	dir := path.Dir(priorSpec)
+	base := path.Base(priorSpec)
+	ext := path.Ext(base)
+	stem := strings.TrimSuffix(base, ext)
+	if idx := strings.LastIndex(stem, "-trim-"); idx > 0 {
+		suffix := stem[idx+len("-trim-"):]
+		allDigits := len(suffix) > 0
+		for i := 0; i < len(suffix); i++ {
+			if suffix[i] < '0' || suffix[i] > '9' {
+				allDigits = false
+				break
+			}
+		}
+		if allDigits {
+			stem = stem[:idx]
+		}
+	}
+	name := fmt.Sprintf("%s-trim-%d%s", stem, trimVisit, ext)
+	if dir == "." || dir == "" {
+		return name
+	}
+	return path.Join(dir, name)
+}
+
+// designTrimCheck validates DesignTrimResult: valid resulting DesignPlan bound
+// to either the prior spec path (no removals) or DesignTrimPrep's unique
+// versioned TrimSpecPath (required whenever any task or mechanism is removed),
+// at least one per-item decision, and a non-empty staged spec at TRIM_SPEC_PATH
+// whenever the versioned path is selected or any item is removed.
+func designTrimCheck[S any](prepState *wf.Compute[S, designTrimPrepOut]) wf.Check[DesignTrimResult] {
+	spec := form.MustParse[form.RepoPath]("docs/superpowers/specs/demo/demo-design.md")
+	validPlan := DesignPlan{
+		SpecPath: &spec,
+		Summary:  "Implement demo module and tests.",
+		Tasks: []TaskSpec{{
+			ID:    "T1",
+			Title: "Implement core",
+			Goal:  "Add core implementation and unit tests.",
+			Paths: []form.Of[form.RepoPath]{form.MustParse[form.RepoPath]("core.go")},
+		}},
+	}
+	validExample := DesignTrimResult{
+		Plan: validPlan,
+		Decisions: []DesignTrimDecision{{
+			Item:        "T1",
+			Requirement: "Goal: implement demo module",
+			Action:      "kept",
+			Reason:      "Removing T1 leaves the requested demo module unimplemented.",
+		}},
+	}
+	stagedObs := observeDesignTrimSpec()
+	return wf.Checkf("design-trim-schema", func(r DesignTrimResult, c wf.Ctx) error {
+		if r.Plan.RequirementConflict != nil {
+			return fmt.Errorf("plan: requirementConflict is not allowed in design trim; record disagreements instead")
+		}
+		if err := checkDesignPlan(r.Plan); err != nil {
+			return fmt.Errorf("plan: %w", err)
+		}
+		if len(r.Decisions) == 0 {
+			return fmt.Errorf("decisions must contain at least one checked item")
+		}
+		for i, dec := range r.Decisions {
+			if strings.TrimSpace(dec.Item) == "" {
+				return fmt.Errorf("decision[%d]: item is required", i)
+			}
+			if strings.TrimSpace(dec.Requirement) == "" {
+				return fmt.Errorf("decision[%d]: requirement is required", i)
+			}
+			if dec.Action != "removed" && dec.Action != "kept" {
+				return fmt.Errorf("decision[%d]: action must be removed or kept", i)
+			}
+			if strings.TrimSpace(dec.Reason) == "" {
+				return fmt.Errorf("decision[%d]: reason is required", i)
+			}
+		}
+		var prior DesignPlan
+		var priorSpec, versionedSpec string
+		if prepState != nil && c != nil {
+			prep := wf.ComputedOf(c, prepState)
+			prior = prep.PriorPlan
+			priorSpec = prep.SpecPath
+			versionedSpec = prep.TrimSpecPath
+		}
+		requiresRemoval := designTrimRequiresStagedSpec(r, prior)
+		gotSpec := r.Plan.SpecPathString()
+		if priorSpec != "" {
+			if requiresRemoval {
+				if gotSpec != versionedSpec {
+					return fmt.Errorf("plan.specPath %q must equal versioned trim spec path %q when removing items", gotSpec, versionedSpec)
+				}
+			} else if gotSpec != priorSpec && gotSpec != versionedSpec {
+				return fmt.Errorf("plan.specPath %q must match prior spec path %q or versioned trim spec path %q", gotSpec, priorSpec, versionedSpec)
+			}
+		}
+		needsStaged := requiresRemoval || (versionedSpec != "" && gotSpec == versionedSpec)
+		if needsStaged {
+			if c == nil {
+				return fmt.Errorf("revised spec requires a non-empty file written to TRIM_SPEC_PATH")
+			}
+			res, err := wf.Observed(c, stagedObs)
+			if err != nil {
+				return fmt.Errorf("check staged spec at TRIM_SPEC_PATH: %w", err)
+			}
+			if res.Exit != 0 || strings.TrimSpace(res.Stdout) != "present" {
+				return fmt.Errorf("revised spec requires a non-empty file written to TRIM_SPEC_PATH")
+			}
+		}
+		return nil
+	}).
+		Observes(stagedObs).
+		Accepts(validExample, wf.ExampleObserved(stagedObs, shell.Result{Exit: 0, Stdout: "absent"})).
+		Refuses(DesignTrimResult{Plan: validPlan}, "decisions must contain at least one checked item")
 }
 
 func checkDesignPlan(p DesignPlan) error {
@@ -178,7 +329,7 @@ type designRefinePrepOut struct {
 	Feedback  string     `json:"feedback,omitempty"`
 }
 
-func renderDesignGateBrief(p DesignPlan, worktree string, visit int) string {
+func renderDesignGateBrief(p DesignPlan, worktree string, visit int, disagreements ...string) string {
 	var b strings.Builder
 	b.WriteString("# Design Gate Brief\n\n")
 	if sp := p.SpecPathString(); sp != "" {
@@ -194,18 +345,26 @@ func renderDesignGateBrief(p DesignPlan, worktree string, visit int) string {
 	b.WriteString("\n## Tasks\n\n")
 	if len(p.Tasks) == 0 {
 		b.WriteString("- (none)\n")
-		return b.String()
+	} else {
+		for _, t := range p.Tasks {
+			paths := make([]string, len(t.Paths))
+			for i, rp := range t.Paths {
+				paths[i] = rp.String()
+			}
+			after := "none"
+			if len(t.After) > 0 {
+				after = strings.Join(t.After, ", ")
+			}
+			fmt.Fprintf(&b, "- `%s`: %s (after: %s; paths: %s)\n", t.ID, oneLine(t.Title), after, strings.Join(paths, ", "))
+		}
 	}
-	for _, t := range p.Tasks {
-		paths := make([]string, len(t.Paths))
-		for i, rp := range t.Paths {
-			paths[i] = rp.String()
+	if len(disagreements) > 0 {
+		b.WriteString("\n## Trim Disagreements\n\n")
+		for _, d := range disagreements {
+			if s := strings.TrimSpace(d); s != "" {
+				fmt.Fprintf(&b, "- %s\n", oneLine(s))
+			}
 		}
-		after := "none"
-		if len(t.After) > 0 {
-			after = strings.Join(t.After, ", ")
-		}
-		fmt.Fprintf(&b, "- `%s`: %s (after: %s; paths: %s)\n", t.ID, oneLine(t.Title), after, strings.Join(paths, ", "))
 	}
 	return b.String()
 }
@@ -230,6 +389,238 @@ func readDesignFeedback(c wf.Ctx, feedbackObs wf.Observation[shell.Result]) (des
 		return designFeedbackOut{}, fmt.Errorf("read design feedback failed (exit %d): %s", res.Exit, strings.TrimSpace(res.Stderr))
 	}
 	return designFeedbackOut{Feedback: strings.TrimSpace(res.Stdout)}, nil
+}
+
+type designTrimPrepOut struct {
+	SpecPath        string     `json:"specPath"`
+	TrimSpecPath    string     `json:"trimSpecPath"`
+	PriorPlan       DesignPlan `json:"priorPlan"`
+	AfterRefine     bool       `json:"afterRefine,omitempty"`
+	TargetTrimCount int        `json:"targetTrimCount"`
+	TrimVisit       int        `json:"trimVisit"`
+}
+
+type designTrimPromoteOut struct {
+	TrimSpecTarget string `json:"trimSpecTarget" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
+	TrimVisit      int    `json:"trimVisit"`
+	PromoteSpec    bool   `json:"promoteSpec"`
+}
+
+func buildDesignTrimPromote(prep designTrimPrepOut, res DesignTrimResult, stagedPresent bool) (designTrimPromoteOut, error) {
+	requiresRemoval := designTrimRequiresStagedSpec(res, prep.PriorPlan)
+	gotSpec := res.Plan.SpecPathString()
+	promote := gotSpec == prep.TrimSpecPath
+	if requiresRemoval && !promote {
+		return designTrimPromoteOut{}, fmt.Errorf("design trim plan.specPath %q must equal versioned path %q when removing items", gotSpec, prep.TrimSpecPath)
+	}
+	if !promote && gotSpec != prep.SpecPath {
+		return designTrimPromoteOut{}, fmt.Errorf("design trim plan.specPath %q does not match prior %q or versioned %q", gotSpec, prep.SpecPath, prep.TrimSpecPath)
+	}
+	if promote && !stagedPresent {
+		return designTrimPromoteOut{}, fmt.Errorf("revised spec requires a non-empty file written to TRIM_SPEC_PATH")
+	}
+	target, err := form.Parse[form.RepoPath](prep.TrimSpecPath)
+	if err != nil {
+		return designTrimPromoteOut{}, fmt.Errorf("invalid versioned trim spec path %q: %w", prep.TrimSpecPath, err)
+	}
+	return designTrimPromoteOut{
+		TrimSpecTarget: target.String(),
+		TrimVisit:      prep.TrimVisit,
+		PromoteSpec:    promote,
+	}, nil
+}
+
+func buildDesignTrimPrep(plan DesignPlan, afterRefine bool, appliedCount, trimVisit int) designTrimPrepOut {
+	priorSpec := plan.SpecPathString()
+	return designTrimPrepOut{
+		SpecPath:        priorSpec,
+		TrimSpecPath:    versionedTrimSpecPath(priorSpec, trimVisit),
+		PriorPlan:       plan,
+		AfterRefine:     afterRefine,
+		TargetTrimCount: appliedCount + 1,
+		TrimVisit:       trimVisit,
+	}
+}
+
+const copyTrimSpecScript = `set -euo pipefail
+cand="$1"
+wt="$2"
+spec_rel="$3"
+dest="$wt/$spec_rel"
+owner="$cand.owner"
+
+if [ ! -s "$cand" ]; then
+  echo "missing or empty staged spec at $cand" >&2
+  exit 1
+fi
+
+py_id='import os, sys; st = os.lstat(sys.argv[1]); print(str(st.st_dev) + ":" + str(st.st_ino))'
+
+in_git=0
+cand_blob=""
+if git -C "$wt" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  in_git=1
+  cand_blob="$(git -C "$wt" hash-object "$cand")"
+else
+  cand_blob="$(sha256sum "$cand" | cut -d' ' -f1)"
+fi
+
+idx_blob=""
+head_exists=0
+head_blob=""
+if [ "$in_git" = "1" ]; then
+  if git -C "$wt" cat-file -e "HEAD:$spec_rel" 2>/dev/null; then
+    head_exists=1
+    head_blob="$(git -C "$wt" rev-parse "HEAD:$spec_rel" 2>/dev/null || true)"
+  fi
+  idx_line="$(git -C "$wt" ls-files --stage -- ":(literal)$spec_rel" 2>/dev/null | head -n 1 || true)"
+  if [ -n "$idx_line" ]; then
+    set -- $idx_line
+    idx_blob="$2"
+  fi
+fi
+
+if [ -f "$owner" ]; then
+  read -r owner_blob owner_id < "$owner" || true
+  if [ "$owner_blob" != "$cand_blob" ] || [ -z "$owner_id" ]; then
+    echo "ownership marker mismatch for $spec_rel" >&2
+    exit 1
+  fi
+  if [ -n "$idx_blob" ] && [ "$idx_blob" != "$cand_blob" ]; then
+    echo "versioned trim spec $spec_rel has different staged content in index" >&2
+    exit 1
+  fi
+  if [ "$head_exists" = "1" ] && [ "$head_blob" != "$cand_blob" ]; then
+    echo "versioned trim spec $spec_rel already belongs to HEAD with different content" >&2
+    exit 1
+  fi
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    if [ -f "$dest" ] && [ ! -L "$dest" ] && [ "$(python3 -c "$py_id" "$dest")" = "$owner_id" ] && cmp -s "$cand" "$dest"; then
+      exit 0
+    fi
+    echo "versioned trim spec $spec_rel exists and is not owned by this attempt" >&2
+    exit 1
+  fi
+else
+  if [ -e "$dest" ] || [ -L "$dest" ]; then
+    echo "versioned trim spec $spec_rel already exists" >&2
+    exit 1
+  fi
+  if [ "$head_exists" = "1" ]; then
+    echo "versioned trim spec $spec_rel already belongs to HEAD" >&2
+    exit 1
+  fi
+  if [ -n "$idx_blob" ]; then
+    echo "versioned trim spec $spec_rel already has an index entry" >&2
+    exit 1
+  fi
+fi
+
+mkdir -p "$(dirname "$dest")"
+tmp="$dest.tmp.$$"
+own_tmp="$owner.tmp.$$"
+trap 'rm -f "$tmp" "$own_tmp"' EXIT
+cp "$cand" "$tmp"
+tmp_id="$(python3 -c "$py_id" "$tmp")"
+printf '%s %s\n' "$cand_blob" "$tmp_id" > "$own_tmp"
+mv "$own_tmp" "$owner"
+if ! python3 -c 'import os, sys; os.link(sys.argv[1], sys.argv[2])' "$tmp" "$dest" 2>/dev/null; then
+  rm -f "$owner"
+  echo "versioned trim spec $spec_rel appeared concurrently or is a directory" >&2
+  exit 1
+fi`
+
+const cleanupTrimSpecScript = `set -euo pipefail
+cand="$1"
+wt="$2"
+spec_rel="$3"
+owner="$cand.owner"
+
+if [ ! -s "$cand" ] || [ ! -f "$owner" ]; then
+  exit 0
+fi
+
+py_id='import os, sys; st = os.lstat(sys.argv[1]); print(str(st.st_dev) + ":" + str(st.st_ino))'
+
+dest="$wt/$spec_rel"
+in_git=0
+cand_blob=""
+if git -C "$wt" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  in_git=1
+  cand_blob="$(git -C "$wt" hash-object "$cand")"
+else
+  cand_blob="$(sha256sum "$cand" | cut -d' ' -f1)"
+fi
+
+read -r owner_blob owner_id < "$owner" || true
+if [ "$owner_blob" != "$cand_blob" ] || [ -z "$owner_id" ]; then
+  exit 0
+fi
+
+dest_owned=0
+if [ -e "$dest" ] || [ -L "$dest" ]; then
+  if [ -f "$dest" ] && [ ! -L "$dest" ] && [ "$(python3 -c "$py_id" "$dest")" = "$owner_id" ] && cmp -s "$cand" "$dest"; then
+    dest_owned=1
+  else
+    # Destination is not the file we linked; leave both destination and index untouched.
+    rm -f "$owner"
+    exit 0
+  fi
+fi
+
+if [ "$in_git" = "1" ]; then
+  if git -C "$wt" cat-file -e "HEAD:$spec_rel" 2>/dev/null; then
+    exit 0
+  fi
+  idx_line="$(git -C "$wt" ls-files --stage -- ":(literal)$spec_rel" 2>/dev/null | head -n 1 || true)"
+  idx_blob=""
+  if [ -n "$idx_line" ]; then
+    set -- $idx_line
+    idx_blob="$2"
+  fi
+  if [ -n "$idx_blob" ] && [ "$idx_blob" = "$cand_blob" ]; then
+    git -C "$wt" rm -q -f --cached -- ":(literal)$spec_rel"
+  fi
+fi
+
+if [ "$dest_owned" = "1" ]; then
+  rm -f "$dest"
+fi
+rm -f "$owner"`
+
+func copyTrimSpecEffect() wf.Effect {
+	return shell.Effect(
+		wf.KeyWith("design-trim-copy", wf.Template("{slug}"), wf.Template("{run}"), wf.Template("{trimVisit}")),
+		shell.RunWith(
+			"bash", "-c", copyTrimSpecScript, "design-trim-copy",
+			effectRecordPath(DesignTrimSpecPath),
+			wf.PathText("{integrationWorktree}"),
+			wf.Template("{trimSpecTarget}"),
+		),
+	)
+}
+
+func commitTrimSpecEffect() wf.Effect {
+	return git.Commit(
+		wf.KeyWith("design-trim-commit", wf.Template("{slug}"), wf.Template("{run}"), wf.Template("{trimVisit}")),
+		"{integrationWorktree}",
+		"docs: trim design spec",
+		"{trimSpecTarget}",
+	).
+		WithTemplateArg(wf.Template("{integrationWorktree}"), "worktree").
+		WithTemplateArg(wf.Template("{trimSpecTarget}"), "paths", "0")
+}
+
+func cleanupTrimSpecEffect() wf.Effect {
+	return shell.Effect(
+		wf.KeyWith("design-trim-cleanup", wf.Template("{slug}"), wf.Template("{run}"), wf.Template("{trimVisit}")),
+		shell.RunWith(
+			"bash", "-c", cleanupTrimSpecScript, "design-trim-cleanup",
+			effectRecordPath(DesignTrimSpecPath),
+			wf.PathText("{integrationWorktree}"),
+			wf.Template("{trimSpecTarget}"),
+		),
+	)
 }
 
 func buildDesignRefinePrep(plan DesignPlan, findings string, reviseCount int, feedback string) designRefinePrepOut {

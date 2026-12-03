@@ -24,6 +24,7 @@ func TinyCalc(exp verify.Expectation) Table {
 	a := tinycalc{exp: exp}
 	ans := map[string]Answer{
 		"Design":                           a.design,
+		"DesignTrim":                       a.designTrim,
 		"DesignRefine":                     a.design,
 		"StepBack":                         a.stepBack,
 		"task-worker/TaskWorker":           a.taskWorker,
@@ -56,6 +57,39 @@ func (a tinycalc) roast(ans map[string]Answer, prefix string) {
 	ans[key("super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
 	ans[key("RoastPanels/super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
 	ans[key("RoastReport")] = a.reporter
+}
+
+func (a tinycalc) designTrim(in wf.Instruction, _ Env) (json.RawMessage, error) {
+	var prior struct {
+		Tasks []struct {
+			ID string `json:"id"`
+		} `json:"tasks"`
+	}
+	raw := strings.TrimSpace(in.Inputs["PRIOR_PLAN"])
+	if err := json.Unmarshal([]byte(raw), &prior); err != nil {
+		return nil, fmt.Errorf("designTrim priorPlan: %w", err)
+	}
+	decs := make([]map[string]any, 0, len(prior.Tasks))
+	for _, task := range prior.Tasks {
+		decs = append(decs, map[string]any{
+			"item":        task.ID,
+			"requirement": "Goal",
+			"action":      "kept",
+			"reason":      "Required by tinycalc goal.",
+		})
+	}
+	if len(decs) == 0 {
+		decs = append(decs, map[string]any{
+			"item":        "design",
+			"requirement": "Goal",
+			"action":      "kept",
+			"reason":      "Required by tinycalc goal.",
+		})
+	}
+	return json.Marshal(map[string]any{
+		"plan":      json.RawMessage(raw),
+		"decisions": decs,
+	})
 }
 
 func (a tinycalc) scout(in wf.Instruction, _ Env) (json.RawMessage, error) {

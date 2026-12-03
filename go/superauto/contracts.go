@@ -73,6 +73,7 @@ const (
 	HandbackPath        = "handback.md"
 	DesignGateBriefPath = "design-gate-{visit}.md"
 	DesignFeedbackPath  = "design-feedback-{visit}.md"
+	DesignTrimSpecPath  = "design-trim-spec-{trimVisit}.md"
 	LandInfraDiagPath   = "land-infra-{taskSlug}.txt"
 	BaseRecordPath      = RunMDPath + "#base"
 	WorktreeRecordPath  = RunMDPath + "#integrationWorktree"
@@ -165,6 +166,19 @@ func (p DesignPlan) SpecPathString() string {
 		return ""
 	}
 	return p.SpecPath.String()
+}
+
+type DesignTrimDecision struct {
+	Item        string `json:"item" maxlen:"400" description:"Task ID or introduced mechanism checked."`
+	Requirement string `json:"requirement" maxlen:"600" description:"Specific original goal item, stated NFR, or named repository invariant it serves, or 'none' when unsupported."`
+	Action      string `json:"action" pattern:"^(removed|kept)$" description:"'removed' if stripped from the spec and task DAG; 'kept' if retained with a reason."`
+	Reason      string `json:"reason" maxlen:"1000" description:"Answer to whether the requirement would still be met if removed, and why the item was removed or kept."`
+}
+
+type DesignTrimResult struct {
+	Plan          DesignPlan           `json:"plan" description:"Resulting DesignPlan (specPath, summary, tasks) after removing unsupported work or retaining it with a reason."`
+	Decisions     []DesignTrimDecision `json:"decisions" description:"Per-item reverse-coverage decisions for each checked task and introduced mechanism."`
+	Disagreements []string             `json:"disagreements,omitempty" maxlen:"1000" description:"Optional recorded disagreements when an item is disputed or kept despite weak support; never blocks continuation."`
 }
 
 // ---------------------------------------------------------------- roast contracts

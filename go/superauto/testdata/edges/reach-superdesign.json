@@ -1,10 +1,10 @@
 {
  "definition": "superdesign",
- "hash": "sha256:bbce0bb3808995c3",
+ "hash": "sha256:2ed95567ac53139b",
  "agents": {
-  "total": 8,
+  "total": 9,
   "noStub": 0,
-  "withStubs": 6,
+  "withStubs": 7,
   "unreachable": [
    "superdesign/super-roast/super-roast-identity/RoastIdentityJudge",
    "superdesign/super-roast/super-roast-judge-seat/RoastSeatJudge"
@@ -18,10 +18,11 @@
    "label": "no bead-id provided",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 6,
+   "unblocks": 7,
    "agents": [
     "superdesign/Design",
     "superdesign/DesignRefine",
+    "superdesign/DesignTrim",
     "superdesign/super-roast/RoastDedupe",
     "superdesign/super-roast/RoastReport",
     "superdesign/super-roast/super-roast-scout/RoastScoutRun",
@@ -35,10 +36,43 @@
    "label": "worktree ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 6,
+   "unblocks": 7,
    "agents": [
     "superdesign/Design",
     "superdesign/DesignRefine",
+    "superdesign/DesignTrim",
+    "superdesign/super-roast/RoastDedupe",
+    "superdesign/super-roast/RoastReport",
+    "superdesign/super-roast/super-roast-scout/RoastScoutRun",
+    "superdesign/super-roast/super-roast-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "superdesign/DesignTrimPrep/edge[0]",
+   "from": "superdesign/DesignTrimPrep",
+   "to": "DesignTrim",
+   "label": "design trim inputs ready",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 6,
+   "agents": [
+    "superdesign/DesignRefine",
+    "superdesign/DesignTrim",
+    "superdesign/super-roast/RoastDedupe",
+    "superdesign/super-roast/RoastReport",
+    "superdesign/super-roast/super-roast-scout/RoastScoutRun",
+    "superdesign/super-roast/super-roast-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "superdesign/DesignTrimRoute/edge[0]",
+   "from": "superdesign/DesignTrimRoute",
+   "to": "DesignRoast",
+   "label": "design roast",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 4,
+   "agents": [
     "superdesign/super-roast/RoastDedupe",
     "superdesign/super-roast/RoastReport",
     "superdesign/super-roast/super-roast-scout/RoastScoutRun",
@@ -61,17 +95,17 @@
    ]
   },
   {
-   "edge": "superdesign/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
+   "edge": "superdesign/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
    "from": "superdesign/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 3,
    "agents": [
     "superdesign/super-roast/RoastDedupe",
     "superdesign/super-roast/RoastReport",
-    "superdesign/super-roast/super-roast-scout/RoastScoutRunOther"
+    "superdesign/super-roast/super-roast-scout/RoastScoutRun"
    ]
   },
   {
@@ -103,6 +137,18 @@
    "from": "superdesign/DesignRefinePrep",
    "to": "DesignRefine",
    "label": "design refine inputs ready",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/DesignRefine"
+   ]
+  },
+  {
+   "edge": "superdesign/DesignTrimRoute/edge[1]",
+   "from": "superdesign/DesignTrimRoute",
+   "to": "DesignExit",
+   "label": "skip design roast: check design gate",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
@@ -159,15 +205,15 @@
    ]
   },
   {
-   "edge": "superdesign/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
+   "edge": "superdesign/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
    "from": "superdesign/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superdesign/super-roast/super-roast-scout/RoastScoutRun"
+    "superdesign/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   }
  ]

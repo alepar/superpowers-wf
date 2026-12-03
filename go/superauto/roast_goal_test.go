@@ -121,6 +121,12 @@ func TestDesignRoastRendersOriginalGoalInScoutAndJudgePrompts(t *testing.T) {
 							t.Fatalf("submit Design: err=%v refusal=%v", err, sub.Refusal)
 						}
 
+					case in.State == "DesignTrim":
+						out := passThroughDesignTrim(t, in)
+						if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
+							t.Fatalf("submit DesignTrim: err=%v refusal=%v", err, sub.Refusal)
+						}
+
 					case strings.HasSuffix(in.State, "RoastScoutRun") || strings.HasSuffix(in.State, "RoastScoutRunOther"):
 						if !strings.Contains(in.Prompt, "### Original user goal") || !strings.Contains(in.Prompt, userGoal) {
 							t.Errorf("design scout prompt %s missing rendered GOAL:\n%s", in.State, in.Prompt)

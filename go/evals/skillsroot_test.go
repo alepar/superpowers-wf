@@ -471,6 +471,7 @@ var runFiles = []runFile{
 	{path: runDir + superauto.HandbackPath, producer: top + "Assess", via: "effect", evidence: superauto.HandbackPath},
 	{path: runDir + superauto.DesignGateBriefPath, producer: top + "DesignExit", via: "effect", evidence: superauto.DesignGateBriefPath},
 	{path: runDir + superauto.DesignFeedbackPath, optional: true},
+	{path: runDir + superauto.DesignTrimSpecPath, producer: top + "DesignTrim", via: "agent", evidence: "TRIM_SPEC_PATH"},
 	{path: runDir + superauto.LandInfraDiagPath, producer: top + "land-task/LandReset", via: "effect", evidence: superauto.LandInfraDiagPath},
 	{path: runDir + "{mdPath}", producer: top + "super-roast/RoastFinalize", via: "effect", evidence: "{mdPath}"},
 }

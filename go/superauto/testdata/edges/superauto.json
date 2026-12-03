@@ -1,28 +1,28 @@
 {
  "definition": "superauto",
- "hash": "sha256:276b5071e1e254c4",
+ "hash": "sha256:e8813f6655403732",
  "sources": {
   "replay": [
    "held-r21-terra-68b83877.jsonl.gz"
   ]
  },
  "summary": {
-  "states": 81,
-  "edges": 194,
-  "denominator": 181,
+  "states": 85,
+  "edges": 207,
+  "denominator": 193,
   "triggers": {
-   "derived": 133,
-   "n/a": 13,
-   "unknown": 48
+   "derived": 142,
+   "n/a": 14,
+   "unknown": 51
   },
   "drivers": {
    "budget": 4,
    "child-exit": 12,
    "command-exit": 10,
-   "failure-class": 42,
-   "observation": 55,
+   "failure-class": 47,
+   "observation": 60,
    "person-gate": 11,
-   "retry-exhausted": 29,
+   "retry-exhausted": 31,
    "unit-result": 18
   },
   "covered": {
@@ -31,13 +31,13 @@
   },
   "tiers": {
    "engine": {
-    "edges": 127,
-    "known": 88,
+    "edges": 137,
+    "known": 94,
     "covered": 0
    },
    "model": {
-    "edges": 54,
-    "known": 45,
+    "edges": 56,
+    "known": 48,
     "covered": 1
    }
   }
@@ -69,7 +69,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:213"
+      "source": "go/superauto/entries.go:258"
      },
      "coverage": {
       "checker": false
@@ -91,7 +91,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:214"
+      "source": "go/superauto/entries.go:259"
      },
      "coverage": {
       "checker": false
@@ -434,7 +434,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:248"
+      "source": "go/superauto/entries.go:293"
      },
      "coverage": {
       "checker": false
@@ -443,8 +443,8 @@
     {
      "id": "superauto/Design/edge[3]",
      "from": "superauto/Design",
-     "to": "DesignRoast",
-     "label": "design roast",
+     "to": "DesignTrimPrep",
+     "label": "design reverse-coverage check",
      "index": 3,
      "driver": "unit-result",
      "tier": "model",
@@ -452,7 +452,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:249"
+      "source": "go/superauto/entries.go:294"
      },
      "coverage": {
       "checker": false
@@ -461,27 +461,9 @@
     {
      "id": "superauto/Design/edge[4]",
      "from": "superauto/Design",
-     "to": "DesignExit",
-     "label": "skip design roast: check design gate",
-     "index": 4,
-     "driver": "unit-result",
-     "tier": "model",
-     "guard": "route closure returns this candidate",
-     "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:250"
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superauto/Design/edge[5]",
-     "from": "superauto/Design",
      "to": "StopHard",
      "label": "uncertain as blocked: design blocked",
-     "index": 5,
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",
@@ -494,150 +476,6 @@
        "class": "uncertain",
        "times": 1
       }
-     },
-     "coverage": {
-      "checker": false
-     }
-    }
-   ]
-  },
-  {
-   "path": "superauto/DesignRoast",
-   "kind": "sub",
-   "child": "super-roast",
-   "default": {
-    "op": "child",
-    "state": "superauto/DesignRoast",
-    "marker": "RoastConverged"
-   },
-   "defaultEdge": "superauto/DesignRoast/edge[0]",
-   "defaultSource": "derived",
-   "edges": [
-    {
-     "id": "superauto/DesignRoast/edge[0]",
-     "from": "superauto/DesignRoast",
-     "to": "DesignExit",
-     "label": "design roast converged",
-     "index": 0,
-     "driver": "child-exit",
-     "tier": "engine",
-     "guard": "child ends at RoastConverged",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "child",
-       "state": "superauto/DesignRoast",
-       "marker": "RoastConverged"
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superauto/DesignRoast/edge[1]",
-     "from": "superauto/DesignRoast",
-     "to": "DesignExit",
-     "label": "design roast degraded: advisory",
-     "index": 1,
-     "driver": "child-exit",
-     "tier": "engine",
-     "guard": "child ends at RoastDegraded",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "child",
-       "state": "superauto/DesignRoast",
-       "marker": "RoastDegraded"
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superauto/DesignRoast/edge[2]",
-     "from": "superauto/DesignRoast",
-     "to": "DesignRoastGate",
-     "label": "check blocking findings",
-     "index": 2,
-     "driver": "child-exit",
-     "tier": "engine",
-     "guard": "child ends at RoastCapped|RoastNotConverged",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "child",
-       "state": "superauto/DesignRoast",
-       "marker": "RoastCapped|RoastNotConverged"
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superauto/DesignRoast/edge[3]",
-     "from": "superauto/DesignRoast",
-     "to": "DesignRoastGate",
-     "label": "check blocking findings",
-     "index": 3,
-     "driver": "child-exit",
-     "tier": "engine",
-     "guard": "child ends at RoastCapped|RoastNotConverged",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "child",
-       "state": "superauto/DesignRoast",
-       "marker": "RoastCapped|RoastNotConverged"
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    }
-   ]
-  },
-  {
-   "path": "superauto/DesignRoastGate",
-   "kind": "compute",
-   "output": "designRoastGateOut",
-   "defaultEdge": "superauto/DesignRoastGate/edge[0]",
-   "edges": [
-    {
-     "id": "superauto/DesignRoastGate/edge[0]",
-     "from": "superauto/DesignRoastGate",
-     "to": "DesignRefinePrep",
-     "label": "design roast found blocking issues",
-     "index": 0,
-     "driver": "observation",
-     "tier": "engine",
-     "guard": "route closure returns this candidate",
-     "world": "needs-stub",
-     "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:269"
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "superauto/DesignRoastGate/edge[1]",
-     "from": "superauto/DesignRoastGate",
-     "to": "DesignExit",
-     "label": "design roast advisory only",
-     "index": 1,
-     "driver": "observation",
-     "tier": "engine",
-     "guard": "route closure returns this candidate",
-     "world": "needs-stub",
-     "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:270"
      },
      "coverage": {
       "checker": false
@@ -778,7 +616,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:300"
+      "source": "go/superauto/entries.go:385"
      },
      "coverage": {
       "checker": false
@@ -787,16 +625,19 @@
     {
      "id": "superauto/DesignRefine/edge[4]",
      "from": "superauto/DesignRefine",
-     "to": "DesignExit",
-     "label": "refined design ready",
+     "to": "DesignTrimPrep",
+     "label": "refined design reverse-coverage check",
      "index": 4,
      "driver": "unit-result",
      "tier": "model",
      "guard": "route closure returns this candidate",
+     "effects": [
+      "inc designRefineDone"
+     ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:301"
+      "source": "go/superauto/entries.go:386"
      },
      "coverage": {
       "checker": false
@@ -820,6 +661,573 @@
        "class": "uncertain",
        "times": 1
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/DesignTrimPrep",
+   "kind": "compute",
+   "output": "designTrimPrepOut",
+   "default": {
+    "op": "compute",
+    "state": "superauto/DesignTrimPrep",
+    "partial": true
+   },
+   "defaultEdge": "superauto/DesignTrimPrep/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/DesignTrimPrep/edge[0]",
+     "from": "superauto/DesignTrimPrep",
+     "to": "DesignTrim",
+     "label": "design trim inputs ready",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "inc designTrimVisit"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/DesignTrimPrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/DesignTrim",
+   "kind": "agent",
+   "output": "DesignTrimResult",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "superauto/DesignTrim",
+    "partial": true
+   },
+   "defaultEdge": "superauto/DesignTrim/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/DesignTrim",
+      "output": {
+       "plan": {
+        "specPath": "docs/superpowers/specs/demo/demo-design.md",
+        "summary": "Implement demo module and tests.",
+        "tasks": [
+         {
+          "id": "T1",
+          "title": "Implement core",
+          "goal": "Add core implementation and unit tests.",
+          "paths": [
+           "core.go"
+          ]
+         }
+        ]
+       },
+       "decisions": null
+      },
+      "refusal": "decisions must contain at least one checked item"
+     },
+     "note": "check design-trim-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/DesignTrim",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/DesignTrim",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superauto/DesignTrim/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/DesignTrim",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/DesignTrim/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/DesignTrim/edge[0]",
+     "from": "superauto/DesignTrim",
+     "to": "DesignTrimRoute",
+     "label": "design trim exhausted: continue with prior plan",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignTrim",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignTrim/edge[1]",
+     "from": "superauto/DesignTrim",
+     "to": "DesignTrimRoute",
+     "label": "design trim blocked: continue with prior plan",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignTrim",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignTrim/edge[2]",
+     "from": "superauto/DesignTrim",
+     "to": "DesignTrimRoute",
+     "label": "design trim unavailable: continue with prior plan",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignTrim",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignTrim/edge[3]",
+     "from": "superauto/DesignTrim",
+     "to": "DesignTrimPromote",
+     "label": "design trim accepted: promote revised spec",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/DesignTrim",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignTrim/edge[4]",
+     "from": "superauto/DesignTrim",
+     "to": "DesignTrimRoute",
+     "label": "uncertain as blocked: design trim blocked: continue with prior plan",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/DesignTrimPromote",
+   "kind": "compute",
+   "output": "designTrimPromoteOut",
+   "retry": "1",
+   "defaultEdge": "superauto/DesignTrimPromote/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/DesignTrimPromote/edge[0]",
+     "from": "superauto/DesignTrimPromote",
+     "to": "DesignTrimRoute",
+     "label": "design trim completed: versioned spec committed",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc designTrimApplied",
+      "shell.run key=design-trim-copy/{slug}/{run}/{trimVisit} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ncand=\\\"$1\\\"\\nwt=\\\"$2\\\"\\nspec_rel=\\\"$3\\\"\\ndest=\\\"$wt/$spec_rel\\\"\\nowner=\\\"$cand.owner\\\"\\n\\nif [ ! -s \\\"$cand\\\" ]; then\\n  echo \\\"missing or empty staged spec at $cand\\\" \u003e\u00262\\n  exit 1\\nfi\\n\\npy_id='import os, sys; st = os.lstat(sys.argv[1]); print(str(st.st_dev) + \\\":\\\" + str(st.st_ino))'\\n\\nin_git=0\\ncand_blob=\\\"\\\"\\nif git -C \\\"$wt\\\" rev-parse --is-inside-work-tree \u003e/dev/null 2\u003e\u00261; then\\n  in_git=1\\n  cand_blob=\\\"$(git -C \\\"$wt\\\" hash-object \\\"$cand\\\")\\\"\\nelse\\n  cand_blob=\\\"$(sha256sum \\\"$cand\\\" | cut -d' ' -f1)\\\"\\nfi\\n\\nidx_blob=\\\"\\\"\\nhead_exists=0\\nhead_blob=\\\"\\\"\\nif [ \\\"$in_git\\\" = \\\"1\\\" ]; then\\n  if git -C \\\"$wt\\\" cat-file -e \\\"HEAD:$spec_rel\\\" 2\u003e/dev/null; then\\n    head_exists=1\\n    head_blob=\\\"$(git -C \\\"$wt\\\" rev-parse \\\"HEAD:$spec_rel\\\" 2\u003e/dev/null || true)\\\"\\n  fi\\n  idx_line=\\\"$(git -C \\\"$wt\\\" ls-files --stage -- \\\":(literal)$spec_rel\\\" 2\u003e/dev/null | head -n 1 || true)\\\"\\n  if [ -n \\\"$idx_line\\\" ]; then\\n    set -- $idx_line\\n    idx_blob=\\\"$2\\\"\\n  fi\\nfi\\n\\nif [ -f \\\"$owner\\\" ]; then\\n  read -r owner_blob owner_id \u003c \\\"$owner\\\" || true\\n  if [ \\\"$owner_blob\\\" != \\\"$cand_blob\\\" ] || [ -z \\\"$owner_id\\\" ]; then\\n    echo \\\"ownership marker mismatch for $spec_rel\\\" \u003e\u00262\\n    exit 1\\n  fi\\n  if [ -n \\\"$idx_blob\\\" ] \u0026\u0026 [ \\\"$idx_blob\\\" != \\\"$cand_blob\\\" ]; then\\n    echo \\\"versioned trim spec $spec_rel has different staged content in index\\\" \u003e\u00262\\n    exit 1\\n  fi\\n  if [ \\\"$head_exists\\\" = \\\"1\\\" ] \u0026\u0026 [ \\\"$head_blob\\\" != \\\"$cand_blob\\\" ]; then\\n    echo \\\"versioned trim spec $spec_rel already belongs to HEAD with different content\\\" \u003e\u00262\\n    exit 1\\n  fi\\n  if [ -e \\\"$dest\\\" ] || [ -L \\\"$dest\\\" ]; then\\n    if [ -f \\\"$dest\\\" ] \u0026\u0026 [ ! -L \\\"$dest\\\" ] \u0026\u0026 [ \\\"$(python3 -c \\\"$py_id\\\" \\\"$dest\\\")\\\" = \\\"$owner_id\\\" ] \u0026\u0026 cmp -s \\\"$cand\\\" \\\"$dest\\\"; then\\n      exit 0\\n    fi\\n    echo \\\"versioned trim spec $spec_rel exists and is not owned by this attempt\\\" \u003e\u00262\\n    exit 1\\n  fi\\nelse\\n  if [ -e \\\"$dest\\\" ] || [ -L \\\"$dest\\\" ]; then\\n    echo \\\"versioned trim spec $spec_rel already exists\\\" \u003e\u00262\\n    exit 1\\n  fi\\n  if [ \\\"$head_exists\\\" = \\\"1\\\" ]; then\\n    echo \\\"versioned trim spec $spec_rel already belongs to HEAD\\\" \u003e\u00262\\n    exit 1\\n  fi\\n  if [ -n \\\"$idx_blob\\\" ]; then\\n    echo \\\"versioned trim spec $spec_rel already has an index entry\\\" \u003e\u00262\\n    exit 1\\n  fi\\nfi\\n\\nmkdir -p \\\"$(dirname \\\"$dest\\\")\\\"\\ntmp=\\\"$dest.tmp.$$\\\"\\nown_tmp=\\\"$owner.tmp.$$\\\"\\ntrap 'rm -f \\\"$tmp\\\" \\\"$own_tmp\\\"' EXIT\\ncp \\\"$cand\\\" \\\"$tmp\\\"\\ntmp_id=\\\"$(python3 -c \\\"$py_id\\\" \\\"$tmp\\\")\\\"\\nprintf '%s %s\\\\n' \\\"$cand_blob\\\" \\\"$tmp_id\\\" \u003e \\\"$own_tmp\\\"\\nmv \\\"$own_tmp\\\" \\\"$owner\\\"\\nif ! python3 -c 'import os, sys; os.link(sys.argv[1], sys.argv[2])' \\\"$tmp\\\" \\\"$dest\\\" 2\u003e/dev/null; then\\n  rm -f \\\"$owner\\\"\\n  echo \\\"versioned trim spec $spec_rel appeared concurrently or is a directory\\\" \u003e\u00262\\n  exit 1\\nfi\", \"design-trim-copy\", \"{records}/design-trim-spec-{trimVisit}.md\", \"{integrationWorktree}\", \"{trimSpecTarget}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/design-trim-spec-{trimVisit}.md\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{trimSpecTarget}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"design-trim-copy\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{trimVisit}\",\"Expand\":true}]",
+      "git.commit key=design-trim-commit/{slug}/{run}/{trimVisit} message=\"docs: trim design spec\" paths=[\"{trimSpecTarget}\"] worktree=\"{integrationWorktree}\" argTemplates=[{\"Path\":[\"worktree\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Expand\":true}]},{\"Path\":[\"paths\",\"0\"],\"Spans\":[{\"Text\":\"{trimSpecTarget}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"design-trim-commit\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{trimVisit}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/entries.go:321"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignTrimPromote/edge[1]",
+     "from": "superauto/DesignTrimPromote",
+     "to": "DesignTrimRoute",
+     "label": "design trim completed: spec unchanged",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc designTrimApplied"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/entries.go:326"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignTrimPromote/edge[2]",
+     "from": "superauto/DesignTrimPromote",
+     "to": "DesignTrimRoute",
+     "label": "design trim spec promote failed: continue with prior plan",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=design-trim-cleanup/{slug}/{run}/{trimVisit} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ncand=\\\"$1\\\"\\nwt=\\\"$2\\\"\\nspec_rel=\\\"$3\\\"\\nowner=\\\"$cand.owner\\\"\\n\\nif [ ! -s \\\"$cand\\\" ] || [ ! -f \\\"$owner\\\" ]; then\\n  exit 0\\nfi\\n\\npy_id='import os, sys; st = os.lstat(sys.argv[1]); print(str(st.st_dev) + \\\":\\\" + str(st.st_ino))'\\n\\ndest=\\\"$wt/$spec_rel\\\"\\nin_git=0\\ncand_blob=\\\"\\\"\\nif git -C \\\"$wt\\\" rev-parse --is-inside-work-tree \u003e/dev/null 2\u003e\u00261; then\\n  in_git=1\\n  cand_blob=\\\"$(git -C \\\"$wt\\\" hash-object \\\"$cand\\\")\\\"\\nelse\\n  cand_blob=\\\"$(sha256sum \\\"$cand\\\" | cut -d' ' -f1)\\\"\\nfi\\n\\nread -r owner_blob owner_id \u003c \\\"$owner\\\" || true\\nif [ \\\"$owner_blob\\\" != \\\"$cand_blob\\\" ] || [ -z \\\"$owner_id\\\" ]; then\\n  exit 0\\nfi\\n\\ndest_owned=0\\nif [ -e \\\"$dest\\\" ] || [ -L \\\"$dest\\\" ]; then\\n  if [ -f \\\"$dest\\\" ] \u0026\u0026 [ ! -L \\\"$dest\\\" ] \u0026\u0026 [ \\\"$(python3 -c \\\"$py_id\\\" \\\"$dest\\\")\\\" = \\\"$owner_id\\\" ] \u0026\u0026 cmp -s \\\"$cand\\\" \\\"$dest\\\"; then\\n    dest_owned=1\\n  else\\n    # Destination is not the file we linked; leave both destination and index untouched.\\n    rm -f \\\"$owner\\\"\\n    exit 0\\n  fi\\nfi\\n\\nif [ \\\"$in_git\\\" = \\\"1\\\" ]; then\\n  if git -C \\\"$wt\\\" cat-file -e \\\"HEAD:$spec_rel\\\" 2\u003e/dev/null; then\\n    exit 0\\n  fi\\n  idx_line=\\\"$(git -C \\\"$wt\\\" ls-files --stage -- \\\":(literal)$spec_rel\\\" 2\u003e/dev/null | head -n 1 || true)\\\"\\n  idx_blob=\\\"\\\"\\n  if [ -n \\\"$idx_line\\\" ]; then\\n    set -- $idx_line\\n    idx_blob=\\\"$2\\\"\\n  fi\\n  if [ -n \\\"$idx_blob\\\" ] \u0026\u0026 [ \\\"$idx_blob\\\" = \\\"$cand_blob\\\" ]; then\\n    git -C \\\"$wt\\\" rm -q -f --cached -- \\\":(literal)$spec_rel\\\"\\n  fi\\nfi\\n\\nif [ \\\"$dest_owned\\\" = \\\"1\\\" ]; then\\n  rm -f \\\"$dest\\\"\\nfi\\nrm -f \\\"$owner\\\"\", \"design-trim-cleanup\", \"{records}/design-trim-spec-{trimVisit}.md\", \"{integrationWorktree}\", \"{trimSpecTarget}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/design-trim-spec-{trimVisit}.md\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{trimSpecTarget}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"design-trim-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{trimVisit}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignTrimPromote",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignTrimPromote/edge[3]",
+     "from": "superauto/DesignTrimPromote",
+     "to": "DesignTrimRoute",
+     "label": "design trim spec promote unavailable: continue with prior plan",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=design-trim-cleanup/{slug}/{run}/{trimVisit} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ncand=\\\"$1\\\"\\nwt=\\\"$2\\\"\\nspec_rel=\\\"$3\\\"\\nowner=\\\"$cand.owner\\\"\\n\\nif [ ! -s \\\"$cand\\\" ] || [ ! -f \\\"$owner\\\" ]; then\\n  exit 0\\nfi\\n\\npy_id='import os, sys; st = os.lstat(sys.argv[1]); print(str(st.st_dev) + \\\":\\\" + str(st.st_ino))'\\n\\ndest=\\\"$wt/$spec_rel\\\"\\nin_git=0\\ncand_blob=\\\"\\\"\\nif git -C \\\"$wt\\\" rev-parse --is-inside-work-tree \u003e/dev/null 2\u003e\u00261; then\\n  in_git=1\\n  cand_blob=\\\"$(git -C \\\"$wt\\\" hash-object \\\"$cand\\\")\\\"\\nelse\\n  cand_blob=\\\"$(sha256sum \\\"$cand\\\" | cut -d' ' -f1)\\\"\\nfi\\n\\nread -r owner_blob owner_id \u003c \\\"$owner\\\" || true\\nif [ \\\"$owner_blob\\\" != \\\"$cand_blob\\\" ] || [ -z \\\"$owner_id\\\" ]; then\\n  exit 0\\nfi\\n\\ndest_owned=0\\nif [ -e \\\"$dest\\\" ] || [ -L \\\"$dest\\\" ]; then\\n  if [ -f \\\"$dest\\\" ] \u0026\u0026 [ ! -L \\\"$dest\\\" ] \u0026\u0026 [ \\\"$(python3 -c \\\"$py_id\\\" \\\"$dest\\\")\\\" = \\\"$owner_id\\\" ] \u0026\u0026 cmp -s \\\"$cand\\\" \\\"$dest\\\"; then\\n    dest_owned=1\\n  else\\n    # Destination is not the file we linked; leave both destination and index untouched.\\n    rm -f \\\"$owner\\\"\\n    exit 0\\n  fi\\nfi\\n\\nif [ \\\"$in_git\\\" = \\\"1\\\" ]; then\\n  if git -C \\\"$wt\\\" cat-file -e \\\"HEAD:$spec_rel\\\" 2\u003e/dev/null; then\\n    exit 0\\n  fi\\n  idx_line=\\\"$(git -C \\\"$wt\\\" ls-files --stage -- \\\":(literal)$spec_rel\\\" 2\u003e/dev/null | head -n 1 || true)\\\"\\n  idx_blob=\\\"\\\"\\n  if [ -n \\\"$idx_line\\\" ]; then\\n    set -- $idx_line\\n    idx_blob=\\\"$2\\\"\\n  fi\\n  if [ -n \\\"$idx_blob\\\" ] \u0026\u0026 [ \\\"$idx_blob\\\" = \\\"$cand_blob\\\" ]; then\\n    git -C \\\"$wt\\\" rm -q -f --cached -- \\\":(literal)$spec_rel\\\"\\n  fi\\nfi\\n\\nif [ \\\"$dest_owned\\\" = \\\"1\\\" ]; then\\n  rm -f \\\"$dest\\\"\\nfi\\nrm -f \\\"$owner\\\"\", \"design-trim-cleanup\", \"{records}/design-trim-spec-{trimVisit}.md\", \"{integrationWorktree}\", \"{trimSpecTarget}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/design-trim-spec-{trimVisit}.md\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{trimSpecTarget}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"design-trim-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{trimVisit}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignTrimPromote",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignTrimPromote/edge[4]",
+     "from": "superauto/DesignTrimPromote",
+     "to": "DesignTrimRoute",
+     "label": "design trim spec promote blocked: continue with prior plan",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=design-trim-cleanup/{slug}/{run}/{trimVisit} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ncand=\\\"$1\\\"\\nwt=\\\"$2\\\"\\nspec_rel=\\\"$3\\\"\\nowner=\\\"$cand.owner\\\"\\n\\nif [ ! -s \\\"$cand\\\" ] || [ ! -f \\\"$owner\\\" ]; then\\n  exit 0\\nfi\\n\\npy_id='import os, sys; st = os.lstat(sys.argv[1]); print(str(st.st_dev) + \\\":\\\" + str(st.st_ino))'\\n\\ndest=\\\"$wt/$spec_rel\\\"\\nin_git=0\\ncand_blob=\\\"\\\"\\nif git -C \\\"$wt\\\" rev-parse --is-inside-work-tree \u003e/dev/null 2\u003e\u00261; then\\n  in_git=1\\n  cand_blob=\\\"$(git -C \\\"$wt\\\" hash-object \\\"$cand\\\")\\\"\\nelse\\n  cand_blob=\\\"$(sha256sum \\\"$cand\\\" | cut -d' ' -f1)\\\"\\nfi\\n\\nread -r owner_blob owner_id \u003c \\\"$owner\\\" || true\\nif [ \\\"$owner_blob\\\" != \\\"$cand_blob\\\" ] || [ -z \\\"$owner_id\\\" ]; then\\n  exit 0\\nfi\\n\\ndest_owned=0\\nif [ -e \\\"$dest\\\" ] || [ -L \\\"$dest\\\" ]; then\\n  if [ -f \\\"$dest\\\" ] \u0026\u0026 [ ! -L \\\"$dest\\\" ] \u0026\u0026 [ \\\"$(python3 -c \\\"$py_id\\\" \\\"$dest\\\")\\\" = \\\"$owner_id\\\" ] \u0026\u0026 cmp -s \\\"$cand\\\" \\\"$dest\\\"; then\\n    dest_owned=1\\n  else\\n    # Destination is not the file we linked; leave both destination and index untouched.\\n    rm -f \\\"$owner\\\"\\n    exit 0\\n  fi\\nfi\\n\\nif [ \\\"$in_git\\\" = \\\"1\\\" ]; then\\n  if git -C \\\"$wt\\\" cat-file -e \\\"HEAD:$spec_rel\\\" 2\u003e/dev/null; then\\n    exit 0\\n  fi\\n  idx_line=\\\"$(git -C \\\"$wt\\\" ls-files --stage -- \\\":(literal)$spec_rel\\\" 2\u003e/dev/null | head -n 1 || true)\\\"\\n  idx_blob=\\\"\\\"\\n  if [ -n \\\"$idx_line\\\" ]; then\\n    set -- $idx_line\\n    idx_blob=\\\"$2\\\"\\n  fi\\n  if [ -n \\\"$idx_blob\\\" ] \u0026\u0026 [ \\\"$idx_blob\\\" = \\\"$cand_blob\\\" ]; then\\n    git -C \\\"$wt\\\" rm -q -f --cached -- \\\":(literal)$spec_rel\\\"\\n  fi\\nfi\\n\\nif [ \\\"$dest_owned\\\" = \\\"1\\\" ]; then\\n  rm -f \\\"$dest\\\"\\nfi\\nrm -f \\\"$owner\\\"\", \"design-trim-cleanup\", \"{records}/design-trim-spec-{trimVisit}.md\", \"{integrationWorktree}\", \"{trimSpecTarget}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/design-trim-spec-{trimVisit}.md\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{trimSpecTarget}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"design-trim-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{trimVisit}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignTrimPromote",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignTrimPromote/edge[5]",
+     "from": "superauto/DesignTrimPromote",
+     "to": "DesignTrimRoute",
+     "label": "uncertain as blocked: design trim spec promote blocked: continue with prior plan",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "shell.run key=design-trim-cleanup/{slug}/{run}/{trimVisit} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ncand=\\\"$1\\\"\\nwt=\\\"$2\\\"\\nspec_rel=\\\"$3\\\"\\nowner=\\\"$cand.owner\\\"\\n\\nif [ ! -s \\\"$cand\\\" ] || [ ! -f \\\"$owner\\\" ]; then\\n  exit 0\\nfi\\n\\npy_id='import os, sys; st = os.lstat(sys.argv[1]); print(str(st.st_dev) + \\\":\\\" + str(st.st_ino))'\\n\\ndest=\\\"$wt/$spec_rel\\\"\\nin_git=0\\ncand_blob=\\\"\\\"\\nif git -C \\\"$wt\\\" rev-parse --is-inside-work-tree \u003e/dev/null 2\u003e\u00261; then\\n  in_git=1\\n  cand_blob=\\\"$(git -C \\\"$wt\\\" hash-object \\\"$cand\\\")\\\"\\nelse\\n  cand_blob=\\\"$(sha256sum \\\"$cand\\\" | cut -d' ' -f1)\\\"\\nfi\\n\\nread -r owner_blob owner_id \u003c \\\"$owner\\\" || true\\nif [ \\\"$owner_blob\\\" != \\\"$cand_blob\\\" ] || [ -z \\\"$owner_id\\\" ]; then\\n  exit 0\\nfi\\n\\ndest_owned=0\\nif [ -e \\\"$dest\\\" ] || [ -L \\\"$dest\\\" ]; then\\n  if [ -f \\\"$dest\\\" ] \u0026\u0026 [ ! -L \\\"$dest\\\" ] \u0026\u0026 [ \\\"$(python3 -c \\\"$py_id\\\" \\\"$dest\\\")\\\" = \\\"$owner_id\\\" ] \u0026\u0026 cmp -s \\\"$cand\\\" \\\"$dest\\\"; then\\n    dest_owned=1\\n  else\\n    # Destination is not the file we linked; leave both destination and index untouched.\\n    rm -f \\\"$owner\\\"\\n    exit 0\\n  fi\\nfi\\n\\nif [ \\\"$in_git\\\" = \\\"1\\\" ]; then\\n  if git -C \\\"$wt\\\" cat-file -e \\\"HEAD:$spec_rel\\\" 2\u003e/dev/null; then\\n    exit 0\\n  fi\\n  idx_line=\\\"$(git -C \\\"$wt\\\" ls-files --stage -- \\\":(literal)$spec_rel\\\" 2\u003e/dev/null | head -n 1 || true)\\\"\\n  idx_blob=\\\"\\\"\\n  if [ -n \\\"$idx_line\\\" ]; then\\n    set -- $idx_line\\n    idx_blob=\\\"$2\\\"\\n  fi\\n  if [ -n \\\"$idx_blob\\\" ] \u0026\u0026 [ \\\"$idx_blob\\\" = \\\"$cand_blob\\\" ]; then\\n    git -C \\\"$wt\\\" rm -q -f --cached -- \\\":(literal)$spec_rel\\\"\\n  fi\\nfi\\n\\nif [ \\\"$dest_owned\\\" = \\\"1\\\" ]; then\\n  rm -f \\\"$dest\\\"\\nfi\\nrm -f \\\"$owner\\\"\", \"design-trim-cleanup\", \"{records}/design-trim-spec-{trimVisit}.md\", \"{integrationWorktree}\", \"{trimSpecTarget}\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/design-trim-spec-{trimVisit}.md\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{trimSpecTarget}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"design-trim-cleanup\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{trimVisit}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/DesignTrimPromote",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/DesignTrimRoute",
+   "kind": "compute",
+   "output": "bool",
+   "defaultEdge": "superauto/DesignTrimRoute/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/DesignTrimRoute/edge[0]",
+     "from": "superauto/DesignTrimRoute",
+     "to": "DesignRoast",
+     "label": "design roast",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/entries.go:339"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignTrimRoute/edge[1]",
+     "from": "superauto/DesignTrimRoute",
+     "to": "DesignExit",
+     "label": "skip design roast: check design gate",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/entries.go:340"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/DesignRoast",
+   "kind": "sub",
+   "child": "super-roast",
+   "default": {
+    "op": "child",
+    "state": "superauto/DesignRoast",
+    "marker": "RoastConverged"
+   },
+   "defaultEdge": "superauto/DesignRoast/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/DesignRoast/edge[0]",
+     "from": "superauto/DesignRoast",
+     "to": "DesignExit",
+     "label": "design roast converged",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastConverged",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superauto/DesignRoast",
+       "marker": "RoastConverged"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignRoast/edge[1]",
+     "from": "superauto/DesignRoast",
+     "to": "DesignExit",
+     "label": "design roast degraded: advisory",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastDegraded",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superauto/DesignRoast",
+       "marker": "RoastDegraded"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignRoast/edge[2]",
+     "from": "superauto/DesignRoast",
+     "to": "DesignRoastGate",
+     "label": "check blocking findings",
+     "index": 2,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastCapped|RoastNotConverged",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superauto/DesignRoast",
+       "marker": "RoastCapped|RoastNotConverged"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignRoast/edge[3]",
+     "from": "superauto/DesignRoast",
+     "to": "DesignRoastGate",
+     "label": "check blocking findings",
+     "index": 3,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at RoastCapped|RoastNotConverged",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "superauto/DesignRoast",
+       "marker": "RoastCapped|RoastNotConverged"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/DesignRoastGate",
+   "kind": "compute",
+   "output": "designRoastGateOut",
+   "defaultEdge": "superauto/DesignRoastGate/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/DesignRoastGate/edge[0]",
+     "from": "superauto/DesignRoastGate",
+     "to": "DesignRefinePrep",
+     "label": "design roast found blocking issues",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/entries.go:354"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/DesignRoastGate/edge[1]",
+     "from": "superauto/DesignRoastGate",
+     "to": "DesignExit",
+     "label": "design roast advisory only",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/entries.go:355"
      },
      "coverage": {
       "checker": false
@@ -1011,7 +1419,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:309"
+      "source": "go/superauto/entries.go:394"
      },
      "coverage": {
       "checker": false
@@ -1030,7 +1438,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:755"
+      "source": "go/superauto/superauto.go:840"
      },
      "coverage": {
       "checker": false
@@ -1227,7 +1635,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:773"
+      "source": "go/superauto/superauto.go:858"
      },
      "coverage": {
       "checker": false
@@ -1246,7 +1654,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:773"
+      "source": "go/superauto/superauto.go:858"
      },
      "coverage": {
       "checker": false
@@ -1276,7 +1684,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:774"
+      "source": "go/superauto/superauto.go:859"
      },
      "coverage": {
       "checker": false
@@ -1295,7 +1703,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:775"
+      "source": "go/superauto/superauto.go:860"
      },
      "coverage": {
       "checker": false
@@ -1314,7 +1722,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:776"
+      "source": "go/superauto/superauto.go:861"
      },
      "coverage": {
       "checker": false
@@ -1464,7 +1872,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:799"
+      "source": "go/superauto/superauto.go:884"
      },
      "coverage": {
       "checker": false
@@ -1483,7 +1891,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:800"
+      "source": "go/superauto/superauto.go:885"
      },
      "coverage": {
       "checker": false
@@ -1619,7 +2027,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:828"
+      "source": "go/superauto/superauto.go:913"
      },
      "coverage": {
       "checker": false
@@ -1637,7 +2045,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:829"
+      "source": "go/superauto/superauto.go:914"
      },
      "coverage": {
       "checker": false
@@ -1686,7 +2094,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:838"
+      "source": "go/superauto/superauto.go:923"
      },
      "coverage": {
       "checker": false
@@ -1705,7 +2113,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:838"
+      "source": "go/superauto/superauto.go:923"
      },
      "coverage": {
       "checker": false
@@ -1735,7 +2143,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:839"
+      "source": "go/superauto/superauto.go:924"
      },
      "coverage": {
       "checker": false
@@ -1757,7 +2165,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:840"
+      "source": "go/superauto/superauto.go:925"
      },
      "coverage": {
       "checker": false
@@ -1780,7 +2188,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:841"
+      "source": "go/superauto/superauto.go:926"
      },
      "coverage": {
       "checker": false
@@ -1810,7 +2218,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:854"
+      "source": "go/superauto/superauto.go:939"
      },
      "coverage": {
       "checker": false
@@ -1833,7 +2241,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:855"
+      "source": "go/superauto/superauto.go:940"
      },
      "coverage": {
       "checker": false
@@ -2891,7 +3299,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:182"
+      "source": "go/superauto/contracts.go:196"
      },
      "coverage": {
       "checker": false
@@ -2913,7 +3321,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:183"
+      "source": "go/superauto/contracts.go:197"
      },
      "coverage": {
       "checker": false
@@ -2935,7 +3343,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:184"
+      "source": "go/superauto/contracts.go:198"
      },
      "coverage": {
       "checker": false
@@ -2957,7 +3365,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:185"
+      "source": "go/superauto/contracts.go:199"
      },
      "coverage": {
       "checker": false

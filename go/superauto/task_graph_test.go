@@ -902,6 +902,10 @@ func TestTaskGraphEnforcesParallelParam(t *testing.T) {
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit Design: %v", err)
 							}
+						case in.State == "DesignTrim":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
+								t.Fatalf("submit DesignTrim: %v", err)
+							}
 						case strings.HasSuffix(in.State, "TaskWorker"):
 							taskID := strings.TrimSpace(in.Inputs["TASK_ID"])
 							seenTasks = append(seenTasks, taskID)

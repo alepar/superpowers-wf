@@ -234,6 +234,10 @@ func TestDesignRoastHonorsJudgeCapAndRoundCapIsolation(t *testing.T) {
 						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 							t.Fatalf("submit Design: %v", err)
 						}
+					case in.State == "DesignTrim":
+						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
+							t.Fatalf("submit DesignTrim: %v", err)
+						}
 					case strings.HasSuffix(in.State, "RoastScoutRun"):
 						var out json.RawMessage
 						if !scoutSent {
@@ -405,6 +409,10 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 							out := json.RawMessage(`{"specPath":"` + specRel + `","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit Design: %v", err)
+							}
+						case in.State == "DesignTrim":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
+								t.Fatalf("submit DesignTrim: %v", err)
 							}
 						case strings.HasSuffix(in.State, "TaskWorker"):
 							wt := filepath.Join(repo, in.Inputs["WORKTREE"])
@@ -749,6 +757,10 @@ func TestTaskWorkerConflictStopsDownstreamAndPreservesAssessment(t *testing.T) {
 					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 						t.Fatalf("submit Design: %v", err)
 					}
+				case in.State == "DesignTrim":
+					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
+						t.Fatalf("submit DesignTrim: %v", err)
+					}
 				case strings.HasSuffix(in.State, "TaskWorker"):
 					taskID := strings.TrimSpace(in.Inputs["TASK_ID"])
 					offeredWorkers = append(offeredWorkers, taskID)
@@ -1031,6 +1043,10 @@ func TestTaskWorkerAndRebaseFixUseTaskWorkdirWhileLandAndBuildUseIntegrationTree
 					}`)
 					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: out}); err != nil {
 						t.Fatalf("submit Design: %v", err)
+					}
+				case in.State == "DesignTrim":
+					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: passThroughDesignTrimInputs(t, pf.Inputs)}); err != nil {
+						t.Fatalf("submit DesignTrim: %v", err)
 					}
 				case strings.HasSuffix(in.State, "TaskWorker"):
 					taskID := strings.TrimSpace(pf.Inputs["TASK_ID"])
@@ -1427,6 +1443,9 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 				_ = os.MkdirAll(filepath.Dir(filepath.Join(wt, specRel)), 0o755)
 				_ = os.WriteFile(filepath.Join(wt, specRel), []byte("# Spec\n"), 0o644)
 				out = json.RawMessage(`{"specPath":"` + specRel + `","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["README.md"]}]}`)
+			case in.State == "DesignTrim":
+				checkNFR("DesignTrim")
+				out = passThroughDesignTrimInputs(t, pf.Inputs)
 			case strings.HasSuffix(in.State, "RoastScoutRun"):
 				checkNFR("Scout")
 				if !scoutSent {
@@ -1467,7 +1486,7 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 			}
 		}
 	}
-	for _, stage := range []string{"Design", "Scout", "Dedupe", "Judge", "Report", "DesignRefine"} {
+	for _, stage := range []string{"Design", "DesignTrim", "Scout", "Dedupe", "Judge", "Report", "DesignRefine"} {
 		if !sawNFR[stage] {
 			recs, _ := wf.ReadJournal(stateDir, runID)
 			for _, r := range recs {
@@ -1585,6 +1604,10 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 							out := json.RawMessage(`{"specPath":"` + specRel + `","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit Design: %v", err)
+							}
+						case in.State == "DesignTrim":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
+								t.Fatalf("submit DesignTrim: %v", err)
 							}
 						case strings.HasSuffix(in.State, "TaskWorker"):
 							if tc.failTaskPrefix != "" && strings.HasPrefix(in.Inputs["TASK_ID"], tc.failTaskPrefix) {
@@ -1784,6 +1807,10 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 					out := json.RawMessage(`{"specPath":"` + specRel + `","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
 					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 						t.Fatalf("submit Design: %v", err)
+					}
+				case in.State == "DesignTrim":
+					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
+						t.Fatalf("submit DesignTrim: %v", err)
 					}
 				case strings.HasSuffix(in.State, "TaskWorker"):
 					taskID := in.Inputs["TASK_ID"]
@@ -2113,6 +2140,10 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit Design: %v", err)
 							}
+						case in.State == "DesignTrim":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
+								t.Fatalf("submit DesignTrim: %v", err)
+							}
 						case strings.HasSuffix(in.State, "TaskWorker"):
 							sawTaskWorker = true
 							wt := filepath.Join(repo, in.Inputs["WORKTREE"])
@@ -2393,6 +2424,10 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 									t.Fatalf("submit Design: %v", err)
 								}
+							case in.State == "DesignTrim":
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
+									t.Fatalf("submit DesignTrim: %v", err)
+								}
 							case in.State == "DesignRefine":
 								refineCount++
 								out := json.RawMessage(`{"specPath":"docs/superpowers/specs/dgate/design.md","summary":"revised","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
@@ -2612,6 +2647,10 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 									t.Fatalf("submit Design: %v", err)
 								}
+							case in.State == "DesignTrim":
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
+									t.Fatalf("submit DesignTrim: %v", err)
+								}
 							case in.State == "DesignRefine":
 								refineVisits++
 								pf, err := eng.PromptFetch(runID, in.Name, in.Claim)
@@ -2762,10 +2801,15 @@ func TestDesignGateBriefWriteFailureStopsAtStopHard(t *testing.T) {
 							offeredGate = true
 						}
 					case wf.InstructionAgent:
-						if in.State == "Design" {
+						switch in.State {
+						case "Design":
 							out := json.RawMessage(`{"specPath":"docs/superpowers/specs/brief-fail/design.md","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit Design: %v", err)
+							}
+						case "DesignTrim":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
+								t.Fatalf("submit DesignTrim: %v", err)
 							}
 						}
 					}
@@ -2863,6 +2907,10 @@ func TestDesignGateFeedbackReadFailureStopsAtStopHard(t *testing.T) {
 							out := json.RawMessage(`{"specPath":"docs/superpowers/specs/fb-fail/design.md","summary":"spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit Design: %v", err)
+							}
+						case "DesignTrim":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
+								t.Fatalf("submit DesignTrim: %v", err)
 							}
 						case "DesignRefine":
 							sawDesignRefine = true

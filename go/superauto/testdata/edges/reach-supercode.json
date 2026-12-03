@@ -1,10 +1,10 @@
 {
  "definition": "supercode",
- "hash": "sha256:dbd8dc922a32faac",
+ "hash": "sha256:fd94b93e3fe23cc4",
  "agents": {
-  "total": 11,
+  "total": 12,
   "noStub": 0,
-  "withStubs": 7,
+  "withStubs": 8,
   "unreachable": [
    "supercode/super-roast/super-roast-identity/RoastIdentityJudge",
    "supercode/super-roast/super-roast-judge-seat/RoastSeatJudge",
@@ -20,10 +20,11 @@
    "label": "no bead-id provided",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 7,
+   "unblocks": 8,
    "agents": [
     "supercode/Design",
     "supercode/DesignRefine",
+    "supercode/DesignTrim",
     "supercode/StepBack",
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastReport",
@@ -38,11 +39,45 @@
    "label": "worktree ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 7,
+   "unblocks": 8,
    "agents": [
     "supercode/Design",
     "supercode/DesignRefine",
+    "supercode/DesignTrim",
     "supercode/StepBack",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastReport",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "supercode/DesignTrimPrep/edge[0]",
+   "from": "supercode/DesignTrimPrep",
+   "to": "DesignTrim",
+   "label": "design trim inputs ready",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 7,
+   "agents": [
+    "supercode/DesignRefine",
+    "supercode/DesignTrim",
+    "supercode/StepBack",
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastReport",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "supercode/DesignTrimRoute/edge[0]",
+   "from": "supercode/DesignTrimRoute",
+   "to": "DesignRoast",
+   "label": "design roast",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 4,
+   "agents": [
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastReport",
     "supercode/super-roast/super-roast-scout/RoastScoutRun",
@@ -65,17 +100,30 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
+   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
    "from": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "to": "RoastScoutRun",
+   "label": "home family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 3,
    "agents": [
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastReport",
-    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+    "supercode/super-roast/super-roast-scout/RoastScoutRun"
+   ]
+  },
+  {
+   "edge": "supercode/DesignTrimRoute/edge[1]",
+   "from": "supercode/DesignTrimRoute",
+   "to": "DesignExit",
+   "label": "skip design roast: check design gate",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "supercode/DesignRefine",
+    "supercode/StepBack"
    ]
   },
   {
@@ -223,15 +271,15 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
+   "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
    "from": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/super-roast/super-roast-scout/RoastScoutRun"
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   }
  ],
@@ -268,14 +316,13 @@
     "supercode/Design/edge[0]",
     "supercode/Design/edge[1]",
     "supercode/Design/edge[2]",
-    "supercode/Design/edge[3]",
-    "supercode/Design/edge[4]"
+    "supercode/Design/edge[3]"
    ]
   },
   {
    "target": "supercode/DesignRefine",
    "recorded": false,
-   "stubs": 5,
+   "stubs": 7,
    "script": [
     {
      "state": "supercode/Preflight",
@@ -301,7 +348,34 @@
     },
     {
      "state": "supercode/Design",
-     "edge": "supercode/Design/edge[4]"
+     "edge": "supercode/Design/edge[3]"
+    },
+    {
+     "state": "supercode/DesignTrimPrep",
+     "edge": "supercode/DesignTrimPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/DesignTrimPrep",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/DesignTrim",
+     "edge": "supercode/DesignTrim/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "supercode/DesignTrim",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "supercode/DesignTrimRoute",
+     "edge": "supercode/DesignTrimRoute/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
     },
     {
      "state": "supercode/DesignExit",
@@ -350,9 +424,9 @@
    ]
   },
   {
-   "target": "supercode/StepBack",
+   "target": "supercode/DesignTrim",
    "recorded": false,
-   "stubs": 7,
+   "stubs": 3,
    "script": [
     {
      "state": "supercode/Preflight",
@@ -378,7 +452,83 @@
     },
     {
      "state": "supercode/Design",
-     "edge": "supercode/Design/edge[4]"
+     "edge": "supercode/Design/edge[3]"
+    },
+    {
+     "state": "supercode/DesignTrimPrep",
+     "edge": "supercode/DesignTrimPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/DesignTrimPrep",
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "supercode/DesignTrim/edge[0]",
+    "supercode/DesignTrim/edge[1]",
+    "supercode/DesignTrim/edge[3]"
+   ]
+  },
+  {
+   "target": "supercode/StepBack",
+   "recorded": false,
+   "stubs": 9,
+   "script": [
+    {
+     "state": "supercode/Preflight",
+     "edge": "supercode/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Preflight",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Workspace",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Design",
+     "edge": "supercode/Design/edge[3]"
+    },
+    {
+     "state": "supercode/DesignTrimPrep",
+     "edge": "supercode/DesignTrimPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/DesignTrimPrep",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/DesignTrim",
+     "edge": "supercode/DesignTrim/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "supercode/DesignTrim",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "supercode/DesignTrimRoute",
+     "edge": "supercode/DesignTrimRoute/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
     },
     {
      "state": "supercode/DesignExit",

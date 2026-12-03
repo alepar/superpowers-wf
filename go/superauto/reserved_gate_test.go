@@ -201,7 +201,18 @@ func TestReservedDesignGateDelivery(t *testing.T) {
 					wftest.WithOptions(tc.opts),
 					wftest.WithWorld(w))
 			}
-			report := wftest.CheckReservedGateDelivery(factory, "DesignGate", string(DesignGateAbort), wftest.SubmitAt("Design", plan))
+			trimOut := DesignTrimResult{
+				Plan: plan,
+				Decisions: []DesignTrimDecision{{
+					Item:        "T1",
+					Requirement: "demo goal",
+					Action:      "kept",
+					Reason:      "Needed to satisfy demo goal.",
+				}},
+			}
+			report := wftest.CheckReservedGateDelivery(factory, "DesignGate", string(DesignGateAbort),
+				wftest.SubmitAt("Design", plan),
+				wftest.SubmitAt("DesignTrim", trimOut))
 			if report.PositiveControls != 8 || len(report.FixtureGaps) > 0 || len(report.Problems) > 0 {
 				t.Fatal(report)
 			}
