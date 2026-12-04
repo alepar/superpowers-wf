@@ -159,6 +159,8 @@ func TestDesignTrimRemovesUnsupportedWorkAndFeedsDownstream(t *testing.T) {
 					"### Non-functional requirements (NFRs)",
 					userNFR,
 					"Would the requirement still be met if this mechanism or task were removed?",
+					"persisted artifact, state file, or extra operation not named",
+					"cite the specific goal sentence that",
 					"Build unused telemetry cache",
 				} {
 					if !strings.Contains(in.Prompt, want) {
