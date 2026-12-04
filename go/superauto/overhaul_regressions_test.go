@@ -1500,7 +1500,7 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 	}
 }
 
-func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
+func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 	t.Parallel()
 	isolate(t)
 
@@ -1508,6 +1508,10 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 		name              string
 		depth             RoastDepth
 		wantRounds        int
+		finalReview       string
+		repeatSeverity    RoastSeverity
+		skipRoast         bool
+		fixConflict       bool
 		failTaskPrefix    string
 		wantReady         bool
 		wantOutcome       wf.Outcome
@@ -1517,14 +1521,42 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 		wantOpenShouldFix int
 	}{
 		{
-			name: "quick_final_fix_all_landed_ready_success", depth: DepthQuick, wantRounds: 1,
+			name: "quick_clean_final_review", depth: DepthQuick, wantRounds: 1, finalReview: "clean",
 			wantReady: true, wantOutcome: wf.Success,
 			wantAddrBlocking: 1, wantAddrShouldFix: 1,
 		},
 		{
-			name: "standard_two_rounds_final_fix_ready_success", depth: DepthStandard, wantRounds: 2,
+			name: "standard_clean_final_review", depth: DepthStandard, wantRounds: 2, finalReview: "clean",
 			wantReady: true, wantOutcome: wf.Success,
 			wantAddrBlocking: 1, wantAddrShouldFix: 1,
+		},
+		{
+			name: "quick_final_regressions_open", depth: DepthQuick, wantRounds: 1, finalReview: "findings",
+			wantReady: false, wantOutcome: wf.Partial,
+			wantAddrBlocking: 1, wantAddrShouldFix: 1, wantOpenBlocking: 1, wantOpenShouldFix: 1,
+		},
+		{
+			name: "final_review_cannot_downgrade_unlanded_blocking", depth: DepthQuick, wantRounds: 1, finalReview: "repeat",
+			repeatSeverity: SeverityShouldFix, failTaskPrefix: "fix-r1-1", wantOutcome: wf.Partial,
+			wantAddrShouldFix: 1, wantOpenBlocking: 1,
+		},
+		{
+			name: "final_review_can_upgrade_unlanded_should_fix", depth: DepthQuick, wantRounds: 1, finalReview: "repeat",
+			repeatSeverity: SeverityBlocking, failTaskPrefix: "fix-r1-2", wantOutcome: wf.Partial,
+			wantAddrBlocking: 1, wantOpenBlocking: 1,
+		},
+		{
+			name: "quick_final_review_unavailable", depth: DepthQuick, wantRounds: 1, finalReview: "unavailable",
+			wantReady: true, wantOutcome: wf.Success, wantAddrBlocking: 1, wantAddrShouldFix: 1,
+		},
+		{
+			name: "roast_disabled", depth: DepthQuick, skipRoast: true,
+			wantReady: true, wantOutcome: wf.Success,
+		},
+		{
+			name: "fix_requirement_conflict", depth: DepthQuick, wantRounds: 1, fixConflict: true,
+			wantReady: false, wantOutcome: wf.Partial,
+			wantOpenBlocking: 1, wantOpenShouldFix: 1,
 		},
 		{
 			name: "quick_final_fix_failed_node_partial", depth: DepthQuick, wantRounds: 1,
@@ -1532,7 +1564,7 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 			wantOpenBlocking: 1, wantOpenShouldFix: 1,
 		},
 		{
-			name: "quick_final_fix_mixed_landed_and_failed_partial", depth: DepthQuick, wantRounds: 1,
+			name: "quick_final_fix_mixed_landed_and_failed_partial", depth: DepthQuick, wantRounds: 1, finalReview: "clean",
 			failTaskPrefix: "fix-r1-2", wantReady: false, wantOutcome: wf.Partial,
 			wantAddrBlocking: 1, wantOpenShouldFix: 1,
 		},
@@ -1562,7 +1594,7 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 				DepthParam:      string(tc.depth),
 				"suite-command": "true",
 				"build-command": "",
-			}, Options{Autonomous: true, SkipPlanRoast: true})
+			}, Options{Autonomous: true, SkipPlanRoast: true, SkipCodeRoast: tc.skipRoast})
 			if err != nil {
 				t.Fatalf("run: %v", err)
 			}
@@ -1572,6 +1604,15 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 			scoutSentRounds := map[string]bool{}
 			ended := false
 			var endOutcome wf.Outcome
+			var lastReviewedHead, finalHead string
+			var finalScouts int
+			var repeatClaim, repeatFile, strongerEvidence string
+			switch tc.repeatSeverity {
+			case SeverityShouldFix:
+				repeatClaim, repeatFile, strongerEvidence = "blocking bug r1", "app.txt", "ordinary confirmation"
+			case SeverityBlocking:
+				repeatClaim, repeatFile, strongerEvidence = "should-fix issue r1", "other.txt", "final confirmation"
+			}
 
 			for range 300 {
 				ins, err := x.Next(runID, "")
@@ -1610,6 +1651,28 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 								t.Fatalf("submit DesignTrim: %v", err)
 							}
 						case strings.HasSuffix(in.State, "TaskWorker"):
+							if finalScouts > 0 && strings.HasPrefix(in.Inputs["TASK_ID"], "fix-") {
+								t.Fatalf("unexpected additional fix after final delta review: %s", in.Inputs["TASK_ID"])
+							}
+							if tc.fixConflict && in.Inputs["TASK_ID"] == "fix-r1-1" {
+								out, _ := json.Marshal(TaskWorkerOutput{
+									Summary: "cannot satisfy both requirements",
+									RequirementConflict: &RequirementConflict{
+										Requirements: []ConflictGuarantee{
+											{Ref: "R1", Guarantee: "always lock"},
+											{Ref: "R2", Guarantee: "never lock"},
+										},
+										Condition:             "single mutex path",
+										SupportedCondition:    "separate unshared paths",
+										ExceptionalLimitation: "cannot lock and avoid locking simultaneously",
+										DirectCheck:           "two callers deadlock on single mutex path",
+									},
+								})
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+									t.Fatalf("submit fix conflict: %v", err)
+								}
+								continue
+							}
 							if tc.failTaskPrefix != "" && strings.HasPrefix(in.Inputs["TASK_ID"], tc.failTaskPrefix) {
 								if _, err := x.FailedAs(runID, in.Name, "fix worker blocked", wf.FailBlocked); err != nil {
 									t.Fatalf("FailedAs FixTasks: %v", err)
@@ -1629,15 +1692,46 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 							}
 						case strings.HasSuffix(in.State, "RoastScoutRun"):
 							rnd := strings.TrimSpace(in.Inputs["ROUND"])
-							roastRounds[rnd] = true
+							final := rnd == fmt.Sprint(tc.wantRounds+1)
 							var out json.RawMessage
-							if !scoutSentRounds[rnd] {
+							switch {
+							case final:
+								finalScouts++
+								finalHead = testGitCmd(t, filepath.Join(repo, ".worktrees/super-auto/final-fix"), "rev-parse", "HEAD")
+								if in.Inputs["LANE_NAME"] != "regression" || in.Inputs["BASE_SHA"] != lastReviewedHead ||
+									in.Inputs["HEAD_SHA"] != finalHead || in.Inputs["TARGET"] != lastReviewedHead+".."+finalHead ||
+									lastReviewedHead == finalHead {
+									t.Fatalf("regression scout lane and range = %q %s, want regression %s..%s",
+										in.Inputs["LANE_NAME"], in.Inputs["TARGET"], lastReviewedHead, finalHead)
+								}
+								if tc.finalReview == "unavailable" {
+									if _, err := x.FailedAs(runID, in.Name, "regression scout unavailable", wf.FailBlocked); err != nil {
+										t.Fatalf("fail final scout: %v", err)
+									}
+									continue
+								}
+								out = json.RawMessage(`{"findings":[]}`)
+								if tc.finalReview == "findings" {
+									file := fmt.Sprintf("fix-r%d-1.txt", tc.wantRounds)
+									out = json.RawMessage(fmt.Sprintf(`{"findings":[
+										{"claim":"regression after final fix","location":%q,"paths":[%q],"external":false,"evidence":"e1","kind":"ISSUE"},
+										{"claim":"follow-up issue after final fix","location":%q,"paths":[%q],"external":false,"evidence":"e2","kind":"ISSUE"}
+									]}`, file+":1", file, file+":2", file))
+								}
+								if tc.repeatSeverity != "" {
+									out = json.RawMessage(fmt.Sprintf(`{"findings":[
+										{"claim":%q,"location":%q,"paths":[%q],"external":false,"evidence":"looked again","kind":"ISSUE"}
+									]}`, repeatClaim, repeatFile+":1", repeatFile))
+								}
+							case !scoutSentRounds[rnd]:
+								roastRounds[rnd] = true
+								lastReviewedHead = in.Inputs["HEAD_SHA"]
 								scoutSentRounds[rnd] = true
 								out = json.RawMessage(`{"findings":[
 									{"claim":"blocking bug r` + rnd + `","location":"app.txt:1","paths":["app.txt"],"category":"correctness","external":false,"evidence":"e1","kind":"ISSUE"},
 									{"claim":"should-fix issue r` + rnd + `","location":"other.txt:1","paths":["other.txt"],"category":"correctness","external":false,"evidence":"e2","kind":"ISSUE"}
 								]}`)
-							} else {
+							default:
 								out = json.RawMessage(`{"findings":[]}`)
 							}
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
@@ -1648,6 +1742,9 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 								{"ids":[1],"suggestedSeverity":"Blocking","rank":1},
 								{"ids":[2],"suggestedSeverity":"Should-fix","rank":2}
 							]}`)
+							if finalScouts > 0 && tc.repeatSeverity != "" {
+								out = json.RawMessage(fmt.Sprintf(`{"groups":[{"ids":[1],"suggestedSeverity":%q,"rank":1}]}`, tc.repeatSeverity))
+							}
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit dedupe: %v", err)
 							}
@@ -1659,7 +1756,14 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 							if seat.Finding.ID == "F2" {
 								sev = "Should-fix"
 							}
-							out := json.RawMessage(`{"verdict":"CONFIRM","severity":"` + sev + `","evidence":"confirmed"}`)
+							evidence := "ordinary confirmation"
+							if seat.Round == tc.wantRounds+1 {
+								evidence = "final confirmation"
+								if tc.repeatSeverity != "" {
+									sev = string(tc.repeatSeverity)
+								}
+							}
+							out := json.RawMessage(fmt.Sprintf(`{"verdict":"CONFIRM","severity":%q,"evidence":%q}`, sev, evidence))
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit seat: %v", err)
 							}
@@ -1686,11 +1790,28 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 				}
 			}
 
+			if !ended || endOutcome != tc.wantOutcome || (tc.finalReview != "" && finalScouts == 0) {
+				records, _ := wf.ReadJournal(stateDir, runID)
+				for _, r := range records {
+					if strings.HasSuffix(r.State, "FixTasksExit") || strings.HasSuffix(r.State, "FinalFixRoast") ||
+						(strings.Contains(r.Instance, "FinalFixRoast") && strings.HasSuffix(r.State, "RoastPreFlight")) ||
+						r.Kind == wf.JournalDegraded {
+						t.Logf("%s %s %s %s", r.Kind, r.Instance, r.State, r.Data)
+					}
+				}
+			}
 			if !ended || endOutcome != tc.wantOutcome {
 				t.Fatalf("ended=%v outcome=%s, want %s", ended, endOutcome, tc.wantOutcome)
 			}
 			if len(roastRounds) != tc.wantRounds {
-				t.Errorf("roastRounds = %v, want %d round(s) (no trailing audit roast)", roastRounds, tc.wantRounds)
+				t.Errorf("ordinary roastRounds = %v, want %d", roastRounds, tc.wantRounds)
+			}
+			wantFinalScouts := 0
+			if tc.finalReview != "" {
+				wantFinalScouts = 1
+			}
+			if finalScouts != wantFinalScouts {
+				t.Errorf("final delta scouts = %d, want %d", finalScouts, wantFinalScouts)
 			}
 			rawAssess, err := os.ReadFile(filepath.Join(stateDir, "runs", string(runID), "records", AssessmentPath))
 			if err != nil {
@@ -1702,6 +1823,25 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 			}
 			if err := json.Unmarshal(rawAssess, &decoded); err != nil {
 				t.Fatalf("decode assessment.json: %v", err)
+			}
+			wantReviewedHead := lastReviewedHead
+			if finalHead != "" && tc.finalReview != "unavailable" {
+				wantReviewedHead = finalHead
+			}
+			if decoded.Facts.ReviewedSHA != wantReviewedHead {
+				t.Errorf("ReviewedSHA = %q, want %q", decoded.Facts.ReviewedSHA, wantReviewedHead)
+			}
+			if tc.fixConflict {
+				if len(decoded.Facts.RequirementConflicts) != 1 || decoded.Facts.SuiteError != "skipped due to requirement conflict" {
+					t.Errorf("conflict path did not skip verification: %+v", decoded.Facts)
+				}
+			} else if !decoded.Facts.SuiteGreen {
+				t.Error("verification did not pass after the final review path")
+			}
+			if tc.finalReview == "findings" &&
+				(len(decoded.Facts.OpenBlocking) != 1 || decoded.Facts.OpenBlocking[0].Claim != "regression after final fix" ||
+					len(decoded.Facts.OpenShouldFix) != 1 || decoded.Facts.OpenShouldFix[0].Claim != "follow-up issue after final fix") {
+				t.Errorf("final confirmed findings are not open: %+v %+v", decoded.Facts.OpenBlocking, decoded.Facts.OpenShouldFix)
 			}
 			if decoded.Assessment.Ready != tc.wantReady || decoded.Assessment.Outcome != tc.wantOutcome {
 				t.Errorf("assessment = %+v, want Ready=%v Outcome=%s", decoded.Assessment, tc.wantReady, tc.wantOutcome)
@@ -1717,7 +1857,14 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 			if tc.failTaskPrefix != "" && decoded.Assessment.SpawnGraphFailures == 0 {
 				t.Errorf("expected SpawnGraphFailures > 0 when FixTasks node failed")
 			}
-			if tc.failTaskPrefix == "fix-r1-2" {
+			if tc.repeatSeverity != "" {
+				open := decoded.Facts.OpenBlocking
+				if len(open) != 1 || open[0].Claim != repeatClaim || open[0].Evidence != strongerEvidence ||
+					open[0].LedgerID != RoastID(repeatFile+":1", repeatClaim) {
+					t.Errorf("open Blocking = %+v, want the one stronger finding with %q", open, strongerEvidence)
+				}
+			}
+			if tc.failTaskPrefix == "fix-r1-2" && tc.repeatSeverity == "" {
 				if len(decoded.Facts.OpenShouldFix) != 1 || decoded.Facts.OpenShouldFix[0].Location != "other.txt:1" {
 					t.Errorf("OpenShouldFix = %+v, want unlanded other.txt:1", decoded.Facts.OpenShouldFix)
 				}
@@ -1726,7 +1873,7 @@ func TestFinalFixRoundSkipsTrailingRoastAndAssessReadiness(t *testing.T) {
 			if err != nil {
 				t.Fatalf("read report.md: %v", err)
 			}
-			hasNote := strings.Contains(string(repBytes), "(addressed in final fix round, not re-roasted)")
+			hasNote := strings.Contains(string(repBytes), "(addressed in final fix round)")
 			wantNote := tc.wantAddrBlocking > 0 || tc.wantAddrShouldFix > 0
 			if hasNote != wantNote {
 				t.Errorf("report.md final-fix note = %v, want %v:\n%s", hasNote, wantNote, string(repBytes))
@@ -1775,6 +1922,7 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 	fixRoundsSeen := map[string]bool{}
 	ended := false
 	var endOutcome wf.Outcome
+	var finalScouts int
 
 	for range 500 {
 		ins, err := x.Next(runID, "")
@@ -1832,9 +1980,15 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 					}
 				case strings.HasSuffix(in.State, "RoastScoutRun"):
 					rnd := strings.TrimSpace(in.Inputs["ROUND"])
-					roastRounds[rnd] = true
 					var out json.RawMessage
-					if !scoutSentRounds[rnd] {
+					if rnd == "4" {
+						finalScouts++
+						if in.Inputs["LANE_NAME"] != "regression" {
+							t.Fatalf("final review used unexpected lane %q", in.Inputs["LANE_NAME"])
+						}
+						out = json.RawMessage(`{"findings":[]}`)
+					} else if !scoutSentRounds[rnd] {
+						roastRounds[rnd] = true
 						scoutSentRounds[rnd] = true
 						fPath := fmt.Sprintf("f%s.txt", rnd)
 						out = json.RawMessage(`{"findings":[{"claim":"bug in round ` + rnd + `","location":"` + fPath + `:1","paths":["` + fPath + `"],"category":"correctness","external":false,"evidence":"ev","kind":"ISSUE"}]}`)
@@ -1898,7 +2052,10 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 		t.Fatalf("ended=%v outcome=%s, want Success", ended, endOutcome)
 	}
 	if len(roastRounds) != 3 || !roastRounds["1"] || !roastRounds["2"] || !roastRounds["3"] {
-		t.Errorf("roastRounds = %v, want exactly rounds 1, 2, 3 (no R4 trailing roast)", roastRounds)
+		t.Errorf("ordinary roastRounds = %v, want exactly rounds 1, 2, 3", roastRounds)
+	}
+	if finalScouts != 1 {
+		t.Errorf("final delta scouts = %d, want 1", finalScouts)
 	}
 	if len(fixRoundsSeen) != 3 || !fixRoundsSeen["r1"] || !fixRoundsSeen["r2"] || !fixRoundsSeen["r3"] {
 		t.Errorf("fixRoundsSeen = %v, want r1, r2, r3", fixRoundsSeen)
@@ -2046,6 +2203,7 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 		params          map[string]string
 		wantDesignRoast bool
 		wantCodeRoast   bool
+		wantFinalScouts int
 		wantSkipCode    bool
 	}{
 		{
@@ -2053,6 +2211,7 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 			params:          map[string]string{},
 			wantDesignRoast: true,
 			wantCodeRoast:   true,
+			wantFinalScouts: 1,
 			wantSkipCode:    false,
 		},
 		{
@@ -2097,6 +2256,7 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 			}
 
 			var sawDesignRoast, sawCodeRoast, sawTaskWorker bool
+			var finalScouts int
 			var codeRoastRounds = map[string]bool{}
 			var designSeats = map[string]bool{}
 			var codeSeats = map[string]bool{}
@@ -2156,6 +2316,14 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 							out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done"})
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit TaskWorker: %v", err)
+							}
+						case strings.HasPrefix(in.Child, "FinalFixRoast#"):
+							if !strings.HasSuffix(in.State, "RoastScoutRun") || in.Inputs["LANE_NAME"] != "regression" {
+								t.Fatalf("unexpected final review handout %s (lane %q)", in.State, in.Inputs["LANE_NAME"])
+							}
+							finalScouts++
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"findings":[]}`)}); err != nil {
+								t.Fatalf("submit clean final regression scout: %v", err)
 							}
 						case strings.HasSuffix(in.State, "RoastScoutRun"):
 							mode := string(ModeDesign)
@@ -2235,7 +2403,10 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 			if tc.wantDesignRoast && (len(designSeats) != 1 || !designSeats["ground"]) {
 				t.Errorf("default design-roast seats = %v, want single-judge ground", designSeats)
 			}
-			if tc.wantCodeRoast && (len(codeRoastRounds) != 1 || len(codeSeats) != 1 || !codeSeats["reproduce"]) {
+			if finalScouts != tc.wantFinalScouts {
+				t.Errorf("final regression scouts = %d, want %d", finalScouts, tc.wantFinalScouts)
+			}
+			if tc.wantCodeRoast && (len(codeRoastRounds) != 1 || !codeRoastRounds["1"] || len(codeSeats) != 1 || !codeSeats["reproduce"]) {
 				t.Errorf("default code-roast rounds=%v seats=%v, want 1 round and single-judge reproduce", codeRoastRounds, codeSeats)
 			}
 

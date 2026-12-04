@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -94,7 +95,7 @@ type stepBackAdvice struct {
 //  8. FixDecision
 //  9. StepBack (conditional max 1/run)
 //
-// 10. FixTasks (wf.SpawnGraph)
+// 10. FixTasks (wf.SpawnGraph), then a bounded delta roast after the final landed fixes
 // 11. VerifySuite (Command)
 // 12. Assess (single pure Go RunAssessment + atomic write)
 // 13. Finish (Sub(Finish)) -> Done
@@ -130,6 +131,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		StepBack           struct{}
 		FixTasks           struct{}
 		FixTasksExit       struct{}
+		FinalFixRoast      struct{}
 		VerifySuite        struct{}
 		VerifyBuild        struct{}
 		Assess             struct{}
@@ -508,6 +510,31 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return summarizeTaskGraph(wf.GraphJoined(c, fixTasks)), nil
 	})
 
+	finalFixRoast := wf.NewSub[FinalFixRoast](d, roastChild, func(c wf.Ctx) RoastInput {
+		pf := wf.ComputedOf(c, preflight)
+		prior := wf.ChildResult(c, roastCode)
+		o := wf.OptionsOf(c, opts)
+		o.Scouts = ScoutsSame // the final delta gets one regression scout
+		return RoastInput{
+			RegressionOnly: true,
+			SingleJudge:    pf.SingleJudge,
+			Mode:           ModePR,
+			SpecPath:       activeDesignPlan(c).SpecPathString(),
+			Worktree:       pf.WorktreePath,
+			Base:           prior.ReviewedHead,
+			Target:         prior.ReviewedHead + ".." + pf.IntegrationBr,
+			Iteration:      2 + c.Count(roastRound),
+			PriorReport:    prior.ReportMarkdown,
+			PriorPath:      prior.ReportPath,
+			PriorLedger:    prior.LedgerEntries,
+			RoundCap:       pf.maxRoastRounds(),
+			Cap:            pf.JudgeCap,
+			MinSeverity:    pf.MinSeverity,
+			NFR:            pf.NFR,
+			Options:        o,
+		}
+	})
+
 	// 11. VerifySuite (Detached Command) + optional VerifyBuild at tip.
 	verifySuite := shell.Command[VerifySuite](d, shell.Run("bash", "-c", `bash -c "$1"`, "verify-suite", "{suite-command}").In("{integrationWorktree}")).
 		Key("verify-suite", "{run}").Idempotent().Detached(60 * time.Minute)
@@ -558,6 +585,12 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			}
 		}
 
+		final := wf.ChildResult(c, finalFixRoast)
+		if final.Verdict != "" && final.Verdict != Degraded && final.ReviewedHead == tipSHA {
+			reviewedSHA = final.ReviewedHead
+			reviewedAncestor = true
+		}
+
 		tgSum := wf.ComputedOf(c, taskGraphExit)
 		ftSum := wf.ComputedOf(c, fixTasksExit)
 
@@ -570,23 +603,41 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		if fixRanAfterLastRoast {
 			_, taskByFindingIdx = assignFixGroups(rr.Report.Confirmed, c.Count(fixRound))
 		}
-		var openBlocking, openShouldFix []ReportFinding
+		var open []ReportFinding
+		openByID := make(map[string]int)
 		var addressedBlocking, addressedShouldFix int
-		for i, cf := range rr.Report.Confirmed {
-			addressed := fixRanAfterLastRoast && landedSet[taskByFindingIdx[i]]
-			switch cf.Severity {
-			case SeverityBlocking:
-				if addressed {
+		for i, cf := range slices.Concat(rr.Report.Confirmed, final.Report.Confirmed) {
+			if !mustFixSeverity(string(cf.Severity)) {
+				continue
+			}
+			if i < len(rr.Report.Confirmed) && fixRanAfterLastRoast && landedSet[taskByFindingIdx[i]] {
+				if cf.Severity == SeverityBlocking {
 					addressedBlocking++
 				} else {
-					openBlocking = append(openBlocking, cf)
-				}
-			case SeverityShouldFix:
-				if addressed {
 					addressedShouldFix++
-				} else {
-					openShouldFix = append(openShouldFix, cf)
 				}
+				continue
+			}
+
+			// Keep the stronger finding with its original evidence when two reviews disagree.
+			if cf.LedgerID != "" {
+				if index, exists := openByID[cf.LedgerID]; exists {
+					if cf.Severity == SeverityBlocking && open[index].Severity == SeverityShouldFix {
+						open[index] = cf
+					}
+					continue
+				}
+				openByID[cf.LedgerID] = len(open)
+			}
+			open = append(open, cf)
+		}
+
+		var openBlocking, openShouldFix []ReportFinding
+		for _, cf := range open {
+			if cf.Severity == SeverityBlocking {
+				openBlocking = append(openBlocking, cf)
+			} else {
+				openShouldFix = append(openShouldFix, cf)
 			}
 		}
 
@@ -645,8 +696,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			OpenShouldFix:           openShouldFix,
 			AddressedBlockingCount:  addressedBlocking,
 			AddressedShouldFixCount: addressedShouldFix,
-			NitCount:                len(rr.Report.Nits),
-			PanelGaps:               rr.PanelGaps,
+			NitCount:                len(rr.Report.Nits) + len(final.Report.Nits),
+			PanelGaps:               slices.Concat(rr.PanelGaps, final.PanelGaps),
 			TaskGraphFailed:         tgSum.Failed,
 			TaskGraphDropped:        tgSum.Dropped,
 			FixTasksFailed:          ftSum.Failed,
@@ -919,21 +970,34 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return sbToFix
 	}, sbToConflict, sbToFix)
 
-	// FixTasks -> FixTasksExit -> (Assess | VerifySuite | RoastCode)
+	// FixTasks -> FixTasksExit -> (Assess | VerifySuite | RoastCode | FinalFixRoast)
 	fixTasks.Join(wf.AllSettled(), fixTasks.To(fixTasksExit, "fix tasks settled"), fixTasks.To(fixTasksExit, "fix tasks partial"))
 	ftToConflict := fixTasksExit.To(assess, "requirement conflict in fix tasks").Optional().With(statusSnapEff())
 	ftToVerify := fixTasksExit.To(verifySuite, "final fix round settled: verify suite").With(fixRound.Inc())
 	ftToRoast := fixTasksExit.To(roastCode, "re-roast after fixes").With(fixRound.Inc(), roastRound.Inc())
+	ftToFinal := fixTasksExit.To(finalFixRoast, "review the landed final fix delta").With(fixRound.Inc())
 	fixTasksExit.Route(func(s taskGraphSummary, c wf.Ctx) wf.Edge[FixTasksExit] {
 		if len(s.Conflicts) > 0 {
 			return ftToConflict
 		}
 		pf := wf.ComputedOf(c, preflight)
 		if 1+c.Count(fixRound) >= pf.maxRoastRounds() {
+			if s.Landed > 0 && !pf.SkipCodeRoast && !wf.OptionsOf(c, opts).SkipCodeRoast &&
+				isCommitID(wf.ChildResult(c, roastCode).ReviewedHead) {
+				return ftToFinal
+			}
 			return ftToVerify
 		}
 		return ftToRoast
-	}, ftToConflict, ftToVerify, ftToRoast)
+	}, ftToConflict, ftToVerify, ftToRoast, ftToFinal)
+
+	finalToVerify := finalFixRoast.To(verifySuite, "final fix delta review settled: verify suite")
+	finalFixRoast.Exits(
+		wf.OnExit[RoastConverged](finalToVerify),
+		wf.OnExit[RoastNotConverged](finalToVerify),
+		wf.OnExit[RoastCapped](finalToVerify),
+		wf.OnExit[RoastDegraded](finalToVerify),
+	)
 
 	// VerifySuite -> (VerifyBuild -> Assess | Assess) (always proceeds to Assess with status snapshot)
 	vsToBuildGreen := verifySuite.To(verifyBuild, "verify suite passed: run build check").With(verifyRan.Inc())

@@ -306,7 +306,7 @@ func TestComputeAssessmentMatrix(t *testing.T) {
 				t.Errorf("assessment.json disagrees with ComputeAssessment: got %+v vs %+v", decoded.Assessment, got)
 			}
 			if facts.AddressedBlockingCount > 0 || facts.AddressedShouldFixCount > 0 {
-				if !strings.Contains(doc.ReportMarkdown, "(addressed in final fix round, not re-roasted)") {
+				if !strings.Contains(doc.ReportMarkdown, "(addressed in final fix round)") {
 					t.Errorf("report.md missing final-fix note when addressed counts=(%d,%d):\n%s",
 						facts.AddressedBlockingCount, facts.AddressedShouldFixCount, doc.ReportMarkdown)
 				}

@@ -305,6 +305,8 @@ type RoastInput struct {
 	Profile     string             `json:"profile,omitempty"`
 	Goal        string             `json:"goal,omitempty"`
 	NFR         string             `json:"nfr,omitempty"`
+
+	RegressionOnly bool `json:"regressionOnly,omitempty"`
 }
 
 type RoastLedgerEntry struct {

@@ -778,6 +778,13 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 				baseSHA = strings.TrimSpace(b)
 			}
 		}
+		if in.RegressionOnly {
+			tip, err := wf.Observed(c, headObs)
+			if err != nil || in.Mode != ModePR || !rangedTarget || !isCommitID(in.Base) ||
+				baseSHA != in.Base || !isCommitID(headSHA) || headSHA == baseSHA || strings.TrimSpace(tip) != headSHA {
+				return RoastPlan{}, fmt.Errorf("regression roast requires a nonempty range from the reviewed commit to the worktree head")
+			}
+		}
 		if headSHA == "" && isCommitID(in.Head) {
 			headSHA = in.Head
 		}
@@ -792,7 +799,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			specPath = path.Join(in.Worktree, specPath)
 		}
 		target := in.Target
-		if target == "" && in.Mode == ModePR {
+		if in.Mode == ModePR && (target == "" || in.RegressionOnly) {
 			target = baseSHA + ".." + headSHA
 		}
 		if target == "" {
@@ -804,6 +811,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		minSev := minSeverityValue(in.MinSeverity)
 		diffExcludes := strings.Join(ReviewExcludes, ", ")
 		specs := activeRoastLanes(in.Mode, round)
+		if in.RegressionOnly {
+			specs = slices.DeleteFunc(specs, func(s RoastLaneSpec) bool { return s.Name != "regression" })
+		}
 		var items []RoastScoutItem
 		addItems := func(other bool) {
 			for _, sp := range specs {
@@ -1120,6 +1130,12 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		} else {
 			rr = wf.ComputedOf(c, reportFallback)
 			degradedReason = "reporter agent failed; used deterministic fallback"
+		}
+		if in.RegressionOnly {
+			scout := wf.Joined(c, scouts).Items["regression"]
+			if scout.Terminal != "RoastScoutDone" || scout.BudgetStopped || scout.Class == wf.Unavailable {
+				degradedReason = "final regression scout did not complete"
+			}
 		}
 		if in.Profile != "" {
 			rr.Profile = in.Profile

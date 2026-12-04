@@ -275,7 +275,7 @@ func RenderReport(f ReadinessFacts, a ReadinessAssessment) ReportDocument {
 		}
 	}
 	if f.AddressedBlockingCount > 0 || f.AddressedShouldFixCount > 0 {
-		md.WriteString(fmt.Sprintf("- %d Blocking, %d Should-fix finding(s) (addressed in final fix round, not re-roasted)\n",
+		md.WriteString(fmt.Sprintf("- %d Blocking, %d Should-fix finding(s) (addressed in final fix round)\n",
 			f.AddressedBlockingCount, f.AddressedShouldFixCount))
 	}
 
