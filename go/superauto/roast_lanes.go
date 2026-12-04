@@ -17,7 +17,7 @@ var (
 	// PRLanes lists all PR-mode scout lanes.
 	PRLanes = []string{
 		"regression", "correctness", "security", "premortem", "simplicity-design",
-		"hot-path-perf", "concurrency-async", "text-formats", "data-migrations", "deploy-safety",
+		"hot-path-perf", "concurrency-async", "text-formats", "base-guarantees", "data-migrations", "deploy-safety",
 		"api-contract", "observability", "testing", "test-causality-lifecycle",
 		"test-isolation-environment", "test-suite-cost", "dependency", "hygiene-docs",
 	}
@@ -100,6 +100,14 @@ var prLaneSpecs = []RoastLaneSpec{
 		Checklist: "1. Ad hoc framing (Join/Split on delimiters content can contain).\n" +
 			"2. Unneutralized embedding into shell, SQL, path, regex, or template.\n" +
 			"3. Unstable derived identifiers, non-canonical path/hash comparisons, format drift, or parsing prose meant for people.",
+	},
+	{
+		Name:  "base-guarantees",
+		Core:  true,
+		Focus: "Start from the base revision, not from the change. For the data, fields and decisions this change writes or decides, what did the base system already guarantee about them (in code, config, schemas, or prompts and docs that instruct an agent), and does each guarantee still hold at head on inputs where the existing rule and the new one both apply? The hazard is a change that is right for the cases it was written for and passes its own tests, while replacing or weakening a value an existing rule produced.",
+		Checklist: "1. A finding names the existing rule and where it lives in base, and gives one concrete input on which base keeps the guarantee and head loses it.\n" +
+			"2. Take inputs from what the base's real producers can emit, not from the change's own tests or fixtures; those show only the cases the author had in mind.\n" +
+			"3. A loss the spec or goal asks for is not a finding; a loss they are silent about is.",
 	},
 	{
 		Name:  "data-migrations",

@@ -69,3 +69,31 @@ func TestLaneSeatTableAgainstCheckedInList(t *testing.T) {
 		t.Errorf("a panel has three seats, table has %d", len(JudgeSeats))
 	}
 }
+
+func TestActivePRRoastLanesIncludesBaseGuarantees(t *testing.T) {
+	t.Parallel()
+	r1 := activeRoastLanes(ModePR, 1)
+	if len(r1) != 9 {
+		t.Fatalf("round 1 core PR lanes = %d, want 9", len(r1))
+	}
+	var found *RoastLaneSpec
+	for i := range r1 {
+		if r1[i].Name == "base-guarantees" {
+			found = &r1[i]
+			break
+		}
+	}
+	if found == nil {
+		t.Fatalf("base-guarantees missing from round 1 active PR lanes")
+	}
+	if !found.Core || found.LateOnly {
+		t.Errorf("base-guarantees Core=%v LateOnly=%v, want Core=true LateOnly=false", found.Core, found.LateOnly)
+	}
+	if !strings.Contains(found.Focus, "Start from the base revision") || !strings.Contains(found.Checklist, "base's real producers") {
+		t.Errorf("unexpected base-guarantees prompt text: focus=%q checklist=%q", found.Focus, found.Checklist)
+	}
+	r2 := activeRoastLanes(ModePR, 2)
+	if len(r2) != 10 {
+		t.Fatalf("round 2 active PR lanes = %d, want 10 (9 core + regression)", len(r2))
+	}
+}

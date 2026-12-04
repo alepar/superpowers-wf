@@ -7,6 +7,7 @@ pr simplicity-design
 pr hot-path-perf
 pr concurrency-async
 pr text-formats
+pr base-guarantees
 pr data-migrations
 pr deploy-safety
 pr api-contract
