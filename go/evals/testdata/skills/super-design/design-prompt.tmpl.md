@@ -214,7 +214,7 @@ mechanism a finding shows is load-bearing, and cite the item (`R1`) in that deci
    - named repository invariants you verify in {{WORKSPACE}}.
 3. Walk every task in `PRIOR_PLAN` and every mechanism introduced by {{SPEC_PATH}}. For each
    item, ask: **Would the requirement still be met if this mechanism or task were removed?**
-   When a proposed item adds a persisted artifact, state file, or extra operation not named
+   When a proposed item adds a persisted artifact or state file not named
    in the original user goal, keep it only if you can cite the specific goal sentence that
    would be left unmet without it; otherwise remove it.
 4. If removing the item would still satisfy the goal, stated NFRs, and named repository
