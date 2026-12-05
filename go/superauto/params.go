@@ -142,6 +142,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		designModeParamSpec,
 		minSeverityParamSpec,
 	)
+	auto = append(auto, researchParamSpecs()...)
 	code := commonParams("epic", []wf.ParamSpec{
 		{Name: EpicParam, Required: true, Value: "<id>", Source: "the external epic or task ID to execute"},
 		beadIDParam, suiteParam, buildParam, nfrParam, measurementExecutableSpec(),
@@ -163,6 +164,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		designModeParamSpec,
 		minSeverityParamSpec,
 	}, deriveBase)
+	design = append(design, researchParamSpecs()...)
 	roast := commonParams("target", []wf.ParamSpec{
 		{Name: "mode", Required: true, Value: "design|pr", Source: "what is roasted: a design doc or a change"},
 		{Name: "target", Required: true, Value: "<doc>|<base>..<head>|<branch>", Source: "the doc path (design) or the range (pr)"},
@@ -175,9 +177,9 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	registrations := []wf.Registration{
-		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), parallelPreflight(), depthPreflight(), designRoastPreflight(), codeRoastPreflight(), designModePreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), parallelPreflight(), depthPreflight(), designRoastPreflight(), codeRoastPreflight(), designModePreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
 		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), parallelPreflight(), depthPreflight(), codeRoastPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), designRoastPreflight(), designModePreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), designRoastPreflight(), designModePreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
 		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck()}},
 	}
 	for i := range registrations {

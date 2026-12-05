@@ -50,6 +50,48 @@ against the spec's stated requirements, NFRs, and repository invariants. Leave a
 lenses under the standard spec-contract rules above.
 {{/section}}
 
+{{#section research}}
+{{#if present RESEARCH_MODE}}
+## Research record
+
+Research mode: {{RESEARCH_MODE}}
+
+When your verdict rests on an external premise you verified (a fetched doc, vendored source,
+or a command you ran), also return it as `research`: a research finding with `id: "R1"` (the
+workflow renumbers it), `kind` (`docs-verify`, or `spike` for a probe you ran), `status`
+(`verified` if the spec's premise holds, `refuted` if it fails, `inconclusive` otherwise),
+`conclusion`, `designImplications`, and `citations` (URL or `file:line` or command, with a
+verbatim quote or output line). Check repository docs first; omit `research` and skip
+external fetches when the finding turns on the spec or repository alone.
+{{#if present RESEARCH_INDEX}}
+
+Settled research items:
+
+{{RESEARCH_INDEX}}
+{{#if present RESEARCH_DOSSIER_PATH}}
+
+Full dossier (once committed):
+
+{{RESEARCH_DOSSIER_PATH}}
+{{/if}}
+
+Treat settled items as evidence, not authority; re-verify one only to test a specific flaw.
+{{/if}}
+{{#if present SPIKE_ALLOWED}}
+
+This seat has a counter-spike budget for this finding. When the finding carries a `spike`
+and only running something settles it, run the smallest probe that can refute the spec's
+assumption: create a detached worktree (`git worktree add --detach`) in a `spike-<finding id>`
+directory under {{SCRATCH}}, keep the probe and any build
+output there, record the exact command and its output under `## Command` and `## Output` in
+`vote.md`, remove the worktree before you submit, and return it as `research` with
+`kind: "spike"` and `spikeCommand`. CONFIRM when the probe shows the assumption fails; REJECT
+when it shows the assumption holds. Never write outside {{SCRATCH}} and `vote.md` (hard rule:
+the spec, code and integration worktree stay untouched).
+{{/if}}
+{{/if}}
+{{/section}}
+
 {{#section pr}}
 ## PR mode rules
 

@@ -420,7 +420,7 @@ func TestOfflineSuperAuto(t *testing.T) {
 				t.Fatal(err)
 			}
 			switch d.State {
-			case "DesignRoast":
+			case "DesignRoast", "DesignRoastResearch":
 				designRoast++
 			case "RoastCode":
 				codeRoast++

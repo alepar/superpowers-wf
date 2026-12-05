@@ -38,6 +38,8 @@ prescribes (with citations), expected outcome, and actual wrong outcome. Write i
 - **REJECT**: a completed scenario disproves the claim.
 - **UNVERIFIED**: the scenario cannot be completed from the spec.
 
+{{> super-roast/judge-seat-common#research}}
+
 {{> super-roast/judge-seat-common#design}}
 
 {{> super-roast/judge-seat-common#tail}}
@@ -122,6 +124,8 @@ conclusion, citing section and line:
 
 REJECT if a load-bearing premise fails; return UNVERIFIED if an external premise cannot be
 grounded; CONFIRM only if premises hold and the finding is material.
+
+{{> super-roast/judge-seat-common#research}}
 
 {{> super-roast/judge-seat-common#design}}
 

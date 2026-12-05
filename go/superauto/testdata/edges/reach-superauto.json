@@ -1,15 +1,17 @@
 {
  "definition": "superauto",
- "hash": "sha256:89be8c0f40124403",
+ "hash": "sha256:2ecc0fce4d541750",
  "agents": {
-  "total": 12,
+  "total": 15,
   "noStub": 0,
-  "withStubs": 8,
+  "withStubs": 9,
   "unreachable": [
    "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
    "superauto/super-roast/super-roast-judge-seat/RoastSeatJudge",
    "superauto/land-task/RebaseFix",
-   "superauto/task-worker/TaskWorker"
+   "superauto/task-worker/TaskWorker",
+   "superauto/research-doc/ResearchDocWorker",
+   "superauto/research-spike/SpikeWorker"
   ]
  },
  "ranking": [
@@ -20,11 +22,12 @@
    "label": "no bead-id provided",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 8,
+   "unblocks": 9,
    "agents": [
     "superauto/Design",
     "superauto/DesignRefine",
     "superauto/DesignTrim",
+    "superauto/ResearchTriage",
     "superauto/StepBack",
     "superauto/super-roast/RoastDedupe",
     "superauto/super-roast/RoastReport",
@@ -208,6 +211,18 @@
    "unblocks": 1,
    "agents": [
     "superauto/StepBack"
+   ]
+  },
+  {
+   "edge": "superauto/Workspace/edge[1]",
+   "from": "superauto/Workspace",
+   "to": "ResearchTriage",
+   "label": "worktree ready: research triage",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/ResearchTriage"
    ]
   },
   {
@@ -470,6 +485,36 @@
     "superauto/DesignTrim/edge[0]",
     "superauto/DesignTrim/edge[1]",
     "superauto/DesignTrim/edge[3]"
+   ]
+  },
+  {
+   "target": "superauto/ResearchTriage",
+   "recorded": false,
+   "stubs": 2,
+   "script": [
+    {
+     "state": "superauto/Preflight",
+     "edge": "superauto/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Preflight",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    }
+   ],
+   "targetEdges": [
+    "superauto/ResearchTriage/edge[0]",
+    "superauto/ResearchTriage/edge[1]",
+    "superauto/ResearchTriage/edge[3]",
+    "superauto/ResearchTriage/edge[4]"
    ]
   },
   {

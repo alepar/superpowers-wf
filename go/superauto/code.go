@@ -35,6 +35,9 @@ type TaskWorkerInput struct {
 	BaseSHA           string         `json:"seedBaseSha"`
 	SuiteCommand      string         `json:"suiteCommand"`
 	BuildCommand      string         `json:"buildCommand"`
+	// ResearchDossier is the spec-relative research dossier a task worker may
+	// read (set for design-research runs and standalone super-code runs).
+	ResearchDossier string `json:"researchDossier,omitempty"`
 }
 
 // TaskPrepareOut preserves eval.py's TaskPrepare contract (Output.integrationBranch)
@@ -54,6 +57,7 @@ type TaskPrepareOut struct {
 	StepBackGuidance  string `json:"stepBackGuidance,omitempty"`
 	SuiteCommand      string `json:"suiteCommand"`
 	BuildCommand      string `json:"buildCommand"`
+	ResearchDossier   string `json:"researchDossier,omitempty"`
 }
 
 type TaskWorkerOutput struct {
@@ -185,6 +189,7 @@ func taskWorkerChild() *wf.Def {
 			StepBackGuidance:  in.StepBackGuidance,
 			SuiteCommand:      in.SuiteCommand,
 			BuildCommand:      in.BuildCommand,
+			ResearchDossier:   researchDossierInWorktree(wt, in.ResearchDossier),
 		}, nil
 	}).Observes(tipObs)
 
@@ -242,6 +247,7 @@ func taskWorkerChild() *wf.Def {
 			wf.BoundCommit("BASE_SHA", "{baseSha}"),
 			wf.Untrusted("SUITE_COMMAND", wf.OutField(prepare, "suiteCommand")),
 			wf.OptionalInput(wf.Untrusted("BUILD_COMMAND", wf.OutField(prepare, "buildCommand"))),
+			wf.OptionalInput(wf.Untrusted("RESEARCH_DOSSIER_PATH", wf.OutField(prepare, "researchDossier"))),
 		),
 		wf.Attempts(2, worker.To(failed, "task worker exhausted")).
 			OnClass(wf.Blocked, worker.To(failed, "task worker blocked")),

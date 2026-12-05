@@ -88,6 +88,9 @@ func SuperDesign() *wf.Def {
 	networkP := d.Param("network")
 	cacheP := d.Param("toolchainCache")
 	measP := d.Param(measurementExecutableParam)
+	designResearchP := d.Param(DesignResearchParam)
+	researchCapP := d.Param(ResearchCapParam)
+	spikeCapP := d.Param(SpikeCapParam)
 	d.RunKey(slugP)
 
 	designGateCount := d.Counter("designGateCount")
@@ -111,7 +114,7 @@ func SuperDesign() *wf.Def {
 		slug := c.Param(slugP)
 		_ = c.Param(repoP)
 		designCfg := resolvePhaseRoast(DesignRoastParam, c.Param(designRoastP), c.Param(depthP), DefaultDesignRoast)
-		return preflightInfo{
+		pf := preflightInfo{
 			BaseBranch:        c.Param(baseP),
 			BaseCommit:        strings.TrimSpace(mb),
 			BeadOrEpicID:      beadOrEpic,
@@ -131,7 +134,9 @@ func SuperDesign() *wf.Def {
 			Tools:             c.Param(toolsP),
 			RunTag:            c.Param(runTagP),
 			MeasurementExec:   c.Param(measP),
-		}, nil
+		}
+		applyResearch(&pf, c.Param(designResearchP), c.Param(researchCapP), c.Param(spikeCapP), slug)
+		return pf, nil
 	}).Observes(baseProbe)
 
 	workspace := wf.NewCompute[Workspace](d, func(c wf.Ctx) (BaseRecord, error) {
@@ -191,7 +196,7 @@ func SuperDesign() *wf.Def {
 		}
 		return nil
 	}
-	designRoast := wf.NewSub[DesignRoast](d, roastChild, func(c wf.Ctx) RoastInput {
+	designRoastInput := func(c wf.Ctx) RoastInput {
 		pf := wf.ComputedOf(c, preflight)
 		plan := activeDesignPlan(c)
 		return RoastInput{
@@ -209,12 +214,30 @@ func SuperDesign() *wf.Def {
 			NFR:         pf.NFR,
 			Options:     wf.OptionsOf(c, opts),
 		}
-	})
+	}
+	designRoast := wf.NewSub[DesignRoast](d, roastChild, designRoastInput)
+	var designRoastR *wf.Sub[DesignRoastResearch, RoastInput, RoastResult]
+	var dossierMerge *wf.Compute[DossierMerge, researchDossierOut]
 	designRoastGate := wf.NewCompute[DesignRoastGate](d, func(c wf.Ctx) (designRoastGateOut, error) {
 		r := wf.ChildResult(c, designRoast)
+		blocking := r.Blocking > 0
+		report := r.ReportMarkdown
+		if wf.ComputedOf(c, preflight).ResearchMode != "" {
+			r = wf.ChildResult(c, designRoastR)
+			dm := wf.ComputedOf(c, dossierMerge)
+			blocking = r.Blocking > 0 || dm.HasRefuted
+			report = r.ReportMarkdown
+			if dm.RefutedSummary != "" {
+				if strings.TrimSpace(report) != "" {
+					report += "\n\n" + dm.RefutedSummary
+				} else {
+					report = dm.RefutedSummary
+				}
+			}
+		}
 		return designRoastGateOut{
-			Blocking: r.Blocking > 0,
-			Report:   r.ReportMarkdown,
+			Blocking: blocking,
+			Report:   report,
 		}, nil
 	})
 	feedbackObs := observeDesignFeedback()
@@ -269,9 +292,20 @@ func SuperDesign() *wf.Def {
 		OnClass(wf.Unavailable, preflight.To(stopHard, "preflight unavailable").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, preflight.To(stopHard, "preflight blocked").Ends(endsEnvironment)))
 
-	workspace.Then(workspace.To(design, "worktree ready").With(
+	research := addResearchTriage(d, preflight, goalP, nfrP, slugP, design)
+	designRoastR, dossierMerge = addResearchRoast(d, roastChild, preflight, research, designRoastInput, designExit, designRoastGate)
+	wsToDesign := workspace.To(design, "worktree ready").With(
 		git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
-	))
+	)
+	wsToTriage := workspace.To(research.triage, "worktree ready: research triage").With(
+		git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
+	)
+	workspace.Route(func(_ BaseRecord, c wf.Ctx) wf.Edge[Workspace] {
+		if ResearchMode(wf.ComputedOf(c, preflight).ResearchMode).triages() {
+			return wsToTriage
+		}
+		return wsToDesign
+	}, wsToDesign, wsToTriage)
 	workspace.Retry(wf.Attempts(1, workspace.To(stopHard, "workspace failed").Ends(endsEnvironment)).
 		OnClass(wf.Unavailable, workspace.To(stopHard, "workspace unavailable").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, workspace.To(stopHard, "workspace blocked").Ends(endsEnvironment)))
@@ -285,6 +319,7 @@ func SuperDesign() *wf.Def {
 			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
 			wf.BoundBranch("BASE_BRANCH", "{base}"),
 			wf.BoundPath("SPECS_DIR", "{integrationWorktree}/docs/superpowers/specs/{slug}"),
+			researchDossierInput(preflight),
 		).Section("initial"),
 		wf.Attempts(3, design.To(stopHard, "design exhausted").Ends(endsStalled)).
 			OnClass(wf.Blocked, design.To(stopHard, "design blocked").Ends(endsStalled)),
@@ -311,6 +346,7 @@ func SuperDesign() *wf.Def {
 			wf.BoundPath("TRIM_SPEC_PATH", inRecords(DesignTrimSpecPath)),
 			wf.BoundPath("TRIM_SPEC_TARGET", "{trimSpecPath}"),
 			wf.As("PRIOR_PLAN", wf.OutField(designTrimPrep, "priorPlan")),
+			researchDossierInput(preflight),
 		).Section("trim"),
 		wf.Attempts(1, designTrim.To(designTrimRoute, "design trim exhausted: continue with prior plan")).
 			OnClass(wf.Blocked, designTrim.To(designTrimRoute, "design trim blocked: continue with prior plan")).
@@ -337,13 +373,18 @@ func SuperDesign() *wf.Def {
 		OnClass(wf.Blocked, designTrimPromote.To(designTrimRoute, "design trim spec promote blocked: continue with prior plan").With(cleanupTrimSpecEffect())))
 
 	dtToRoast := designTrimRoute.To(designRoast, "design roast")
+	dtToRoastR := designTrimRoute.To(designRoastR, "design roast with research")
 	dtToExit := designTrimRoute.To(designExit, "skip design roast: check design gate")
-	designTrimRoute.Route(func(runRoast bool, _ wf.Ctx) wf.Edge[DesignTrimRoute] {
-		if runRoast {
+	designTrimRoute.Route(func(runRoast bool, c wf.Ctx) wf.Edge[DesignTrimRoute] {
+		switch {
+		case !runRoast:
+			return dtToExit
+		case wf.ComputedOf(c, preflight).ResearchMode != "":
+			return dtToRoastR
+		default:
 			return dtToRoast
 		}
-		return dtToExit
-	}, dtToRoast, dtToExit)
+	}, dtToRoast, dtToRoastR, dtToExit)
 
 	designRoast.Exits(
 		wf.OnExit[RoastConverged](designRoast.To(designExit, "design roast converged")),
@@ -377,6 +418,7 @@ func SuperDesign() *wf.Def {
 			wf.OptionalInput(wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRefinePrep, "findings"))),
 			wf.OptionalInput(wf.Untrusted("DESIGN_FEEDBACK", wf.OutField(designRefinePrep, "feedback"))),
 			wf.As("PRIOR_PLAN", wf.OutField(designRefinePrep, "priorPlan")),
+			researchDossierInput(preflight),
 		).Section("refine"),
 		wf.Attempts(3, designRefine.To(designExit, "design refine exhausted: keep initial plan")).
 			OnClass(wf.Blocked, designRefine.To(designExit, "design refine blocked: keep initial plan")),

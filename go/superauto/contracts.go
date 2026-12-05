@@ -286,27 +286,32 @@ type FindingDisposition struct {
 }
 
 type RoastInput struct {
-	SinglePass  bool               `json:"singlePass,omitempty"`
-	SingleJudge bool               `json:"singleJudge,omitempty"`
-	RoundCap    int                `json:"roundCap,omitempty"`
-	Mode        RoastMode          `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
-	SpecPath    string             `json:"specPath"`
-	Worktree    string             `json:"worktree"`
-	Base        string             `json:"base"`
-	Head        string             `json:"head,omitempty"`
-	Target      string             `json:"target"`
-	Iteration   int                `json:"round"`
-	PriorReport string             `json:"priorReport,omitempty"`
-	PriorPath   string             `json:"priorPath,omitempty"`
-	PriorLedger []RoastLedgerEntry `json:"priorLedger,omitempty"`
-	Options     Options            `json:"options"`
-	Cap         int                `json:"cap"`
-	MinSeverity string             `json:"minSeverity,omitempty"`
-	Profile     string             `json:"profile,omitempty"`
-	Goal        string             `json:"goal,omitempty"`
-	NFR         string             `json:"nfr,omitempty"`
-
-	RegressionOnly bool `json:"regressionOnly,omitempty"`
+	SinglePass     bool               `json:"singlePass,omitempty"`
+	SingleJudge    bool               `json:"singleJudge,omitempty"`
+	RoundCap       int                `json:"roundCap,omitempty"`
+	Mode           RoastMode          `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
+	SpecPath       string             `json:"specPath"`
+	Worktree       string             `json:"worktree"`
+	Base           string             `json:"base"`
+	Head           string             `json:"head,omitempty"`
+	Target         string             `json:"target"`
+	Iteration      int                `json:"round"`
+	PriorReport    string             `json:"priorReport,omitempty"`
+	PriorPath      string             `json:"priorPath,omitempty"`
+	PriorLedger    []RoastLedgerEntry `json:"priorLedger,omitempty"`
+	Options        Options            `json:"options"`
+	Cap            int                `json:"cap"`
+	MinSeverity    string             `json:"minSeverity,omitempty"`
+	Profile        string             `json:"profile,omitempty"`
+	Goal           string             `json:"goal,omitempty"`
+	NFR            string             `json:"nfr,omitempty"`
+	RegressionOnly bool               `json:"regressionOnly,omitempty"`
+	// Research (design mode, design-research arms only): the research mode,
+	// the triage dossier, its committed path and the counter-spike budget.
+	ResearchMode        string           `json:"researchMode,omitempty"`
+	ResearchDossier     *ResearchDossier `json:"researchDossier,omitempty"`
+	ResearchDossierPath string           `json:"researchDossierPath,omitempty"`
+	SpikeCap            int              `json:"spikeCap,omitempty"`
 }
 
 type RoastLedgerEntry struct {
@@ -331,6 +336,9 @@ type RoastResult struct {
 	PanelGaps      []string           `json:"panelGaps,omitempty"`
 	LedgerEntries  []RoastLedgerEntry `json:"ledgerEntries,omitempty"`
 	DegradedReason string             `json:"degradedReason,omitempty"`
+	// Research holds the external facts and counter-spikes judge seats
+	// verified (design-research arms only).
+	Research []ResearchFinding `json:"research,omitempty"`
 }
 
 type (

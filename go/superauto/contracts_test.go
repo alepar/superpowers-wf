@@ -143,6 +143,8 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[RequirementConflict](), reflect.TypeFor[ConflictGuarantee](), reflect.TypeFor[ReportedConflict](),
 	reflect.TypeFor[FindingLines](), reflect.TypeFor[Obligation](),
 	reflect.TypeFor[DesignPlan](), reflect.TypeFor[TaskSpec](), reflect.TypeFor[DesignTrimDecision](), reflect.TypeFor[DesignTrimResult](),
+	reflect.TypeFor[ResearchItem](), reflect.TypeFor[ResearchTriageOut](), reflect.TypeFor[ResearchCitation](), reflect.TypeFor[ResearchFinding](),
+	reflect.TypeFor[ResearchDossier](), reflect.TypeFor[researchDossierOut](), reflect.TypeFor[ResearchWorkerInput](), reflect.TypeFor[researchWorkerPrep](),
 	reflect.TypeFor[TaskWorkerInput](), reflect.TypeFor[TaskPrepareOut](), reflect.TypeFor[TaskWorkerOutput](), reflect.TypeFor[TaskWorkerStatus](), reflect.TypeFor[TaskWorkerResult](),
 	reflect.TypeFor[LandTaskInput](), reflect.TypeFor[LandTaskResult](), reflect.TypeFor[RebaseFixOutput](),
 	reflect.TypeFor[landState](), reflect.TypeFor[landResetOut](),

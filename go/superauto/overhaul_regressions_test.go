@@ -290,7 +290,7 @@ func TestDesignRoastHonorsJudgeCapAndRoundCapIsolation(t *testing.T) {
 			for _, r := range recs {
 				if r.Kind == wf.JournalChildSpawned {
 					var cs wf.ChildSpawnedData
-					if json.Unmarshal(r.Data, &cs) == nil && cs.State == "DesignRoast" {
+					if json.Unmarshal(r.Data, &cs) == nil && (cs.State == "DesignRoast" || cs.State == "DesignRoastResearch") {
 						_ = json.Unmarshal(cs.Input, &designRoastInput)
 					}
 				}

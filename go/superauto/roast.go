@@ -30,6 +30,10 @@ type RoastScoutItem struct {
 	Goal          string    `json:"goal,omitempty"`
 	NFR           string    `json:"nfr,omitempty"`
 	Other         bool      `json:"other,omitempty"`
+	// Research (design mode, design-research arms only).
+	ResearchMode        string `json:"researchMode,omitempty"`
+	ResearchDossierPath string `json:"researchDossierPath,omitempty"`
+	ResearchIndex       string `json:"researchIndex,omitempty"`
 }
 
 func scoutItemKey(it RoastScoutItem) string {
@@ -141,16 +145,18 @@ type RoastSeatAnswer struct {
 	Evidence    string           `json:"evidence" maxlen:"3500" description:"Summary of the deciding evidence and citations."`
 	PreExisting bool             `json:"preExisting,omitempty" description:"True in PR mode when the defect already existed on the base branch."`
 	Obligation  *Obligation      `json:"obligation,omitempty" description:"Optional obligation evidence."`
+	Research    *ResearchFinding `json:"research,omitempty" description:"Optional (design research runs only): the external fact or counter-spike you verified, as a research finding."`
 }
 
 type RoastSeatVote struct {
-	Seat        string         `json:"seat"`
-	Verdict     string         `json:"verdict"`
-	Severity    string         `json:"severity"`
-	Evidence    string         `json:"evidence"`
-	PreExisting bool           `json:"preExisting,omitempty"`
-	Obligation  *Obligation    `json:"obligation,omitempty"`
-	Doc         wf.Ref[string] `json:"doc"`
+	Seat        string           `json:"seat"`
+	Verdict     string           `json:"verdict"`
+	Severity    string           `json:"severity"`
+	Evidence    string           `json:"evidence"`
+	PreExisting bool             `json:"preExisting,omitempty"`
+	Obligation  *Obligation      `json:"obligation,omitempty"`
+	Research    *ResearchFinding `json:"research,omitempty"`
+	Doc         wf.Ref[string]   `json:"doc"`
 }
 
 type RoastSeat struct {
@@ -162,6 +168,11 @@ type RoastSeat struct {
 	NFR        string            `json:"nfr,omitempty"`
 	Finding    RoastBlindFinding `json:"finding"`
 	PriorVotes []RoastSeatVote   `json:"priorVotes,omitempty"`
+	// Research (design mode, design-research arms only).
+	ResearchMode        string `json:"researchMode,omitempty"`
+	ResearchDossierPath string `json:"researchDossierPath,omitempty"`
+	ResearchIndex       string `json:"researchIndex,omitempty"`
+	SpikeAllowed        bool   `json:"spikeAllowed,omitempty"`
 }
 
 type RoastPanelVerdict struct {
@@ -212,6 +223,11 @@ type RoastPlan struct {
 	DiffExcludes string           `json:"diffExcludes"`
 	Lanes        []RoastScoutItem `json:"lanes"`
 	ReportPath   string           `json:"reportPath"`
+	// Research (design mode, design-research arms only).
+	ResearchMode        string `json:"researchMode,omitempty"`
+	ResearchDossierPath string `json:"researchDossierPath,omitempty"`
+	ResearchIndex       string `json:"researchIndex,omitempty"`
+	SpikeCap            int    `json:"spikeCap,omitempty"`
 }
 
 type PanelGraphMeta struct {
@@ -223,6 +239,10 @@ type PanelGraphMeta struct {
 	NFR              string                          `json:"nfr,omitempty"`
 	Items            map[string]RoastFinding         `json:"items"`
 	LedgerCandidates map[string]RoastLedgerCandidate `json:"ledgerCandidates,omitempty"`
+	// Research (design mode, design-research arms only).
+	ResearchMode        string `json:"researchMode,omitempty"`
+	ResearchDossierPath string `json:"researchDossierPath,omitempty"`
+	ResearchIndex       string `json:"researchIndex,omitempty"`
 }
 
 func checkScoutFindings(fs []RoastScoutFinding) error {
@@ -330,6 +350,9 @@ func scoutChild(name string) wf.Child[RoastScoutItem, RoastScoutResult] {
 			wf.OptionalInput(wf.Untrusted("PRIOR_REPORT", wf.OutField(pick, "priorReport"))),
 			wf.OptionalInput(wf.Untrusted("GOAL", wf.OutField(pick, "goal"))),
 			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(pick, "nfr"))),
+			wf.OptionalInput(wf.Label("RESEARCH_MODE", wf.OutField(pick, "researchMode"))),
+			wf.OptionalInput(wf.Untrusted("RESEARCH_DOSSIER_PATH", wf.OutField(pick, "researchDossierPath"))),
+			wf.OptionalInput(wf.Untrusted("RESEARCH_INDEX", wf.OutField(pick, "researchIndex"))),
 		)
 	}
 
@@ -408,10 +431,26 @@ func seatChild() *wf.Def {
 			wf.Untrusted("INPUTS", wf.OutField(prep, "inputsText")),
 			wf.OptionalInput(wf.Untrusted("GOAL", wf.OutField(prep, "goal"))),
 			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(prep, "nfr"))),
+			wf.OptionalInput(wf.Label("RESEARCH_MODE", wf.OutField(prep, "researchMode"))),
+			wf.OptionalInput(wf.Untrusted("RESEARCH_DOSSIER_PATH", wf.OutField(prep, "researchDossierPath"))),
+			wf.OptionalInput(wf.Untrusted("RESEARCH_INDEX", wf.OutField(prep, "researchIndex"))),
+			wf.OptionalInput(wf.As("SPIKE_ALLOWED", wf.OutField(prep, "spikeAllowed"))),
 		),
 		wf.Attempts(2, judge.To(dead, "seat dead twice: judge lost")).
 			OnClass(wf.Blocked, judge.To(dead, "seat blocked: judge lost")),
-		wf.Checkf("vote-schema", func(v RoastSeatAnswer, _ wf.Ctx) error { return checkSeatVote(v) }).
+		wf.Checkf("vote-schema", func(v RoastSeatAnswer, c wf.Ctx) error {
+			if err := checkSeatVote(v); err != nil {
+				return err
+			}
+			if v.Research == nil {
+				return nil
+			}
+			var seat RoastSeat
+			if c != nil {
+				seat = wf.ComputedOf(c, prep)
+			}
+			return checkSeatResearch(*v.Research, seat)
+		}).
 			Accepts(RoastSeatAnswer{Verdict: "CONFIRM", Severity: SeverityBlocking, Evidence: "nil dereference"}).
 			Refuses(RoastSeatAnswer{Verdict: "CONFIRM", Severity: SeverityBlocking}, "vote has no evidence"),
 	)
@@ -436,6 +475,7 @@ func seatChild() *wf.Def {
 			Evidence:    a.Evidence,
 			PreExisting: a.PreExisting,
 			Obligation:  a.Obligation,
+			Research:    a.Research,
 			Doc:         wf.RefOf(c, voteDoc),
 		}
 	}
@@ -612,6 +652,10 @@ func onPanelNodeSettled(snap wf.GraphSnapshot, settled wf.SettledNode) (wf.Graph
 					NFR:        meta.NFR,
 					Finding:    finding.blind(),
 					PriorVotes: initialVotes,
+
+					ResearchMode:        meta.ResearchMode,
+					ResearchDossierPath: meta.ResearchDossierPath,
+					ResearchIndex:       meta.ResearchIndex,
 				},
 			}},
 		}
@@ -814,6 +858,14 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		if in.RegressionOnly {
 			specs = slices.DeleteFunc(specs, func(s RoastLaneSpec) bool { return s.Name != "regression" })
 		}
+		var researchMode, researchPath, researchIndex string
+		spikeCap := 0
+		if in.Mode == ModeDesign && in.ResearchMode != "" {
+			researchMode = in.ResearchMode
+			researchPath = in.ResearchDossierPath
+			researchIndex = renderDossierIndex(in.ResearchDossier)
+			spikeCap = in.SpikeCap
+		}
 		var items []RoastScoutItem
 		addItems := func(other bool) {
 			for _, sp := range specs {
@@ -833,6 +885,10 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 					Goal:          goal,
 					NFR:           nfr,
 					Other:         other,
+
+					ResearchMode:        researchMode,
+					ResearchDossierPath: researchPath,
+					ResearchIndex:       researchIndex,
 				})
 			}
 		}
@@ -862,6 +918,11 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			DiffExcludes: diffExcludes,
 			Lanes:        items,
 			ReportPath:   reportFile,
+
+			ResearchMode:        researchMode,
+			ResearchDossierPath: researchPath,
+			ResearchIndex:       researchIndex,
+			SpikeCap:            spikeCap,
 		}, nil
 	}).Observes(headObs, repoHeadObs, baseObs, repoBaseObs, rangeRevsObs)
 
@@ -1064,6 +1125,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			seats = []string{singleJudgeSeat(plan.Mode)}
 		}
 		nodes := make([]wf.NodeSpec, 0, len(judged)*len(seats))
+		spikeAllowed := spikeAllowance(judged, plan.SpikeCap)
 		for _, f := range judged {
 			itemsMap[f.ID] = f
 			if f.LedgerID != "" {
@@ -1084,6 +1146,11 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 						Goal:       plan.Goal,
 						NFR:        plan.NFR,
 						Finding:    f.blind(),
+
+						ResearchMode:        plan.ResearchMode,
+						ResearchDossierPath: plan.ResearchDossierPath,
+						ResearchIndex:       plan.ResearchIndex,
+						SpikeAllowed:        spikeAllowed[f.ID] && seat == spikeSeat(plan),
 					},
 				})
 			}
@@ -1098,6 +1165,10 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			NFR:              plan.NFR,
 			Items:            itemsMap,
 			LedgerCandidates: candByID,
+
+			ResearchMode:        plan.ResearchMode,
+			ResearchDossierPath: plan.ResearchDossierPath,
+			ResearchIndex:       plan.ResearchIndex,
 		})
 		if err != nil {
 			return wf.GraphSpec{}, err
@@ -1212,6 +1283,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			PanelGaps:      pc.PanelGaps,
 			LedgerEntries:  ledgerEntries,
 			DegradedReason: degradedReason,
+			Research:       collectSeatResearch(pc.Verdicts, pc.ItemsByID),
 		}
 		rawJSON, _ := json.MarshalIndent(res, "", "  ")
 		return roastFinalOut{

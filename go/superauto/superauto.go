@@ -55,6 +55,13 @@ type preflightInfo struct {
 	Tools             string `json:"tools"`
 	RunTag            string `json:"runTag"`
 	MeasurementExec   string `json:"measurementExecutable"`
+	// Research (design-research arms only; all empty when off).
+	ResearchMode        string `json:"researchMode,omitempty"`
+	ResearchCap         int    `json:"researchCap,omitempty"`
+	SpikeCap            int    `json:"spikeCap,omitempty"`
+	TriageItemCap       int    `json:"triageItemCap"`
+	TriageSpikeCap      int    `json:"triageSpikeCap"`
+	ResearchDossierPath string `json:"researchDossierPath,omitempty"`
 }
 
 func (pf preflightInfo) maxRoastRounds() int {
@@ -164,11 +171,15 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	skillVerP := d.Param("skillVersion")
 	var pluginRepoP, pluginRefP wf.Param
 	var designRoastP, designModeP wf.Param
+	var designResearchP, researchCapP, spikeCapP wf.Param
 	if !epicRequired {
 		pluginRepoP = d.Param("pluginRepo")
 		pluginRefP = d.Param("pluginRef")
 		designRoastP = d.Param(DesignRoastParam)
 		designModeP = d.Param(DesignModeParam)
+		designResearchP = d.Param(DesignResearchParam)
+		researchCapP = d.Param(ResearchCapParam)
+		spikeCapP = d.Param(SpikeCapParam)
 	}
 	networkP := d.Param("network")
 	cacheP := d.Param("toolchainCache")
@@ -210,7 +221,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		depthRaw := c.Param(depthP)
 		designCfg := resolvePhaseRoast(DesignRoastParam, drRaw, depthRaw, DefaultDesignRoast)
 		codeCfg := resolvePhaseRoast(CodeRoastParam, c.Param(codeRoastP), depthRaw, DefaultCodeRoast)
-		return preflightInfo{
+		pf := preflightInfo{
 			BaseBranch:        c.Param(baseP),
 			BaseCommit:        strings.TrimSpace(mb),
 			BeadOrEpicID:      beadOrEpic,
@@ -237,7 +248,11 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			Tools:             c.Param(toolsP),
 			RunTag:            c.Param(runTagP),
 			MeasurementExec:   c.Param(measP),
-		}, nil
+		}
+		if !epicRequired {
+			applyResearch(&pf, c.Param(designResearchP), c.Param(researchCapP), c.Param(spikeCapP), slug)
+		}
+		return pf, nil
 	}).Observes(baseProbe)
 
 	// 2. Workspace (Compute): preserves state name "Workspace" & Output.integrationWorktree for eval.py.
@@ -301,7 +316,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	}
 
 	// 4. DesignRoast (optional 1 pass, Sub(Roast))
-	designRoast := wf.NewSub[DesignRoast](d, roastChild, func(c wf.Ctx) RoastInput {
+	designRoastInput := func(c wf.Ctx) RoastInput {
 		pf := wf.ComputedOf(c, preflight)
 		plan := activeDesignPlan(c)
 		return RoastInput{
@@ -319,12 +334,30 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			NFR:         pf.NFR,
 			Options:     wf.OptionsOf(c, opts),
 		}
-	})
+	}
+	designRoast := wf.NewSub[DesignRoast](d, roastChild, designRoastInput)
+	var designRoastR *wf.Sub[DesignRoastResearch, RoastInput, RoastResult]
+	var dossierMerge *wf.Compute[DossierMerge, researchDossierOut]
 	designRoastGate := wf.NewCompute[DesignRoastGate](d, func(c wf.Ctx) (designRoastGateOut, error) {
 		r := wf.ChildResult(c, designRoast)
+		blocking := r.Blocking > 0
+		report := r.ReportMarkdown
+		if wf.ComputedOf(c, preflight).ResearchMode != "" {
+			r = wf.ChildResult(c, designRoastR)
+			dm := wf.ComputedOf(c, dossierMerge)
+			blocking = r.Blocking > 0 || dm.HasRefuted
+			report = r.ReportMarkdown
+			if dm.RefutedSummary != "" {
+				if strings.TrimSpace(report) != "" {
+					report += "\n\n" + dm.RefutedSummary
+				} else {
+					report = dm.RefutedSummary
+				}
+			}
+		}
 		return designRoastGateOut{
-			Blocking: r.Blocking > 0,
-			Report:   r.ReportMarkdown,
+			Blocking: blocking,
+			Report:   report,
 		}, nil
 	})
 
@@ -364,6 +397,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		pf := wf.ComputedOf(c, preflight)
 		plan := activeDesignPlan(c)
 		spec := buildInitialTaskGraph(plan, c.Param(slugP), pf.WorktreePath, pf.IntegrationBr, pf.BaseCommit, pf.SuiteCommand, pf.BuildCommand)
+		attachResearchDossier(&spec, plan, epicRequired || pf.ResearchMode != "")
 		spec.Parallel = pf.Parallel
 		return spec, nil
 	}).
@@ -752,10 +786,27 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		OnClass(wf.Unavailable, preflight.To(stopHard, "preflight unavailable").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, preflight.To(stopHard, "preflight blocked").Ends(endsEnvironment)))
 
-	// Workspace -> Design
-	workspace.Then(workspace.To(design, "worktree ready").With(
-		git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
-	))
+	// Workspace -> Design (or ResearchTriage for the triage and hybrid arms)
+	if epicRequired {
+		workspace.Then(workspace.To(design, "worktree ready").With(
+			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
+		))
+	} else {
+		research := addResearchTriage(d, preflight, goalP, nfrP, slugP, design)
+		designRoastR, dossierMerge = addResearchRoast(d, roastChild, preflight, research, designRoastInput, designExit, designRoastGate)
+		wsToDesign := workspace.To(design, "worktree ready").With(
+			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
+		)
+		wsToTriage := workspace.To(research.triage, "worktree ready: research triage").With(
+			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
+		)
+		workspace.Route(func(_ BaseRecord, c wf.Ctx) wf.Edge[Workspace] {
+			if ResearchMode(wf.ComputedOf(c, preflight).ResearchMode).triages() {
+				return wsToTriage
+			}
+			return wsToDesign
+		}, wsToDesign, wsToTriage)
+	}
 	workspace.Retry(wf.Attempts(1, workspace.To(stopHard, "workspace setup failed").Ends(endsEnvironment)).
 		OnClass(wf.Unavailable, workspace.To(stopHard, "workspace unavailable").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, workspace.To(stopHard, "workspace blocked").Ends(endsEnvironment)))
@@ -774,6 +825,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.BoundPath("WORKSPACE", "{integrationWorktree}"),
 			wf.BoundBranch("BASE_BRANCH", "{base}"),
 			wf.BoundPath("SPECS_DIR", "{integrationWorktree}/docs/superpowers/specs/{slug}"),
+			researchDossierInput(preflight),
 		).Section("initial"),
 		wf.Attempts(3, design.To(stopHard, "design exhausted").Ends(endsStalled)).
 			OnClass(wf.Blocked, design.To(stopHard, "design blocked").Ends(endsStalled)),
@@ -801,6 +853,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.BoundPath("TRIM_SPEC_PATH", inRecords(DesignTrimSpecPath)),
 			wf.BoundPath("TRIM_SPEC_TARGET", "{trimSpecPath}"),
 			wf.As("PRIOR_PLAN", wf.OutField(designTrimPrep, "priorPlan")),
+			researchDossierInput(preflight),
 		).Section("trim"),
 		wf.Attempts(1, designTrim.To(designTrimRoute, "design trim exhausted: continue with prior plan")).
 			OnClass(wf.Blocked, designTrim.To(designTrimRoute, "design trim blocked: continue with prior plan")).
@@ -828,12 +881,26 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 
 	dtToRoast := designTrimRoute.To(designRoast, "design roast")
 	dtToExit := designTrimRoute.To(designExit, "skip design roast: check design gate")
-	designTrimRoute.Route(func(runRoast bool, _ wf.Ctx) wf.Edge[DesignTrimRoute] {
-		if runRoast {
-			return dtToRoast
-		}
-		return dtToExit
-	}, dtToRoast, dtToExit)
+	if epicRequired {
+		designTrimRoute.Route(func(runRoast bool, _ wf.Ctx) wf.Edge[DesignTrimRoute] {
+			if runRoast {
+				return dtToRoast
+			}
+			return dtToExit
+		}, dtToRoast, dtToExit)
+	} else {
+		dtToRoastR := designTrimRoute.To(designRoastR, "design roast with research")
+		designTrimRoute.Route(func(runRoast bool, c wf.Ctx) wf.Edge[DesignTrimRoute] {
+			switch {
+			case !runRoast:
+				return dtToExit
+			case wf.ComputedOf(c, preflight).ResearchMode != "":
+				return dtToRoastR
+			default:
+				return dtToRoast
+			}
+		}, dtToRoast, dtToRoastR, dtToExit)
+	}
 
 	// DesignRoast -> DesignRefine if confirmed Blocking, else DesignExit
 	designRoast.Exits(
@@ -869,6 +936,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.OptionalInput(wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRefinePrep, "findings"))),
 			wf.OptionalInput(wf.Untrusted("DESIGN_FEEDBACK", wf.OutField(designRefinePrep, "feedback"))),
 			wf.As("PRIOR_PLAN", wf.OutField(designRefinePrep, "priorPlan")),
+			researchDossierInput(preflight),
 		).Section("refine"),
 		wf.Attempts(3, designRefine.To(designExit, "design refine exhausted: proceed with initial plan")).
 			OnClass(wf.Blocked, designRefine.To(designExit, "design refine blocked: proceed with initial plan")),

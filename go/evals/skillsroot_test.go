@@ -474,6 +474,10 @@ var runFiles = []runFile{
 	{path: runDir + superauto.DesignTrimSpecPath, producer: top + "DesignTrim", via: "agent", evidence: "TRIM_SPEC_PATH"},
 	{path: runDir + superauto.LandInfraDiagPath, producer: top + "land-task/LandReset", via: "effect", evidence: superauto.LandInfraDiagPath},
 	{path: runDir + "{mdPath}", producer: top + "super-roast/RoastFinalize", via: "effect", evidence: "{mdPath}"},
+	{path: runDir + superauto.ResearchDossierJSONPath, producer: top + "DossierCompile", via: "effect", evidence: superauto.ResearchDossierJSONPath},
+	{path: runDir + superauto.ResearchDossierMDPath, producer: top + "DossierCompile", via: "effect", evidence: superauto.ResearchDossierMDPath},
+	{path: "docs/superpowers/specs/{slug}/research-dossier.md", producer: top + "DossierCompile", via: "effect", evidence: "research-dossier.md"},
+	{path: runDir + "research/spikes/{itemId}.log", producer: top + "research-spike/SpikeWorker", via: "agent", evidence: "SPIKE_LOG_PATH"},
 }
 
 func TestRunFilesHaveProducers(t *testing.T) {
