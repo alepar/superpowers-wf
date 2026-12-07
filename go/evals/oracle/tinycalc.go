@@ -23,16 +23,20 @@ const runWorktree = ".worktrees/super-auto/tinycalc"
 func TinyCalc(exp verify.Expectation) Table {
 	a := tinycalc{exp: exp}
 	ans := map[string]Answer{
-		"Design":                           a.design,
-		"DesignTrim":                       a.designTrim,
-		"DesignRefine":                     a.design,
-		"StepBack":                         a.stepBack,
-		"task-worker/TaskWorker":           a.taskWorker,
-		"TaskGraph/task-worker/TaskWorker": a.taskWorker,
-		"FixTasks/task-worker/TaskWorker":  a.taskWorker,
-		"land-task/RebaseFix":              a.rebaseFix,
-		"TaskGraph/land-task/RebaseFix":    a.rebaseFix,
-		"FixTasks/land-task/RebaseFix":     a.rebaseFix,
+		"Design":                            a.design,
+		"DesignTrim":                        a.designTrim,
+		"DesignRefine":                      a.design,
+		"StepBack":                          a.stepBack,
+		"task-worker/TaskWorker":            a.taskWorker,
+		"TaskGraph/task-worker/TaskWorker":  a.taskWorker,
+		"FixTasks/task-worker/TaskWorker":   a.taskWorker,
+		"task-worker/TaskRecover":           a.taskWorker,
+		"TaskGraph/task-worker/TaskRecover": a.taskWorker,
+		"FixTasks/task-worker/TaskRecover":  a.taskWorker,
+		"ProductCritique":                   a.fixed(map[string]any{"verdict": "pass", "summary": "Built tinycalc binary and verified Add, Sub, and Mul end-to-end against GOAL.", "defects": []any{}}),
+		"land-task/RebaseFix":               a.rebaseFix,
+		"TaskGraph/land-task/RebaseFix":     a.rebaseFix,
+		"FixTasks/land-task/RebaseFix":      a.rebaseFix,
 	}
 	for _, prefix := range []string{"DesignRoast", "RoastCode", "RoastRun", "super-roast", ""} {
 		a.roast(ans, prefix)

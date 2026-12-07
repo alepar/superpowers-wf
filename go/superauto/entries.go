@@ -150,8 +150,8 @@ func SuperDesign() *wf.Def {
 	})
 	wf.DoneWhen(workspace, git.WorktreeList("{repo}"), "integration worktree already listed")
 
-	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong)).GitAuthority(GitAuthorityFor())
-	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong)).GitAuthority(GitAuthorityFor())
+	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor())
+	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor())
 	designTrimPrep := wf.NewCompute[DesignTrimPrep](d, func(c wf.Ctx) (designTrimPrepOut, error) {
 		afterRefine := c.Count(designRefineDone) > 0
 		plan := wf.OutputOf(c, design)
@@ -160,7 +160,7 @@ func SuperDesign() *wf.Def {
 		}
 		return buildDesignTrimPrep(plan, afterRefine, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
 	})
-	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable())
 	trimStagedSpecObs := observeDesignTrimSpec()
 	designTrimPromote := wf.NewCompute[DesignTrimPromote](d, func(c wf.Ctx) (designTrimPromoteOut, error) {
 		stagedRes, stagedErr := wf.Observed(c, trimStagedSpecObs)
@@ -320,6 +320,7 @@ func SuperDesign() *wf.Def {
 			wf.BoundBranch("BASE_BRANCH", "{base}"),
 			wf.BoundPath("SPECS_DIR", "{integrationWorktree}/docs/superpowers/specs/{slug}"),
 			researchDossierInput(preflight),
+			wf.ModelClass(),
 		).Section("initial"),
 		wf.Attempts(3, design.To(stopHard, "design exhausted").Ends(endsStalled)).
 			OnClass(wf.Blocked, design.To(stopHard, "design blocked").Ends(endsStalled)),
@@ -419,6 +420,7 @@ func SuperDesign() *wf.Def {
 			wf.OptionalInput(wf.Untrusted("DESIGN_FEEDBACK", wf.OutField(designRefinePrep, "feedback"))),
 			wf.As("PRIOR_PLAN", wf.OutField(designRefinePrep, "priorPlan")),
 			researchDossierInput(preflight),
+			wf.ModelClass(),
 		).Section("refine"),
 		wf.Attempts(3, designRefine.To(designExit, "design refine exhausted: keep initial plan")).
 			OnClass(wf.Blocked, designRefine.To(designExit, "design refine blocked: keep initial plan")),

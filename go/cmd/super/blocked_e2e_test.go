@@ -71,10 +71,15 @@ func TestSuperBlockedTaskContinuesSiblingsAndEndsPartial(t *testing.T) {
 	first := s.run
 
 	var blocked atomic.Int32
+	var recoverBlocked atomic.Int32
 	c := newCoordinator(s, "s0", "claude-code")
 	c.plan = func(in wf.Instruction) role {
 		if strings.HasSuffix(in.State, "TaskWorker") && strings.Trim(s.inputsOf(in.Name)["TASK_ID"], `"`) == "T2" {
 			blocked.Add(1)
+			return role{blocked: blockedCause}
+		}
+		if strings.HasSuffix(in.State, "TaskRecover") && strings.Trim(s.inputsOf(in.Name)["TASK_ID"], `"`) == "T2" {
+			recoverBlocked.Add(1)
 			return role{blocked: blockedCause}
 		}
 		return role{}
@@ -91,6 +96,9 @@ func TestSuperBlockedTaskContinuesSiblingsAndEndsPartial(t *testing.T) {
 
 	if blocked.Load() != 1 {
 		t.Fatalf("blocked T2 attempts = %d, want 1", blocked.Load())
+	}
+	if recoverBlocked.Load() != 1 {
+		t.Fatalf("blocked T2 recover attempts = %d, want 1", recoverBlocked.Load())
 	}
 	st := s.status()
 	if st.Terminal != "Done" || st.Outcome != wf.Partial {

@@ -1,6 +1,6 @@
 {
  "definition": "superroast",
- "hash": "sha256:bcb3212c3af40e76",
+ "hash": "sha256:ed1c329602977c57",
  "sources": {},
  "summary": {
   "states": 32,
@@ -902,7 +902,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:196"
+      "source": "go/superauto/contracts.go:197"
      },
      "coverage": {
       "checker": false
@@ -924,7 +924,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:197"
+      "source": "go/superauto/contracts.go:198"
      },
      "coverage": {
       "checker": false
@@ -946,7 +946,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:198"
+      "source": "go/superauto/contracts.go:199"
      },
      "coverage": {
       "checker": false
@@ -968,7 +968,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:199"
+      "source": "go/superauto/contracts.go:200"
      },
      "coverage": {
       "checker": false

@@ -921,6 +921,11 @@ func TestTaskGraphEnforcesParallelParam(t *testing.T) {
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit %s: %v", taskID, err)
 							}
+						case in.State == "ProductCritique":
+							out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit ProductCritique: %v", err)
+							}
 						default:
 							t.Fatalf("unexpected agent instruction %s", in.State)
 						}

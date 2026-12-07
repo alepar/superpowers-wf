@@ -26,14 +26,17 @@ var effectPlaceholder = regexp.MustCompile(`\{[a-zA-Z_][a-zA-Z0-9_.-]*\}`)
 // Definition-time effects may use untyped templates. Keep exceptions at the
 // individual command and operand so new route effects have to mark spans.
 var definitionEffectOperands = map[string][]string{
-	"code.go:taskWorkerChild:task-wt:git.WorktreeAdd":     {"{worktree}", "{branch}", "{baseSha}"},
-	"code.go:landTaskChild:land-merge:git.Merge":          {"{integrationTree}", "{currentHead}"},
-	"code.go:landTaskChild:rm-wt:git.WorktreeRemove":      {"{worktree}"},
-	"finish.go:Finish:finish-merge:git.MergeInto":         {"{branch}", "{base}"},
-	"finish.go:Finish:finish-pr:In":                       {"{worktree}"},
-	"finish.go:Finish:finish-push:In":                     {"{worktree}"},
-	"finish.go:Finish:finish-push:git.Push":               {"{branch}"},
-	"promo_ledger.go:promoLedgerDeclared:promo-ledger:In": {"{workdir}"},
+	"code.go:taskWorkerChild:task-wt:git.WorktreeAdd":                  {"{worktree}", "{branch}", "{baseSha}"},
+	"code.go:landTaskChild:land-merge:git.Merge":                       {"{integrationTree}", "{currentHead}"},
+	"code.go:landTaskChild:rm-wt:git.WorktreeRemove":                   {"{worktree}"},
+	"finish.go:Finish:finish-merge:git.MergeInto":                      {"{branch}", "{base}"},
+	"finish.go:Finish:finish-pr:In":                                    {"{worktree}"},
+	"finish.go:Finish:finish-push:In":                                  {"{worktree}"},
+	"finish.go:Finish:finish-push:git.Push":                            {"{branch}"},
+	"promo_ledger.go:promoLedgerDeclared:promo-ledger:In":              {"{workdir}"},
+	"superauto.go:buildDevelopmentDef:polish-wt:git.WorktreeAdd":       {"{polishWorktree}", "{polishBranch}", "{baseSha}"},
+	"superauto.go:buildDevelopmentDef:polish-merge:git.Merge":          {"{integrationWorktree}", "{head}"},
+	"superauto.go:buildDevelopmentDef:rm-polish-wt:git.WorktreeRemove": {"{polishWorktree}"},
 }
 
 // These static commits predate typed spans; the engine binds their entire

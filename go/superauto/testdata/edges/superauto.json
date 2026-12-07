@@ -1,29 +1,29 @@
 {
  "definition": "superauto",
- "hash": "sha256:9c0a6f1d096aaa03",
+ "hash": "sha256:22d6d5d929157586",
  "sources": {
   "replay": [
    "held-r21-terra-68b83877.jsonl.gz"
   ]
  },
  "summary": {
-  "states": 99,
-  "edges": 256,
-  "denominator": 239,
+  "states": 108,
+  "edges": 287,
+  "denominator": 267,
   "triggers": {
-   "derived": 174,
-   "n/a": 17,
-   "unknown": 65
+   "derived": 195,
+   "n/a": 20,
+   "unknown": 72
   },
   "drivers": {
-   "budget": 4,
+   "budget": 6,
    "child-exit": 17,
    "command-exit": 10,
-   "failure-class": 62,
-   "observation": 74,
+   "failure-class": 69,
+   "observation": 82,
    "person-gate": 11,
-   "retry-exhausted": 39,
-   "unit-result": 22
+   "retry-exhausted": 45,
+   "unit-result": 27
   },
   "covered": {
    "any": 1,
@@ -31,13 +31,13 @@
   },
   "tiers": {
    "engine": {
-    "edges": 173,
-    "known": 118,
+    "edges": 188,
+    "known": 130,
     "covered": 0
    },
    "model": {
-    "edges": 66,
-    "known": 56,
+    "edges": 79,
+    "known": 65,
     "covered": 1
    }
   }
@@ -453,7 +453,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:328"
+      "source": "go/superauto/entries.go:329"
      },
      "coverage": {
       "checker": false
@@ -471,7 +471,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:329"
+      "source": "go/superauto/entries.go:330"
      },
      "coverage": {
       "checker": false
@@ -635,7 +635,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:427"
+      "source": "go/superauto/entries.go:429"
      },
      "coverage": {
       "checker": false
@@ -656,7 +656,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:428"
+      "source": "go/superauto/entries.go:430"
      },
      "coverage": {
       "checker": false
@@ -930,7 +930,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:357"
+      "source": "go/superauto/entries.go:358"
      },
      "coverage": {
       "checker": false
@@ -952,7 +952,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:362"
+      "source": "go/superauto/entries.go:363"
      },
      "coverage": {
       "checker": false
@@ -1083,7 +1083,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:375"
+      "source": "go/superauto/entries.go:376"
      },
      "coverage": {
       "checker": false
@@ -1102,7 +1102,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:377"
+      "source": "go/superauto/entries.go:378"
      },
      "coverage": {
       "checker": false
@@ -1121,7 +1121,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:376"
+      "source": "go/superauto/entries.go:377"
      },
      "coverage": {
       "checker": false
@@ -1246,7 +1246,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:395"
+      "source": "go/superauto/entries.go:396"
      },
      "coverage": {
       "checker": false
@@ -1265,7 +1265,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:396"
+      "source": "go/superauto/entries.go:397"
      },
      "coverage": {
       "checker": false
@@ -1457,7 +1457,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:436"
+      "source": "go/superauto/entries.go:438"
      },
      "coverage": {
       "checker": false
@@ -1476,7 +1476,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:959"
+      "source": "go/superauto/superauto.go:1068"
      },
      "coverage": {
       "checker": false
@@ -1673,7 +1673,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:977"
+      "source": "go/superauto/superauto.go:1086"
      },
      "coverage": {
       "checker": false
@@ -1692,7 +1692,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:977"
+      "source": "go/superauto/superauto.go:1086"
      },
      "coverage": {
       "checker": false
@@ -1722,7 +1722,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:978"
+      "source": "go/superauto/superauto.go:1087"
      },
      "coverage": {
       "checker": false
@@ -1731,8 +1731,8 @@
     {
      "id": "superauto/TaskGraphExit/edge[1]",
      "from": "superauto/TaskGraphExit",
-     "to": "VerifySuite",
-     "label": "skip code roast: verify suite",
+     "to": "ProductCritiquePrep",
+     "label": "product critique",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
@@ -1741,7 +1741,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:979"
+      "source": "go/superauto/superauto.go:1088"
      },
      "coverage": {
       "checker": false
@@ -1750,8 +1750,8 @@
     {
      "id": "superauto/TaskGraphExit/edge[2]",
      "from": "superauto/TaskGraphExit",
-     "to": "RoastCode",
-     "label": "code roast",
+     "to": "VerifySuite",
+     "label": "skip product critique and code roast: verify suite",
      "index": 2,
      "driver": "observation",
      "tier": "engine",
@@ -1760,7 +1760,727 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:980"
+      "source": "go/superauto/superauto.go:1089"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/TaskGraphExit/edge[3]",
+     "from": "superauto/TaskGraphExit",
+     "to": "RoastCode",
+     "label": "skip product critique: code roast",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:1090"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/ProductCritiquePrep",
+   "kind": "compute",
+   "output": "productCritiquePrepOut",
+   "default": {
+    "op": "compute",
+    "state": "superauto/ProductCritiquePrep",
+    "partial": true
+   },
+   "defaultEdge": "superauto/ProductCritiquePrep/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/ProductCritiquePrep/edge[0]",
+     "from": "superauto/ProductCritiquePrep",
+     "to": "ProductCritique",
+     "label": "product critique inputs ready",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/ProductCritiquePrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/ProductCritique",
+   "kind": "agent",
+   "output": "ProductCritiqueOutput",
+   "retry": "2",
+   "maxVisits": "2",
+   "defaultEdge": "superauto/ProductCritique/edge[3]",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/ProductCritique",
+      "output": {
+       "verdict": "revise",
+       "summary": "Needs fixes.",
+       "defects": null
+      },
+      "refusal": "defects must be non-empty when verdict is revise"
+     },
+     "note": "check product-critique-output refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/ProductCritique",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/ProductCritique",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superauto/ProductCritique/edge[1]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/ProductCritique",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/ProductCritique/edge[2]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/ProductCritique/edge[0]",
+     "from": "superauto/ProductCritique",
+     "to": "ProductCritiqueExit",
+     "label": "product critique round limit reached",
+     "index": 0,
+     "driver": "budget",
+     "tier": "model",
+     "guard": "MaxVisits 2 spent",
+     "effects": [
+      "inc productCritiqueCapped"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "superauto/ProductCritique",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductCritique/edge[1]",
+     "from": "superauto/ProductCritique",
+     "to": "ProductCritiqueExit",
+     "label": "product critique exhausted: proceed",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "inc productCritiqueFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/ProductCritique",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductCritique/edge[2]",
+     "from": "superauto/ProductCritique",
+     "to": "ProductCritiqueExit",
+     "label": "product critique blocked: proceed",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "effects": [
+      "inc productCritiqueFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/ProductCritique",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductCritique/edge[3]",
+     "from": "superauto/ProductCritique",
+     "to": "ProductCritiqueExit",
+     "label": "product critique passed",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "effects": [
+      "inc productCritiquePassed"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:1130"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductCritique/edge[4]",
+     "from": "superauto/ProductCritique",
+     "to": "ProductPolishPrep",
+     "label": "product critique requested revisions",
+     "index": 4,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:1131"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductCritique/edge[5]",
+     "from": "superauto/ProductCritique",
+     "to": "ProductCritiqueExit",
+     "label": "uncertain as blocked: product critique blocked: proceed",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc productCritiqueFailed"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/ProductPolishPrep",
+   "kind": "compute",
+   "output": "productPolishPrepOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superauto/ProductPolishPrep",
+    "partial": true
+   },
+   "defaultEdge": "superauto/ProductPolishPrep/edge[2]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/ProductPolishPrep/edge[0]",
+     "from": "superauto/ProductPolishPrep",
+     "to": "ProductCritiqueExit",
+     "label": "product polish prep failed",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc productPolishFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/ProductPolishPrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductPolishPrep/edge[1]",
+     "from": "superauto/ProductPolishPrep",
+     "to": "ProductCritiqueExit",
+     "label": "product polish prep blocked",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc productPolishFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/ProductPolishPrep",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductPolishPrep/edge[2]",
+     "from": "superauto/ProductPolishPrep",
+     "to": "ProductPolish",
+     "label": "cut product polish worktree",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "git.worktree_add key=polish-wt/{slug}/{round} base=\"{baseSha}\" branch=\"{polishBranch}\" path=\"{polishWorktree}\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/ProductPolishPrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductPolishPrep/edge[3]",
+     "from": "superauto/ProductPolishPrep",
+     "to": "ProductCritiqueExit",
+     "label": "uncertain as blocked: product polish prep blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc productPolishFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/ProductPolishPrep",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/ProductPolish",
+   "kind": "agent",
+   "output": "ProductPolishOutput",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "superauto/ProductPolish",
+    "partial": true
+   },
+   "defaultEdge": "superauto/ProductPolish/edge[2]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/ProductPolish",
+      "output": {
+       "head": "short",
+       "testsPassed": true,
+       "summary": "polished"
+      },
+      "refusal": "head \"short\" is not a full commit SHA; copy the full lowercase SHA from git rev-parse"
+     },
+     "note": "check head refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/ProductPolish",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/ProductPolish",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superauto/ProductPolish/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/ProductPolish",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/ProductPolish/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/ProductPolish/edge[0]",
+     "from": "superauto/ProductPolish",
+     "to": "ProductCritiqueExit",
+     "label": "product polish exhausted: proceed",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "inc productPolishFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/ProductPolish",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductPolish/edge[1]",
+     "from": "superauto/ProductPolish",
+     "to": "ProductCritiqueExit",
+     "label": "product polish blocked: proceed",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "effects": [
+      "inc productPolishFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/ProductPolish",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductPolish/edge[2]",
+     "from": "superauto/ProductPolish",
+     "to": "ProductPolishLand",
+     "label": "product polish committed: land",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "superauto/ProductPolish",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductPolish/edge[3]",
+     "from": "superauto/ProductPolish",
+     "to": "ProductCritiqueExit",
+     "label": "uncertain as blocked: product polish blocked: proceed",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc productPolishFailed"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/ProductPolishLand",
+   "kind": "compute",
+   "output": "productPolishLandOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superauto/ProductPolishLand",
+    "partial": true
+   },
+   "defaultEdge": "superauto/ProductPolishLand/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/ProductPolishLand/edge[0]",
+     "from": "superauto/ProductPolishLand",
+     "to": "ProductPolishRemoveWT",
+     "label": "merge product polish into integration branch",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "inc productCritiqueRound",
+      "git.merge key=polish-merge/{slug}/{round} commit=\"{head}\" no_ff=true task_ref=\"\" worktree=\"{integrationWorktree}\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/ProductPolishLand",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductPolishLand/edge[1]",
+     "from": "superauto/ProductPolishLand",
+     "to": "ProductCritiqueExit",
+     "label": "product polish land failed",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc productPolishFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/ProductPolishLand",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductPolishLand/edge[2]",
+     "from": "superauto/ProductPolishLand",
+     "to": "ProductCritiqueExit",
+     "label": "product polish land blocked",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class blocked",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc productPolishFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/ProductPolishLand",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductPolishLand/edge[3]",
+     "from": "superauto/ProductPolishLand",
+     "to": "ProductCritiqueExit",
+     "label": "uncertain as blocked: product polish land blocked",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc productPolishFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/ProductPolishLand",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/ProductPolishRemoveWT",
+   "kind": "compute",
+   "output": "bool",
+   "default": {
+    "op": "compute",
+    "state": "superauto/ProductPolishRemoveWT",
+    "partial": true
+   },
+   "defaultEdge": "superauto/ProductPolishRemoveWT/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/ProductPolishRemoveWT/edge[0]",
+     "from": "superauto/ProductPolishRemoveWT",
+     "to": "ProductCritiquePrep",
+     "label": "polish worktree removed: re-critique",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "git.worktree_remove key=rm-polish-wt/{slug}/{round} path=\"{polishWorktree}\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/ProductPolishRemoveWT",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/ProductCritiqueExit",
+   "kind": "compute",
+   "output": "productCritiqueExitOut",
+   "defaultEdge": "superauto/ProductCritiqueExit/edge[0]",
+   "edges": [
+    {
+     "id": "superauto/ProductCritiqueExit/edge[0]",
+     "from": "superauto/ProductCritiqueExit",
+     "to": "VerifySuite",
+     "label": "skip code roast: verify suite",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:1184"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/ProductCritiqueExit/edge[1]",
+     "from": "superauto/ProductCritiqueExit",
+     "to": "RoastCode",
+     "label": "code roast",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:1185"
      },
      "coverage": {
       "checker": false
@@ -1910,7 +2630,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1003"
+      "source": "go/superauto/superauto.go:1204"
      },
      "coverage": {
       "checker": false
@@ -1929,7 +2649,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1004"
+      "source": "go/superauto/superauto.go:1205"
      },
      "coverage": {
       "checker": false
@@ -2065,7 +2785,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1032"
+      "source": "go/superauto/superauto.go:1233"
      },
      "coverage": {
       "checker": false
@@ -2083,7 +2803,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1033"
+      "source": "go/superauto/superauto.go:1234"
      },
      "coverage": {
       "checker": false
@@ -2132,7 +2852,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:1042"
+      "source": "go/superauto/superauto.go:1243"
      },
      "coverage": {
       "checker": false
@@ -2151,7 +2871,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:1042"
+      "source": "go/superauto/superauto.go:1243"
      },
      "coverage": {
       "checker": false
@@ -2181,7 +2901,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1043"
+      "source": "go/superauto/superauto.go:1244"
      },
      "coverage": {
       "checker": false
@@ -2203,7 +2923,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1044"
+      "source": "go/superauto/superauto.go:1245"
      },
      "coverage": {
       "checker": false
@@ -2226,7 +2946,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1045"
+      "source": "go/superauto/superauto.go:1246"
      },
      "coverage": {
       "checker": false
@@ -2248,7 +2968,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1046"
+      "source": "go/superauto/superauto.go:1247"
      },
      "coverage": {
       "checker": false
@@ -2313,7 +3033,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1071"
+      "source": "go/superauto/superauto.go:1272"
      },
      "coverage": {
       "checker": false
@@ -2336,7 +3056,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1072"
+      "source": "go/superauto/superauto.go:1273"
      },
      "coverage": {
       "checker": false
@@ -4134,7 +4854,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:196"
+      "source": "go/superauto/contracts.go:197"
      },
      "coverage": {
       "checker": false
@@ -4156,7 +4876,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:197"
+      "source": "go/superauto/contracts.go:198"
      },
      "coverage": {
       "checker": false
@@ -4178,7 +4898,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:198"
+      "source": "go/superauto/contracts.go:199"
      },
      "coverage": {
       "checker": false
@@ -4200,7 +4920,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:199"
+      "source": "go/superauto/contracts.go:200"
      },
      "coverage": {
       "checker": false
@@ -5264,7 +5984,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:467"
+      "source": "go/superauto/code.go:532"
      },
      "coverage": {
       "checker": false
@@ -5286,7 +6006,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:468"
+      "source": "go/superauto/code.go:533"
      },
      "coverage": {
       "checker": false
@@ -5309,7 +6029,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:469"
+      "source": "go/superauto/code.go:534"
      },
      "coverage": {
       "checker": false
@@ -5777,8 +6497,8 @@
     {
      "id": "superauto/task-worker/TaskWorker/edge[0]",
      "from": "superauto/task-worker/TaskWorker",
-     "to": "TaskWorkerFailed",
-     "label": "task worker exhausted",
+     "to": "TaskRecoverPrep",
+     "label": "task worker exhausted: attempt recovery",
      "index": 0,
      "driver": "retry-exhausted",
      "tier": "model",
@@ -5799,8 +6519,8 @@
     {
      "id": "superauto/task-worker/TaskWorker/edge[1]",
      "from": "superauto/task-worker/TaskWorker",
-     "to": "TaskWorkerFailed",
-     "label": "task worker blocked",
+     "to": "TaskRecoverPrep",
+     "label": "task worker blocked: attempt recovery",
      "index": 1,
      "driver": "failure-class",
      "tier": "model",
@@ -5830,7 +6550,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:257"
+      "source": "go/superauto/code.go:276"
      },
      "coverage": {
       "checker": false
@@ -5848,7 +6568,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:258"
+      "source": "go/superauto/code.go:277"
      },
      "coverage": {
       "checker": false
@@ -5857,9 +6577,247 @@
     {
      "id": "superauto/task-worker/TaskWorker/edge[4]",
      "from": "superauto/task-worker/TaskWorker",
-     "to": "TaskWorkerFailed",
-     "label": "uncertain as blocked: task worker blocked",
+     "to": "TaskRecoverPrep",
+     "label": "uncertain as blocked: task worker blocked: attempt recovery",
      "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/task-worker/TaskRecoverPrep",
+   "kind": "compute",
+   "output": "taskRecoverPrepOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "superauto/task-worker/TaskRecoverPrep",
+    "partial": true
+   },
+   "defaultEdge": "superauto/task-worker/TaskRecoverPrep/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superauto/task-worker/TaskRecoverPrep/edge[0]",
+     "from": "superauto/task-worker/TaskRecoverPrep",
+     "to": "TaskWorkerFailed",
+     "label": "task recover prep failed",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/task-worker/TaskRecoverPrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/task-worker/TaskRecoverPrep/edge[1]",
+     "from": "superauto/task-worker/TaskRecoverPrep",
+     "to": "TaskRecover",
+     "label": "recover context ready",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "inc recoverRan"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superauto/task-worker/TaskRecoverPrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superauto/task-worker/TaskRecover",
+   "kind": "agent",
+   "output": "TaskWorkerOutput",
+   "retry": "2",
+   "maxVisits": "1",
+   "defaultEdge": "superauto/task-worker/TaskRecover/edge[3]",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superauto/task-worker/TaskRecover",
+      "output": {
+       "head": "short",
+       "testsPassed": true,
+       "summary": "ok"
+      },
+      "refusal": "head \"short\" is not a full commit SHA; copy the full lowercase SHA from git rev-parse"
+     },
+     "note": "check head refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/task-worker/TaskRecover",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superauto/task-worker/TaskRecover",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "superauto/task-worker/TaskRecover/edge[1]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superauto/task-worker/TaskRecover",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superauto/task-worker/TaskRecover/edge[2]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superauto/task-worker/TaskRecover/edge[0]",
+     "from": "superauto/task-worker/TaskRecover",
+     "to": "TaskWorkerFailed",
+     "label": "task recover limit reached",
+     "index": 0,
+     "driver": "budget",
+     "tier": "model",
+     "guard": "MaxVisits 1 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "superauto/task-worker/TaskRecover",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/task-worker/TaskRecover/edge[1]",
+     "from": "superauto/task-worker/TaskRecover",
+     "to": "TaskWorkerFailed",
+     "label": "task recover exhausted",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/task-worker/TaskRecover",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/task-worker/TaskRecover/edge[2]",
+     "from": "superauto/task-worker/TaskRecover",
+     "to": "TaskWorkerFailed",
+     "label": "task recover blocked",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superauto/task-worker/TaskRecover",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/task-worker/TaskRecover/edge[3]",
+     "from": "superauto/task-worker/TaskRecover",
+     "to": "TaskWorkerDone",
+     "label": "task recover submitted",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:315"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/task-worker/TaskRecover/edge[4]",
+     "from": "superauto/task-worker/TaskRecover",
+     "to": "TaskWorkerConflict",
+     "label": "task recover reported requirement conflict",
+     "index": 4,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:316"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superauto/task-worker/TaskRecover/edge[5]",
+     "from": "superauto/task-worker/TaskRecover",
+     "to": "TaskWorkerFailed",
+     "label": "uncertain as blocked: task recover blocked",
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",

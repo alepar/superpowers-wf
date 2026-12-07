@@ -471,6 +471,12 @@ func (c *coordinator) loop(ctx context.Context) bool {
 					return false
 				}
 				did = true
+			case wf.InstructionRecovery:
+				if o, code := s.wfCLI("recover", in.Name, wf.RecoveryGiveUp); code != 0 {
+					s.t.Errorf("coordinator %s: recover %s: exit %d: %s", c.session, in.Name, code, o)
+					return false
+				}
+				did = true
 			case wf.InstructionWait:
 				c.waits.Add(1)
 				c.idle(ctx, min(time.Duration(in.RetryAfterSeconds)*time.Second, time.Second))

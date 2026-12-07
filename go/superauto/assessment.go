@@ -34,6 +34,12 @@ type ReadinessFacts struct {
 	RoastDegraded    bool   `json:"roastDegraded"`
 	RoastDegradedWhy string `json:"roastDegradedWhy,omitempty"`
 
+	// Product critique / polish gate (unless SkipProductCritique).
+	SkipProductCritique   bool   `json:"skipProductCritique,omitempty"`
+	ProductCritiqueRan    bool   `json:"productCritiqueRan,omitempty"`
+	ProductCritiquePassed bool   `json:"productCritiquePassed,omitempty"`
+	ProductCritiqueReason string `json:"productCritiqueReason,omitempty"`
+
 	// Guard 3: zero open/dropped Blocking findings or panel gaps.
 	OpenBlocking            []ReportFinding `json:"openBlocking,omitempty"`
 	OpenShouldFix           []ReportFinding `json:"openShouldFix,omitempty"`
@@ -148,6 +154,15 @@ func ComputeAssessment(f ReadinessFacts) ReadinessAssessment {
 		reasons = append(reasons, fmt.Sprintf("%d judge panel gap(s)/unverified finding(s)", len(f.PanelGaps)))
 	}
 
+	// Product critique / polish gate -> wf.Partial unless confirmed pass.
+	if !f.SkipProductCritique && f.ProductCritiqueRan && !f.ProductCritiquePassed {
+		msg := strings.TrimSpace(f.ProductCritiqueReason)
+		if msg == "" {
+			msg = "product critique did not confirm pass"
+		}
+		reasons = append(reasons, msg)
+	}
+
 	// Open Should-fix findings -> wf.Partial.
 	if len(f.OpenShouldFix) > 0 {
 		reasons = append(reasons, fmt.Sprintf("%d Should-fix finding(s) unresolved", len(f.OpenShouldFix)))
@@ -248,6 +263,19 @@ func RenderReport(f ReadinessFacts, a ReadinessAssessment) ReportDocument {
 
 	md.WriteString("\n## Gates\n\n")
 	md.WriteString(fmt.Sprintf("- Suite & build at tip: %v\n", a.Guards.SuiteBuildGreen))
+	if f.SkipProductCritique {
+		md.WriteString("- Product critique: skipped (`skipProductCritique=true`)\n")
+	} else if f.ProductCritiqueRan {
+		if f.ProductCritiquePassed {
+			md.WriteString("- Product critique: passed\n")
+		} else {
+			msg := strings.TrimSpace(f.ProductCritiqueReason)
+			if msg == "" {
+				msg = "did not confirm pass"
+			}
+			md.WriteString("- Product critique: not confirmed (" + msg + ")\n")
+		}
+	}
 	if f.SkipCodeRoast {
 		md.WriteString("- Code roast: skipped (`skipCodeRoast=true`)\n")
 	} else {

@@ -117,34 +117,41 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	landTaskDef := landTaskChild()
 
 	type (
-		Preflight          struct{}
-		Workspace          struct{}
-		Design             struct{}
-		DesignTrimPrep     struct{}
-		DesignTrim         struct{}
-		DesignTrimPromote  struct{}
-		DesignTrimRoute    struct{}
-		DesignRoast        struct{}
-		DesignRoastGate    struct{}
-		DesignFeedbackPrep struct{}
-		DesignRefinePrep   struct{}
-		DesignRefine       struct{}
-		DesignExit         struct{}
-		DesignGate         struct{}
-		TaskGraph          struct{}
-		TaskGraphExit      struct{}
-		RoastCode          struct{}
-		FixDecision        struct{}
-		StepBack           struct{}
-		FixTasks           struct{}
-		FixTasksExit       struct{}
-		FinalFixRoast      struct{}
-		VerifySuite        struct{}
-		VerifyBuild        struct{}
-		Assess             struct{}
-		Finish             struct{}
-		Done               struct{}
-		StopHard           struct{}
+		Preflight             struct{}
+		Workspace             struct{}
+		Design                struct{}
+		DesignTrimPrep        struct{}
+		DesignTrim            struct{}
+		DesignTrimPromote     struct{}
+		DesignTrimRoute       struct{}
+		DesignRoast           struct{}
+		DesignRoastGate       struct{}
+		DesignFeedbackPrep    struct{}
+		DesignRefinePrep      struct{}
+		DesignRefine          struct{}
+		DesignExit            struct{}
+		DesignGate            struct{}
+		TaskGraph             struct{}
+		TaskGraphExit         struct{}
+		ProductCritiquePrep   struct{}
+		ProductCritique       struct{}
+		ProductPolishPrep     struct{}
+		ProductPolish         struct{}
+		ProductPolishLand     struct{}
+		ProductPolishRemoveWT struct{}
+		ProductCritiqueExit   struct{}
+		RoastCode             struct{}
+		FixDecision           struct{}
+		StepBack              struct{}
+		FixTasks              struct{}
+		FixTasksExit          struct{}
+		FinalFixRoast         struct{}
+		VerifySuite           struct{}
+		VerifyBuild           struct{}
+		Assess                struct{}
+		Finish                struct{}
+		Done                  struct{}
+		StopHard              struct{}
 	)
 
 	d := wf.New(entryName).Version(2).Assets(buildAssets()).Describe(desc)
@@ -188,6 +195,11 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 
 	fixRound := d.Counter("fixRound")
 	roastRound := d.Counter("roastRound")
+	productCritiqueRound := d.Counter("productCritiqueRound")
+	productCritiquePassed := d.Counter("productCritiquePassed")
+	productCritiqueCapped := d.Counter("productCritiqueCapped")
+	productCritiqueFailed := d.Counter("productCritiqueFailed")
+	productPolishFailed := d.Counter("productPolishFailed")
 	stepBackCount := d.Counter("stepBackCount")
 	designGateCount := d.Counter("designGateCount")
 	designReviseCount := d.Counter("designReviseCount")
@@ -268,8 +280,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	wf.DoneWhen(workspace, git.WorktreeList("{repo}"), "integration worktree already listed")
 
 	// 3. Design (Agent, TierStrong) and DesignTrim (independent reverse-coverage pass)
-	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong)).GitAuthority(GitAuthorityFor())
-	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong)).GitAuthority(GitAuthorityFor())
+	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor())
+	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor())
 	designTrimPrep := wf.NewCompute[DesignTrimPrep](d, func(c wf.Ctx) (designTrimPrepOut, error) {
 		afterRefine := c.Count(designRefineDone) > 0
 		plan := wf.OutputOf(c, design)
@@ -278,7 +290,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		return buildDesignTrimPrep(plan, afterRefine, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
 	})
-	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable())
 	trimStagedSpecObs := observeDesignTrimSpec()
 	designTrimPromote := wf.NewCompute[DesignTrimPromote](d, func(c wf.Ctx) (designTrimPromoteOut, error) {
 		stagedRes, stagedErr := wf.Observed(c, trimStagedSpecObs)
@@ -410,6 +422,80 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 
 	taskGraphExit := wf.NewCompute[TaskGraphExit](d, func(c wf.Ctx) (taskGraphSummary, error) {
 		return summarizeTaskGraph(wf.GraphJoined(c, taskGraph)), nil
+	})
+
+	// 6b. Generic End-Product Quality Critique Loop (max 2 rounds):
+	// ProductCritiquePrep -> ProductCritique (TierStrong, read-only on worktree) ->
+	// ProductPolishPrep (cuts disposable polish worktree) -> ProductPolish (TierStandard, Writable, GitAuthority) ->
+	// ProductPolishLand (merges verified commit into integration branch) ->
+	// ProductPolishRemoveWT (removes clean polish worktree) -> ProductCritiquePrep.
+	var productCritique *wf.Agent[ProductCritique, ProductCritiqueOutput]
+	var productPolish *wf.Agent[ProductPolish, ProductPolishOutput]
+	productCritiquePrep := wf.NewCompute[ProductCritiquePrep](d, func(c wf.Ctx) (productCritiquePrepOut, error) {
+		pf := wf.ComputedOf(c, preflight)
+		plan := activeDesignPlan(c)
+		out := productCritiquePrepOut{
+			Round:        fmt.Sprintf("%d", 1+c.Count(productCritiqueRound)),
+			SpecPath:     plan.SpecPathString(),
+			SuiteCommand: pf.SuiteCommand,
+			BuildCommand: pf.BuildCommand,
+		}
+		if c.Count(productCritiqueRound) > 0 {
+			out.PriorSummary = strings.TrimSpace(wf.OutputOf(c, productCritique).Summary)
+			out.PriorPolishSummary = strings.TrimSpace(wf.OutputOf(c, productPolish).Summary)
+		}
+		return out, nil
+	})
+	productCritique = wf.NewAgent[ProductCritique, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	polishBaseObs := git.RevParse("{integrationWorktree}", "refs/heads/{integrationBr}")
+	productPolishPrep := wf.NewCompute[ProductPolishPrep](d, func(c wf.Ctx) (productPolishPrepOut, error) {
+		pf := wf.ComputedOf(c, preflight)
+		plan := activeDesignPlan(c)
+		crit := wf.OutputOf(c, productCritique)
+		baseSHA, err := wf.Observed(c, polishBaseObs)
+		if err != nil {
+			return productPolishPrepOut{}, err
+		}
+		baseSHA = strings.TrimSpace(baseSHA)
+		if !isCommitID(baseSHA) {
+			return productPolishPrepOut{}, fmt.Errorf("product polish base sha invalid: %q", baseSHA)
+		}
+		round := fmt.Sprintf("%d", 1+c.Count(productCritiqueRound))
+		slug := c.Param(slugP)
+		polishWT := path.Join(".worktrees/super-auto", slug+"-polish-r"+round)
+		polishBranch := topSkillBranchPrefix + slug + "-polish-r" + round
+		return productPolishPrepOut{
+			Round:           round,
+			PolishWorktree:  polishWT,
+			Workdir:         polishWT,
+			PolishBranch:    polishBranch,
+			BaseSHA:         baseSHA,
+			SpecPath:        path.Join(polishWT, strings.TrimPrefix(plan.SpecPathString(), "./")),
+			SuiteCommand:    pf.SuiteCommand,
+			BuildCommand:    pf.BuildCommand,
+			CritiqueSummary: strings.TrimSpace(crit.Summary),
+			DefectsSummary:  formatProductDefects(crit.Defects),
+		}, nil
+	}).Observes(polishBaseObs)
+	productPolish = wf.NewAgent[ProductPolish, ProductPolishOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).GitAuthority(GitAuthorityFor())
+	productPolishLand := wf.NewCompute[ProductPolishLand](d, func(c wf.Ctx) (productPolishLandOut, error) {
+		pf := wf.ComputedOf(c, preflight)
+		prep := wf.ComputedOf(c, productPolishPrep)
+		out := wf.OutputOf(c, productPolish)
+		return productPolishLandOut{
+			Round:          prep.Round,
+			Head:           out.Head,
+			PolishWorktree: prep.PolishWorktree,
+			Workdir:        pf.WorktreePath,
+		}, nil
+	})
+	productPolishRemoveWT := wf.NewCompute[ProductPolishRemoveWT](d, func(wf.Ctx) (bool, error) { return true, nil })
+	productCritiqueExit := wf.NewCompute[ProductCritiqueExit](d, func(c wf.Ctx) (productCritiqueExitOut, error) {
+		pf := wf.ComputedOf(c, preflight)
+		return productCritiqueExitOut{
+			SkipCodeRoast: wf.OptionsOf(c, opts).SkipCodeRoast || pf.SkipCodeRoast,
+			Workdir:       pf.WorktreePath,
+		}, nil
 	})
 
 	// 7. RoastCode (Sub(Roast)) — state name "RoastCode" preserved for eval.py.
@@ -703,6 +789,23 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			suiteErr = "skipped due to requirement conflict"
 		}
 
+		productCritiqueRan := c.Count(productCritiquePassed) > 0 || c.Count(productCritiqueCapped) > 0 || c.Count(productCritiqueFailed) > 0 || c.Count(productPolishFailed) > 0
+		productCritiquePassedOK := c.Count(productCritiquePassed) > 0
+		productCritiqueReason := ""
+		if productCritiqueRan && !productCritiquePassedOK {
+			switch {
+			case c.Count(productCritiqueCapped) > 0:
+				productCritiqueReason = "product critique reached round cap (2) without an independent confirming pass after polish"
+			case c.Count(productPolishFailed) > 0:
+				productCritiqueReason = "product polish failed or was blocked before completing revisions"
+			default:
+				productCritiqueReason = "product critique failed or was blocked without confirming product readiness"
+			}
+			critBlocking, critShouldFix := productDefectsToFindings(wf.OutputOf(c, productCritique).Defects)
+			openBlocking = append(openBlocking, critBlocking...)
+			openShouldFix = append(openShouldFix, critShouldFix...)
+		}
+
 		reportRef := wf.RefOf(c, reportArt)
 		recordsDir := filepath.Dir(reportRef.Path)
 
@@ -726,6 +829,10 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			ReviewedAncestor:        reviewedAncestor,
 			RoastDegraded:           rr.Verdict == Degraded,
 			RoastDegradedWhy:        rr.DegradedReason,
+			SkipProductCritique:     o.SkipProductCritique,
+			ProductCritiqueRan:      productCritiqueRan,
+			ProductCritiquePassed:   productCritiquePassedOK,
+			ProductCritiqueReason:   productCritiqueReason,
 			OpenBlocking:            openBlocking,
 			OpenShouldFix:           openShouldFix,
 			AddressedBlockingCount:  addressedBlocking,
@@ -826,6 +933,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.BoundBranch("BASE_BRANCH", "{base}"),
 			wf.BoundPath("SPECS_DIR", "{integrationWorktree}/docs/superpowers/specs/{slug}"),
 			researchDossierInput(preflight),
+			wf.ModelClass(),
 		).Section("initial"),
 		wf.Attempts(3, design.To(stopHard, "design exhausted").Ends(endsStalled)).
 			OnClass(wf.Blocked, design.To(stopHard, "design blocked").Ends(endsStalled)),
@@ -937,6 +1045,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.OptionalInput(wf.Untrusted("DESIGN_FEEDBACK", wf.OutField(designRefinePrep, "feedback"))),
 			wf.As("PRIOR_PLAN", wf.OutField(designRefinePrep, "priorPlan")),
 			researchDossierInput(preflight),
+			wf.ModelClass(),
 		).Section("refine"),
 		wf.Attempts(3, designRefine.To(designExit, "design refine exhausted: proceed with initial plan")).
 			OnClass(wf.Blocked, designRefine.To(designExit, "design refine blocked: proceed with initial plan")),
@@ -973,21 +1082,113 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		wf.On(DesignGateAbort, designGate.To(stopHard, "design aborted").Ends(wf.Stopped, endsHuman)),
 	)
 
-	// TaskGraph -> TaskGraphExit -> (Assess | VerifySuite | RoastCode)
+	// TaskGraph -> TaskGraphExit -> (Assess | ProductCritiquePrep | VerifySuite | RoastCode)
 	taskGraph.Join(wf.AllSettled(), taskGraph.To(taskGraphExit, "task graph settled"), taskGraph.To(taskGraphExit, "task graph partial"))
 	tgToConflict := taskGraphExit.To(assess, "requirement conflict in task graph").Optional().With(statusSnapEff())
-	tgToVerify := taskGraphExit.To(verifySuite, "skip code roast: verify suite")
-	tgToRoast := taskGraphExit.To(roastCode, "code roast")
+	tgToCritique := taskGraphExit.To(productCritiquePrep, "product critique")
+	tgToVerify := taskGraphExit.To(verifySuite, "skip product critique and code roast: verify suite")
+	tgToRoast := taskGraphExit.To(roastCode, "skip product critique: code roast")
 	taskGraphExit.Route(func(s taskGraphSummary, c wf.Ctx) wf.Edge[TaskGraphExit] {
 		if len(s.Conflicts) > 0 {
 			return tgToConflict
 		}
+		o := wf.OptionsOf(c, opts)
+		if !o.SkipProductCritique {
+			return tgToCritique
+		}
 		pf := wf.ComputedOf(c, preflight)
-		if wf.OptionsOf(c, opts).SkipCodeRoast || pf.SkipCodeRoast {
+		if o.SkipCodeRoast || pf.SkipCodeRoast {
 			return tgToVerify
 		}
 		return tgToRoast
-	}, tgToConflict, tgToVerify, tgToRoast)
+	}, tgToConflict, tgToCritique, tgToVerify, tgToRoast)
+
+	// ProductCritiquePrep -> ProductCritique -> (ProductPolishPrep -> ProductPolish -> ProductPolishLand -> ProductPolishRemoveWT -> ProductCritiquePrep | ProductCritiqueExit)
+	productCritiquePrep.ThenTo(productCritique, "product critique inputs ready")
+	wf.MaxVisits(wf.Const(2), productCritique.To(productCritiqueExit, "product critique round limit reached").With(productCritiqueCapped.Inc()))
+	productCritique.Spec(
+		tieredPromptTemplate(
+			stateOf(d, "ProductCritique"),
+			SkillPrompt("super-code/product-critique-prompt.tmpl.md"),
+			wf.Label("ROUND", wf.OutField(productCritiquePrep, "round")),
+			wf.Untrusted("GOAL", goalP),
+			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
+			wf.BoundPath("WORKTREE", "{integrationWorktree}"),
+			wf.BoundBranch("BRANCH", "{integrationBr}"),
+			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
+			wf.Untrusted("SUITE_COMMAND", wf.OutField(productCritiquePrep, "suiteCommand")),
+			wf.OptionalInput(wf.Untrusted("BUILD_COMMAND", wf.OutField(productCritiquePrep, "buildCommand"))),
+			wf.OptionalInput(wf.Untrusted("PRIOR_SUMMARY", wf.OutField(productCritiquePrep, "priorSummary"))),
+			wf.OptionalInput(wf.Untrusted("PRIOR_POLISH_SUMMARY", wf.OutField(productCritiquePrep, "priorPolishSummary"))),
+			wf.LastRefusal(),
+			wf.ModelClass(),
+		),
+		wf.Attempts(2, productCritique.To(productCritiqueExit, "product critique exhausted: proceed").With(productCritiqueFailed.Inc())).
+			OnClass(wf.Blocked, productCritique.To(productCritiqueExit, "product critique blocked: proceed").With(productCritiqueFailed.Inc())),
+		productCritiqueCheck(),
+	)
+	pcToExit := productCritique.To(productCritiqueExit, "product critique passed").With(productCritiquePassed.Inc())
+	pcToPolish := productCritique.To(productPolishPrep, "product critique requested revisions")
+	productCritique.Route(func(o ProductCritiqueOutput, _ wf.Ctx) wf.Edge[ProductCritique] {
+		if o.Verdict == "revise" {
+			return pcToPolish
+		}
+		return pcToExit
+	}, pcToExit, pcToPolish)
+
+	productPolishPrep.Retry(wf.Attempts(1, productPolishPrep.To(productCritiqueExit, "product polish prep failed").With(productPolishFailed.Inc())).
+		OnClass(wf.Blocked, productPolishPrep.To(productCritiqueExit, "product polish prep blocked").With(productPolishFailed.Inc())))
+	productPolishPrep.Then(productPolishPrep.To(productPolish, "cut product polish worktree").With(
+		git.WorktreeAdd(wf.KeyOf("polish-wt", "{slug}", "{round}"), "{polishWorktree}", "{polishBranch}", "{baseSha}"),
+	))
+	polishExampleSHA := "0123456789abcdef0123456789abcdef01234567"
+	polishCommitCheck := commitSubmissionCheck("head", "{polishWorktree}",
+		commitAt("refs/heads/{polishBranch}", func(o ProductPolishOutput) string { return o.Head }),
+		ProductPolishOutput{Head: polishExampleSHA, TestsPassed: true, Summary: "polished"},
+		ProductPolishOutput{Head: "short", TestsPassed: true, Summary: "polished"},
+	)
+	productPolish.Spec(
+		tieredPromptTemplate(
+			stateOf(d, "ProductPolish"),
+			SkillPrompt("super-code/product-polish-prompt.tmpl.md"),
+			wf.Label("ROUND", wf.OutField(productPolishPrep, "round")),
+			wf.Untrusted("GOAL", goalP),
+			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
+			wf.BoundPath("WORKTREE", "{polishWorktree}"),
+			wf.BoundBranch("BRANCH", "{polishBranch}"),
+			wf.BoundPath("SPEC_PATH", "{specPath}"),
+			wf.Untrusted("SUITE_COMMAND", wf.OutField(productPolishPrep, "suiteCommand")),
+			wf.OptionalInput(wf.Untrusted("BUILD_COMMAND", wf.OutField(productPolishPrep, "buildCommand"))),
+			wf.Untrusted("CRITIQUE_SUMMARY", wf.OutField(productPolishPrep, "critiqueSummary")),
+			wf.Untrusted("DEFECTS_SUMMARY", wf.OutField(productPolishPrep, "defectsSummary")),
+			wf.LastRefusal(),
+			wf.ModelClass(),
+		),
+		wf.Attempts(2, productPolish.To(productCritiqueExit, "product polish exhausted: proceed").With(productPolishFailed.Inc())).
+			OnClass(wf.Blocked, productPolish.To(productCritiqueExit, "product polish blocked: proceed").With(productPolishFailed.Inc())),
+		productPolishCheck(), polishCommitCheck,
+	)
+	productPolish.ThenTo(productPolishLand, "product polish committed: land")
+
+	productPolishLand.Then(productPolishLand.To(productPolishRemoveWT, "merge product polish into integration branch").With(
+		productCritiqueRound.Inc(),
+		git.Merge(wf.KeyOf("polish-merge", "{slug}", "{round}"), "{integrationWorktree}", "{head}", "", true),
+	))
+	productPolishLand.Retry(wf.Attempts(1, productPolishLand.To(productCritiqueExit, "product polish land failed").With(productPolishFailed.Inc())).
+		OnClass(wf.Blocked, productPolishLand.To(productCritiqueExit, "product polish land blocked").With(productPolishFailed.Inc())))
+
+	productPolishRemoveWT.Then(productPolishRemoveWT.To(productCritiquePrep, "polish worktree removed: re-critique").Optional().With(
+		git.WorktreeRemove(wf.KeyOf("rm-polish-wt", "{slug}", "{round}"), "{polishWorktree}"),
+	))
+
+	pceToVerify := productCritiqueExit.To(verifySuite, "skip code roast: verify suite")
+	pceToRoast := productCritiqueExit.To(roastCode, "code roast")
+	productCritiqueExit.Route(func(out productCritiqueExitOut, _ wf.Ctx) wf.Edge[ProductCritiqueExit] {
+		if out.SkipCodeRoast {
+			return pceToVerify
+		}
+		return pceToRoast
+	}, pceToVerify, pceToRoast)
 
 	// RoastCode -> FixDecision
 	roastCode.Exits(

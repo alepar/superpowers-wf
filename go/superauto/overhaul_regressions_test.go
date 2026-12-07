@@ -483,6 +483,11 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit report: %v", err)
 							}
+						case in.State == "ProductCritique":
+							out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit ProductCritique: %v", err)
+							}
 						}
 					}
 				}
@@ -1100,6 +1105,11 @@ func TestTaskWorkerAndRebaseFixUseTaskWorkdirWhileLandAndBuildUseIntegrationTree
 					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: out}); err != nil {
 						t.Fatalf("submit RebaseFix: %v", err)
 					}
+				case in.State == "ProductCritique":
+					out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
+					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: out}); err != nil {
+						t.Fatalf("submit ProductCritique: %v", err)
+					}
 				default:
 					t.Fatalf("unexpected agent state offer: %s", in.State)
 				}
@@ -1633,6 +1643,10 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 						if err := x.Answer(runID, in.State, "coordinator"); err != nil {
 							t.Fatalf("answer %s: %v", in.State, err)
 						}
+					case wf.InstructionRecovery:
+						if err := x.Recover(runID, in.Name, wf.RecoveryGiveUp); err != nil {
+							t.Fatalf("recover %s: %v", in.Name, err)
+						}
 					case wf.InstructionAgent:
 						switch {
 						case in.State == "Design":
@@ -1689,6 +1703,10 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 							out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done"})
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit TaskWorker: %v", err)
+							}
+						case strings.HasSuffix(in.State, "TaskRecover"):
+							if _, err := x.FailedAs(runID, in.Name, "fix recover blocked", wf.FailBlocked); err != nil {
+								t.Fatalf("FailedAs TaskRecover: %v", err)
 							}
 						case strings.HasSuffix(in.State, "RoastScoutRun"):
 							rnd := strings.TrimSpace(in.Inputs["ROUND"])
@@ -1784,6 +1802,11 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 							out, _ := json.Marshal(buildFallbackReport(verdicts, itemsMap, nil, nil, in.Inputs["SEAT_AGREEMENT"], false))
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit report: %v", err)
+							}
+						case in.State == "ProductCritique":
+							out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit ProductCritique: %v", err)
 							}
 						}
 					}
@@ -2042,6 +2065,11 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 					out, _ := json.Marshal(buildFallbackReport(verdicts, itemsMap, nil, nil, in.Inputs["SEAT_AGREEMENT"], false))
 					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 						t.Fatalf("submit report: %v", err)
+					}
+				case in.State == "ProductCritique":
+					out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
+					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+						t.Fatalf("submit ProductCritique: %v", err)
 					}
 				}
 			}
@@ -2389,6 +2417,11 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit DesignRefine: %v", err)
 							}
+						case in.State == "ProductCritique":
+							out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit ProductCritique: %v", err)
+							}
 						}
 					}
 				}
@@ -2615,6 +2648,15 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 								out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done"})
 								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 									t.Fatalf("submit TaskWorker: %v", err)
+								}
+							case in.State == "ProductCritique":
+								out, _ := json.Marshal(ProductCritiqueOutput{
+									Verdict: "pass",
+									Summary: "Exercised built artifact end-to-end and verified output.",
+									Defects: []ProductDefect{},
+								})
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+									t.Fatalf("submit ProductCritique: %v", err)
 								}
 							}
 						}
@@ -2878,6 +2920,15 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 								out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done"})
 								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 									t.Fatalf("submit TaskWorker: %v", err)
+								}
+							case in.State == "ProductCritique":
+								out, _ := json.Marshal(ProductCritiqueOutput{
+									Verdict: "pass",
+									Summary: "Exercised built artifact end-to-end and verified output.",
+									Defects: []ProductDefect{},
+								})
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+									t.Fatalf("submit ProductCritique: %v", err)
 								}
 							}
 						}

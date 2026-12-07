@@ -329,6 +329,12 @@ func TestDesignTrimUnavailableContinuesWithoutStalePlan(t *testing.T) {
 				}
 				continue
 			}
+			if in.Kind == wf.InstructionRecovery {
+				if err := x.(*wf.Engine).Recover(runID, in.Name, wf.RecoveryGiveUp); err != nil {
+					t.Fatalf("recover %s: %v", in.Name, err)
+				}
+				continue
+			}
 			if in.Kind != wf.InstructionAgent {
 				t.Fatalf("unexpected instruction %v in %s", in.Kind, in.State)
 			}

@@ -150,18 +150,27 @@ func sanitizeTaskSlug(id string) string {
 	return s + "-" + hex.EncodeToString(sum[:3])
 }
 
+type taskRecoverPrepOut struct {
+	FailureContext string `json:"failureContext"`
+}
+
 // taskWorkerChild builds the "task-worker" SpawnGraph template:
-// TaskPrepare (Compute) -> TaskWorker (Agent, TierStandard).
+// TaskPrepare (Compute) -> TaskWorker (Agent, TierStandard) -> bounded
+// TaskRecover (Agent, TierStrong, max 1 visit) on worker failure/block.
 func taskWorkerChild() *wf.Def {
 	type (
 		TaskPrepare        struct{}
 		TaskWorker         struct{}
+		TaskRecoverPrep    struct{}
+		TaskRecover        struct{}
 		TaskWorkerDone     struct{}
 		TaskWorkerConflict struct{}
 		TaskWorkerFailed   struct{}
 	)
 	d := wf.New("task-worker")
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
+
+	recoverRan := d.Counter("recoverRan")
 
 	tipObs := git.RevParse("{integrationTree}", "refs/heads/{integrationBranch}")
 	prepare := wf.NewCompute[TaskPrepare](d, func(c wf.Ctx) (TaskPrepareOut, error) {
@@ -193,7 +202,15 @@ func taskWorkerChild() *wf.Def {
 		}, nil
 	}).Observes(tipObs)
 
-	worker := wf.NewAgent[TaskWorker, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
+	worker := wf.NewAgent[TaskWorker, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).GitAuthority(GitAuthorityFor())
+	recoverPrep := wf.NewCompute[TaskRecoverPrep](d, func(c wf.Ctx) (taskRecoverPrepOut, error) {
+		cause := strings.TrimSpace(wf.BlockedCause(c))
+		if cause == "" {
+			cause = "TaskWorker exhausted its attempts without submitting a passing commit."
+		}
+		return taskRecoverPrepOut{FailureContext: truncateTail(cause, 3000)}, nil
+	})
+	recoverAgent := wf.NewAgent[TaskRecover, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor())
 	done := wf.NewTerminal[TaskWorkerDone](d, wf.Success)
 	tConflict := wf.NewTerminal[TaskWorkerConflict](d, wf.Stopped)
 	failed := wf.NewTerminal[TaskWorkerFailed](d, wf.Stopped)
@@ -248,9 +265,11 @@ func taskWorkerChild() *wf.Def {
 			wf.Untrusted("SUITE_COMMAND", wf.OutField(prepare, "suiteCommand")),
 			wf.OptionalInput(wf.Untrusted("BUILD_COMMAND", wf.OutField(prepare, "buildCommand"))),
 			wf.OptionalInput(wf.Untrusted("RESEARCH_DOSSIER_PATH", wf.OutField(prepare, "researchDossier"))),
+			wf.ModelClass(),
 		),
-		wf.Attempts(2, worker.To(failed, "task worker exhausted")).
-			OnClass(wf.Blocked, worker.To(failed, "task worker blocked")),
+		wf.Attempts(2, worker.To(recoverPrep, "task worker exhausted: attempt recovery")).
+			OnClass(wf.Blocked, worker.To(recoverPrep, "task worker blocked: attempt recovery")).
+			NoRecovery(),
 		outputCheck, commitCheck,
 	)
 
@@ -263,10 +282,56 @@ func taskWorkerChild() *wf.Def {
 		return toDone
 	}, toDone, toConflict)
 
+	recoverPrep.Retry(wf.Attempts(1, recoverPrep.To(failed, "task recover prep failed")))
+	recoverPrep.Then(recoverPrep.To(recoverAgent, "recover context ready").With(recoverRan.Inc()))
+
+	wf.MaxVisits(wf.Const(1), recoverAgent.To(failed, "task recover limit reached"))
+	recoverAgent.Spec(
+		tieredPromptTemplate(
+			taskState(d, "TaskRecover"),
+			SkillPrompt("super-code/task-recover-prompt.tmpl.md"),
+			wf.Label("TASK_ID", wf.OutField(prepare, "taskId")),
+			wf.OptionalInput(wf.As("TASK_TITLE", wf.OutField(prepare, "title"))),
+			wf.OptionalInput(wf.As("TASK_GOAL", wf.OutField(prepare, "goal"))),
+			wf.OptionalInput(wf.As("TASK_PATHS", wf.OutField(prepare, "pathsText"))),
+			wf.OptionalInput(wf.As("FINDINGS_SUMMARY", wf.OutField(prepare, "findingsSummary"))),
+			wf.OptionalInput(wf.As("STEP_BACK_GUIDANCE", wf.OutField(prepare, "stepBackGuidance"))),
+			wf.BoundPath("SPEC_PATH", "{specPath}"),
+			wf.BoundPath("WORKTREE", "{worktree}"),
+			wf.BoundBranch("BRANCH", "{branch}"),
+			wf.BoundCommit("BASE_SHA", "{baseSha}"),
+			wf.Untrusted("SUITE_COMMAND", wf.OutField(prepare, "suiteCommand")),
+			wf.OptionalInput(wf.Untrusted("BUILD_COMMAND", wf.OutField(prepare, "buildCommand"))),
+			wf.OptionalInput(wf.Untrusted("RESEARCH_DOSSIER_PATH", wf.OutField(prepare, "researchDossier"))),
+			wf.Untrusted("FAILURE_CONTEXT", wf.OutField(recoverPrep, "failureContext")),
+			wf.LastRefusal(),
+			wf.ModelClass(),
+		),
+		wf.Attempts(2, recoverAgent.To(failed, "task recover exhausted")).
+			OnClass(wf.Blocked, recoverAgent.To(failed, "task recover blocked")),
+		outputCheck, commitCheck,
+	)
+
+	recoverToDone := recoverAgent.To(done, "task recover submitted")
+	recoverToConflict := recoverAgent.To(tConflict, "task recover reported requirement conflict")
+	recoverAgent.Route(func(o TaskWorkerOutput, _ wf.Ctx) wf.Edge[TaskRecover] {
+		if o.RequirementConflict != nil {
+			return recoverToConflict
+		}
+		return recoverToDone
+	}, recoverToDone, recoverToConflict)
+
+	activeWorkerOut := func(c wf.Ctx) TaskWorkerOutput {
+		if c.Count(recoverRan) > 0 {
+			return wf.OutputOf(c, recoverAgent)
+		}
+		return wf.OutputOf(c, worker)
+	}
+
 	wf.Yield(done, func(c wf.Ctx) TaskWorkerResult {
 		in := wf.InputOf[TaskWorkerInput](c)
 		prep := wf.ComputedOf(c, prepare)
-		out := wf.OutputOf(c, worker)
+		out := activeWorkerOut(c)
 		return TaskWorkerResult{
 			TaskID:            in.TaskID,
 			Status:            TaskWorkerCompletedStatus,
@@ -283,7 +348,7 @@ func taskWorkerChild() *wf.Def {
 	wf.Yield(tConflict, func(c wf.Ctx) TaskWorkerResult {
 		in := wf.InputOf[TaskWorkerInput](c)
 		prep := wf.ComputedOf(c, prepare)
-		out := wf.OutputOf(c, worker)
+		out := activeWorkerOut(c)
 		return TaskWorkerResult{
 			TaskID:              in.TaskID,
 			Status:              TaskRequirementConflictStatus,
@@ -419,7 +484,7 @@ fi`
 
 	removeWorktree := wf.NewCompute[RemoveWorktree](d, func(wf.Ctx) (bool, error) { return true, nil })
 
-	rebaseFix = wf.NewAgent[RebaseFix, RebaseFixOutput](d).Dispatch(wf.ModelTier(wf.TierStandard)).GitAuthority(GitAuthorityFor())
+	rebaseFix = wf.NewAgent[RebaseFix, RebaseFixOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).GitAuthority(GitAuthorityFor())
 	landInfraGate := wf.NewGate[LandInfraGate, LandInfraAnswer](
 		d,
 		"Landing hit a git infrastructure or sandbox error. Fix the repository or sandbox permissions and choose retry, or abort landing this task.",

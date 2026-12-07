@@ -1,6 +1,6 @@
 {
  "definition": "superdesign",
- "hash": "sha256:1963aa1c82b0e786",
+ "hash": "sha256:1c47b664b524aec2",
  "agents": {
   "total": 12,
   "noStub": 0,
@@ -68,10 +68,10 @@
    ]
   },
   {
-   "edge": "superdesign/DesignTrimRoute/edge[1]",
+   "edge": "superdesign/DesignTrimRoute/edge[0]",
    "from": "superdesign/DesignTrimRoute",
-   "to": "DesignRoastResearch",
-   "label": "design roast with research",
+   "to": "DesignRoast",
+   "label": "design roast",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 4,

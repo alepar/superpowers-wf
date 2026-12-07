@@ -118,6 +118,12 @@ func TestPerFindingPanelsTwelveFindingsSynthetic(t *testing.T) {
 				ended = true
 				break
 			}
+			if in.Kind == wf.InstructionRecovery {
+				if rerr := x.Recover(runID, in.Name, wf.RecoveryGiveUp); rerr != nil {
+					t.Fatalf("recover %s: %v", in.Name, rerr)
+				}
+				continue
+			}
 			if in.Kind != wf.InstructionAgent {
 				continue
 			}
@@ -532,6 +538,12 @@ func TestSingleJudgeAndDeepPanelModes(t *testing.T) {
 					break
 				}
 				for _, in := range ins {
+					if in.Kind == wf.InstructionRecovery {
+						if rerr := x.Recover(runID, in.Name, wf.RecoveryGiveUp); rerr != nil {
+							t.Fatalf("recover %s: %v", in.Name, rerr)
+						}
+						continue
+					}
 					if in.Kind != wf.InstructionAgent {
 						continue
 					}

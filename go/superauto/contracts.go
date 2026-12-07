@@ -14,13 +14,14 @@ import (
 
 // Options are the typed run options of superauto.
 type Options struct {
-	RequireObligation bool          `json:"requireObligation,omitempty"`
-	Autonomous        bool          `json:"autonomous"`
-	PlanOneShot       bool          `json:"planOneShot"`
-	SkipPlanRoast     bool          `json:"skipPlanRoast"`
-	SkipCodeRoast     bool          `json:"skipCodeRoast"`
-	Scouts            ScoutFamilies `json:"scouts,omitempty"`
-	RunBrief          bool          `json:"runBrief,omitempty"`
+	RequireObligation   bool          `json:"requireObligation,omitempty"`
+	Autonomous          bool          `json:"autonomous"`
+	PlanOneShot         bool          `json:"planOneShot"`
+	SkipPlanRoast       bool          `json:"skipPlanRoast"`
+	SkipCodeRoast       bool          `json:"skipCodeRoast"`
+	SkipProductCritique bool          `json:"skipProductCritique,omitempty"`
+	Scouts              ScoutFamilies `json:"scouts,omitempty"`
+	RunBrief            bool          `json:"runBrief,omitempty"`
 }
 
 // ScoutFamilies selects which model families run roast scouts.
@@ -383,6 +384,31 @@ const (
 	CodeBlockedOutcome CodeOutcome = "blocked"
 	CodeStalledOutcome CodeOutcome = "stalled"
 )
+
+// ProductDefect is one concrete, observable end-product defect found by
+// exercising the built artifact end-to-end.
+type ProductDefect struct {
+	Severity    RoastSeverity            `json:"severity" pattern:"^(Blocking|Should-fix|Nit)$" description:"Defect severity: Blocking, Should-fix, or Nit."`
+	Area        string                   `json:"area" maxlen:"200" description:"Short product area or user workflow affected."`
+	Observed    string                   `json:"observed" maxlen:"2000" description:"Concrete behavior observed when exercising the built artifact end-to-end."`
+	Expected    string                   `json:"expected" maxlen:"2000" description:"Expected behavior required by GOAL and its stated quality bar."`
+	FixGuidance string                   `json:"fixGuidance" maxlen:"2000" description:"Actionable guidance for fixing the defect in the implementation."`
+	Paths       []form.Of[form.RepoPath] `json:"paths,omitempty" description:"Optional repository-relative paths likely involved."`
+}
+
+// ProductCritiqueOutput is the typed output of ProductCritique.
+type ProductCritiqueOutput struct {
+	Verdict string          `json:"verdict" pattern:"^(pass|revise)$" description:"'pass' when the built artifact meets GOAL and its quality bar with no Blocking or Should-fix defects; 'revise' otherwise."`
+	Summary string          `json:"summary" maxlen:"4000" description:"Concrete summary of the end-to-end checks actually executed against the built artifact and overall assessment."`
+	Defects []ProductDefect `json:"defects" description:"Concrete observable end-product defects found; must be non-empty when verdict is 'revise'."`
+}
+
+// ProductPolishOutput is the typed output of ProductPolish.
+type ProductPolishOutput struct {
+	Head        string `json:"head" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$" description:"Full lowercase commit SHA on your polish branch."`
+	TestsPassed bool   `json:"testsPassed" description:"True only when the build (if configured), test suite, and end-to-end verification passed at head."`
+	Summary     string `json:"summary" maxlen:"4000" description:"Concise summary of defects fixed, tests updated, and end-to-end verification."`
+}
 
 // ---------------------------------------------------------------- finish contracts
 
