@@ -202,7 +202,7 @@ func taskWorkerChild() *wf.Def {
 		}, nil
 	}).Observes(tipObs)
 
-	worker := wf.NewAgent[TaskWorker, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).GitAuthority(GitAuthorityFor())
+	worker := wf.NewAgent[TaskWorker, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("code")
 	recoverPrep := wf.NewCompute[TaskRecoverPrep](d, func(c wf.Ctx) (taskRecoverPrepOut, error) {
 		cause := strings.TrimSpace(wf.BlockedCause(c))
 		if cause == "" {
@@ -210,7 +210,7 @@ func taskWorkerChild() *wf.Def {
 		}
 		return taskRecoverPrepOut{FailureContext: truncateTail(cause, 3000)}, nil
 	})
-	recoverAgent := wf.NewAgent[TaskRecover, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor())
+	recoverAgent := wf.NewAgent[TaskRecover, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("code")
 	done := wf.NewTerminal[TaskWorkerDone](d, wf.Success)
 	tConflict := wf.NewTerminal[TaskWorkerConflict](d, wf.Stopped)
 	failed := wf.NewTerminal[TaskWorkerFailed](d, wf.Stopped)
@@ -484,7 +484,7 @@ fi`
 
 	removeWorktree := wf.NewCompute[RemoveWorktree](d, func(wf.Ctx) (bool, error) { return true, nil })
 
-	rebaseFix = wf.NewAgent[RebaseFix, RebaseFixOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).GitAuthority(GitAuthorityFor())
+	rebaseFix = wf.NewAgent[RebaseFix, RebaseFixOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("code")
 	landInfraGate := wf.NewGate[LandInfraGate, LandInfraAnswer](
 		d,
 		"Landing hit a git infrastructure or sandbox error. Fix the repository or sandbox permissions and choose retry, or abort landing this task.",

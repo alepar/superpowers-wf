@@ -150,8 +150,8 @@ func SuperDesign() *wf.Def {
 	})
 	wf.DoneWhen(workspace, git.WorktreeList("{repo}"), "integration worktree already listed")
 
-	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor())
-	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor())
+	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
+	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
 	designTrimPrep := wf.NewCompute[DesignTrimPrep](d, func(c wf.Ctx) (designTrimPrepOut, error) {
 		afterRefine := c.Count(designRefineDone) > 0
 		plan := wf.OutputOf(c, design)
@@ -160,7 +160,7 @@ func SuperDesign() *wf.Def {
 		}
 		return buildDesignTrimPrep(plan, afterRefine, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
 	})
-	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable())
+	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).Labels("design")
 	trimStagedSpecObs := observeDesignTrimSpec()
 	designTrimPromote := wf.NewCompute[DesignTrimPromote](d, func(c wf.Ctx) (designTrimPromoteOut, error) {
 		stagedRes, stagedErr := wf.Observed(c, trimStagedSpecObs)
@@ -215,7 +215,7 @@ func SuperDesign() *wf.Def {
 			Options:     wf.OptionsOf(c, opts),
 		}
 	}
-	designRoast := wf.NewSub[DesignRoast](d, roastChild, designRoastInput)
+	designRoast := wf.NewSub[DesignRoast](d, roastChild, designRoastInput).Labels("roast", "roast-design")
 	var designRoastR *wf.Sub[DesignRoastResearch, RoastInput, RoastResult]
 	var dossierMerge *wf.Compute[DossierMerge, researchDossierOut]
 	designRoastGate := wf.NewCompute[DesignRoastGate](d, func(c wf.Ctx) (designRoastGateOut, error) {
@@ -546,7 +546,7 @@ func SuperRoast() *wf.Def {
 			NFR:         p.NFR,
 			Options:     wf.OptionsOf(c, opts),
 		}
-	})
+	}).Labels("roast")
 
 	done := wf.NewTerminal[Done](d, wf.Success)
 	done.PartialWhen(func(c wf.Ctx) bool {

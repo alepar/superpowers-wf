@@ -727,7 +727,7 @@ func researchDocChild() *wf.Def {
 	prep := wf.NewCompute[ResearchDocPrep](d, func(c wf.Ctx) (researchWorkerPrep, error) {
 		return prepResearchWorker(wf.InputOf[ResearchWorkerInput](c)), nil
 	})
-	worker := wf.NewAgent[ResearchDocWorker, ResearchFinding](d).Dispatch(wf.ModelTier(wf.TierStandard))
+	worker := wf.NewAgent[ResearchDocWorker, ResearchFinding](d).Dispatch(wf.ModelTier(wf.TierStandard)).Labels("research")
 	done := wf.NewTerminal[ResearchDocDone](d, wf.Success)
 	failed := wf.NewTerminal[ResearchDocFailed](d, wf.Stopped)
 
@@ -771,7 +771,7 @@ func researchSpikeChild() *wf.Def {
 		}
 		return p, nil
 	})
-	worker := wf.NewAgent[SpikeWorker, ResearchFinding](d).Dispatch(wf.ModelTier(wf.TierStandard))
+	worker := wf.NewAgent[SpikeWorker, ResearchFinding](d).Dispatch(wf.ModelTier(wf.TierStandard)).Labels("research")
 	cleanup := wf.NewCompute[SpikeCleanup](d, func(c wf.Ctx) (ResearchFinding, error) {
 		p := prepResearchWorker(wf.InputOf[ResearchWorkerInput](c))
 		if f := wf.OutputOf(c, worker); f.ID != "" {
@@ -969,7 +969,7 @@ type researchStages struct {
 // (items == [] -> design | ResearchGraph -> DossierCompile -> design). Every
 // failure routes to design without research: research never blocks a design.
 func addResearchTriage[PF any](d *wf.Def, preflight *wf.Compute[PF, preflightInfo], goalP, nfrP, slugP wf.Param, design wf.State) researchStages {
-	triage := wf.NewAgent[ResearchTriage, ResearchTriageOut](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	triage := wf.NewAgent[ResearchTriage, ResearchTriageOut](d).Dispatch(wf.ModelTier(wf.TierStrong)).Labels("design", "research")
 	graph := wf.NewSpawnGraph[ResearchGraph](d, func(c wf.Ctx) (wf.GraphSpec, error) {
 		pf := wf.ComputedOf(c, preflight)
 		return buildResearchGraph(wf.OutputOf(c, triage).Items, c.Param(slugP), pf.BaseCommit, strings.TrimSpace(c.Param(goalP))), nil
@@ -978,7 +978,8 @@ func addResearchTriage[PF any](d *wf.Def, preflight *wf.Compute[PF, preflightInf
 		Template("research-spike", researchSpikeChild()).
 		Bounds(wf.GraphBounds{MaxNodes: maxResearchCap + 2, MaxDepth: 2, MaxExpandRounds: 2}).
 		Parallel(4).
-		OnSiblingFailure(wf.ContinueSiblings)
+		OnSiblingFailure(wf.ContinueSiblings).
+		Labels("design", "research")
 	compile := wf.NewCompute[DossierCompile](d, func(c wf.Ctx) (researchDossierOut, error) {
 		dossier := compileDossier(wf.OutputOf(c, triage).Items, wf.GraphJoined(c, graph))
 		return dossierOut(dossier, len(dossier.Items)), nil
@@ -1047,7 +1048,7 @@ func researchRoastInput(in RoastInput, pf preflightInfo, triage researchDossierO
 func addResearchRoast[PF any](d *wf.Def, roastChild wf.Child[RoastInput, RoastResult], preflight *wf.Compute[PF, preflightInfo], stages researchStages, base func(wf.Ctx) RoastInput, exit, gate wf.State) (*wf.Sub[DesignRoastResearch, RoastInput, RoastResult], *wf.Compute[DossierMerge, researchDossierOut]) {
 	roast := wf.NewSub[DesignRoastResearch](d, roastChild, func(c wf.Ctx) RoastInput {
 		return researchRoastInput(base(c), wf.ComputedOf(c, preflight), wf.ComputedOf(c, stages.compile))
-	})
+	}).Labels("roast", "roast-design")
 	merge := wf.NewCompute[DossierMerge](d, func(c wf.Ctx) (researchDossierOut, error) {
 		r := wf.ChildResult(c, roast)
 		out := dossierOut(mergeDossier(wf.ComputedOf(c, stages.compile).Dossier, r.Research), len(r.Research))

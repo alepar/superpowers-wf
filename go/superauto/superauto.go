@@ -280,8 +280,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	wf.DoneWhen(workspace, git.WorktreeList("{repo}"), "integration worktree already listed")
 
 	// 3. Design (Agent, TierStrong) and DesignTrim (independent reverse-coverage pass)
-	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor())
-	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor())
+	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
+	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
 	designTrimPrep := wf.NewCompute[DesignTrimPrep](d, func(c wf.Ctx) (designTrimPrepOut, error) {
 		afterRefine := c.Count(designRefineDone) > 0
 		plan := wf.OutputOf(c, design)
@@ -290,7 +290,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		return buildDesignTrimPrep(plan, afterRefine, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
 	})
-	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable())
+	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).Labels("design")
 	trimStagedSpecObs := observeDesignTrimSpec()
 	designTrimPromote := wf.NewCompute[DesignTrimPromote](d, func(c wf.Ctx) (designTrimPromoteOut, error) {
 		stagedRes, stagedErr := wf.Observed(c, trimStagedSpecObs)
@@ -347,7 +347,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			Options:     wf.OptionsOf(c, opts),
 		}
 	}
-	designRoast := wf.NewSub[DesignRoast](d, roastChild, designRoastInput)
+	designRoast := wf.NewSub[DesignRoast](d, roastChild, designRoastInput).Labels("roast", "roast-design")
 	var designRoastR *wf.Sub[DesignRoastResearch, RoastInput, RoastResult]
 	var dossierMerge *wf.Compute[DossierMerge, researchDossierOut]
 	designRoastGate := wf.NewCompute[DesignRoastGate](d, func(c wf.Ctx) (designRoastGateOut, error) {
@@ -418,7 +418,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		Bounds(wf.GraphBounds{MaxNodes: 2*MaxTaskNodes + 20, MaxDepth: 2*MaxTaskDepth + 2, MaxExpandRounds: MaxTaskNodes + 4}).
 		Parallel(16).
 		OnSiblingFailure(wf.ContinueSiblings).
-		OnNodeSettled(onTaskNodeSettled)
+		OnNodeSettled(onTaskNodeSettled).
+		Labels("code")
 
 	taskGraphExit := wf.NewCompute[TaskGraphExit](d, func(c wf.Ctx) (taskGraphSummary, error) {
 		return summarizeTaskGraph(wf.GraphJoined(c, taskGraph)), nil
@@ -446,7 +447,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		return out, nil
 	})
-	productCritique = wf.NewAgent[ProductCritique, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	productCritique = wf.NewAgent[ProductCritique, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStrong)).Labels("code", "critique")
 	polishBaseObs := git.RevParse("{integrationWorktree}", "refs/heads/{integrationBr}")
 	productPolishPrep := wf.NewCompute[ProductPolishPrep](d, func(c wf.Ctx) (productPolishPrepOut, error) {
 		pf := wf.ComputedOf(c, preflight)
@@ -477,7 +478,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			DefectsSummary:  formatProductDefects(crit.Defects),
 		}, nil
 	}).Observes(polishBaseObs)
-	productPolish = wf.NewAgent[ProductPolish, ProductPolishOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).GitAuthority(GitAuthorityFor())
+	productPolish = wf.NewAgent[ProductPolish, ProductPolishOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("code", "critique")
 	productPolishLand := wf.NewCompute[ProductPolishLand](d, func(c wf.Ctx) (productPolishLandOut, error) {
 		pf := wf.ComputedOf(c, preflight)
 		prep := wf.ComputedOf(c, productPolishPrep)
@@ -521,7 +522,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			NFR:         pf.NFR,
 			Options:     wf.OptionsOf(c, opts),
 		}
-	})
+	}).Labels("roast", "roast-code")
 
 	// 8. FixDecision (Compute)
 	fixDecision := wf.NewCompute[FixDecision](d, func(c wf.Ctx) (fixDecisionOut, error) {
@@ -596,7 +597,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	})
 
 	// 9. StepBack (conditional max 1/run, Agent, TierStrong)
-	stepBack := wf.NewAgent[StepBack, stepBackAdvice](d).Dispatch(wf.ModelTier(wf.TierStrong))
+	stepBack := wf.NewAgent[StepBack, stepBackAdvice](d).Dispatch(wf.ModelTier(wf.TierStrong)).Labels("code")
 
 	// 10. FixTasks (wf.SpawnGraph)
 	fixTasks := wf.NewSpawnGraph[FixTasks](d, func(c wf.Ctx) (wf.GraphSpec, error) {
@@ -624,7 +625,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		Bounds(wf.GraphBounds{MaxNodes: 2 * MaxJudgeCap, MaxDepth: 6, MaxExpandRounds: MaxJudgeCap + 2}).
 		Parallel(16).
 		OnSiblingFailure(wf.ContinueSiblings).
-		OnNodeSettled(onTaskNodeSettled)
+		OnNodeSettled(onTaskNodeSettled).
+		Labels("code")
 
 	fixTasksExit := wf.NewCompute[FixTasksExit](d, func(c wf.Ctx) (taskGraphSummary, error) {
 		return summarizeTaskGraph(wf.GraphJoined(c, fixTasks)), nil
@@ -653,7 +655,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			NFR:            pf.NFR,
 			Options:        o,
 		}
-	})
+	}).Labels("roast", "roast-code")
 
 	// 11. VerifySuite (Detached Command) + optional VerifyBuild at tip.
 	verifySuite := shell.Command[VerifySuite](d, shell.Run("bash", "-c", `bash -c "$1"`, "verify-suite", "{suite-command}").In("{integrationWorktree}")).
