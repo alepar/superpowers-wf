@@ -1,18 +1,20 @@
 {{#section pr}}
+{{#shared}}
 # PR scout prompt
 
-Review the code change below through the **{{LANE_NAME}}** lens and return concrete,
+Review the code change below through your assigned lens and return concrete,
 evidence-backed findings matching the Output Contract. Do not assign severity — dedupe and
 judge panels determine severity downstream. Your role is read-only.
 
 ## Review target
 
-- Lane: {{LANE_NAME}}
-- Late round: {{LATE_ROUND}}
-
 ### Round
 
 {{@json ROUND}}
+
+{{#if LATE_ROUND}}
+This is a late round (round 2+).
+{{/if}}
 
 {{#if present BASE_SHA}}
 ### Base commit
@@ -37,14 +39,6 @@ judge panels determine severity downstream. Your role is read-only.
 
 {{DIFF_EXCLUDES}}
 {{/if}}
-
-### Lane focus
-
-{{LANE_FOCUS}}
-
-### Lane checklist
-
-{{LANE_CHECKLIST}}
 
 {{#if present PRIOR_REPORT}}
 ### Prior report
@@ -78,40 +72,17 @@ judge panels determine severity downstream. Your role is read-only.
 
 ## Boundaries
 
-- Read-only: never edit repository files, commit, push, or run `bd` commands. Use
-  {{SCRATCH}} only for temporary files if needed.
+- Read-only: never edit repository files, commit, push, or run `bd` commands. Use your
+  assigned scratch directory only for temporary files if needed.
 - Finish with the printed engine submission command under Submission.
 
-{{> scratch}}
-
 {{@contract}}
+{{/shared}}
 
-{{@inputs}}
-
-{{@submission}}
-{{/section}}
-
-{{#section design}}
-# Design scout prompt
-
-Review the design specification below through the **{{LANE_NAME}}** lens and
-return concrete, evidence-backed findings matching the Output Contract. Do not assign
-severity — dedupe and judge panels determine severity downstream. Your role is read-only.
-
-## Review target
+## Your lane
 
 - Lane: {{LANE_NAME}}
 - Late round: {{LATE_ROUND}}
-
-### Round
-
-{{@json ROUND}}
-
-{{#if present SPEC_PATH}}
-### Specification
-
-{{SPEC_PATH}}
-{{/if}}
 
 ### Lane focus
 
@@ -120,6 +91,37 @@ severity — dedupe and judge panels determine severity downstream. Your role is
 ### Lane checklist
 
 {{LANE_CHECKLIST}}
+
+{{> scratch}}
+
+{{@inputs}}
+
+{{@submission}}
+{{/section}}
+
+{{#section design}}
+{{#shared}}
+# Design scout prompt
+
+Review the design specification below through your assigned lens and
+return concrete, evidence-backed findings matching the Output Contract. Do not assign
+severity — dedupe and judge panels determine severity downstream. Your role is read-only.
+
+## Review target
+
+### Round
+
+{{@json ROUND}}
+
+{{#if LATE_ROUND}}
+This is a late round (round 2+).
+{{/if}}
+
+{{#if present SPEC_PATH}}
+### Specification
+
+{{SPEC_PATH}}
+{{/if}}
 
 {{#if present PRIOR_REPORT}}
 ### Prior report
@@ -141,8 +143,6 @@ severity — dedupe and judge panels determine severity downstream. Your role is
 
 {{#if present RESEARCH_MODE}}
 ### Research verification
-
-Research mode: {{RESEARCH_MODE}}
 
 This roast also records what the design rests on that nobody verified. When the spec relies on
 an outside API, library behavior, runtime invariant or protocol, or picks one of several major
@@ -193,13 +193,30 @@ item the spec leans on is fair game.
 
 ## Boundaries
 
-- Read-only: never edit repository files, commit, push, or run `bd` commands. Use
-  {{SCRATCH}} only for temporary files if needed.
+- Read-only: never edit repository files, commit, push, or run `bd` commands. Use your
+  assigned scratch directory only for temporary files if needed.
 - Finish with the printed engine submission command under Submission.
 
-{{> scratch}}
-
 {{@contract}}
+{{/shared}}
+
+## Your lane
+
+- Lane: {{LANE_NAME}}
+- Late round: {{LATE_ROUND}}
+{{#if present RESEARCH_MODE}}
+- Research mode: {{RESEARCH_MODE}}
+{{/if}}
+
+### Lane focus
+
+{{LANE_FOCUS}}
+
+### Lane checklist
+
+{{LANE_CHECKLIST}}
+
+{{> scratch}}
 
 {{@inputs}}
 

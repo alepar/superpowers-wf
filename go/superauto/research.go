@@ -727,7 +727,7 @@ func researchDocChild() *wf.Def {
 	prep := wf.NewCompute[ResearchDocPrep](d, func(c wf.Ctx) (researchWorkerPrep, error) {
 		return prepResearchWorker(wf.InputOf[ResearchWorkerInput](c)), nil
 	})
-	worker := wf.NewAgent[ResearchDocWorker, ResearchFinding](d).Dispatch(wf.ModelTier(wf.TierStandard)).Labels("research")
+	worker := wf.NewAgent[ResearchDocWorker, ResearchFinding](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Network()).Labels("research")
 	done := wf.NewTerminal[ResearchDocDone](d, wf.Success)
 	failed := wf.NewTerminal[ResearchDocFailed](d, wf.Stopped)
 
@@ -771,7 +771,7 @@ func researchSpikeChild() *wf.Def {
 		}
 		return p, nil
 	})
-	worker := wf.NewAgent[SpikeWorker, ResearchFinding](d).Dispatch(wf.ModelTier(wf.TierStandard)).Labels("research")
+	worker := wf.NewAgent[SpikeWorker, ResearchFinding](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell()).Labels("research")
 	cleanup := wf.NewCompute[SpikeCleanup](d, func(c wf.Ctx) (ResearchFinding, error) {
 		p := prepResearchWorker(wf.InputOf[ResearchWorkerInput](c))
 		if f := wf.OutputOf(c, worker); f.ID != "" {

@@ -12,11 +12,12 @@ import (
 // any unset design-roast / code-roast phase; on superroast it defaults to standard.
 const DepthParam = "depth"
 
-// DesignRoastParam and CodeRoastParam select per-phase roast depth (off|quick|standard|deep).
+// DesignRoastParam, CodeRoastParam, and ProductCritiqueParam select per-phase depth (off|quick|standard|deep).
 const (
-	DesignRoastParam = "design-roast"
-	CodeRoastParam   = "code-roast"
-	DesignModeParam  = "design-mode"
+	DesignRoastParam     = "design-roast"
+	CodeRoastParam       = "code-roast"
+	ProductCritiqueParam = "product-critique"
+	DesignModeParam      = "design-mode"
 )
 
 // RoastDepth selects how many roast rounds and judges per finding a run uses.
@@ -32,10 +33,11 @@ const (
 // DefaultDepth is the roast depth when superroast names none.
 const DefaultDepth = DepthStandard
 
-// Default phase roast depths for superauto, supercode, and superdesign.
+// Default phase roast/critique depths for superauto, supercode, and superdesign.
 const (
-	DefaultDesignRoast = DepthStandard
-	DefaultCodeRoast   = DepthQuick
+	DefaultDesignRoast     = DepthStandard
+	DefaultCodeRoast       = DepthStandard
+	DefaultProductCritique = DepthStandard
 )
 
 // DesignMode selects whether the design phase runs autonomously or pauses at DesignGate.
@@ -54,13 +56,14 @@ type DepthConfig struct {
 	Depth          RoastDepth `json:"depth"`
 	MaxRoastRounds int        `json:"maxRoastRounds"`
 	SingleJudge    bool       `json:"singleJudge"`
+	SingleScout    bool       `json:"singleScout,omitempty"`
 	Off            bool       `json:"off,omitempty"`
 }
 
 var depthParamSpec = wf.ParamSpec{
 	Name:   DepthParam,
 	Value:  string(DefaultDepth),
-	Source: "roast depth and judge panel size: quick (1 round, 1 judge), standard (2 rounds, 1 judge), deep (3 rounds, 3-judge panel)",
+	Source: "roast depth and judge panel size: quick (1 round, 1 combined scout, 1 judge), standard (1 round, full lane scouts, 1 judge), deep (3 rounds, 3-judge panel)",
 }
 
 var depthShorthandParamSpec = wf.ParamSpec{
@@ -73,7 +76,7 @@ var depthShorthandParamSpec = wf.ParamSpec{
 var designRoastParamSpec = wf.ParamSpec{
 	Name:   DesignRoastParam,
 	Value:  string(DefaultDesignRoast),
-	Source: "design roast depth: off, quick (1 judge), standard (1-judge ground, single pass), or deep (3-judge panel); inherits --param depth when unset",
+	Source: "design roast depth: off, quick (1 combined scout, 1 judge), standard (full lenses, 1-judge ground, single pass), or deep (3-judge panel); inherits --param depth when unset",
 	Derive: func(rc wf.RunContext) (string, error) {
 		if v := strings.TrimSpace(rc.Params[DepthParam]); v != "" {
 			return v, nil
@@ -85,12 +88,31 @@ var designRoastParamSpec = wf.ParamSpec{
 var codeRoastParamSpec = wf.ParamSpec{
 	Name:   CodeRoastParam,
 	Value:  string(DefaultCodeRoast),
-	Source: "code roast depth: off, quick (max 1 round, 1 judge), standard (max 2 rounds, 1 judge), or deep (max 3 rounds, 3-judge panel); inherits --param depth when unset",
+	Source: "code roast depth: off, quick (1 round, 1 combined scout, 1 judge, StepBack on overlap), standard (1 round, full lane scouts, 1 judge, StepBack on overlap), or deep (max 3 rounds, 3-judge panel); inherits --param depth when unset",
 	Derive: func(rc wf.RunContext) (string, error) {
 		if v := strings.TrimSpace(rc.Params[DepthParam]); v != "" {
 			return v, nil
 		}
 		return string(DefaultCodeRoast), nil
+	},
+}
+
+// ProductCritiqueConfig is the resolved configuration for ProductCritique.
+type ProductCritiqueConfig struct {
+	Depth     RoastDepth `json:"depth"`
+	MaxRounds int        `json:"maxRounds"`
+	Off       bool       `json:"off,omitempty"`
+}
+
+var productCritiqueParamSpec = wf.ParamSpec{
+	Name:   ProductCritiqueParam,
+	Value:  string(DefaultProductCritique),
+	Source: "product critique depth: off, quick (1 round, human UX), standard (max 2 rounds, blinded first-time user), or deep (max 2 rounds, blinded user + captured artifacts); inherits --param depth when unset",
+	Derive: func(rc wf.RunContext) (string, error) {
+		if v := strings.TrimSpace(rc.Params[DepthParam]); v != "" {
+			return v, nil
+		}
+		return string(DefaultProductCritique), nil
 	},
 }
 
@@ -108,11 +130,11 @@ func ParseDepth(s string) (DepthConfig, error) {
 	}
 	switch RoastDepth(v) {
 	case DepthQuick:
-		return DepthConfig{Depth: DepthQuick, MaxRoastRounds: 1, SingleJudge: true}, nil
+		return DepthConfig{Depth: DepthQuick, MaxRoastRounds: 1, SingleJudge: true, SingleScout: true}, nil
 	case DepthStandard:
-		return DepthConfig{Depth: DepthStandard, MaxRoastRounds: 2, SingleJudge: true}, nil
+		return DepthConfig{Depth: DepthStandard, MaxRoastRounds: 1, SingleJudge: true, SingleScout: false}, nil
 	case DepthDeep:
-		return DepthConfig{Depth: DepthDeep, MaxRoastRounds: 3, SingleJudge: false}, nil
+		return DepthConfig{Depth: DepthDeep, MaxRoastRounds: 3, SingleJudge: false, SingleScout: false}, nil
 	default:
 		return DepthConfig{}, fmt.Errorf("depth %q: want quick, standard, or deep", s)
 	}
@@ -127,11 +149,11 @@ func parsePhaseRoast(name, s string, def RoastDepth) (DepthConfig, error) {
 	case DepthOff:
 		return DepthConfig{Depth: DepthOff, MaxRoastRounds: 0, SingleJudge: true, Off: true}, nil
 	case DepthQuick:
-		return DepthConfig{Depth: DepthQuick, MaxRoastRounds: 1, SingleJudge: true}, nil
+		return DepthConfig{Depth: DepthQuick, MaxRoastRounds: 1, SingleJudge: true, SingleScout: true}, nil
 	case DepthStandard:
-		return DepthConfig{Depth: DepthStandard, MaxRoastRounds: 2, SingleJudge: true}, nil
+		return DepthConfig{Depth: DepthStandard, MaxRoastRounds: 1, SingleJudge: true, SingleScout: false}, nil
 	case DepthDeep:
-		return DepthConfig{Depth: DepthDeep, MaxRoastRounds: 3, SingleJudge: false}, nil
+		return DepthConfig{Depth: DepthDeep, MaxRoastRounds: 3, SingleJudge: false, SingleScout: false}, nil
 	default:
 		return DepthConfig{}, fmt.Errorf("%s %q: want off, quick, standard, or deep", name, s)
 	}
@@ -142,9 +164,41 @@ func ParseDesignRoast(s string) (DepthConfig, error) {
 	return parsePhaseRoast(DesignRoastParam, s, DefaultDesignRoast)
 }
 
-// ParseCodeRoast reads a code-roast value; "" is DefaultCodeRoast (quick).
+// ParseCodeRoast reads a code-roast value; "" is DefaultCodeRoast (standard).
 func ParseCodeRoast(s string) (DepthConfig, error) {
 	return parsePhaseRoast(CodeRoastParam, s, DefaultCodeRoast)
+}
+
+// ParseProductCritique reads a product-critique value; "" is DefaultProductCritique (standard).
+func ParseProductCritique(s string) (ProductCritiqueConfig, error) {
+	v := strings.TrimSpace(s)
+	if v == "" {
+		v = string(DefaultProductCritique)
+	}
+	switch RoastDepth(v) {
+	case DepthOff:
+		return ProductCritiqueConfig{Depth: DepthOff, MaxRounds: 0, Off: true}, nil
+	case DepthQuick:
+		return ProductCritiqueConfig{Depth: DepthQuick, MaxRounds: 1}, nil
+	case DepthStandard:
+		return ProductCritiqueConfig{Depth: DepthStandard, MaxRounds: 2}, nil
+	case DepthDeep:
+		return ProductCritiqueConfig{Depth: DepthDeep, MaxRounds: 2}, nil
+	default:
+		return ProductCritiqueConfig{}, fmt.Errorf("%s %q: want off, quick, standard, or deep", ProductCritiqueParam, s)
+	}
+}
+
+func resolveProductCritique(phaseVal, depthVal string) ProductCritiqueConfig {
+	v := strings.TrimSpace(phaseVal)
+	if v == "" {
+		v = strings.TrimSpace(depthVal)
+	}
+	cfg, err := ParseProductCritique(v)
+	if err != nil {
+		cfg, _ = ParseProductCritique("")
+	}
+	return cfg
 }
 
 // resolvePhaseRoast resolves a phase roast config from the phase param, falling back to
@@ -221,7 +275,16 @@ func designRoastPreflight() wf.PreflightCheck {
 func codeRoastPreflight() wf.PreflightCheck {
 	return wf.PreflightCheck{Name: CodeRoastParam, Run: func(c wf.PreflightContext) *wf.Refusal {
 		if _, err := ParseCodeRoast(c.Params[CodeRoastParam]); err != nil {
-			return &wf.Refusal{Cause: err.Error(), Remedy: "pass code-roast=off|quick|standard|deep, for example code-roast=quick"}
+			return &wf.Refusal{Cause: err.Error(), Remedy: "pass code-roast=off|quick|standard|deep, for example code-roast=standard"}
+		}
+		return nil
+	}}
+}
+
+func productCritiquePreflight() wf.PreflightCheck {
+	return wf.PreflightCheck{Name: ProductCritiqueParam, Run: func(c wf.PreflightContext) *wf.Refusal {
+		if _, err := ParseProductCritique(c.Params[ProductCritiqueParam]); err != nil {
+			return &wf.Refusal{Cause: err.Error(), Remedy: "pass product-critique=off|quick|standard|deep, for example product-critique=standard"}
 		}
 		return nil
 	}}

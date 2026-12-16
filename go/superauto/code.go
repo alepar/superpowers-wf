@@ -202,7 +202,7 @@ func taskWorkerChild() *wf.Def {
 		}, nil
 	}).Observes(tipObs)
 
-	worker := wf.NewAgent[TaskWorker, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("code")
+	worker := wf.NewAgent[TaskWorker, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell()).GitAuthority(GitAuthorityFor()).Labels("code")
 	recoverPrep := wf.NewCompute[TaskRecoverPrep](d, func(c wf.Ctx) (taskRecoverPrepOut, error) {
 		cause := strings.TrimSpace(wf.BlockedCause(c))
 		if cause == "" {
@@ -210,7 +210,7 @@ func taskWorkerChild() *wf.Def {
 		}
 		return taskRecoverPrepOut{FailureContext: truncateTail(cause, 3000)}, nil
 	})
-	recoverAgent := wf.NewAgent[TaskRecover, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("code")
+	recoverAgent := wf.NewAgent[TaskRecover, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable(), wf.Shell()).GitAuthority(GitAuthorityFor()).Labels("code")
 	done := wf.NewTerminal[TaskWorkerDone](d, wf.Success)
 	tConflict := wf.NewTerminal[TaskWorkerConflict](d, wf.Stopped)
 	failed := wf.NewTerminal[TaskWorkerFailed](d, wf.Stopped)
@@ -484,7 +484,7 @@ fi`
 
 	removeWorktree := wf.NewCompute[RemoveWorktree](d, func(wf.Ctx) (bool, error) { return true, nil })
 
-	rebaseFix = wf.NewAgent[RebaseFix, RebaseFixOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("code")
+	rebaseFix = wf.NewAgent[RebaseFix, RebaseFixOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell()).GitAuthority(GitAuthorityFor()).Labels("code")
 	landInfraGate := wf.NewGate[LandInfraGate, LandInfraAnswer](
 		d,
 		"Landing hit a git infrastructure or sandbox error. Fix the repository or sandbox permissions and choose retry, or abort landing this task.",
@@ -705,59 +705,132 @@ func buildInitialTaskGraph(plan DesignPlan, slug, integrationTree, integrationBr
 
 type fixGroup struct {
 	TaskID   string
+	After    string
 	Findings []ReportFinding
 	Paths    []string
 }
 
-const maxFixGroupSize = 3
+const maxFixGroupSize = 5
 
-// assignFixGroups groups confirmed Blocking and Should-fix findings directly by
-// primary file path (with at most maxFixGroupSize findings per group so hub
-// files fan out in parallel) and assigns deterministic fix-r{round}-{i} task IDs,
-// returning both the ordered groups and a map from original findings slice index
-// to assigned task ID.
-func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]string) {
-	type group struct {
-		primary  string
-		findings []ReportFinding
-		indices  []int
-		paths    map[string]bool
+func normalizeFixPath(p string) string {
+	cleaned := path.Clean(strings.TrimPrefix(strings.TrimSpace(p), "./"))
+	if cleaned == "" || cleaned == "." {
+		return ""
 	}
-	var groups []group
+	return cleaned
+}
+
+// assignFixGroups clusters confirmed Blocking and Should-fix findings that
+// share any overlapping repo-relative file path (connected components on
+// normalized paths, capped at maxFixGroupSize findings per bundle) into
+// file-disjoint fix tasks, assigning deterministic fix-r{round}-{i} task IDs.
+// It returns both the ordered groups and a map from original findings slice
+// index to assigned task ID.
+func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]string) {
+	type eligible struct {
+		origIdx int
+		finding ReportFinding
+		paths   []string
+	}
+	var items []eligible
 	for idx, f := range findings {
 		if f.Severity != SeverityBlocking && f.Severity != SeverityShouldFix {
 			continue
 		}
-		primary := ""
-		if len(f.Paths) > 0 {
-			primary = f.Paths[0].String()
-		}
-		fPaths := make(map[string]bool, len(f.Paths))
+		seenPath := make(map[string]bool, len(f.Paths))
+		var normPaths []string
 		for _, p := range f.Paths {
-			fPaths[p.String()] = true
-		}
-		target := -1
-		for i := range groups {
-			if groups[i].primary == primary && len(groups[i].findings) < maxFixGroupSize {
-				target = i
-				break
+			np := normalizeFixPath(p.String())
+			if np != "" && !seenPath[np] {
+				seenPath[np] = true
+				normPaths = append(normPaths, np)
 			}
 		}
-		if target < 0 {
-			groups = append(groups, group{
-				primary:  primary,
-				findings: []ReportFinding{f},
-				indices:  []int{idx},
-				paths:    fPaths,
-			})
-			continue
+		items = append(items, eligible{origIdx: idx, finding: f, paths: normPaths})
+	}
+
+	parent := make([]int, len(items))
+	for i := range parent {
+		parent[i] = i
+	}
+	var find func(int) int
+	find = func(x int) int {
+		for parent[x] != x {
+			parent[x] = parent[parent[x]]
+			x = parent[x]
 		}
-		groups[target].findings = append(groups[target].findings, f)
-		groups[target].indices = append(groups[target].indices, idx)
-		for p := range fPaths {
-			groups[target].paths[p] = true
+		return x
+	}
+	union := func(a, b int) {
+		ra, rb := find(a), find(b)
+		if ra != rb {
+			if ra < rb {
+				parent[rb] = ra
+			} else {
+				parent[ra] = rb
+			}
 		}
 	}
+
+	pathOwner := make(map[string]int)
+	pathlessOwner := -1
+	for i, it := range items {
+		if len(it.paths) == 0 {
+			if pathlessOwner >= 0 {
+				union(i, pathlessOwner)
+			} else {
+				pathlessOwner = i
+			}
+			continue
+		}
+		for _, p := range it.paths {
+			if owner, ok := pathOwner[p]; ok {
+				union(i, owner)
+			} else {
+				pathOwner[p] = i
+			}
+		}
+	}
+
+	var compOrder []int
+	compMembers := make(map[int][]int)
+	for i := range items {
+		r := find(i)
+		if _, exists := compMembers[r]; !exists {
+			compOrder = append(compOrder, r)
+		}
+		compMembers[r] = append(compMembers[r], i)
+	}
+
+	type group struct {
+		findings []ReportFinding
+		indices  []int
+		paths    map[string]bool
+		afterIdx int
+	}
+	var groups []group
+	for _, r := range compOrder {
+		members := compMembers[r]
+		prevIdx := -1
+		for start := 0; start < len(members); start += maxFixGroupSize {
+			end := start + maxFixGroupSize
+			if end > len(members) {
+				end = len(members)
+			}
+			g := group{paths: make(map[string]bool), afterIdx: prevIdx}
+			for _, mIdx := range members[start:end] {
+				it := items[mIdx]
+				g.findings = append(g.findings, it.finding)
+				g.indices = append(g.indices, it.origIdx)
+				for _, p := range it.paths {
+					g.paths[p] = true
+				}
+			}
+			prevIdx = len(groups)
+			groups = append(groups, g)
+		}
+	}
+
 	// Deterministically fold overflow groups beyond MaxJudgeCap so FixTasks never exceeds MaxNodes/2.
 	if len(groups) > MaxJudgeCap {
 		for i := MaxJudgeCap; i < len(groups); i++ {
@@ -775,6 +848,10 @@ func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]s
 	taskByIndex := make(map[int]string, len(findings))
 	for i, g := range groups {
 		taskID := fmt.Sprintf("fix-r%d-%d", round, i+1)
+		var afterID string
+		if g.afterIdx >= 0 && g.afterIdx < i {
+			afterID = fmt.Sprintf("fix-r%d-%d", round, g.afterIdx+1)
+		}
 		var pathList []string
 		for p := range g.paths {
 			pathList = append(pathList, p)
@@ -782,6 +859,7 @@ func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]s
 		slices.Sort(pathList)
 		out = append(out, fixGroup{
 			TaskID:   taskID,
+			After:    afterID,
 			Findings: g.findings,
 			Paths:    pathList,
 		})
@@ -792,11 +870,16 @@ func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]s
 	return out, taskByIndex
 }
 
-// groupFindingsIntoFixTasks groups confirmed Blocking and Should-fix findings directly
-// by primary file path (capped at maxFixGroupSize per worker) so fix tasks fan out in parallel.
+// groupFindingsIntoFixTasks clusters confirmed Blocking and Should-fix findings
+// with overlapping file paths into file-disjoint fix tasks (capped at
+// maxFixGroupSize findings per worker). Consecutive chunks split from the same
+// overlapping component are chained with After edges so onTaskNodeSettled
+// serializes them through each predecessor's land-task while disjoint
+// components fan out in parallel.
 func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd string) wf.GraphSpec {
 	groups, _ := assignFixGroups(findings, round)
 	nodes := make([]wf.NodeSpec, 0, len(groups))
+	var edges []wf.EdgeSpec
 	for _, g := range groups {
 		var sum strings.Builder
 		for j, f := range g.Findings {
@@ -827,8 +910,11 @@ func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuid
 				BuildCommand:      buildCmd,
 			},
 		})
+		if g.After != "" {
+			edges = append(edges, wf.EdgeSpec{After: g.After, Node: g.TaskID})
+		}
 	}
-	return wf.GraphSpec{Nodes: nodes}
+	return wf.GraphSpec{Nodes: nodes, Edges: edges}
 }
 
 type taskGraphSummary struct {

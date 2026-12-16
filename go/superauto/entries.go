@@ -33,6 +33,7 @@ type (
 		Profile     string    `json:"profile,omitempty"`
 		Cap         int       `json:"cap"`
 		SingleJudge bool      `json:"singleJudge,omitempty"`
+		SingleScout bool      `json:"singleScout,omitempty"`
 		MinSeverity string    `json:"minSeverity,omitempty"`
 		NFR         string    `json:"nfr,omitempty"`
 	}
@@ -123,7 +124,9 @@ func SuperDesign() *wf.Def {
 			JudgeCap:          judgeCapValue(c.Param(judgeCapP)),
 			MaxRoastRounds:    designCfg.MaxRoastRounds,
 			SingleJudge:       designCfg.SingleJudge,
+			SingleScout:       designCfg.SingleScout,
 			DesignSingleJudge: designCfg.SingleJudge,
+			DesignSingleScout: designCfg.SingleScout,
 			SkipDesignRoast:   designCfg.Off,
 			DesignMode:        normalizeDesignMode(c.Param(designModeP)),
 			MinSeverity:       minSeverityValue(c.Param(minSevP)),
@@ -153,12 +156,7 @@ func SuperDesign() *wf.Def {
 	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
 	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
 	designTrimPrep := wf.NewCompute[DesignTrimPrep](d, func(c wf.Ctx) (designTrimPrepOut, error) {
-		afterRefine := c.Count(designRefineDone) > 0
-		plan := wf.OutputOf(c, design)
-		if afterRefine {
-			plan = wf.OutputOf(c, designRefine)
-		}
-		return buildDesignTrimPrep(plan, afterRefine, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
+		return buildDesignTrimPrep(wf.OutputOf(c, design), false, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
 	})
 	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).Labels("design")
 	trimStagedSpecObs := observeDesignTrimSpec()
@@ -168,15 +166,16 @@ func SuperDesign() *wf.Def {
 		return buildDesignTrimPromote(wf.ComputedOf(c, designTrimPrep), wf.OutputOf(c, designTrim), stagedPresent)
 	}).Observes(trimStagedSpecObs)
 	designTrimRoute := wf.NewCompute[DesignTrimRoute](d, func(c wf.Ctx) (bool, error) {
-		prep := wf.ComputedOf(c, designTrimPrep)
-		if prep.AfterRefine {
-			return false, nil
-		}
 		o := wf.OptionsOf(c, opts)
 		pf := wf.ComputedOf(c, preflight)
 		return !o.SkipPlanRoast && !o.PlanOneShot && !pf.SkipDesignRoast, nil
 	})
 	activeDesignPlan := func(c wf.Ctx) DesignPlan {
+		if c.Count(designRefineDone) > 0 {
+			if rp := wf.OutputOf(c, designRefine); rp.Summary != "" || rp.RequirementConflict != nil {
+				return rp
+			}
+		}
 		prep := wf.ComputedOf(c, designTrimPrep)
 		if prep.TargetTrimCount > 0 && c.Count(designTrimApplied) == prep.TargetTrimCount {
 			return wf.OutputOf(c, designTrim).Plan
@@ -184,12 +183,12 @@ func SuperDesign() *wf.Def {
 		if prep.PriorPlan.Summary != "" || prep.PriorPlan.RequirementConflict != nil {
 			return prep.PriorPlan
 		}
-		if rp := wf.OutputOf(c, designRefine); rp.Summary != "" || rp.RequirementConflict != nil {
-			return rp
-		}
 		return wf.OutputOf(c, design)
 	}
 	activeTrimDisagreements := func(c wf.Ctx) []string {
+		if c.Count(designRefineDone) > 0 {
+			return nil
+		}
 		prep := wf.ComputedOf(c, designTrimPrep)
 		if prep.TargetTrimCount > 0 && c.Count(designTrimApplied) == prep.TargetTrimCount {
 			return wf.OutputOf(c, designTrim).Disagreements
@@ -202,6 +201,7 @@ func SuperDesign() *wf.Def {
 		return RoastInput{
 			SinglePass:  true,
 			SingleJudge: pf.SingleJudge,
+			SingleScout: pf.DesignSingleScout,
 			Mode:        ModeDesign,
 			SpecPath:    plan.SpecPathString(),
 			Worktree:    pf.WorktreePath,
@@ -427,13 +427,13 @@ func SuperDesign() *wf.Def {
 		designPlanCheck(),
 	)
 	drfToConflict := designRefine.To(done, "requirement conflict in design refine")
-	drfToTrim := designRefine.To(designTrimPrep, "refined design reverse-coverage check").With(designRefineDone.Inc())
+	drfToExit := designRefine.To(designExit, "refined design ready").With(designRefineDone.Inc())
 	designRefine.Route(func(p DesignPlan, _ wf.Ctx) wf.Edge[DesignRefine] {
 		if p.RequirementConflict != nil {
 			return drfToConflict
 		}
-		return drfToTrim
-	}, drfToConflict, drfToTrim)
+		return drfToExit
+	}, drfToConflict, drfToExit)
 
 	deToGate := designExit.To(designGate, "interactive design: await approval").With(
 		designGateCount.Inc(),
@@ -523,6 +523,7 @@ func SuperRoast() *wf.Def {
 			Profile:     strings.TrimSpace(c.Param(profileP)),
 			Cap:         judgeCapValue(c.Param(judgeCapP)),
 			SingleJudge: dCfg.SingleJudge,
+			SingleScout: dCfg.SingleScout,
 			MinSeverity: minSeverityValue(c.Param(minSevP)),
 			NFR:         strings.TrimSpace(c.Param(nfrP)),
 		}, nil
@@ -533,6 +534,7 @@ func SuperRoast() *wf.Def {
 		return RoastInput{
 			SinglePass:  true,
 			SingleJudge: p.SingleJudge,
+			SingleScout: p.SingleScout,
 			Mode:        p.Mode,
 			SpecPath:    p.SpecPath,
 			Worktree:    p.Worktree,

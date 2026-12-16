@@ -26,7 +26,9 @@ func pooledFindings(out []RoastRawFinding, j wf.MapResult[string, RoastScoutResu
 			continue
 		}
 		for _, f := range in.Result.Findings {
-			f.Category = in.Result.Lane
+			if in.Result.Lane != "all-lanes" || strings.TrimSpace(f.Category) == "" {
+				f.Category = in.Result.Lane
+			}
 			raw := RoastRawFinding{
 				ID:                len(out) + 1,
 				RoastScoutFinding: f,

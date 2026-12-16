@@ -440,12 +440,12 @@ func TestSingleJudgeAndDeepPanelModes(t *testing.T) {
 			wantSeatAgreePref: "single-judge (ground):",
 		},
 		{
-			name:              "single_judge_pr_reproduce_only",
+			name:              "single_judge_pr_reproduce_or_ground_only",
 			mode:              ModePR,
 			singleJudge:       true,
-			wantSeats:         []string{"reproduce"},
+			wantSeats:         []string{"reproduce-or-ground"},
 			wantRefute:        false,
-			wantSeatAgreePref: "single-judge (reproduce):",
+			wantSeatAgreePref: "single-judge (reproduce-or-ground):",
 		},
 		{
 			name:              "deep_three_judge_pr",

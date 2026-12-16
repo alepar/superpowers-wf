@@ -112,29 +112,31 @@ func TestJudgeCapBoundAndFixTasksTransitiveOverlap(t *testing.T) {
 
 	pA := form.MustParse[form.RepoPath]("a.go")
 	pB := form.MustParse[form.RepoPath]("b.go")
+	pC := form.MustParse[form.RepoPath]("c.go")
 	spec := "docs/superpowers/specs/demo/demo-design.md"
 
-	// Direct primary-file grouping: [a.go] + [a.go, b.go] share primary a.go; [b.go] stays separate (no transitive collapse).
-	direct := groupFindingsIntoFixTasks([]ReportFinding{
+	// File-overlap bundling: [a.go] + [b.go] + [a.go, b.go] form one connected component; [c.go] stays separate.
+	bundled := groupFindingsIntoFixTasks([]ReportFinding{
 		{Severity: SeverityBlocking, Location: "a.go:1", Paths: []form.Of[form.RepoPath]{pA}, Claim: "f1", Evidence: "e1"},
 		{Severity: SeverityBlocking, Location: "b.go:1", Paths: []form.Of[form.RepoPath]{pB}, Claim: "f2", Evidence: "e2"},
 		{Severity: SeverityShouldFix, Location: "a.go:2", Paths: []form.Of[form.RepoPath]{pA, pB}, Claim: "f3", Evidence: "e3"},
+		{Severity: SeverityShouldFix, Location: "c.go:1", Paths: []form.Of[form.RepoPath]{pC}, Claim: "f4", Evidence: "e4"},
 	}, 1, "", "demo", spec, ".worktrees/super-auto/demo", "super-auto/demo", "1111111111111111111111111111111111111111", "true", "")
-	if len(direct.Nodes) != 2 {
-		t.Fatalf("direct primary-file groups = %d, want 2", len(direct.Nodes))
+	if len(bundled.Nodes) != 2 {
+		t.Fatalf("file-overlap bundled groups = %d, want 2", len(bundled.Nodes))
 	}
-	in0 := direct.Nodes[0].Input.(TaskWorkerInput)
+	in0 := bundled.Nodes[0].Input.(TaskWorkerInput)
 	if !slices.Equal(in0.Paths, []string{"a.go", "b.go"}) {
 		t.Errorf("group 0 paths = %v, want [a.go b.go]", in0.Paths)
 	}
-	for _, wantClaim := range []string{"f1", "f3"} {
+	for _, wantClaim := range []string{"f1", "f2", "f3"} {
 		if !strings.Contains(in0.FindingsSummary, wantClaim) {
 			t.Errorf("group 0 summary missing %q:\n%s", wantClaim, in0.FindingsSummary)
 		}
 	}
-	in1 := direct.Nodes[1].Input.(TaskWorkerInput)
-	if !slices.Equal(in1.Paths, []string{"b.go"}) || !strings.Contains(in1.FindingsSummary, "f2") {
-		t.Errorf("group 1 = (%v, %q), want ([b.go], f2)", in1.Paths, in1.FindingsSummary)
+	in1 := bundled.Nodes[1].Input.(TaskWorkerInput)
+	if !slices.Equal(in1.Paths, []string{"c.go"}) || !strings.Contains(in1.FindingsSummary, "f4") {
+		t.Errorf("group 1 = (%v, %q), want ([c.go], f4)", in1.Paths, in1.FindingsSummary)
 	}
 
 	// Disjoint 35 and >MaxJudgeCap findings stay bounded cleanly within FixTasks capacity.
@@ -1317,13 +1319,13 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 	isolate(t)
 
 	// ParseDepth & ParseMinSeverity unit checks.
-	if cfg, err := ParseDepth(""); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 2 || !cfg.SingleJudge {
+	if cfg, err := ParseDepth(""); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 1 || !cfg.SingleJudge || cfg.SingleScout {
 		t.Errorf("ParseDepth(\"\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseDepth("quick"); err != nil || cfg.MaxRoastRounds != 1 || !cfg.SingleJudge {
+	if cfg, err := ParseDepth("quick"); err != nil || cfg.MaxRoastRounds != 1 || !cfg.SingleJudge || !cfg.SingleScout {
 		t.Errorf("ParseDepth(quick) = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseDepth("deep"); err != nil || cfg.MaxRoastRounds != 3 || cfg.SingleJudge {
+	if cfg, err := ParseDepth("deep"); err != nil || cfg.MaxRoastRounds != 3 || cfg.SingleJudge || cfg.SingleScout {
 		t.Errorf("ParseDepth(deep) = (%+v, %v)", cfg, err)
 	}
 	if _, err := ParseDepth("turbo"); err == nil {
@@ -1536,7 +1538,7 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 			wantAddrBlocking: 1, wantAddrShouldFix: 1,
 		},
 		{
-			name: "standard_clean_final_review", depth: DepthStandard, wantRounds: 2, finalReview: "clean",
+			name: "standard_clean_final_review", depth: DepthStandard, wantRounds: 1, finalReview: "clean",
 			wantReady: true, wantOutcome: wf.Success,
 			wantAddrBlocking: 1, wantAddrShouldFix: 1,
 		},
@@ -2129,16 +2131,19 @@ func TestPhaseRoastAndDesignModeParamsAndInheritance(t *testing.T) {
 		t.Error("ParseDesignRoast(turbo) expected error, got nil")
 	}
 
-	if cfg, err := ParseCodeRoast(""); err != nil || cfg.Depth != DepthQuick || cfg.MaxRoastRounds != 1 || !cfg.SingleJudge || cfg.Off {
+	if cfg, err := ParseCodeRoast(""); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 1 || !cfg.SingleJudge || cfg.SingleScout || cfg.Off {
 		t.Errorf("ParseCodeRoast(\"\") = (%+v, %v)", cfg, err)
 	}
 	if cfg, err := ParseCodeRoast("off"); err != nil || cfg.Depth != DepthOff || !cfg.Off {
 		t.Errorf("ParseCodeRoast(\"off\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseCodeRoast("standard"); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 2 || !cfg.SingleJudge {
+	if cfg, err := ParseCodeRoast("quick"); err != nil || cfg.Depth != DepthQuick || cfg.MaxRoastRounds != 1 || !cfg.SingleJudge || !cfg.SingleScout {
+		t.Errorf("ParseCodeRoast(\"quick\") = (%+v, %v)", cfg, err)
+	}
+	if cfg, err := ParseCodeRoast("standard"); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 1 || !cfg.SingleJudge || cfg.SingleScout {
 		t.Errorf("ParseCodeRoast(\"standard\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseCodeRoast("deep"); err != nil || cfg.Depth != DepthDeep || cfg.MaxRoastRounds != 3 || cfg.SingleJudge {
+	if cfg, err := ParseCodeRoast("deep"); err != nil || cfg.Depth != DepthDeep || cfg.MaxRoastRounds != 3 || cfg.SingleJudge || cfg.SingleScout {
 		t.Errorf("ParseCodeRoast(\"deep\") = (%+v, %v)", cfg, err)
 	}
 	if _, err := ParseCodeRoast("turbo"); err == nil {
@@ -2172,8 +2177,8 @@ func TestPhaseRoastAndDesignModeParamsAndInheritance(t *testing.T) {
 	if err := regs[EntrySuperAuto].ResolveRunParams(pAuto, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
 		t.Fatalf("superauto ResolveRunParams: %v", err)
 	}
-	if pAuto[DesignRoastParam] != string(DepthStandard) || pAuto[CodeRoastParam] != string(DepthQuick) {
-		t.Errorf("superauto defaults: design-roast=%q code-roast=%q, want standard/quick", pAuto[DesignRoastParam], pAuto[CodeRoastParam])
+	if pAuto[DesignRoastParam] != string(DepthStandard) || pAuto[CodeRoastParam] != string(DepthStandard) {
+		t.Errorf("superauto defaults: design-roast=%q code-roast=%q, want standard/standard", pAuto[DesignRoastParam], pAuto[CodeRoastParam])
 	}
 
 	// Depth shorthand sets unset phase(s); explicit phase param always wins.
@@ -2235,7 +2240,7 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 		wantSkipCode    bool
 	}{
 		{
-			name:            "defaults_design_standard_code_quick",
+			name:            "defaults_design_standard_code_standard",
 			params:          map[string]string{},
 			wantDesignRoast: true,
 			wantCodeRoast:   true,
@@ -2439,8 +2444,8 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 			if finalScouts != tc.wantFinalScouts {
 				t.Errorf("final regression scouts = %d, want %d", finalScouts, tc.wantFinalScouts)
 			}
-			if tc.wantCodeRoast && (len(codeRoastRounds) != 1 || !codeRoastRounds["1"] || len(codeSeats) != 1 || !codeSeats["reproduce"]) {
-				t.Errorf("default code-roast rounds=%v seats=%v, want 1 round and single-judge reproduce", codeRoastRounds, codeSeats)
+			if tc.wantCodeRoast && (len(codeRoastRounds) != 1 || !codeRoastRounds["1"] || len(codeSeats) != 1 || !codeSeats["reproduce-or-ground"]) {
+				t.Errorf("default code-roast rounds=%v seats=%v, want 1 round and single-judge reproduce-or-ground", codeRoastRounds, codeSeats)
 			}
 
 			rawAssess, err := os.ReadFile(filepath.Join(stateDir, "runs", string(runID), "records", AssessmentPath))

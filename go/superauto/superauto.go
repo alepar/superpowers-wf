@@ -29,32 +29,37 @@ const (
 )
 
 type preflightInfo struct {
-	BaseBranch        string `json:"baseBranch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
-	BaseCommit        string `json:"baseCommit" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
-	BeadOrEpicID      string `json:"beadOrEpicId"`
-	ReviewedHead      string `json:"reviewedHead" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
-	WorktreePath      string `json:"worktreePath" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
-	IntegrationBr     string `json:"integrationBr" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
-	SuiteCommand      string `json:"suiteCmd"`
-	BuildCommand      string `json:"buildCmd"`
-	JudgeCap          int    `json:"judgeCap"`
-	Parallel          int    `json:"parallel"`
-	MaxRoastRounds    int    `json:"maxRoastRounds"`
-	SingleJudge       bool   `json:"singleJudge"`
-	DesignSingleJudge bool   `json:"designSingleJudge,omitempty"`
-	SkipDesignRoast   bool   `json:"skipDesignRoast,omitempty"`
-	SkipCodeRoast     bool   `json:"skipCodeRoast,omitempty"`
-	DesignMode        string `json:"designMode,omitempty"`
-	MinSeverity       string `json:"minSeverity"`
-	NFR               string `json:"nfr,omitempty"`
-	SkillVersion      string `json:"skillVersion"`
-	PluginRepo        string `json:"pluginRepo"`
-	PluginRef         string `json:"pluginRef"`
-	Network           string `json:"network"`
-	ToolchainCache    string `json:"toolchainCache"`
-	Tools             string `json:"tools"`
-	RunTag            string `json:"runTag"`
-	MeasurementExec   string `json:"measurementExecutable"`
+	BaseBranch               string `json:"baseBranch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+	BaseCommit               string `json:"baseCommit" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
+	BeadOrEpicID             string `json:"beadOrEpicId"`
+	ReviewedHead             string `json:"reviewedHead" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
+	WorktreePath             string `json:"worktreePath" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
+	IntegrationBr            string `json:"integrationBr" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+	SuiteCommand             string `json:"suiteCmd"`
+	BuildCommand             string `json:"buildCmd"`
+	JudgeCap                 int    `json:"judgeCap"`
+	Parallel                 int    `json:"parallel"`
+	MaxRoastRounds           int    `json:"maxRoastRounds"`
+	SingleJudge              bool   `json:"singleJudge"`
+	SingleScout              bool   `json:"singleScout,omitempty"`
+	DesignSingleJudge        bool   `json:"designSingleJudge,omitempty"`
+	DesignSingleScout        bool   `json:"designSingleScout,omitempty"`
+	SkipDesignRoast          bool   `json:"skipDesignRoast,omitempty"`
+	SkipCodeRoast            bool   `json:"skipCodeRoast,omitempty"`
+	SkipProductCritique      bool   `json:"skipProductCritique,omitempty"`
+	ProductCritiqueMode      string `json:"productCritiqueMode,omitempty"`
+	ProductCritiqueMaxRounds int    `json:"productCritiqueMaxRounds,omitempty"`
+	DesignMode               string `json:"designMode,omitempty"`
+	MinSeverity              string `json:"minSeverity"`
+	NFR                      string `json:"nfr,omitempty"`
+	SkillVersion             string `json:"skillVersion"`
+	PluginRepo               string `json:"pluginRepo"`
+	PluginRef                string `json:"pluginRef"`
+	Network                  string `json:"network"`
+	ToolchainCache           string `json:"toolchainCache"`
+	Tools                    string `json:"tools"`
+	RunTag                   string `json:"runTag"`
+	MeasurementExec          string `json:"measurementExecutable"`
 	// Research (design-research arms only; all empty when off).
 	ResearchMode        string `json:"researchMode,omitempty"`
 	ResearchCap         int    `json:"researchCap,omitempty"`
@@ -68,7 +73,7 @@ func (pf preflightInfo) maxRoastRounds() int {
 	if pf.MaxRoastRounds > 0 {
 		return pf.MaxRoastRounds
 	}
-	return 2
+	return 1
 }
 
 type fixDecisionOut struct {
@@ -173,6 +178,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	parallelP := d.Param(ParallelParam)
 	depthP := d.Param(DepthParam)
 	codeRoastP := d.Param(CodeRoastParam)
+	productCritiqueP := d.Param(ProductCritiqueParam)
 	minSevP := d.Param(MinSeverityParam)
 	nfrP := d.Param(NFRParam)
 	skillVerP := d.Param("skillVersion")
@@ -233,33 +239,39 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		depthRaw := c.Param(depthP)
 		designCfg := resolvePhaseRoast(DesignRoastParam, drRaw, depthRaw, DefaultDesignRoast)
 		codeCfg := resolvePhaseRoast(CodeRoastParam, c.Param(codeRoastP), depthRaw, DefaultCodeRoast)
+		critiqueCfg := resolveProductCritique(c.Param(productCritiqueP), depthRaw)
 		pf := preflightInfo{
-			BaseBranch:        c.Param(baseP),
-			BaseCommit:        strings.TrimSpace(mb),
-			BeadOrEpicID:      beadOrEpic,
-			ReviewedHead:      "",
-			WorktreePath:      path.Join(".worktrees/super-auto", slug),
-			IntegrationBr:     topSkillBranchPrefix + slug,
-			SuiteCommand:      c.Param(suiteP),
-			BuildCommand:      strings.TrimSpace(c.Param(buildP)),
-			JudgeCap:          judgeCapValue(c.Param(judgeCapP)),
-			Parallel:          parallelValue(c.Param(parallelP)),
-			MaxRoastRounds:    codeCfg.MaxRoastRounds,
-			SingleJudge:       codeCfg.SingleJudge,
-			DesignSingleJudge: designCfg.SingleJudge,
-			SkipDesignRoast:   designCfg.Off,
-			SkipCodeRoast:     codeCfg.Off,
-			DesignMode:        normalizeDesignMode(dmRaw),
-			MinSeverity:       minSeverityValue(c.Param(minSevP)),
-			NFR:               strings.TrimSpace(c.Param(nfrP)),
-			SkillVersion:      c.Param(skillVerP),
-			PluginRepo:        pRepo,
-			PluginRef:         pRef,
-			Network:           c.Param(networkP),
-			ToolchainCache:    c.Param(cacheP),
-			Tools:             c.Param(toolsP),
-			RunTag:            c.Param(runTagP),
-			MeasurementExec:   c.Param(measP),
+			BaseBranch:               c.Param(baseP),
+			BaseCommit:               strings.TrimSpace(mb),
+			BeadOrEpicID:             beadOrEpic,
+			ReviewedHead:             "",
+			WorktreePath:             path.Join(".worktrees/super-auto", slug),
+			IntegrationBr:            topSkillBranchPrefix + slug,
+			SuiteCommand:             c.Param(suiteP),
+			BuildCommand:             strings.TrimSpace(c.Param(buildP)),
+			JudgeCap:                 judgeCapValue(c.Param(judgeCapP)),
+			Parallel:                 parallelValue(c.Param(parallelP)),
+			MaxRoastRounds:           codeCfg.MaxRoastRounds,
+			SingleJudge:              codeCfg.SingleJudge,
+			SingleScout:              codeCfg.SingleScout,
+			DesignSingleJudge:        designCfg.SingleJudge,
+			DesignSingleScout:        designCfg.SingleScout,
+			SkipDesignRoast:          designCfg.Off,
+			SkipCodeRoast:            codeCfg.Off,
+			SkipProductCritique:      critiqueCfg.Off,
+			ProductCritiqueMode:      string(critiqueCfg.Depth),
+			ProductCritiqueMaxRounds: critiqueCfg.MaxRounds,
+			DesignMode:               normalizeDesignMode(dmRaw),
+			MinSeverity:              minSeverityValue(c.Param(minSevP)),
+			NFR:                      strings.TrimSpace(c.Param(nfrP)),
+			SkillVersion:             c.Param(skillVerP),
+			PluginRepo:               pRepo,
+			PluginRef:                pRef,
+			Network:                  c.Param(networkP),
+			ToolchainCache:           c.Param(cacheP),
+			Tools:                    c.Param(toolsP),
+			RunTag:                   c.Param(runTagP),
+			MeasurementExec:          c.Param(measP),
 		}
 		if !epicRequired {
 			applyResearch(&pf, c.Param(designResearchP), c.Param(researchCapP), c.Param(spikeCapP), slug)
@@ -283,12 +295,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	design := wf.NewAgent[Design, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
 	designRefine := wf.NewAgent[DesignRefine, DesignPlan](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("design")
 	designTrimPrep := wf.NewCompute[DesignTrimPrep](d, func(c wf.Ctx) (designTrimPrepOut, error) {
-		afterRefine := c.Count(designRefineDone) > 0
-		plan := wf.OutputOf(c, design)
-		if afterRefine {
-			plan = wf.OutputOf(c, designRefine)
-		}
-		return buildDesignTrimPrep(plan, afterRefine, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
+		return buildDesignTrimPrep(wf.OutputOf(c, design), false, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
 	})
 	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).Labels("design")
 	trimStagedSpecObs := observeDesignTrimSpec()
@@ -298,15 +305,16 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return buildDesignTrimPromote(wf.ComputedOf(c, designTrimPrep), wf.OutputOf(c, designTrim), stagedPresent)
 	}).Observes(trimStagedSpecObs)
 	designTrimRoute := wf.NewCompute[DesignTrimRoute](d, func(c wf.Ctx) (bool, error) {
-		prep := wf.ComputedOf(c, designTrimPrep)
-		if prep.AfterRefine {
-			return false, nil
-		}
 		o := wf.OptionsOf(c, opts)
 		pf := wf.ComputedOf(c, preflight)
 		return !o.SkipPlanRoast && !o.PlanOneShot && !pf.SkipDesignRoast, nil
 	})
 	activeDesignPlan := func(c wf.Ctx) DesignPlan {
+		if c.Count(designRefineDone) > 0 {
+			if rp := wf.OutputOf(c, designRefine); rp.Summary != "" || rp.RequirementConflict != nil {
+				return rp
+			}
+		}
 		prep := wf.ComputedOf(c, designTrimPrep)
 		if prep.TargetTrimCount > 0 && c.Count(designTrimApplied) == prep.TargetTrimCount {
 			return wf.OutputOf(c, designTrim).Plan
@@ -314,12 +322,12 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		if prep.PriorPlan.Summary != "" || prep.PriorPlan.RequirementConflict != nil {
 			return prep.PriorPlan
 		}
-		if rp := wf.OutputOf(c, designRefine); rp.Summary != "" || rp.RequirementConflict != nil {
-			return rp
-		}
 		return wf.OutputOf(c, design)
 	}
 	activeTrimDisagreements := func(c wf.Ctx) []string {
+		if c.Count(designRefineDone) > 0 {
+			return nil
+		}
 		prep := wf.ComputedOf(c, designTrimPrep)
 		if prep.TargetTrimCount > 0 && c.Count(designTrimApplied) == prep.TargetTrimCount {
 			return wf.OutputOf(c, designTrim).Disagreements
@@ -334,6 +342,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return RoastInput{
 			SinglePass:  true,
 			SingleJudge: pf.DesignSingleJudge,
+			SingleScout: pf.DesignSingleScout,
 			Mode:        ModeDesign,
 			SpecPath:    plan.SpecPathString(),
 			Worktree:    pf.WorktreePath,
@@ -430,13 +439,19 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	// ProductPolishPrep (cuts disposable polish worktree) -> ProductPolish (TierStandard, Writable, GitAuthority) ->
 	// ProductPolishLand (merges verified commit into integration branch) ->
 	// ProductPolishRemoveWT (removes clean polish worktree) -> ProductCritiquePrep.
+	wf.NewEnum(d, "product-critique-mode", DepthQuick, DepthStandard, DepthDeep)
 	var productCritique *wf.Agent[ProductCritique, ProductCritiqueOutput]
 	var productPolish *wf.Agent[ProductPolish, ProductPolishOutput]
 	productCritiquePrep := wf.NewCompute[ProductCritiquePrep](d, func(c wf.Ctx) (productCritiquePrepOut, error) {
 		pf := wf.ComputedOf(c, preflight)
 		plan := activeDesignPlan(c)
+		mode := RoastDepth(pf.ProductCritiqueMode)
+		if mode != DepthQuick && mode != DepthStandard && mode != DepthDeep {
+			mode = DefaultProductCritique
+		}
 		out := productCritiquePrepOut{
 			Round:        fmt.Sprintf("%d", 1+c.Count(productCritiqueRound)),
+			CritiqueMode: mode,
 			SpecPath:     plan.SpecPathString(),
 			SuiteCommand: pf.SuiteCommand,
 			BuildCommand: pf.BuildCommand,
@@ -447,7 +462,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		return out, nil
 	})
-	productCritique = wf.NewAgent[ProductCritique, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStrong)).Labels("code", "critique")
+	productCritique = wf.NewAgent[ProductCritique, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell()).Labels("code", "critique")
 	polishBaseObs := git.RevParse("{integrationWorktree}", "refs/heads/{integrationBr}")
 	productPolishPrep := wf.NewCompute[ProductPolishPrep](d, func(c wf.Ctx) (productPolishPrepOut, error) {
 		pf := wf.ComputedOf(c, preflight)
@@ -478,7 +493,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			DefectsSummary:  formatProductDefects(crit.Defects),
 		}, nil
 	}).Observes(polishBaseObs)
-	productPolish = wf.NewAgent[ProductPolish, ProductPolishOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).GitAuthority(GitAuthorityFor()).Labels("code", "critique")
+	productPolish = wf.NewAgent[ProductPolish, ProductPolishOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell()).GitAuthority(GitAuthorityFor()).Labels("code", "critique")
 	productPolishLand := wf.NewCompute[ProductPolishLand](d, func(c wf.Ctx) (productPolishLandOut, error) {
 		pf := wf.ComputedOf(c, preflight)
 		prep := wf.ComputedOf(c, productPolishPrep)
@@ -507,20 +522,22 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		round := 1 + c.Count(roastRound)
 		prev := wf.ChildResult(c, roastCode)
 		return RoastInput{
-			SingleJudge: pf.SingleJudge,
-			Mode:        ModePR,
-			SpecPath:    plan.SpecPathString(),
-			Worktree:    pf.WorktreePath,
-			Base:        pf.BaseBranch,
-			Iteration:   round,
-			PriorReport: prev.ReportMarkdown,
-			PriorPath:   prev.ReportPath,
-			PriorLedger: prev.LedgerEntries,
-			RoundCap:    pf.maxRoastRounds(),
-			Cap:         pf.JudgeCap,
-			MinSeverity: pf.MinSeverity,
-			NFR:         pf.NFR,
-			Options:     wf.OptionsOf(c, opts),
+			SingleJudge:       pf.SingleJudge,
+			SingleScout:       pf.SingleScout,
+			Mode:              ModePR,
+			SpecPath:          plan.SpecPathString(),
+			Worktree:          pf.WorktreePath,
+			Base:              pf.BaseBranch,
+			Iteration:         round,
+			PriorReport:       prev.ReportMarkdown,
+			PriorPath:         prev.ReportPath,
+			PriorLedger:       prev.LedgerEntries,
+			PriorFindingLanes: prev.FindingLanes,
+			RoundCap:          pf.maxRoastRounds(),
+			Cap:               pf.JudgeCap,
+			MinSeverity:       pf.MinSeverity,
+			NFR:               pf.NFR,
+			Options:           wf.OptionsOf(c, opts),
 		}
 	}).Labels("roast", "roast-code")
 
@@ -622,7 +639,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	}).
 		Template("task-worker", taskWorkerDef).
 		Template("land-task", landTaskDef).
-		Bounds(wf.GraphBounds{MaxNodes: 2 * MaxJudgeCap, MaxDepth: 6, MaxExpandRounds: MaxJudgeCap + 2}).
+		Bounds(wf.GraphBounds{MaxNodes: 2 * MaxJudgeCap, MaxDepth: 2 * MaxJudgeCap, MaxExpandRounds: MaxJudgeCap + 2}).
 		Parallel(16).
 		OnSiblingFailure(wf.ContinueSiblings).
 		OnNodeSettled(onTaskNodeSettled).
@@ -831,7 +848,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			ReviewedAncestor:        reviewedAncestor,
 			RoastDegraded:           rr.Verdict == Degraded,
 			RoastDegradedWhy:        rr.DegradedReason,
-			SkipProductCritique:     o.SkipProductCritique,
+			SkipProductCritique:     o.SkipProductCritique || pf.SkipProductCritique,
 			ProductCritiqueRan:      productCritiqueRan,
 			ProductCritiquePassed:   productCritiquePassedOK,
 			ProductCritiqueReason:   productCritiqueReason,
@@ -1054,13 +1071,13 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		designPlanCheck(),
 	)
 	drfToConflict := designRefine.To(assess, "requirement conflict in design refine").Optional().With(statusSnapEff())
-	drfToTrim := designRefine.To(designTrimPrep, "refined design reverse-coverage check").With(designRefineDone.Inc())
+	drfToExit := designRefine.To(designExit, "refined design ready").With(designRefineDone.Inc())
 	designRefine.Route(func(p DesignPlan, _ wf.Ctx) wf.Edge[DesignRefine] {
 		if p.RequirementConflict != nil {
 			return drfToConflict
 		}
-		return drfToTrim
-	}, drfToConflict, drfToTrim)
+		return drfToExit
+	}, drfToConflict, drfToExit)
 
 	// DesignExit -> (DesignGate | TaskGraph)
 	deToGate := designExit.To(designGate, "interactive design: await approval").With(
@@ -1095,10 +1112,10 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			return tgToConflict
 		}
 		o := wf.OptionsOf(c, opts)
-		if !o.SkipProductCritique {
+		pf := wf.ComputedOf(c, preflight)
+		if !o.SkipProductCritique && !pf.SkipProductCritique {
 			return tgToCritique
 		}
-		pf := wf.ComputedOf(c, preflight)
 		if o.SkipCodeRoast || pf.SkipCodeRoast {
 			return tgToVerify
 		}
@@ -1113,6 +1130,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			stateOf(d, "ProductCritique"),
 			SkillPrompt("super-code/product-critique-prompt.tmpl.md"),
 			wf.Label("ROUND", wf.OutField(productCritiquePrep, "round")),
+			wf.As("CRITIQUE_MODE", wf.OutField(productCritiquePrep, "critiqueMode")),
 			wf.Untrusted("GOAL", goalP),
 			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
 			wf.BoundPath("WORKTREE", "{integrationWorktree}"),
@@ -1179,9 +1197,19 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	productPolishLand.Retry(wf.Attempts(1, productPolishLand.To(productCritiqueExit, "product polish land failed").With(productPolishFailed.Inc())).
 		OnClass(wf.Blocked, productPolishLand.To(productCritiqueExit, "product polish land blocked").With(productPolishFailed.Inc())))
 
-	productPolishRemoveWT.Then(productPolishRemoveWT.To(productCritiquePrep, "polish worktree removed: re-critique").Optional().With(
+	pprToPrep := productPolishRemoveWT.To(productCritiquePrep, "polish worktree removed: re-critique").Optional().With(
 		git.WorktreeRemove(wf.KeyOf("rm-polish-wt", "{slug}", "{round}"), "{polishWorktree}"),
-	))
+	)
+	pprToExit := productPolishRemoveWT.To(productCritiqueExit, "polish worktree removed: single-pass critique complete").Optional().With(
+		productCritiquePassed.Inc(),
+		git.WorktreeRemove(wf.KeyOf("rm-polish-wt", "{slug}", "{round}"), "{polishWorktree}"),
+	)
+	productPolishRemoveWT.Route(func(_ bool, c wf.Ctx) wf.Edge[ProductPolishRemoveWT] {
+		if wf.ComputedOf(c, preflight).ProductCritiqueMaxRounds == 1 && c.Count(productCritiqueRound) >= 1 {
+			return pprToExit
+		}
+		return pprToPrep
+	}, pprToPrep, pprToExit)
 
 	pceToVerify := productCritiqueExit.To(verifySuite, "skip code roast: verify suite")
 	pceToRoast := productCritiqueExit.To(roastCode, "code roast")

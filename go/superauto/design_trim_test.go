@@ -258,9 +258,8 @@ done:
 
 // TestDesignTrimUnavailableContinuesWithoutStalePlan verifies that:
 //  1. An Unavailable DesignTrim after Design continues on the existing route keeping Design's plan.
-//  2. A succeeding DesignTrim after DesignRefine updates the active plan and surfaces disagreements in DesignGate.
-//  3. A subsequent Unavailable DesignTrim after a second DesignRefine keeps the latest DesignRefine plan
-//     (never falling back to an earlier stale DesignTrim output).
+//  2. DesignTrim is single-pass (does NOT re-run after DesignRefine).
+//  3. Subsequent DesignRefine outputs replace the active plan cleanly without stale disagreements.
 func TestDesignTrimUnavailableContinuesWithoutStalePlan(t *testing.T) {
 	t.Parallel()
 	isolate(t)
@@ -356,23 +355,8 @@ func TestDesignTrimUnavailableContinuesWithoutStalePlan(t *testing.T) {
 				}
 			case "DesignTrim":
 				trimVisits++
-				if trimVisits == 1 || trimVisits == 3 {
-					// Pass 1 (after Design) and Pass 3 (after Refine #2): reviewer unavailable/blocked.
-					if _, err := x.(*wf.Engine).FailedAs(runID, in.Name, "reviewer unavailable", wf.FailBlocked); err != nil {
-						t.Fatalf("fail DesignTrim %d: %v", trimVisits, err)
-					}
-					continue
-				}
-				// Pass 2 (after Refine #1): reviewer trims and records a disagreement.
-				sp, _ := form.Parse[form.RepoPath](specRel)
-				res := DesignTrimResult{
-					Plan:          DesignPlan{SpecPath: &sp, Summary: "trimmed v2", Tasks: []TaskSpec{t1}},
-					Decisions:     []DesignTrimDecision{{Item: "T1", Requirement: "Goal", Action: "kept", Reason: "Required by goal."}},
-					Disagreements: []string{"Kept flag helper despite minor overlap."},
-				}
-				out, _ := json.Marshal(res)
-				if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
-					t.Fatalf("submit DesignTrim %d: err=%v refusal=%v", trimVisits, err, sub.Refusal)
+				if _, err := x.(*wf.Engine).FailedAs(runID, in.Name, "reviewer unavailable", wf.FailBlocked); err != nil {
+					t.Fatalf("fail DesignTrim %d: %v", trimVisits, err)
 				}
 			default:
 				t.Fatalf("unexpected agent state %s", in.State)
@@ -380,17 +364,17 @@ func TestDesignTrimUnavailableContinuesWithoutStalePlan(t *testing.T) {
 		}
 	}
 done:
-	if trimVisits != 3 || refineVisits != 2 || gateVisits != 3 {
-		t.Fatalf("counts trim=%d refine=%d gate=%d, want 3/2/3", trimVisits, refineVisits, gateVisits)
+	if trimVisits != 1 || refineVisits != 2 || gateVisits != 3 {
+		t.Fatalf("counts trim=%d refine=%d gate=%d, want 1/2/3", trimVisits, refineVisits, gateVisits)
 	}
 	if !strings.Contains(gateBriefs[0], "initial v1") {
 		t.Errorf("gate brief 1 should carry initial v1 after unavailable trim:\n%s", gateBriefs[0])
 	}
-	if !strings.Contains(gateBriefs[1], "trimmed v2") || !strings.Contains(gateBriefs[1], "Trim Disagreements") || !strings.Contains(gateBriefs[1], "Kept flag helper") {
-		t.Errorf("gate brief 2 should carry trimmed v2 and disagreement:\n%s", gateBriefs[1])
+	if !strings.Contains(gateBriefs[1], "refined v2") || strings.Contains(gateBriefs[1], "Trim Disagreements") {
+		t.Errorf("gate brief 2 should carry refined v2 with no stale trim disagreements:\n%s", gateBriefs[1])
 	}
-	if !strings.Contains(gateBriefs[2], "refined v3") || strings.Contains(gateBriefs[2], "trimmed v2") || strings.Contains(gateBriefs[2], "Trim Disagreements") {
-		t.Errorf("gate brief 3 should carry refined v3 (no stale trimmed v2 or stale disagreements):\n%s", gateBriefs[2])
+	if !strings.Contains(gateBriefs[2], "refined v3") || strings.Contains(gateBriefs[2], "Trim Disagreements") {
+		t.Errorf("gate brief 3 should carry refined v3 with no stale trim disagreements:\n%s", gateBriefs[2])
 	}
 }
 
@@ -411,7 +395,7 @@ func TestDesignTrimCountsAcrossRoastAndRefineConfigs(t *testing.T) {
 	}{
 		{name: "roast_off", roast: "off", wantTrims: 1, wantRoasts: 0, wantRefines: 0},
 		{name: "roast_clean", roast: "standard", blocking: false, wantTrims: 1, wantRoasts: 1, wantRefines: 0},
-		{name: "roast_blocking_refine", roast: "standard", blocking: true, wantTrims: 2, wantRoasts: 1, wantRefines: 1},
+		{name: "roast_blocking_refine", roast: "standard", blocking: true, wantTrims: 1, wantRoasts: 1, wantRefines: 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

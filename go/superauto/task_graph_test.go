@@ -617,57 +617,54 @@ func TestLandTaskInfraErrorGateRetryPreservesDownstreamNodes(t *testing.T) {
 	}
 }
 
-func TestAssignFixGroupsNoTransitiveHubCollapse(t *testing.T) {
+func TestAssignFixGroupsFileOverlapBundling(t *testing.T) {
 	t.Parallel()
 	pA := form.MustParse[form.RepoPath]("a.go")
 	pHub := form.MustParse[form.RepoPath]("hub.go")
 	pB := form.MustParse[form.RepoPath]("b.go")
 	pC := form.MustParse[form.RepoPath]("c.go")
+	pDisjoint1 := form.MustParse[form.RepoPath]("disjoint/one.go")
+	pDisjoint2 := form.MustParse[form.RepoPath]("disjoint/two.go")
 
-	// {a, hub} + {hub, b} + {b, c} must NOT collapse transitively through hub/b.
+	// Overlapping chain {a, hub} + {hub, b} + {b, c} must bundle into one fix task,
+	// while disjoint files remain separate parallel fix tasks.
 	findings := []ReportFinding{
 		{Severity: SeverityBlocking, Location: "a.go:1", Paths: []form.Of[form.RepoPath]{pA, pHub}, Claim: "f0", Evidence: "e0"},
+		{Severity: SeverityBlocking, Location: "disjoint/one.go:1", Paths: []form.Of[form.RepoPath]{pDisjoint1}, Claim: "d0", Evidence: "ed0"},
 		{Severity: SeverityBlocking, Location: "hub.go:1", Paths: []form.Of[form.RepoPath]{pHub, pB}, Claim: "f1", Evidence: "e1"},
+		{Severity: SeverityShouldFix, Location: "disjoint/two.go:1", Paths: []form.Of[form.RepoPath]{pDisjoint2}, Claim: "d1", Evidence: "ed1"},
 		{Severity: SeverityShouldFix, Location: "b.go:1", Paths: []form.Of[form.RepoPath]{pB, pC}, Claim: "f2", Evidence: "e2"},
 	}
 	groups, byIdx := assignFixGroups(findings, 1)
 	if len(groups) != 3 {
-		t.Fatalf("groups = %d, want 3 (no transitive hub collapse); got %+v", len(groups), groups)
+		t.Fatalf("groups = %d, want 3 (1 bundled overlap + 2 disjoint); got %+v", len(groups), groups)
 	}
-	wantIDs := []string{"fix-r1-1", "fix-r1-2", "fix-r1-3"}
-	for i, wantID := range wantIDs {
-		if groups[i].TaskID != wantID {
-			t.Errorf("groups[%d].TaskID = %q, want %q", i, groups[i].TaskID, wantID)
+	if groups[0].TaskID != "fix-r1-1" || len(groups[0].Findings) != 3 {
+		t.Errorf("groups[0] = %+v, want fix-r1-1 with 3 overlapping findings", groups[0])
+	}
+	if !slices.Equal(groups[0].Paths, []string{"a.go", "b.go", "c.go", "hub.go"}) {
+		t.Errorf("groups[0].Paths = %v, want [a.go b.go c.go hub.go]", groups[0].Paths)
+	}
+	if groups[1].TaskID != "fix-r1-2" || !slices.Equal(groups[1].Paths, []string{"disjoint/one.go"}) {
+		t.Errorf("groups[1] = %+v, want fix-r1-2 on disjoint/one.go", groups[1])
+	}
+	if groups[2].TaskID != "fix-r1-3" || !slices.Equal(groups[2].Paths, []string{"disjoint/two.go"}) {
+		t.Errorf("groups[2] = %+v, want fix-r1-3 on disjoint/two.go", groups[2])
+	}
+	for idx, wantID := range map[int]string{0: "fix-r1-1", 2: "fix-r1-1", 4: "fix-r1-1", 1: "fix-r1-2", 3: "fix-r1-3"} {
+		if byIdx[idx] != wantID {
+			t.Errorf("byIdx[%d] = %q, want %q", idx, byIdx[idx], wantID)
 		}
-		if byIdx[i] != wantID {
-			t.Errorf("byIdx[%d] = %q, want %q", i, byIdx[i], wantID)
-		}
-	}
-
-	// Findings sharing the exact same primary file ARE grouped directly (up to 3).
-	samePrimary := []ReportFinding{
-		{Severity: SeverityBlocking, Location: "hub.go:10", Paths: []form.Of[form.RepoPath]{pHub, pA}, Claim: "s0", Evidence: "e0"},
-		{Severity: SeverityShouldFix, Location: "hub.go:20", Paths: []form.Of[form.RepoPath]{pHub, pB}, Claim: "s1", Evidence: "e1"},
-	}
-	directGroups, directIdx := assignFixGroups(samePrimary, 2)
-	if len(directGroups) != 1 {
-		t.Fatalf("same-primary groups = %d, want 1", len(directGroups))
-	}
-	if directGroups[0].TaskID != "fix-r2-1" || directIdx[0] != "fix-r2-1" || directIdx[1] != "fix-r2-1" {
-		t.Errorf("unexpected direct grouping: groups=%+v byIdx=%v", directGroups, directIdx)
-	}
-	if !slices.Equal(directGroups[0].Paths, []string{"a.go", "b.go", "hub.go"}) {
-		t.Errorf("direct group paths = %v, want [a.go b.go hub.go]", directGroups[0].Paths)
 	}
 }
 
-func TestAssignFixGroupsMaxThreePerGroupAndTaskByIndex(t *testing.T) {
+func TestAssignFixGroupsMaxFivePerGroupAndTaskByIndex(t *testing.T) {
 	t.Parallel()
 	pHub := form.MustParse[form.RepoPath]("hub.go")
 
-	// 7 findings on hub.go (plus 1 Nit that should be skipped) -> groups of 3, 3, 1.
+	// 11 findings on hub.go (plus 1 Nit that should be skipped) -> groups of 5, 5, 1.
 	var findings []ReportFinding
-	for i := range 7 {
+	for i := range 11 {
 		findings = append(findings, ReportFinding{
 			Severity: SeverityBlocking,
 			Location: fmt.Sprintf("hub.go:%d", i+1),
@@ -687,9 +684,9 @@ func TestAssignFixGroupsMaxThreePerGroupAndTaskByIndex(t *testing.T) {
 	}
 	groups, byIdx := assignFixGroups(findings, 3)
 	if len(groups) != 3 {
-		t.Fatalf("groups = %d, want 3 (sizes 3, 3, 1)", len(groups))
+		t.Fatalf("groups = %d, want 3 (sizes 5, 5, 1)", len(groups))
 	}
-	wantSizes := []int{3, 3, 1}
+	wantSizes := []int{5, 5, 1}
 	for i, want := range wantSizes {
 		if len(groups[i].Findings) != want {
 			t.Errorf("groups[%d] has %d findings, want %d", i, len(groups[i].Findings), want)
@@ -700,13 +697,17 @@ func TestAssignFixGroupsMaxThreePerGroupAndTaskByIndex(t *testing.T) {
 		}
 	}
 	wantMap := map[int]string{
-		0: "fix-r3-1",
-		1: "fix-r3-1",
-		2: "fix-r3-1",
-		4: "fix-r3-2",
-		5: "fix-r3-2",
-		6: "fix-r3-2",
-		7: "fix-r3-3",
+		0:  "fix-r3-1",
+		1:  "fix-r3-1",
+		2:  "fix-r3-1",
+		4:  "fix-r3-1",
+		5:  "fix-r3-1",
+		6:  "fix-r3-2",
+		7:  "fix-r3-2",
+		8:  "fix-r3-2",
+		9:  "fix-r3-2",
+		10: "fix-r3-2",
+		11: "fix-r3-3",
 	}
 	if len(byIdx) != len(wantMap) {
 		t.Fatalf("len(byIdx) = %d, want %d (%v)", len(byIdx), len(wantMap), byIdx)

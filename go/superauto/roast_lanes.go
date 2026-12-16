@@ -1,5 +1,10 @@
 package superauto
 
+import (
+	"fmt"
+	"strings"
+)
+
 // Static roast lane and lens catalog replacing assemble-args.mjs.
 // Each lane/lens supplies LANE_NAME, LANE_FOCUS, and LANE_CHECKLIST to
 // skills/super-roast/scout-prompt.tmpl.md.
@@ -262,4 +267,58 @@ func activeRoastLanes(mode RoastMode, round int) []RoastLaneSpec {
 		}
 	}
 	return out
+}
+
+// narrowLateRoundLanes narrows PR round >= 2 scouts to lanes that produced
+// findings in the prior round plus regression, correctness, and concurrency-async,
+// always guaranteeing at least 2 lanes while avoiding 4+ empty scouts in deep mode.
+func narrowLateRoundLanes(mode RoastMode, round int, priorFindingLanes []string) []RoastLaneSpec {
+	all := activeRoastLanes(mode, round)
+	if mode != ModePR || round < 2 {
+		return all
+	}
+	keep := map[string]bool{
+		"regression":        true,
+		"correctness":       true,
+		"concurrency-async": true,
+	}
+	for _, lane := range priorFindingLanes {
+		name := strings.TrimSpace(lane)
+		if name == "concurrency" {
+			name = "concurrency-async"
+		}
+		if name != "" && name != "all-lanes" {
+			keep[name] = true
+		}
+	}
+	var out []RoastLaneSpec
+	for _, s := range all {
+		if keep[s.Name] {
+			out = append(out, s)
+		}
+	}
+	if len(out) < 2 {
+		return all
+	}
+	return out
+}
+
+// combinedRoastLane merges multiple lane/lens specs into a single scout item
+// for quick mode (SingleScout: true).
+func combinedRoastLane(specs []RoastLaneSpec) RoastLaneSpec {
+	names := make([]string, 0, len(specs))
+	var b strings.Builder
+	for i, s := range specs {
+		names = append(names, s.Name)
+		if i > 0 {
+			b.WriteString("\n\n")
+		}
+		fmt.Fprintf(&b, "### %s\n%s\n%s", s.Name, s.Focus, s.Checklist)
+	}
+	return RoastLaneSpec{
+		Name:      "all-lanes",
+		Core:      true,
+		Focus:     "Combined single-scout review covering all active lanes: " + strings.Join(names, ", ") + ". Set each finding's category to the most relevant lane name.",
+		Checklist: b.String(),
+	}
 }

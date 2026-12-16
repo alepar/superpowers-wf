@@ -8,12 +8,13 @@ import (
 )
 
 type productCritiquePrepOut struct {
-	Round              string `json:"round"`
-	SpecPath           string `json:"specPath"`
-	SuiteCommand       string `json:"suiteCommand"`
-	BuildCommand       string `json:"buildCommand,omitempty"`
-	PriorSummary       string `json:"priorSummary,omitempty"`
-	PriorPolishSummary string `json:"priorPolishSummary,omitempty"`
+	Round              string     `json:"round"`
+	CritiqueMode       RoastDepth `json:"critiqueMode"`
+	SpecPath           string     `json:"specPath"`
+	SuiteCommand       string     `json:"suiteCommand"`
+	BuildCommand       string     `json:"buildCommand,omitempty"`
+	PriorSummary       string     `json:"priorSummary,omitempty"`
+	PriorPolishSummary string     `json:"priorPolishSummary,omitempty"`
 }
 
 type productPolishPrepOut struct {

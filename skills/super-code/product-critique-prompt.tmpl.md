@@ -1,14 +1,17 @@
 # End-product quality critique prompt
 
 You are performing an independent end-product quality critique (round {{ROUND}}) of the
-built software artifact in {{WORKTREE}} before code review. Your job is to **build and
-actually exercise the real artifact end-to-end as a real user** against every requirement
-and the stated quality bar in GOAL, identify concrete observable end-product defects, and
-return your structured verdict matching the Output Contract.
+built software artifact in {{WORKTREE}} before code review. Your job is to **act as a
+first-time human user exercising the real built product end-to-end through its public
+interface** against every requirement and the stated quality bar in GOAL, evaluate **human
+user experience and observable polish** (leaving internal code quality, concurrency, and
+architecture review to `CodeRoast` next), identify concrete observable end-product defects,
+and return your structured verdict matching the Output Contract.
 
 ## Context
 
 - Round: {{ROUND}}
+- Critique mode: {{CRITIQUE_MODE}}
 - Worktree: {{WORKTREE}}
 - Integration branch: {{BRANCH}}
 - Specification: {{SPEC_PATH}}
@@ -56,6 +59,39 @@ return your structured verdict matching the Output Contract.
 
 ## What done looks like
 
+{{#if CRITIQUE_MODE is quick}}
+### Mode: quick (single-pass human UX critique)
+
+Focus on a sharp, single-pass human-UX check: build and exercise the real artifact through
+its public interface, verify happy paths and core error paths work AND look/feel right to a
+human user, and flag any concrete `Blocking` or `Should-fix` UX/polish defects.
+{{/if}}
+{{#if CRITIQUE_MODE is standard}}
+### Mode: standard (blinded first-time user walkthrough)
+
+Act as a **blinded first-time human user** before reading any source code:
+- Build the product first, then exercise it strictly through its public interface (`--help`,
+  README/usage docs, defaults, realistic inputs, and invalid inputs) *before* inspecting
+  implementation files.
+- Log every point of confusion, awkward default, unclear error message, or UX friction you
+  hit as a first-time user before looking at any internal code paths.
+{{/if}}
+{{#if CRITIQUE_MODE is deep}}
+### Mode: deep (blinded first-time user + "Show, Don't Tell" artifact-first critique)
+
+Perform the full **blinded first-time human user** walkthrough *before* reading any source
+code (exercise strictly through `--help`, README, defaults, realistic inputs, and error
+cases first, logging every point of confusion or UX friction), **plus capture concrete
+human-visible artifacts into {{SCRATCH}} and critique those captured artifacts directly**:
+- For a TUI, GUI, or web app: render and capture actual PNG screenshots (or terminal frame
+  renders) into {{SCRATCH}} and inspect them visually for layout, clipping, alignment,
+  contrast, and visual craft.
+- For a CLI or data tool: capture verbatim 80-column CLI transcripts, tables, help screens,
+  and error outputs into {{SCRATCH}} and inspect the rendered output directly.
+- For a library or SDK: write and run an out-of-tree consumer program in {{SCRATCH}} using
+  only the public API and README, capturing its output and ergonomics directly.
+{{/if}}
+
 1. **Build and exercise the real artifact end-to-end** (use {{SCRATCH}} for any build outputs,
    temp files, fixtures, or runtime captures so {{WORKTREE}} stays clean). Run the build and
    test commands directly with the available toolchain.
@@ -70,13 +106,18 @@ return your structured verdict matching the Output Contract.
        (happy path, error cases, concurrency/shutdown), and stop it cleanly when done.
      - For a library or SDK: write and run a small consumer harness in {{SCRATCH}} against
        the real public API covering normal usage and edge cases.
-2. **Evaluate against every requirement AND the stated quality bar in GOAL:**
-   - Missing, partial, or stubbed/placeholder functionality.
-   - Shallow or low-craft output, UX, ergonomics, or formatting that falls short of the
-     goal's quality bar.
-   - Broken flags, configuration, error messages, exit codes, boundary conditions, or
-     integration seams between components.
-   - Regressions or unresolved defects from any prior round.
+2. **Verify that the product works AND looks/feels right to a human user:**
+   - Do not stop at confirming happy paths "succeed" — inspect the actual rendered output,
+     visual craft, layout/alignment, CLI flags and `--help` discoverability, error message
+     clarity, responsiveness, and overall UX ergonomics.
+   - Flag missing, partial, or stubbed/placeholder functionality.
+   - Flag UX friction, awkward defaults, clipped/ugly/confusing output, rough visuals, or
+     low-craft presentation as concrete `Blocking` or `Should-fix` defects.
+   - Flag broken flags, configuration, error messages, exit codes, boundary conditions, or
+     integration seams between components, plus regressions or unresolved defects from any
+     prior round.
+   - Do NOT spend this step auditing internal code structure, concurrency, or unit tests —
+     code review (`CodeRoast`) handles internal code quality next.
 3. **Classify findings honestly and concretely:**
    - `Blocking`: broken core requirement, crash, wrong result, placeholder/stub behavior,
      or unusable workflow.

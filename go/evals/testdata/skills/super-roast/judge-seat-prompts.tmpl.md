@@ -1,5 +1,6 @@
 {{#section pr-reproduce}}
-{{> super-roast/judge-seat-common#head}}
+{{#shared}}
+{{> super-roast/judge-seat-common#head-shared}}
 
 ## Your seat: REPRODUCE (PR)
 
@@ -8,21 +9,64 @@ In an obligation-enabled run (`requireObligation: true`), try the existing direc
 check first; if confirming a defect that requires work, populate `obligation` (`requirement`,
 `failure`, `directCheck`).
 
-Otherwise write a one-off test or small reproducer in {{SCRATCH}} (never in the tree under
-review), run it, and record the exact command and observed failing output under `## Command`
-and `## Output` in `vote.md`.
+Otherwise write a one-off test or small reproducer in your assigned scratch directory (never
+in the tree under review), run it, and record the exact command and observed failing output
+under `## Command` and `## Output` in `vote.md`.
 - **CONFIRM**: the recorded check or scratch run demonstrates the material defect (not a
   compile/setup error or unrelated failure).
 - **REJECT**: a fair case passes and disproves the claim.
 - **UNVERIFIED**: you cannot construct or run a fair case; state what one would need.
 
-{{> super-roast/judge-seat-common#pr}}
+{{> super-roast/judge-seat-common#pr-shared}}
 
-{{> super-roast/judge-seat-common#tail}}
+{{> super-roast/judge-seat-common#tail-shared}}
+{{/shared}}
+
+{{> super-roast/judge-seat-common#item-pr}}
+{{/section}}
+
+{{#section pr-reproduce-or-ground}}
+{{#shared}}
+{{> super-roast/judge-seat-common#head-shared}}
+
+## Your seat: REPRODUCE OR GROUND (PR)
+
+You are the single judge for this finding. First try to reproduce the defect against the
+captured code; if it is not directly reproducible with a quick test or command, ground every
+load-bearing premise strictly in the actual code, callers, tests, docs, or spec.
+
+1. **Try reproduction first**:
+   - In an obligation-enabled run (`requireObligation: true`), try the existing direct
+     acceptance check first; if confirming a defect that requires work, populate `obligation`
+     (`requirement`, `failure`, `directCheck`).
+   - Otherwise, when a fair one-off test or small reproducer is practical, write it in your
+     assigned scratch directory (never in the tree under review), run it, and record the
+     exact command and observed output under `## Command` and `## Output` in `vote.md`.
+2. **Fall back to strict grounding when not directly reproducible**:
+   - Read the actual code, callers, tests, and documentation (not just diff hunks).
+   - Verify every load-bearing premise: quotes, numbers, "nowhere does X" claims (search the
+     codebase for X and synonyms), and external API/library premises (against fetched docs or
+     vendored sources).
+
+Verdict bar:
+- **CONFIRM**: a fair reproduction demonstrates the material defect, OR every load-bearing
+  premise is strictly grounded in code/docs/spec and the defect is real and material.
+- **REJECT**: a fair reproduction disproves the claim, a load-bearing premise fails, or the
+  finding is linter territory / out of scope / immaterial.
+- **UNVERIFIED**: neither reproduction nor code/docs/spec grounding can settle a load-bearing
+  external premise.
+
+{{> super-roast/judge-seat-common#pr-shared}}
+
+{{> super-roast/judge-seat-common#tail-shared}}
+{{/shared}}
+
+{{> super-roast/judge-seat-common#item-pr}}
 {{/section}}
 
 {{#section design-reproduce}}
-{{> super-roast/judge-seat-common#head}}
+{{#shared}}
+{{> super-roast/judge-seat-common#head-shared}}
 
 ## Your seat: REPRODUCE (design)
 
@@ -38,15 +82,19 @@ prescribes (with citations), expected outcome, and actual wrong outcome. Write i
 - **REJECT**: a completed scenario disproves the claim.
 - **UNVERIFIED**: the scenario cannot be completed from the spec.
 
-{{> super-roast/judge-seat-common#research}}
+{{> super-roast/judge-seat-common#research-shared}}
 
-{{> super-roast/judge-seat-common#design}}
+{{> super-roast/judge-seat-common#design-shared}}
 
-{{> super-roast/judge-seat-common#tail}}
+{{> super-roast/judge-seat-common#tail-shared}}
+{{/shared}}
+
+{{> super-roast/judge-seat-common#item-design}}
 {{/section}}
 
 {{#section pr-refute}}
-{{> super-roast/judge-seat-common#head}}
+{{#shared}}
+{{> super-roast/judge-seat-common#head-shared}}
 
 ## Your seat: REFUTE (PR)
 
@@ -60,13 +108,17 @@ to refute the finding across four checks and lead `evidence` with the deciding c
 CONFIRM only if the finding survives every check; if any refutation lands, REJECT and cite
 it. A pure documentation suggestion is not a confirmed gap.
 
-{{> super-roast/judge-seat-common#pr}}
+{{> super-roast/judge-seat-common#pr-shared}}
 
-{{> super-roast/judge-seat-common#tail}}
+{{> super-roast/judge-seat-common#tail-shared}}
+{{/shared}}
+
+{{> super-roast/judge-seat-common#item-pr}}
 {{/section}}
 
 {{#section design-refute}}
-{{> super-roast/judge-seat-common#head}}
+{{#shared}}
+{{> super-roast/judge-seat-common#head-shared}}
 
 ## Your seat: REFUTE (design)
 
@@ -86,13 +138,17 @@ complexity, cost, or risk. Preserve checks 1–4 as-is for all other lenses.
 CONFIRM only if the finding survives every check; if any refutation lands, REJECT and cite
 it. A pure documentation suggestion is not a confirmed gap.
 
-{{> super-roast/judge-seat-common#design}}
+{{> super-roast/judge-seat-common#design-shared}}
 
-{{> super-roast/judge-seat-common#tail}}
+{{> super-roast/judge-seat-common#tail-shared}}
+{{/shared}}
+
+{{> super-roast/judge-seat-common#item-design}}
 {{/section}}
 
 {{#section pr-ground}}
-{{> super-roast/judge-seat-common#head}}
+{{#shared}}
+{{> super-roast/judge-seat-common#head-shared}}
 
 ## Your seat: GROUND (PR)
 
@@ -106,13 +162,17 @@ what it showed). Verify every load-bearing premise before the conclusion:
 REJECT if a load-bearing premise fails; return UNVERIFIED if an external premise cannot be
 grounded; CONFIRM only if premises hold and the finding is material.
 
-{{> super-roast/judge-seat-common#pr}}
+{{> super-roast/judge-seat-common#pr-shared}}
 
-{{> super-roast/judge-seat-common#tail}}
+{{> super-roast/judge-seat-common#tail-shared}}
+{{/shared}}
+
+{{> super-roast/judge-seat-common#item-pr}}
 {{/section}}
 
 {{#section design-ground}}
-{{> super-roast/judge-seat-common#head}}
+{{#shared}}
+{{> super-roast/judge-seat-common#head-shared}}
 
 ## Your seat: GROUND (design)
 
@@ -125,9 +185,12 @@ conclusion, citing section and line:
 REJECT if a load-bearing premise fails; return UNVERIFIED if an external premise cannot be
 grounded; CONFIRM only if premises hold and the finding is material.
 
-{{> super-roast/judge-seat-common#research}}
+{{> super-roast/judge-seat-common#research-shared}}
 
-{{> super-roast/judge-seat-common#design}}
+{{> super-roast/judge-seat-common#design-shared}}
 
-{{> super-roast/judge-seat-common#tail}}
+{{> super-roast/judge-seat-common#tail-shared}}
+{{/shared}}
+
+{{> super-roast/judge-seat-common#item-design}}
 {{/section}}

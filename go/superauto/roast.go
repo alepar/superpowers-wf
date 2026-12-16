@@ -364,7 +364,8 @@ func scoutChild(name string) wf.Child[RoastScoutItem, RoastScoutResult] {
 	other.Spec(makePrompt("RoastScoutRunOther"),
 		wf.Attempts(1, other.To(dead, "other-family scout dead: lane lost")).
 			OnClass(wf.Blocked, other.To(dead, "other-family scout blocked: lane lost")).
-			OnClass(wf.Unavailable, other.To(dead, "other-family unavailable: lane lost")),
+			OnClass(wf.Unavailable, other.To(dead, "other-family unavailable: lane lost")).
+			NoRecovery(),
 		findingsCheck,
 	)
 
@@ -426,7 +427,7 @@ func seatChild() *wf.Def {
 			stateOf(d, "RoastSeatJudge")+"-{mode}-{round}-{finding.id}-{name}",
 			func(s RoastSeat) string { return string(s.Mode) + "-" + s.Name },
 			SkillPrompt("super-roast/judge-seat-prompts.tmpl.md"),
-			[]string{"pr-ground", "pr-reproduce", "pr-refute", "design-ground", "design-reproduce", "design-refute"},
+			[]string{"pr-ground", "pr-reproduce", "pr-reproduce-or-ground", "pr-refute", "design-ground", "design-reproduce", "design-refute"},
 			wf.As("FINDING_JSON", wf.Out(prep)),
 			wf.Untrusted("INPUTS", wf.OutField(prep, "inputsText")),
 			wf.OptionalInput(wf.Untrusted("GOAL", wf.OutField(prep, "goal"))),
@@ -532,7 +533,7 @@ func isPanelNodeSettled(st wf.GraphNodeStatus) bool {
 }
 
 func panelFindingIDFromNode(nodeID string) (fid string, ok bool) {
-	for _, suf := range []string{"-ground", "-reproduce", "-refute", "-identity"} {
+	for _, suf := range []string{"-reproduce-or-ground", "-ground", "-reproduce", "-refute", "-identity"} {
 		if base, cut := strings.CutSuffix(nodeID, suf); cut && base != "" {
 			return base, true
 		}
@@ -555,7 +556,7 @@ func singleJudgeSeat(mode RoastMode) string {
 	if mode == ModeDesign {
 		return "ground"
 	}
-	return "reproduce"
+	return "reproduce-or-ground"
 }
 
 // onPanelNodeSettled is the pure OnNodeSettled hook for PerFindingPanels.
@@ -854,9 +855,11 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		nfr := strings.TrimSpace(in.NFR)
 		minSev := minSeverityValue(in.MinSeverity)
 		diffExcludes := strings.Join(ReviewExcludes, ", ")
-		specs := activeRoastLanes(in.Mode, round)
+		specs := narrowLateRoundLanes(in.Mode, round, in.PriorFindingLanes)
 		if in.RegressionOnly {
 			specs = slices.DeleteFunc(specs, func(s RoastLaneSpec) bool { return s.Name != "regression" })
+		} else if in.SingleScout && len(specs) > 1 {
+			specs = []RoastLaneSpec{combinedRoastLane(specs)}
 		}
 		var researchMode, researchPath, researchIndex string
 		spikeCap := 0
@@ -949,7 +952,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}, nil
 	})
 
-	dedupe := wf.NewAgent[RoastDedupe, RoastDedupeGroups](d).Dispatch(wf.ModelTier(wf.TierTop))
+	dedupe := wf.NewAgent[RoastDedupe, RoastDedupeGroups](d).Dispatch(wf.ModelTier(wf.TierTop)).Labels("dedupe")
 	dedupeFallback := wf.NewCompute[RoastDedupeFallback](d, func(c wf.Ctx) (dedupedOut, error) {
 		plan := wf.ComputedOf(c, pre)
 		prep := wf.ComputedOf(c, rawPool)
@@ -1004,7 +1007,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		for _, f := range dOut.Judged {
 			var votes []RoastSeatVote
 			lostSeat := false
-			for _, suffix := range []string{"-ground", "-reproduce", "-refute"} {
+			for _, suffix := range []string{"-reproduce-or-ground", "-ground", "-reproduce", "-refute"} {
 				nodeID := f.ID + suffix
 				if n, ok := completedByID[nodeID]; ok {
 					if sv, err := wf.DecodeNodeResult[RoastSeatVote](n); err == nil {
@@ -1183,7 +1186,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		OnNodeSettled(onPanelNodeSettled).
 		Labels("judge")
 
-	reportAgent := wf.NewAgent[RoastReport, RoastReportResult](d).Dispatch(wf.ModelTier(wf.TierTop))
+	reportAgent := wf.NewAgent[RoastReport, RoastReportResult](d).Dispatch(wf.ModelTier(wf.TierTop)).Labels("report")
 	reportFallback := wf.NewCompute[RoastReportFallback](d, func(c wf.Ctx) (RoastReportResult, error) {
 		pc := wf.ComputedOf(c, panelCollect)
 		return buildFallbackReport(pc.Verdicts, pc.ItemsByID, pc.Unjudged, pc.Overflowed, pc.SeatAgreement, true), nil
@@ -1271,6 +1274,17 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 				verdict = NotConverged
 			}
 		}
+		findingLaneSet := map[string]bool{}
+		for _, rf := range wf.ComputedOf(c, rawPool).Pool {
+			if lane := strings.TrimSpace(rf.Category); lane != "" && lane != "all-lanes" {
+				findingLaneSet[lane] = true
+			}
+		}
+		findingLanes := make([]string, 0, len(findingLaneSet))
+		for lane := range findingLaneSet {
+			findingLanes = append(findingLanes, lane)
+		}
+		slices.Sort(findingLanes)
 		md := renderRoastMarkdown(plan.Mode, plan.Round, plan.Target, plan.CapturedHead, rr)
 		res := RoastResult{
 			Verdict:        verdict,
@@ -1283,6 +1297,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			Report:         rr,
 			PanelGaps:      pc.PanelGaps,
 			LedgerEntries:  ledgerEntries,
+			FindingLanes:   findingLanes,
 			DegradedReason: degradedReason,
 			Research:       collectSeatResearch(pc.Verdicts, pc.ItemsByID),
 		}

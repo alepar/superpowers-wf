@@ -39,7 +39,7 @@ Also set `--param build-command='<build command>'` (for example `go build ./...`
 
 ## Options
 - `--param k=v` overrides a default. `.superpowers/bin/super run --help superauto` lists each param with its default and source.
-- `--param design-mode=autonomous|interactive` (default `autonomous`; `interactive` pauses at `DesignGate` for approve/revise/abort). `--param design-roast=off|quick|standard|deep` (default `standard`: 1-judge single pass) and `--param code-roast=off|quick|standard|deep` (default `quick`: max 1 round, 1 judge); `--param depth=quick|standard|deep` sets unset roast phases.
+- `--param design-mode=autonomous|interactive` (default `autonomous`; `interactive` pauses at `DesignGate` for approve/revise/abort). `--param design-roast=off|quick|standard|deep` (default `standard`: full lenses, 1-judge ground, single pass), `--param code-roast=off|quick|standard|deep` (default `standard`: 1 round, full lane scouts, 1 `reproduce-or-ground` judge + `StepBack` on overlap; `quick`: 1 combined scout, 1 judge + `StepBack` on overlap; `deep`: up to 3 rounds, 3-judge panel), and `--param product-critique=off|quick|standard|deep` (default `standard`: blinded first-time user, max 2 rounds; `quick`: 1 round human UX; `deep`: blinded user + captured artifacts; `off`: skip); `--param depth=quick|standard|deep` sets unset phases.
 - `--param min-severity=blocking|should-fix|nit` (default `should-fix`). `--param judge-cap=<1..100>` (default `100`). `--param parallel=<1..64>` (default `2*CPUs`, min `4`). `--param nfr='<text or @path>'` sets NFRs for design and roast severity.
 - For models the person names, run `.superpowers/bin/super models superauto` for the flag, tier keys, steps per tier and effort overrides. Map the request to keys and quote the steps each changed tier covers before starting. Get confirmation if the mapping is broader than the request or names a tier this entry does not use.
 - `--options <file>` (JSON) overrides the option defaults: autonomous, both roasts on; `"scouts": "both"` also runs every roast's scouts on the other model family, through the `spawn` command `next` prints (see super-roast).
@@ -61,7 +61,8 @@ Settle verification assigned to you. Route a finding's tradeoff, a reviewer's â€
 After an interruption, a new session or a crash, run the same `next` command and follow its bootstrap. Never start a different run in an occupied state dir. For an ended run, use its printed `resume` line to start a successor and carry over its records.
 
 ## Where state lives
-- Status: `.superpowers/bin/super wf status --state-dir .superpowers/state/superauto` (`--json`: JSON).
+- Status & usage: `.superpowers/bin/super wf status --state-dir .superpowers/state/superauto` (`--json`), `.superpowers/bin/super wf usage --run-id <id> [--json]` (token/cost by label).
+- Headless: `.superpowers/bin/super run superauto --headless ...`, monitor with `super wf tail`, or drive with `super wf drive`.
 - Live run state & journal (`run.db`): `.superpowers/state/superauto/runs/<run id>/`.
 - The work: `.worktrees/super-auto/<slug>` on branch `super-auto/<slug>`.
 - `report.md`, `handback.md`, `assessment.json`, and `roast-*.md`: the run's `records/` directory beside its journal, outside the worktree.

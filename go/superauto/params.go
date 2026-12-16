@@ -139,6 +139,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		depthShorthandParamSpec,
 		designRoastParamSpec,
 		codeRoastParamSpec,
+		productCritiqueParamSpec,
 		designModeParamSpec,
 		minSeverityParamSpec,
 	)
@@ -153,6 +154,7 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 		parallelParamSpec,
 		depthShorthandParamSpec,
 		codeRoastParamSpec,
+		productCritiqueParamSpec,
 		minSeverityParamSpec,
 	}, deriveBase)
 	design := commonParams("goal", []wf.ParamSpec{
@@ -177,8 +179,8 @@ func paramsWith(bc BuildCheckout, ok bool) []wf.Registration {
 	}, deriveRoastBase)
 	opts := DefaultOptions()
 	registrations := []wf.Registration{
-		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), parallelPreflight(), depthPreflight(), designRoastPreflight(), codeRoastPreflight(), designModePreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
-		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), parallelPreflight(), depthPreflight(), codeRoastPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: Definition(), Params: auto, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), parallelPreflight(), depthPreflight(), designRoastPreflight(), codeRoastPreflight(), productCritiquePreflight(), designModePreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
+		{Def: SuperCode(), Params: code, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), parallelPreflight(), depthPreflight(), codeRoastPreflight(), productCritiquePreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
 		{Def: SuperDesign(), Params: design, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), designRoastPreflight(), designModePreflight(), researchPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck(), GitWritableCheck(), WriteRootsCheck(), GitAuthorityCheck()}},
 		{Def: SuperRoast(), Params: roast, DefaultOptions: opts, Preflight: []wf.PreflightCheck{judgeCapPreflight(), depthPreflight(), minSeverityPreflight(), WorkspaceTopLevelCheck()}},
 	}
