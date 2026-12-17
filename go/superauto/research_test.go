@@ -168,7 +168,12 @@ func TestDossierCompileAndMergeAreDeterministic(t *testing.T) {
 
 func TestSpikeAllowanceTakesTopRankedSpikes(t *testing.T) {
 	t.Parallel()
-	judged := []RoastFinding{{ID: "F1"}, {ID: "F2", Spike: "Question: a"}, {ID: "F3", Spike: "Question: b"}, {ID: "F4", Spike: "Question: c"}}
+	judged := []RoastFinding{
+		{ID: "F1"},
+		{ID: "F2", RoastScoutFinding: RoastScoutFinding{Spike: "Question: a"}},
+		{ID: "F3", RoastScoutFinding: RoastScoutFinding{Spike: "Question: b"}},
+		{ID: "F4", RoastScoutFinding: RoastScoutFinding{Spike: "Question: c"}},
+	}
 	got := spikeAllowance(judged, 2)
 	if !got["F2"] || !got["F3"] || got["F4"] || got["F1"] {
 		t.Errorf("allowance = %v", got)

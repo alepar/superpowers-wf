@@ -354,7 +354,7 @@ func TestJudgeSelectMinSeverityAndWithinTierRank(t *testing.T) {
 	}
 	items := mergeDedupeGroups(pool, groups)
 	// Also append an empty-severity fallback item to verify fallback eligibility.
-	items = append(items, RoastFinding{ID: "F_empty", Claim: "fallback-empty", SuggestedSeverity: ""})
+	items = append(items, RoastFinding{ID: "F_empty", RoastScoutFinding: RoastScoutFinding{Claim: "fallback-empty"}, SuggestedSeverity: ""})
 
 	claims := func(fs []RoastFinding) []string {
 		out := make([]string, len(fs))
@@ -401,15 +401,15 @@ func TestJudgeSelectMinSeverityAndWithinTierRank(t *testing.T) {
 func TestRoastPanelVerdictQuorumOne(t *testing.T) {
 	t.Parallel()
 
-	vConfirm := roastPanelVerdict("F1", []RoastSeatVote{{Seat: "reproduce", Verdict: "CONFIRM", Severity: "Blocking"}}, 1)
+	vConfirm := roastPanelVerdict("F1", []RoastSeatVote{{Seat: "reproduce", RoastSeatAnswer: RoastSeatAnswer{Verdict: "CONFIRM", Severity: "Blocking"}}}, 1)
 	if !vConfirm.Confirmed || vConfirm.NotVerified || vConfirm.Severity != "Blocking" {
 		t.Errorf("confirm verdict = %+v", vConfirm)
 	}
-	vReject := roastPanelVerdict("F2", []RoastSeatVote{{Seat: "reproduce", Verdict: "REJECT", Severity: "FYI"}}, 1)
+	vReject := roastPanelVerdict("F2", []RoastSeatVote{{Seat: "reproduce", RoastSeatAnswer: RoastSeatAnswer{Verdict: "REJECT", Severity: "FYI"}}}, 1)
 	if vReject.Confirmed || vReject.NotVerified {
 		t.Errorf("reject verdict = %+v", vReject)
 	}
-	vUnv := roastPanelVerdict("F3", []RoastSeatVote{{Seat: "reproduce", Verdict: "UNVERIFIED", Severity: "FYI"}}, 1)
+	vUnv := roastPanelVerdict("F3", []RoastSeatVote{{Seat: "reproduce", RoastSeatAnswer: RoastSeatAnswer{Verdict: "UNVERIFIED", Severity: "FYI"}}}, 1)
 	if vUnv.Confirmed || !vUnv.NotVerified {
 		t.Errorf("unverified verdict = %+v", vUnv)
 	}

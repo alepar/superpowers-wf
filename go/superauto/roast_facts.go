@@ -93,21 +93,23 @@ func mergeDedupeGroups(pool []RoastRawFinding, groups []RoastDedupeGroup) []Roas
 			ledgerID = *g.LedgerID
 		}
 		out = append(out, RoastFinding{
-			ID:                 fmt.Sprintf("F%d", i+1),
-			LedgerID:           ledgerID,
-			Claim:              claim,
-			Location:           strings.Join(locs, "; "),
-			Paths:              unionPaths(members),
-			Lines:              unionLines(members),
-			Category:           first.Category,
-			Lanes:              lanes,
-			External:           ext,
-			Evidence:           strings.Join(evidences, " | "),
-			Kind:               string(first.Kind),
-			Spike:              first.Spike,
-			PreviouslyRejected: first.PreviouslyRejected,
-			SuggestedSeverity:  string(g.SuggestedSeverity),
-			Families:           families,
+			ID:       fmt.Sprintf("F%d", i+1),
+			LedgerID: ledgerID,
+			RoastScoutFinding: RoastScoutFinding{
+				Claim:              claim,
+				Location:           strings.Join(locs, "; "),
+				Paths:              unionPaths(members),
+				Lines:              unionLines(members),
+				Category:           first.Category,
+				External:           ext,
+				Evidence:           strings.Join(evidences, " | "),
+				Kind:               first.Kind,
+				Spike:              first.Spike,
+				PreviouslyRejected: first.PreviouslyRejected,
+			},
+			Lanes:             lanes,
+			SuggestedSeverity: string(g.SuggestedSeverity),
+			Families:          families,
 		})
 	}
 	return out
@@ -121,20 +123,11 @@ func fallbackDedupeFindings(pool []RoastRawFinding) []RoastFinding {
 			families = []string{m.Family}
 		}
 		out = append(out, RoastFinding{
-			ID:                 fmt.Sprintf("F%d", i+1),
-			Claim:              m.Claim,
-			Location:           m.Location,
-			Paths:              m.Paths,
-			Lines:              m.Lines,
-			Category:           m.Category,
-			Lanes:              []string{m.Category},
-			External:           m.External,
-			Evidence:           m.Evidence,
-			Kind:               string(m.Kind),
-			Spike:              m.Spike,
-			PreviouslyRejected: m.PreviouslyRejected,
-			SuggestedSeverity:  string(SeverityShouldFix),
-			Families:           families,
+			ID:                fmt.Sprintf("F%d", i+1),
+			RoastScoutFinding: m.RoastScoutFinding,
+			Lanes:             []string{m.Category},
+			SuggestedSeverity: string(SeverityShouldFix),
+			Families:          families,
 		})
 	}
 	return out
@@ -205,13 +198,13 @@ func mustFixSeverity(severity string) bool {
 
 func roastVotesAgree(votes []RoastSeatVote) bool {
 	return len(votes) == 2 && (votes[0].Verdict == "CONFIRM" || votes[0].Verdict == "REJECT") &&
-		votes[0].Verdict == votes[1].Verdict && mustFixSeverity(votes[0].Severity) == mustFixSeverity(votes[1].Severity)
+		votes[0].Verdict == votes[1].Verdict && mustFixSeverity(string(votes[0].Severity)) == mustFixSeverity(string(votes[1].Severity))
 }
 
 func countVerdict(votes []RoastSeatVote, v string) int {
 	n := 0
 	for _, vote := range votes {
-		if vote.Verdict == v {
+		if string(vote.Verdict) == v {
 			n++
 		}
 	}
@@ -225,7 +218,7 @@ var roastVerdicts = []string{"CONFIRM", "REJECT", "UNVERIFIED"}
 func confirmedSeverity(votes []RoastSeatVote) string {
 	best := len(roastSeverities)
 	for _, v := range votes {
-		if i := slices.Index(roastSeverities, v.Severity); v.Verdict == "CONFIRM" && i >= 0 && i < best {
+		if i := slices.Index(roastSeverities, string(v.Severity)); v.Verdict == "CONFIRM" && i >= 0 && i < best {
 			best = i
 		}
 	}
@@ -247,13 +240,13 @@ func roastPanelVerdict(id string, votes []RoastSeatVote, quorum int) RoastPanelV
 		for _, v := range votes {
 			if v.Verdict == "CONFIRM" {
 				confirming = append(confirming, v)
-				if mustFixSeverity(v.Severity) {
+				if mustFixSeverity(string(v.Severity)) {
 					severe++
 				}
 			}
 		}
 		if severe < quorum {
-			confirming = slices.DeleteFunc(confirming, func(v RoastSeatVote) bool { return mustFixSeverity(v.Severity) })
+			confirming = slices.DeleteFunc(confirming, func(v RoastSeatVote) bool { return mustFixSeverity(string(v.Severity)) })
 		}
 		out.Severity = confirmedSeverity(confirming)
 	} else if countVerdict(votes, "REJECT") >= quorum {

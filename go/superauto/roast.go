@@ -101,21 +101,12 @@ type RoastLedgerCandidate struct {
 }
 
 type RoastFinding struct {
-	ID                 string                   `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
-	LedgerID           string                   `json:"ledgerId,omitempty"`
-	Claim              string                   `json:"claim"`
-	Location           string                   `json:"location"`
-	Paths              []form.Of[form.RepoPath] `json:"paths,omitempty"`
-	Lines              []FindingLines           `json:"lines,omitempty"`
-	Category           string                   `json:"category"`
-	Lanes              []string                 `json:"lanes"`
-	External           bool                     `json:"external"`
-	Evidence           string                   `json:"evidence"`
-	Kind               string                   `json:"kind,omitempty"`
-	Spike              string                   `json:"spike,omitempty"`
-	PreviouslyRejected bool                     `json:"previouslyRejected,omitempty"`
-	SuggestedSeverity  string                   `json:"suggestedSeverity,omitempty"`
-	Families           []string                 `json:"families,omitempty"`
+	ID       string `json:"id" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$"`
+	LedgerID string `json:"ledgerId,omitempty"`
+	RoastScoutFinding
+	Lanes             []string `json:"lanes"`
+	SuggestedSeverity string   `json:"suggestedSeverity,omitempty"`
+	Families          []string `json:"families,omitempty"`
 }
 
 type RoastBlindFinding struct {
@@ -133,7 +124,7 @@ type RoastBlindFinding struct {
 func (f RoastFinding) blind() RoastBlindFinding {
 	return RoastBlindFinding{
 		ID: f.ID, Claim: f.Claim, Location: f.Location, Category: f.Category,
-		External: f.External, Evidence: f.Evidence, Kind: f.Kind, Spike: f.Spike, Families: f.Families,
+		External: f.External, Evidence: f.Evidence, Kind: string(f.Kind), Spike: f.Spike, Families: f.Families,
 	}
 }
 
@@ -149,14 +140,9 @@ type RoastSeatAnswer struct {
 }
 
 type RoastSeatVote struct {
-	Seat        string           `json:"seat"`
-	Verdict     string           `json:"verdict"`
-	Severity    string           `json:"severity"`
-	Evidence    string           `json:"evidence"`
-	PreExisting bool             `json:"preExisting,omitempty"`
-	Obligation  *Obligation      `json:"obligation,omitempty"`
-	Research    *ResearchFinding `json:"research,omitempty"`
-	Doc         wf.Ref[string]   `json:"doc"`
+	Seat string `json:"seat"`
+	RoastSeatAnswer
+	Doc wf.Ref[string] `json:"doc"`
 }
 
 type RoastSeat struct {
@@ -468,16 +454,10 @@ func seatChild() *wf.Def {
 	}, toConfirmed, toRefuted, toUnverified)
 
 	yieldVote := func(c wf.Ctx) RoastSeatVote {
-		a := wf.OutputOf(c, judge)
 		return RoastSeatVote{
-			Seat:        wf.InputOf[RoastSeat](c).Name,
-			Verdict:     string(a.Verdict),
-			Severity:    string(a.Severity),
-			Evidence:    a.Evidence,
-			PreExisting: a.PreExisting,
-			Obligation:  a.Obligation,
-			Research:    a.Research,
-			Doc:         wf.RefOf(c, voteDoc),
+			Seat:            wf.InputOf[RoastSeat](c).Name,
+			RoastSeatAnswer: wf.OutputOf(c, judge),
+			Doc:             wf.RefOf(c, voteDoc),
 		}
 	}
 	wf.Yield(confirmed, yieldVote)
