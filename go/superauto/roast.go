@@ -74,6 +74,36 @@ type RoastRawFinding struct {
 	Family string `json:"family,omitempty"`
 }
 
+// RoastDedupeFinding is the compact projection sent to RoastDedupe so dedupe
+// does not pay to ingest multi-kilobyte evidence/spike blobs per finding.
+type RoastDedupeFinding struct {
+	ID                 int            `json:"id"`
+	Location           string         `json:"location"`
+	Claim              string         `json:"claim"`
+	Category           string         `json:"category"`
+	Kind               RoastScoutKind `json:"kind,omitempty"`
+	External           bool           `json:"external,omitempty"`
+	Family             string         `json:"family,omitempty"`
+	PreviouslyRejected bool           `json:"previouslyRejected,omitempty"`
+}
+
+func compactDedupeFindings(pool []RoastRawFinding) []RoastDedupeFinding {
+	out := make([]RoastDedupeFinding, len(pool))
+	for i, f := range pool {
+		out[i] = RoastDedupeFinding{
+			ID:                 f.ID,
+			Location:           f.Location,
+			Claim:              f.Claim,
+			Category:           f.Category,
+			Kind:               f.Kind,
+			External:           f.External,
+			Family:             f.Family,
+			PreviouslyRejected: f.PreviouslyRejected,
+		}
+	}
+	return out
+}
+
 type RoastDedupeGroup struct {
 	IDs               []int         `json:"ids" description:"Raw integer finding IDs belonging to this group (at least one)."`
 	SuggestedSeverity RoastSeverity `json:"suggestedSeverity" maxlen:"1000" description:"Suggested severity used to route verification depth."`
@@ -145,6 +175,19 @@ type RoastSeatVote struct {
 	Doc wf.Ref[string] `json:"doc"`
 }
 
+type RoastExploreOut struct {
+	Loaded    bool     `json:"loaded" description:"True once the shared review context has been read."`
+	FilesRead []string `json:"filesRead,omitempty" maxlen:"500" description:"Repository-relative paths read during exploration."`
+}
+
+type RoastSeatFindingPayload struct {
+	Name       string            `json:"name"`
+	Round      int               `json:"round"`
+	Mode       RoastMode         `json:"mode"`
+	Finding    RoastBlindFinding `json:"finding"`
+	PriorVotes []RoastSeatVote   `json:"priorVotes,omitempty"`
+}
+
 type RoastSeat struct {
 	Name       string            `json:"name"`
 	Round      int               `json:"round"`
@@ -195,11 +238,14 @@ type RoastIdentityVote struct {
 type RoastPlan struct {
 	Mode         RoastMode        `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
 	Round        int              `json:"round"`
+	LateRound    bool             `json:"lateRound"`
+	SkipExplore  bool             `json:"skipExplore,omitempty"`
 	Cap          int              `json:"cap"`
 	SingleJudge  bool             `json:"singleJudge,omitempty"`
 	MinSeverity  string           `json:"minSeverity,omitempty"`
 	Goal         string           `json:"goal,omitempty"`
 	NFR          string           `json:"nfr,omitempty"`
+	PriorReport  string           `json:"priorReport,omitempty"`
 	CapturedBase string           `json:"capturedBase,omitempty"`
 	CapturedHead string           `json:"capturedHead,omitempty"`
 	Target       string           `json:"target,omitempty"`
@@ -281,7 +327,7 @@ func checkRoastReport(r RoastReportResult) error {
 	return nil
 }
 
-func scoutChild(name string) wf.Child[RoastScoutItem, RoastScoutResult] {
+func scoutChild(name string, forkUpstream wf.State) wf.Child[RoastScoutItem, RoastScoutResult] {
 	type (
 		RoastScoutFamily   struct{}
 		RoastScoutRun      struct{}
@@ -297,7 +343,11 @@ func scoutChild(name string) wf.Child[RoastScoutItem, RoastScoutResult] {
 	pick := wf.NewCompute[RoastScoutFamily](d, func(c wf.Ctx) (RoastScoutItem, error) {
 		return wf.InputOf[RoastScoutItem](c), nil
 	})
-	run := wf.NewAgent[RoastScoutRun, RoastScoutAnswer](d).Dispatch(wf.ModelTier(wf.TierStrong)).Labels("scout")
+	runOpts := []wf.DispatchOption{wf.ModelTier(wf.TierStrong)}
+	if forkUpstream != nil {
+		runOpts = append(runOpts, wf.ForkFrom(forkUpstream))
+	}
+	run := wf.NewAgent[RoastScoutRun, RoastScoutAnswer](d).Dispatch(runOpts...).Labels("scout")
 	other := wf.NewAgent[RoastScoutRunOther, RoastScoutAnswer](d).Dispatch(wf.OnFamily(wf.FamilyOther), wf.ModelTier(wf.TierStrong)).Labels("scout")
 	done := wf.NewTerminal[RoastScoutDone](d, wf.Success)
 	dead := wf.NewTerminal[RoastScoutDead](d, wf.Stopped)
@@ -339,6 +389,7 @@ func scoutChild(name string) wf.Child[RoastScoutItem, RoastScoutResult] {
 			wf.OptionalInput(wf.Label("RESEARCH_MODE", wf.OutField(pick, "researchMode"))),
 			wf.OptionalInput(wf.Untrusted("RESEARCH_DOSSIER_PATH", wf.OutField(pick, "researchDossierPath"))),
 			wf.OptionalInput(wf.Untrusted("RESEARCH_INDEX", wf.OutField(pick, "researchIndex"))),
+			wf.Forked(),
 		)
 	}
 
@@ -351,7 +402,7 @@ func scoutChild(name string) wf.Child[RoastScoutItem, RoastScoutResult] {
 		wf.Attempts(1, other.To(dead, "other-family scout dead: lane lost")).
 			OnClass(wf.Blocked, other.To(dead, "other-family scout blocked: lane lost")).
 			OnClass(wf.Unavailable, other.To(dead, "other-family unavailable: lane lost")).
-			NoRecovery(),
+			GraphRecovery(),
 		findingsCheck,
 	)
 
@@ -374,20 +425,23 @@ func scoutChild(name string) wf.Child[RoastScoutItem, RoastScoutResult] {
 	return wf.Typed[RoastScoutItem, RoastScoutResult](d)
 }
 
-// seatChild is the SpawnGraph template "judge-seat".
+// seatChild is the SpawnGraph template "judge-seat" (or "judge-seat-pr" without
+// ForkFrom in PR mode, where localized 1-2 file repros otherwise pay extra
+// cache-read rent on RoastExplore's broad repo prefix).
 // CRITICAL: ALL valid votes (CONFIRM, REJECT, UNVERIFIED) end at wf.Success
 // terminals so SpawnGraph marks them GraphNodeCompleted! Only exhausted/blocked
 // RoastSeatDead uses wf.Stopped.
-func seatChild() *wf.Def {
+func seatChild(name string, forkUpstream wf.State) *wf.Def {
 	type (
 		RoastSeatPrep       struct{}
+		RoastSeatPayload    struct{}
 		RoastSeatJudge      struct{}
 		RoastSeatConfirmed  struct{}
 		RoastSeatRefuted    struct{}
 		RoastSeatUnverified struct{}
 		RoastSeatDead       struct{}
 	)
-	d := wf.New("super-roast-judge-seat")
+	d := wf.New(name)
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 
 	wf.NewEnum(d, "roast-seat-verdict", RoastSeatVerdict("CONFIRM"), RoastSeatVerdict("REJECT"), RoastSeatVerdict("UNVERIFIED"))
@@ -396,14 +450,29 @@ func seatChild() *wf.Def {
 	prep := wf.NewCompute[RoastSeatPrep](d, func(c wf.Ctx) (RoastSeat, error) {
 		return wf.InputOf[RoastSeat](c), nil
 	})
-	judge := wf.NewAgent[RoastSeatJudge, RoastSeatAnswer](d).Dispatch(wf.ModelTier(wf.TierStandard)).Labels("judge")
+	payload := wf.NewCompute[RoastSeatPayload](d, func(c wf.Ctx) (RoastSeatFindingPayload, error) {
+		in := wf.ComputedOf(c, prep)
+		return RoastSeatFindingPayload{
+			Name:       in.Name,
+			Round:      in.Round,
+			Mode:       in.Mode,
+			Finding:    in.Finding,
+			PriorVotes: in.PriorVotes,
+		}, nil
+	})
+	judgeOpts := []wf.DispatchOption{wf.ModelTier(wf.TierStandard)}
+	if forkUpstream != nil {
+		judgeOpts = append(judgeOpts, wf.ForkFrom(forkUpstream))
+	}
+	judge := wf.NewAgent[RoastSeatJudge, RoastSeatAnswer](d).Dispatch(judgeOpts...).Labels("judge")
 	voteDoc := wf.NewArtifact[string](judge, "vote.md")
 	confirmed := wf.NewTerminal[RoastSeatConfirmed](d, wf.Success)
 	refuted := wf.NewTerminal[RoastSeatRefuted](d, wf.Success)
 	unverified := wf.NewTerminal[RoastSeatUnverified](d, wf.Success)
 	dead := wf.NewTerminal[RoastSeatDead](d, wf.Stopped)
 
-	prep.ThenTo(judge, "seat prepared")
+	prep.ThenTo(payload, "seat prepared")
+	payload.ThenTo(judge, "finding payload ready")
 	toConfirmed := judge.To(confirmed, "confirm")
 	toRefuted := judge.To(refuted, "refute")
 	toUnverified := judge.To(unverified, "unverified")
@@ -414,7 +483,7 @@ func seatChild() *wf.Def {
 			func(s RoastSeat) string { return string(s.Mode) + "-" + s.Name },
 			SkillPrompt("super-roast/judge-seat-prompts.tmpl.md"),
 			[]string{"pr-ground", "pr-reproduce", "pr-reproduce-or-ground", "pr-refute", "design-ground", "design-reproduce", "design-refute"},
-			wf.As("FINDING_JSON", wf.Out(prep)),
+			wf.As("FINDING_JSON", wf.Out(payload)),
 			wf.Untrusted("INPUTS", wf.OutField(prep, "inputsText")),
 			wf.OptionalInput(wf.Untrusted("GOAL", wf.OutField(prep, "goal"))),
 			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(prep, "nfr"))),
@@ -422,6 +491,7 @@ func seatChild() *wf.Def {
 			wf.OptionalInput(wf.Untrusted("RESEARCH_DOSSIER_PATH", wf.OutField(prep, "researchDossierPath"))),
 			wf.OptionalInput(wf.Untrusted("RESEARCH_INDEX", wf.OutField(prep, "researchIndex"))),
 			wf.OptionalInput(wf.As("SPIKE_ALLOWED", wf.OutField(prep, "spikeAllowed"))),
+			wf.Forked(),
 		),
 		wf.Attempts(2, judge.To(dead, "seat dead twice: judge lost")).
 			OnClass(wf.Blocked, judge.To(dead, "seat blocked: judge lost")),
@@ -539,6 +609,13 @@ func singleJudgeSeat(mode RoastMode) string {
 	return "reproduce-or-ground"
 }
 
+func judgeSeatTemplate(mode RoastMode) string {
+	if mode == ModePR {
+		return "judge-seat-pr"
+	}
+	return "judge-seat"
+}
+
 // onPanelNodeSettled is the pure OnNodeSettled hook for PerFindingPanels.
 //   - When meta.SingleJudge is true, waits for the single initial seat
 //     (ground for design, reproduce for PR), never spawns refute, computes
@@ -622,7 +699,7 @@ func onPanelNodeSettled(snap wf.GraphSnapshot, settled wf.SettledNode) (wf.Graph
 		delta := wf.GraphDelta{
 			Nodes: []wf.NodeSpec{{
 				ID:       refID,
-				Template: "judge-seat",
+				Template: judgeSeatTemplate(meta.Mode),
 				Tier:     wf.TierStrong,
 				Input: RoastSeat{
 					Name:       "refute",
@@ -735,18 +812,20 @@ type (
 )
 
 // Roast builds the collapsed super-roast sub-definition:
-// RoastPreFlight -> Scouts (Map) -> Dedupe (Agent) -> PerFindingPanels (SpawnGraph) -> RoastReport (Agent w/ fallback) -> Done.
+// RoastPreFlight -> RoastExplore (read-only context loader for ForkFrom) -> Scouts (Map) -> DedupePrep -> Dedupe (Agent) -> [RoastJudgeExplore (PR mode)] -> PerFindingPanels (SpawnGraph) -> RoastReportBuild (Compute) -> Done.
 func Roast() wf.Child[RoastInput, RoastResult] {
 	type (
 		RoastPreFlight      struct{}
+		RoastExplore        struct{}
 		RoastScouts         struct{}
 		RoastRawPool        struct{}
+		RoastDedupePrep     struct{}
 		RoastDedupe         struct{}
 		RoastDedupeFallback struct{}
+		RoastJudgeExplore   struct{}
 		RoastPanels         struct{}
 		RoastPanelCollect   struct{}
-		RoastReport         struct{}
-		RoastReportFallback struct{}
+		RoastReportBuild    struct{}
 		RoastFinalize       struct{}
 	)
 
@@ -840,6 +919,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			specs = slices.DeleteFunc(specs, func(s RoastLaneSpec) bool { return s.Name != "regression" })
 		} else if in.SingleScout && len(specs) > 1 {
 			specs = []RoastLaneSpec{combinedRoastLane(specs)}
+		} else if in.Mode == ModePR {
+			specs = bundlePRScoutLanes(specs)
 		}
 		var researchMode, researchPath, researchIndex string
 		spikeCap := 0
@@ -887,11 +968,14 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		return RoastPlan{
 			Mode:         in.Mode,
 			Round:        round,
+			LateRound:    round >= 2,
+			SkipExplore:  in.RegressionOnly,
 			Cap:          capN,
 			SingleJudge:  in.SingleJudge,
 			MinSeverity:  minSev,
 			Goal:         goal,
 			NFR:          nfr,
+			PriorReport:  in.PriorReport,
 			CapturedBase: baseSHA,
 			CapturedHead: headSHA,
 			Target:       target,
@@ -909,11 +993,13 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}, nil
 	}).Observes(headObs, repoHeadObs, baseObs, repoBaseObs, rangeRevsObs)
 
+	explore := wf.NewAgent[RoastExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStrong)).Labels("explore")
+
 	scouts := wf.NewMap[RoastScouts, RoastScoutItem, string, RoastScoutResult](
 		d,
 		wf.FromCompute(pre, func(p RoastPlan) []RoastScoutItem { return p.Lanes }),
 		scoutItemKey,
-		scoutChild("super-roast-scout"),
+		scoutChild("super-roast-scout", explore),
 	).Labels("scout")
 	scouts.OnSiblingFailure(wf.ContinueSiblings)
 
@@ -932,7 +1018,10 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}, nil
 	})
 
-	dedupe := wf.NewAgent[RoastDedupe, RoastDedupeGroups](d).Dispatch(wf.ModelTier(wf.TierTop)).Labels("dedupe")
+	dedupePrep := wf.NewCompute[RoastDedupePrep](d, func(c wf.Ctx) ([]RoastDedupeFinding, error) {
+		return compactDedupeFindings(wf.ComputedOf(c, rawPool).Pool), nil
+	})
+	dedupe := wf.NewAgent[RoastDedupe, RoastDedupeGroups](d).Dispatch(wf.ModelTier(wf.TierStandard)).Labels("dedupe")
 	dedupeFallback := wf.NewCompute[RoastDedupeFallback](d, func(c wf.Ctx) (dedupedOut, error) {
 		plan := wf.ComputedOf(c, pre)
 		prep := wf.ComputedOf(c, rawPool)
@@ -940,6 +1029,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		judged, unjudged, overflowed := judgeSelect(items, plan.Cap, plan.MinSeverity)
 		return dedupedOut{Items: items, Judged: judged, Unjudged: unjudged, Overflowed: overflowed}, nil
 	})
+	judgeExplore := wf.NewAgent[RoastJudgeExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStandard)).Labels("explore")
 
 	var panels *wf.SpawnGraph[RoastPanels]
 	panelCollect := wf.NewCompute[RoastPanelCollect](d, func(c wf.Ctx) (panelCollectOut, error) {
@@ -1119,7 +1209,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			for _, seat := range seats {
 				nodes = append(nodes, wf.NodeSpec{
 					ID:       f.ID + "-" + seat,
-					Template: "judge-seat",
+					Template: judgeSeatTemplate(plan.Mode),
 					Tier:     wf.TierStandard,
 					Input: RoastSeat{
 						Name:       seat,
@@ -1158,7 +1248,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}
 		return wf.GraphSpec{Nodes: nodes, Meta: metaRaw}, nil
 	}).
-		Template("judge-seat", seatChild()).
+		Template("judge-seat", seatChild("super-roast-judge-seat", explore)).
+		Template("judge-seat-pr", seatChild("super-roast-judge-seat-pr", judgeExplore)).
 		Template("identity-judge", identityChild()).
 		Bounds(wf.GraphBounds{MaxNodes: 4 * MaxJudgeCap, MaxDepth: 4, MaxExpandRounds: 2*MaxJudgeCap + 4}).
 		Parallel(8).
@@ -1166,10 +1257,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		OnNodeSettled(onPanelNodeSettled).
 		Labels("judge")
 
-	reportAgent := wf.NewAgent[RoastReport, RoastReportResult](d).Dispatch(wf.ModelTier(wf.TierTop)).Labels("report")
-	reportFallback := wf.NewCompute[RoastReportFallback](d, func(c wf.Ctx) (RoastReportResult, error) {
+	reportBuild := wf.NewCompute[RoastReportBuild](d, func(c wf.Ctx) (RoastReportResult, error) {
 		pc := wf.ComputedOf(c, panelCollect)
-		return buildFallbackReport(pc.Verdicts, pc.ItemsByID, pc.Unjudged, pc.Overflowed, pc.SeatAgreement, true), nil
+		return buildFallbackReport(pc.Verdicts, pc.ItemsByID, pc.Unjudged, pc.Overflowed, pc.SeatAgreement, false), nil
 	})
 
 	finalize := wf.NewCompute[RoastFinalize](d, func(c wf.Ctx) (roastFinalOut, error) {
@@ -1180,11 +1270,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		var degradedReason string
 		if len(wf.ComputedOf(c, rawPool).Pool) == 0 {
 			rr = buildFallbackReport(nil, nil, nil, nil, "not available", false)
-		} else if rep := wf.OutputOf(c, reportAgent); rep.Verdict != "" {
-			rr = rep
 		} else {
-			rr = wf.ComputedOf(c, reportFallback)
-			degradedReason = "reporter agent failed; used deterministic fallback"
+			rr = wf.ComputedOf(c, reportBuild)
 		}
 		if in.RegressionOnly {
 			scout := wf.Joined(c, scouts).Items["regression"]
@@ -1300,10 +1387,51 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	pre.Retry(wf.Attempts(1, pre.To(tDegraded, "preflight failed")).
 		OnClass(wf.Blocked, pre.To(tDegraded, "preflight blocked")).
 		OnClass(wf.Unavailable, pre.To(tDegraded, "preflight unavailable")))
-	pre.ThenTo(scouts, "run scouts")
+	preToExplore := pre.To(explore, "load shared roast context")
+	preToScouts := pre.To(scouts, "regression-only: skip explore")
+	pre.Route(func(p RoastPlan, _ wf.Ctx) wf.Edge[RoastPreFlight] {
+		if p.SkipExplore {
+			return preToScouts
+		}
+		return preToExplore
+	}, preToExplore, preToScouts)
+
+	explore.Spec(
+		tieredPromptTemplateFor(
+			stateOf(d, "RoastExplore")+"-{mode}-{round}",
+			func(in RoastInput) string { return string(in.Mode) },
+			SkillPrompt("super-roast/explore-prompt.tmpl.md"),
+			[]string{string(ModePR), string(ModeDesign)},
+			wf.As("ROUND", wf.OutField(pre, "round")),
+			wf.As("LATE_ROUND", wf.OutField(pre, "lateRound")),
+			wf.OptionalInput(wf.Untrusted("TARGET", wf.OutField(pre, "target"))),
+			wf.OptionalInput(wf.Untrusted("BASE_SHA", wf.OutField(pre, "capturedBase"))),
+			wf.OptionalInput(wf.Untrusted("HEAD_SHA", wf.OutField(pre, "capturedHead"))),
+			wf.OptionalInput(wf.Untrusted("DIFF_EXCLUDES", wf.OutField(pre, "diffExcludes"))),
+			wf.OptionalInput(wf.Untrusted("SPEC_PATH", wf.OutField(pre, "specPath"))),
+			wf.OptionalInput(wf.Untrusted("PRIOR_REPORT", wf.OutField(pre, "priorReport"))),
+			wf.OptionalInput(wf.Untrusted("GOAL", wf.OutField(pre, "goal"))),
+			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(pre, "nfr"))),
+			wf.OptionalInput(wf.Label("RESEARCH_MODE", wf.OutField(pre, "researchMode"))),
+			wf.OptionalInput(wf.Untrusted("RESEARCH_DOSSIER_PATH", wf.OutField(pre, "researchDossierPath"))),
+			wf.OptionalInput(wf.Untrusted("RESEARCH_INDEX", wf.OutField(pre, "researchIndex"))),
+		),
+		wf.Attempts(1, explore.To(scouts, "explore exhausted: continue without fork")).
+			OnClass(wf.Blocked, explore.To(scouts, "explore blocked: continue without fork")).
+			GraphRecovery(),
+		wf.Checkf("roast-explore", func(o RoastExploreOut, _ wf.Ctx) error {
+			if !o.Loaded {
+				return fmt.Errorf("loaded must be true once shared context has been read")
+			}
+			return nil
+		}).
+			Accepts(RoastExploreOut{Loaded: true, FilesRead: []string{"spec.md"}}).
+			Refuses(RoastExploreOut{}, "loaded must be true once shared context has been read"),
+	)
+	explore.ThenTo(scouts, "run scouts")
 	scouts.Join(wf.AllSettled(), scouts.To(rawPool, "pool raw findings"), scouts.To(rawPool, "scouts partial"))
 
-	rawPoolToDedupe := rawPool.To(dedupe, "dedupe pooled findings")
+	rawPoolToDedupe := rawPool.To(dedupePrep, "prepare compact dedupe payload")
 	rawPoolToPanels := rawPool.To(panels, "empty pool: skip dedupe and panels")
 	rawPool.Route(func(p dedupePrepared, _ wf.Ctx) wf.Edge[RoastRawPool] {
 		if len(p.Pool) == 0 {
@@ -1311,12 +1439,13 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}
 		return rawPoolToDedupe
 	}, rawPoolToDedupe, rawPoolToPanels)
+	dedupePrep.ThenTo(dedupe, "dedupe pooled findings")
 
 	dedupe.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "RoastDedupe")+"-{mode}-{round}",
 			SkillPrompt("super-roast/dedupe-prompt.tmpl.md"),
-			wf.As("FINDINGS_JSON", wf.OutField(rawPool, "pool")),
+			wf.As("FINDINGS_JSON", wf.Out(dedupePrep)),
 			wf.OptionalInput(wf.As("LEDGER_CANDIDATES_JSON", wf.OutField(rawPool, "candidates"))),
 			wf.AuthorText("MODE", wf.OutField(rawPool, "mode")),
 			wf.OptionalInput(wf.AuthorText("PRIOR_PATH", wf.OutField(rawPool, "priorPath"))),
@@ -1332,12 +1461,61 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			Accepts(RoastDedupeGroups{Groups: []RoastDedupeGroup{}}).
 			Refuses(RoastDedupeGroups{}, "groups is required (use [] for none)"),
 	)
-	dedupe.ThenTo(panels, "spawn per-finding judge panels")
-	dedupeFallback.ThenTo(panels, "spawn panels from fallback")
+	dedupeToJudgeExplore := dedupe.To(judgeExplore, "load compact PR judge context")
+	dedupeToPanels := dedupe.To(panels, "spawn per-finding judge panels")
+	dedupe.Route(func(g RoastDedupeGroups, c wf.Ctx) wf.Edge[RoastDedupe] {
+		plan := wf.ComputedOf(c, pre)
+		if plan.Mode == ModePR && !plan.SkipExplore {
+			items := mergeDedupeGroups(wf.ComputedOf(c, rawPool).Pool, g.Groups)
+			judged, _, _ := judgeSelect(items, plan.Cap, plan.MinSeverity)
+			if len(judged) >= 3 {
+				return dedupeToJudgeExplore
+			}
+		}
+		return dedupeToPanels
+	}, dedupeToJudgeExplore, dedupeToPanels)
+
+	dedupeFallbackToJudgeExplore := dedupeFallback.To(judgeExplore, "load compact PR judge context from fallback")
+	dedupeFallbackToPanels := dedupeFallback.To(panels, "spawn panels from fallback")
+	dedupeFallback.Route(func(out dedupedOut, c wf.Ctx) wf.Edge[RoastDedupeFallback] {
+		plan := wf.ComputedOf(c, pre)
+		if plan.Mode == ModePR && !plan.SkipExplore && len(out.Judged) >= 3 {
+			return dedupeFallbackToJudgeExplore
+		}
+		return dedupeFallbackToPanels
+	}, dedupeFallbackToJudgeExplore, dedupeFallbackToPanels)
+
+	judgeExplore.Spec(
+		tieredPromptTemplate(
+			stateOf(d, "RoastJudgeExplore")+"-{mode}-{round}",
+			SkillPrompt("super-roast/explore-prompt.tmpl.md"),
+			wf.As("ROUND", wf.OutField(pre, "round")),
+			wf.As("LATE_ROUND", wf.OutField(pre, "lateRound")),
+			wf.OptionalInput(wf.Untrusted("TARGET", wf.OutField(pre, "target"))),
+			wf.OptionalInput(wf.Untrusted("BASE_SHA", wf.OutField(pre, "capturedBase"))),
+			wf.OptionalInput(wf.Untrusted("HEAD_SHA", wf.OutField(pre, "capturedHead"))),
+			wf.OptionalInput(wf.Untrusted("DIFF_EXCLUDES", wf.OutField(pre, "diffExcludes"))),
+			wf.OptionalInput(wf.Untrusted("SPEC_PATH", wf.OutField(pre, "specPath"))),
+			wf.OptionalInput(wf.Untrusted("PRIOR_REPORT", wf.OutField(pre, "priorReport"))),
+			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(pre, "nfr"))),
+		).Section("pr-judge"),
+		wf.Attempts(1, judgeExplore.To(panels, "judge explore exhausted: continue without fork")).
+			OnClass(wf.Blocked, judgeExplore.To(panels, "judge explore blocked: continue without fork")).
+			GraphRecovery(),
+		wf.Checkf("roast-judge-explore", func(o RoastExploreOut, _ wf.Ctx) error {
+			if !o.Loaded {
+				return fmt.Errorf("loaded must be true once shared context has been read")
+			}
+			return nil
+		}).
+			Accepts(RoastExploreOut{Loaded: true, FilesRead: []string{"spec.md"}}).
+			Refuses(RoastExploreOut{}, "loaded must be true once shared context has been read"),
+	)
+	judgeExplore.ThenTo(panels, "spawn per-finding judge panels")
 
 	panels.Join(wf.AllSettled(), panels.To(panelCollect, "panels settled"), panels.To(panelCollect, "panels partial"))
 
-	collectToReport := panelCollect.To(reportAgent, "write roast report")
+	collectToReport := panelCollect.To(reportBuild, "build deterministic roast report")
 	collectToFinalize := panelCollect.To(finalize, "empty findings: finalize clean report")
 	panelCollect.Route(func(pc panelCollectOut, c wf.Ctx) wf.Edge[RoastPanelCollect] {
 		if len(wf.ComputedOf(c, rawPool).Pool) == 0 {
@@ -1345,33 +1523,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}
 		return collectToReport
 	}, collectToReport, collectToFinalize)
-
-	reportAgent.Spec(
-		tieredPromptTemplate(
-			stateOf(d, "RoastReport")+"-{mode}-{round}",
-			SkillPrompt("super-roast/reporter-prompt.tmpl.md"),
-			wf.Untrusted("PACKETS_JSON", wf.OutField(panelCollect, "packetsJson")),
-			wf.Untrusted("PROFILE", wf.OutField(panelCollect, "profile")),
-			wf.AuthorText("MODE", wf.OutField(panelCollect, "mode")),
-			wf.AuthorText("ITERATION", wf.OutField(panelCollect, "iteration")),
-			wf.AuthorText("INDEPENDENCE", wf.OutField(panelCollect, "independence")),
-			wf.AuthorText("COVERAGE_LINE", wf.OutField(panelCollect, "coverageLine")),
-			wf.AuthorText("SEAT_AGREEMENT", wf.OutField(panelCollect, "seatAgreement")),
-			wf.Untrusted("INPUTS", wf.OutField(panelCollect, "inputs")),
-			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(panelCollect, "nfr"))),
-			wf.Untrusted("COVERAGE_JSON", wf.OutField(panelCollect, "coverageJson")),
-			wf.Untrusted("PRIOR_REPORT", wf.OutField(panelCollect, "priorReport")),
-			wf.Untrusted("PUNCH_LISTED", wf.OutField(panelCollect, "punchListed")),
-			wf.Untrusted("UNLANDED", wf.OutField(panelCollect, "unlanded")),
-		),
-		wf.Attempts(2, reportAgent.To(reportFallback, "reporter exhausted: fallback")).
-			OnClass(wf.Blocked, reportAgent.To(reportFallback, "reporter blocked: fallback")),
-		wf.Checkf("roast-report-schema", func(r RoastReportResult, _ wf.Ctx) error { return checkRoastReport(r) }).
-			Accepts(RoastReportResult{Verdict: "clean", Qualifiers: []string{}, Confirmed: []ReportFinding{}, Rejected: []string{}, Nits: []string{}, Escalations: []string{}, SeatAgreement: "not available"}).
-			Refuses(RoastReportResult{}, "verdict \"\" is not one of [Blocking Should-fix Nit FYI clean]"),
-	)
-	reportAgent.ThenTo(finalize, "finalize report")
-	reportFallback.ThenTo(finalize, "finalize fallback report")
+	reportBuild.ThenTo(finalize, "finalize report")
 
 	const writeRoastScript = `set -euo pipefail
 mkdir -p "$(dirname "$1")"

@@ -269,7 +269,7 @@ func taskWorkerChild() *wf.Def {
 		),
 		wf.Attempts(2, worker.To(recoverPrep, "task worker exhausted: attempt recovery")).
 			OnClass(wf.Blocked, worker.To(recoverPrep, "task worker blocked: attempt recovery")).
-			NoRecovery(),
+			GraphRecovery(),
 		outputCheck, commitCheck,
 	)
 

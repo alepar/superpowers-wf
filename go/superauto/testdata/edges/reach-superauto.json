@@ -1,13 +1,14 @@
 {
  "definition": "superauto",
- "hash": "sha256:ff7177d95dd3ee43",
+ "hash": "sha256:93beca248cdb5772",
  "agents": {
-  "total": 18,
+  "total": 21,
   "noStub": 0,
-  "withStubs": 11,
+  "withStubs": 13,
   "unreachable": [
    "superauto/super-roast/super-roast-identity/RoastIdentityJudge",
    "superauto/super-roast/super-roast-judge-seat/RoastSeatJudge",
+   "superauto/super-roast/super-roast-judge-seat-pr/RoastSeatJudge",
    "superauto/land-task/RebaseFix",
    "superauto/task-worker/TaskWorker",
    "superauto/task-worker/TaskRecover",
@@ -23,17 +24,19 @@
    "label": "no bead-id provided",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 11,
+   "unblocks": 13,
    "agents": [
     "superauto/Design",
     "superauto/DesignRefine",
     "superauto/DesignTrim",
     "superauto/ProductCritique",
+    "superauto/ProductCritiqueVerify",
     "superauto/ProductPolish",
     "superauto/ResearchTriage",
     "superauto/StepBack",
     "superauto/super-roast/RoastDedupe",
-    "superauto/super-roast/RoastReport",
+    "superauto/super-roast/RoastExplore",
+    "superauto/super-roast/RoastJudgeExplore",
     "superauto/super-roast/super-roast-scout/RoastScoutRun",
     "superauto/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
@@ -45,16 +48,18 @@
    "label": "worktree ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 10,
+   "unblocks": 12,
    "agents": [
     "superauto/Design",
     "superauto/DesignRefine",
     "superauto/DesignTrim",
     "superauto/ProductCritique",
+    "superauto/ProductCritiqueVerify",
     "superauto/ProductPolish",
     "superauto/StepBack",
     "superauto/super-roast/RoastDedupe",
-    "superauto/super-roast/RoastReport",
+    "superauto/super-roast/RoastExplore",
+    "superauto/super-roast/RoastJudgeExplore",
     "superauto/super-roast/super-roast-scout/RoastScoutRun",
     "superauto/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
@@ -66,15 +71,17 @@
    "label": "design trim inputs ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 9,
+   "unblocks": 11,
    "agents": [
     "superauto/DesignRefine",
     "superauto/DesignTrim",
     "superauto/ProductCritique",
+    "superauto/ProductCritiqueVerify",
     "superauto/ProductPolish",
     "superauto/StepBack",
     "superauto/super-roast/RoastDedupe",
-    "superauto/super-roast/RoastReport",
+    "superauto/super-roast/RoastExplore",
+    "superauto/super-roast/RoastJudgeExplore",
     "superauto/super-roast/super-roast-scout/RoastScoutRun",
     "superauto/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
@@ -86,10 +93,11 @@
    "label": "design roast",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 4,
+   "unblocks": 5,
    "agents": [
     "superauto/super-roast/RoastDedupe",
-    "superauto/super-roast/RoastReport",
+    "superauto/super-roast/RoastExplore",
+    "superauto/super-roast/RoastJudgeExplore",
     "superauto/super-roast/super-roast-scout/RoastScoutRun",
     "superauto/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
@@ -101,27 +109,13 @@
    "label": "skip design roast: check design gate",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 4,
+   "unblocks": 5,
    "agents": [
     "superauto/DesignRefine",
     "superauto/ProductCritique",
+    "superauto/ProductCritiqueVerify",
     "superauto/ProductPolish",
     "superauto/StepBack"
-   ]
-  },
-  {
-   "edge": "superauto/super-roast/RoastPreFlight/edge[3]",
-   "from": "superauto/super-roast/RoastPreFlight",
-   "to": "RoastScouts",
-   "label": "run scouts",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 4,
-   "agents": [
-    "superauto/super-roast/RoastDedupe",
-    "superauto/super-roast/RoastReport",
-    "superauto/super-roast/super-roast-scout/RoastScoutRun",
-    "superauto/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
@@ -131,9 +125,10 @@
    "label": "autonomous design: task graph",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 3,
+   "unblocks": 4,
    "agents": [
     "superauto/ProductCritique",
+    "superauto/ProductCritiqueVerify",
     "superauto/ProductPolish",
     "superauto/StepBack"
    ]
@@ -145,38 +140,27 @@
    "label": "task graph settled",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 3,
+   "unblocks": 4,
    "agents": [
     "superauto/ProductCritique",
+    "superauto/ProductCritiqueVerify",
     "superauto/ProductPolish",
     "superauto/StepBack"
    ]
   },
   {
-   "edge": "superauto/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
-   "from": "superauto/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRunOther",
-   "label": "other family",
+   "edge": "superauto/super-roast/RoastPreFlight/edge[4]",
+   "from": "superauto/super-roast/RoastPreFlight",
+   "to": "RoastScouts",
+   "label": "regression-only: skip explore",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 3,
+   "unblocks": 4,
    "agents": [
     "superauto/super-roast/RoastDedupe",
-    "superauto/super-roast/RoastReport",
+    "superauto/super-roast/RoastJudgeExplore",
+    "superauto/super-roast/super-roast-scout/RoastScoutRun",
     "superauto/super-roast/super-roast-scout/RoastScoutRunOther"
-   ]
-  },
-  {
-   "edge": "superauto/ProductCritiquePrep/edge[0]",
-   "from": "superauto/ProductCritiquePrep",
-   "to": "ProductCritique",
-   "label": "product critique inputs ready",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 2,
-   "agents": [
-    "superauto/ProductCritique",
-    "superauto/ProductPolish"
    ]
   },
   {
@@ -186,10 +170,64 @@
    "label": "product critique",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 2,
+   "unblocks": 3,
    "agents": [
     "superauto/ProductCritique",
+    "superauto/ProductCritiqueVerify",
     "superauto/ProductPolish"
+   ]
+  },
+  {
+   "edge": "superauto/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
+   "from": "superauto/super-roast/super-roast-scout/RoastScoutFamily",
+   "to": "RoastScoutRun",
+   "label": "home family",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 3,
+   "agents": [
+    "superauto/super-roast/RoastDedupe",
+    "superauto/super-roast/RoastJudgeExplore",
+    "superauto/super-roast/super-roast-scout/RoastScoutRun"
+   ]
+  },
+  {
+   "edge": "superauto/ProductCritiquePrep/edge[1]",
+   "from": "superauto/ProductCritiquePrep",
+   "to": "ProductCritiqueVerify",
+   "label": "post-polish product critique inputs ready",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "superauto/ProductCritiqueVerify",
+    "superauto/ProductPolish"
+   ]
+  },
+  {
+   "edge": "superauto/super-roast/RoastDedupePrep/edge[0]",
+   "from": "superauto/super-roast/RoastDedupePrep",
+   "to": "RoastDedupe",
+   "label": "dedupe pooled findings",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "superauto/super-roast/RoastDedupe",
+    "superauto/super-roast/RoastJudgeExplore"
+   ]
+  },
+  {
+   "edge": "superauto/super-roast/RoastRawPool/edge[0]",
+   "from": "superauto/super-roast/RoastRawPool",
+   "to": "RoastDedupePrep",
+   "label": "prepare compact dedupe payload",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "superauto/super-roast/RoastDedupe",
+    "superauto/super-roast/RoastJudgeExplore"
    ]
   },
   {
@@ -241,6 +279,18 @@
    ]
   },
   {
+   "edge": "superauto/ProductCritiquePrep/edge[0]",
+   "from": "superauto/ProductCritiquePrep",
+   "to": "ProductCritique",
+   "label": "product critique inputs ready",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superauto/ProductCritique"
+   ]
+  },
+  {
    "edge": "superauto/ProductPolishPrep/edge[2]",
    "from": "superauto/ProductPolishPrep",
    "to": "ProductPolish",
@@ -277,30 +327,6 @@
    ]
   },
   {
-   "edge": "superauto/super-roast/RoastPanelCollect/edge[0]",
-   "from": "superauto/super-roast/RoastPanelCollect",
-   "to": "RoastReport",
-   "label": "write roast report",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-roast/RoastReport"
-   ]
-  },
-  {
-   "edge": "superauto/super-roast/RoastPanels/edge[0]",
-   "from": "superauto/super-roast/RoastPanels",
-   "to": "RoastPanelCollect",
-   "label": "panels settled",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-roast/RoastReport"
-   ]
-  },
-  {
    "edge": "superauto/super-roast/RoastPreFlight/edge[0]",
    "from": "superauto/super-roast/RoastPreFlight",
    "to": "RoastDegraded",
@@ -313,39 +339,27 @@
    ]
   },
   {
-   "edge": "superauto/super-roast/RoastRawPool/edge[0]",
-   "from": "superauto/super-roast/RoastRawPool",
-   "to": "RoastDedupe",
-   "label": "dedupe pooled findings",
+   "edge": "superauto/super-roast/RoastPreFlight/edge[3]",
+   "from": "superauto/super-roast/RoastPreFlight",
+   "to": "RoastExplore",
+   "label": "load shared roast context",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superauto/super-roast/RoastDedupe"
+    "superauto/super-roast/RoastExplore"
    ]
   },
   {
-   "edge": "superauto/super-roast/RoastRawPool/edge[1]",
-   "from": "superauto/super-roast/RoastRawPool",
-   "to": "RoastPanels",
-   "label": "empty pool: skip dedupe and panels",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "superauto/super-roast/RoastReport"
-   ]
-  },
-  {
-   "edge": "superauto/super-roast/super-roast-scout/RoastScoutFamily/edge[0]",
+   "edge": "superauto/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
    "from": "superauto/super-roast/super-roast-scout/RoastScoutFamily",
-   "to": "RoastScoutRun",
-   "label": "home family",
+   "to": "RoastScoutRunOther",
+   "label": "other family",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "superauto/super-roast/super-roast-scout/RoastScoutRun"
+    "superauto/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   }
  ],
@@ -622,6 +636,7 @@
      "step": {
       "op": "compute",
       "state": "superauto/ProductCritiquePrep",
+      "output": {},
       "partial": true
      }
     }
@@ -632,6 +647,103 @@
     "superauto/ProductCritique/edge[2]",
     "superauto/ProductCritique/edge[3]",
     "superauto/ProductCritique/edge[4]"
+   ]
+  },
+  {
+   "target": "superauto/ProductCritiqueVerify",
+   "recorded": false,
+   "stubs": 8,
+   "script": [
+    {
+     "state": "superauto/Preflight",
+     "edge": "superauto/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Preflight",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/Workspace",
+     "edge": "superauto/Workspace/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/Workspace",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/Design",
+     "edge": "superauto/Design/edge[3]"
+    },
+    {
+     "state": "superauto/DesignTrimPrep",
+     "edge": "superauto/DesignTrimPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/DesignTrimPrep",
+      "partial": true
+     }
+    },
+    {
+     "state": "superauto/DesignTrim",
+     "edge": "superauto/DesignTrim/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "superauto/DesignTrim",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "superauto/DesignTrimRoute",
+     "edge": "superauto/DesignTrimRoute/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "superauto/DesignExit",
+     "edge": "superauto/DesignExit/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "superauto/TaskGraph",
+     "edge": "superauto/TaskGraph/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "superauto/TaskGraphExit",
+     "edge": "superauto/TaskGraphExit/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "superauto/ProductCritiquePrep",
+     "edge": "superauto/ProductCritiquePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "superauto/ProductCritiquePrep",
+      "output": {},
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "superauto/ProductCritiqueVerify/edge[0]",
+    "superauto/ProductCritiqueVerify/edge[1]",
+    "superauto/ProductCritiqueVerify/edge[2]",
+    "superauto/ProductCritiqueVerify/edge[3]",
+    "superauto/ProductCritiqueVerify/edge[4]"
    ]
   },
   {
@@ -712,18 +824,36 @@
     },
     {
      "state": "superauto/ProductCritiquePrep",
-     "edge": "superauto/ProductCritiquePrep/edge[0]",
+     "edge": "superauto/ProductCritiquePrep/edge[1]",
      "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "superauto/ProductCritiquePrep",
+      "output": {},
       "partial": true
      }
     },
     {
-     "state": "superauto/ProductCritique",
-     "edge": "superauto/ProductCritique/edge[4]"
+     "state": "superauto/ProductCritiqueVerify",
+     "edge": "superauto/ProductCritiqueVerify/edge[4]",
+     "step": {
+      "op": "submit",
+      "state": "superauto/ProductCritiqueVerify",
+      "output": {
+       "verdict": "revise",
+       "summary": "still broken",
+       "defects": [
+        {
+         "severity": "Blocking",
+         "observed": "bad",
+         "expected": "good",
+         "fixGuidance": "fix"
+        }
+       ]
+      },
+      "partial": true
+     }
     },
     {
      "state": "superauto/ProductPolishPrep",

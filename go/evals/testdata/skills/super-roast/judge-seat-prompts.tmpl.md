@@ -1,5 +1,4 @@
 {{#section pr-reproduce}}
-{{#shared}}
 {{> super-roast/judge-seat-common#head-shared}}
 
 ## Your seat: REPRODUCE (PR)
@@ -20,13 +19,11 @@ under `## Command` and `## Output` in `vote.md`.
 {{> super-roast/judge-seat-common#pr-shared}}
 
 {{> super-roast/judge-seat-common#tail-shared}}
-{{/shared}}
 
 {{> super-roast/judge-seat-common#item-pr}}
 {{/section}}
 
 {{#section pr-reproduce-or-ground}}
-{{#shared}}
 {{> super-roast/judge-seat-common#head-shared}}
 
 ## Your seat: REPRODUCE OR GROUND (PR)
@@ -59,13 +56,11 @@ Verdict bar:
 {{> super-roast/judge-seat-common#pr-shared}}
 
 {{> super-roast/judge-seat-common#tail-shared}}
-{{/shared}}
 
 {{> super-roast/judge-seat-common#item-pr}}
 {{/section}}
 
 {{#section design-reproduce}}
-{{#shared}}
 {{> super-roast/judge-seat-common#head-shared}}
 
 ## Your seat: REPRODUCE (design)
@@ -87,13 +82,11 @@ prescribes (with citations), expected outcome, and actual wrong outcome. Write i
 {{> super-roast/judge-seat-common#design-shared}}
 
 {{> super-roast/judge-seat-common#tail-shared}}
-{{/shared}}
 
 {{> super-roast/judge-seat-common#item-design}}
 {{/section}}
 
 {{#section pr-refute}}
-{{#shared}}
 {{> super-roast/judge-seat-common#head-shared}}
 
 ## Your seat: REFUTE (PR)
@@ -111,13 +104,11 @@ it. A pure documentation suggestion is not a confirmed gap.
 {{> super-roast/judge-seat-common#pr-shared}}
 
 {{> super-roast/judge-seat-common#tail-shared}}
-{{/shared}}
 
 {{> super-roast/judge-seat-common#item-pr}}
 {{/section}}
 
 {{#section design-refute}}
-{{#shared}}
 {{> super-roast/judge-seat-common#head-shared}}
 
 ## Your seat: REFUTE (design)
@@ -141,13 +132,11 @@ it. A pure documentation suggestion is not a confirmed gap.
 {{> super-roast/judge-seat-common#design-shared}}
 
 {{> super-roast/judge-seat-common#tail-shared}}
-{{/shared}}
 
 {{> super-roast/judge-seat-common#item-design}}
 {{/section}}
 
 {{#section pr-ground}}
-{{#shared}}
 {{> super-roast/judge-seat-common#head-shared}}
 
 ## Your seat: GROUND (PR)
@@ -165,13 +154,11 @@ grounded; CONFIRM only if premises hold and the finding is material.
 {{> super-roast/judge-seat-common#pr-shared}}
 
 {{> super-roast/judge-seat-common#tail-shared}}
-{{/shared}}
 
 {{> super-roast/judge-seat-common#item-pr}}
 {{/section}}
 
 {{#section design-ground}}
-{{#shared}}
 {{> super-roast/judge-seat-common#head-shared}}
 
 ## Your seat: GROUND (design)
@@ -190,7 +177,6 @@ grounded; CONFIRM only if premises hold and the finding is material.
 {{> super-roast/judge-seat-common#design-shared}}
 
 {{> super-roast/judge-seat-common#tail-shared}}
-{{/shared}}
 
 {{> super-roast/judge-seat-common#item-design}}
 {{/section}}

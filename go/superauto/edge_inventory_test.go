@@ -487,9 +487,22 @@ var handReadRoutes = map[string]struct {
 	guard, output, source string
 	usual                 bool // the golden-run edge: the state's default when nothing recorded or checked it
 }{
-	"RoastSeatJudge\x00confirm":    {"verdict = CONFIRM", `{"verdict":"CONFIRM"}`, "go/superauto/roast.go seatChild judge.Route", false},
-	"RoastSeatJudge\x00unverified": {"verdict = UNVERIFIED", `{"verdict":"UNVERIFIED"}`, "go/superauto/roast.go seatChild judge.Route", false},
-	"RoastSeatJudge\x00refute":     {"verdict is neither CONFIRM nor UNVERIFIED", `{"verdict":"REJECT"}`, "go/superauto/roast.go seatChild judge.Route", false},
+	"RoastPreFlight\x00load shared roast context":                                     {"!skipExplore", `{"skipExplore":false}`, "go/superauto/roast.go Roast pre.Route", true},
+	"RoastPreFlight\x00regression-only: skip explore":                                 {"skipExplore", `{"skipExplore":true}`, "go/superauto/roast.go Roast pre.Route", false},
+	"RoastDedupe\x00load compact PR judge context":                                    {"mode = pr && !skipExplore && len(judged) >= 3", `{"groups":[{"ids":[1],"suggestedSeverity":"Blocking","rank":1},{"ids":[2],"suggestedSeverity":"Blocking","rank":2},{"ids":[3],"suggestedSeverity":"Blocking","rank":3}]}`, "go/superauto/roast.go Roast dedupe.Route", false},
+	"RoastDedupe\x00spawn per-finding judge panels":                                   {"not (mode = pr && !skipExplore && len(judged) >= 3)", `{"groups":[{"ids":[1],"suggestedSeverity":"Blocking","rank":1}]}`, "go/superauto/roast.go Roast dedupe.Route", true},
+	"RoastDedupeFallback\x00load compact PR judge context from fallback":              {"mode = pr && !skipExplore && len(judged) >= 3", `{}`, "go/superauto/roast.go Roast dedupeFallback.Route", false},
+	"RoastDedupeFallback\x00spawn panels from fallback":                               {"not (mode = pr && !skipExplore && len(judged) >= 3)", `{}`, "go/superauto/roast.go Roast dedupeFallback.Route", true},
+	"ProductCritiquePrep\x00product critique inputs ready":                            {"productCritiqueRound == 0", `{}`, "go/superauto/superauto.go productCritiquePrep.Route", true},
+	"ProductCritiquePrep\x00post-polish product critique inputs ready":                {"productCritiqueRound > 0", `{}`, "go/superauto/superauto.go productCritiquePrep.Route", false},
+	"ProductCritiqueVerify\x00product critique passed":                                {"verdict != revise", `{"verdict":"pass","summary":"verified"}`, "go/superauto/superauto.go productCritiqueVerify.Route", true},
+	"ProductCritiqueVerify\x00product critique requested revisions":                   {"verdict = revise", `{"verdict":"revise","summary":"still broken","defects":[{"severity":"Blocking","observed":"bad","expected":"good","fixGuidance":"fix"}]}`, "go/superauto/superauto.go productCritiqueVerify.Route", false},
+	"ProductPolishRemoveWT\x00polish worktree removed: re-critique":                   {"productCritiqueMaxRounds != 1 && productCritiqueRound < 2", `true`, "go/superauto/superauto.go productPolishRemoveWT.Route", true},
+	"ProductPolishRemoveWT\x00polish worktree removed: single-pass critique complete": {"productCritiqueMaxRounds == 1 && productCritiqueRound >= 1", `true`, "go/superauto/superauto.go productPolishRemoveWT.Route", false},
+	"ProductPolishRemoveWT\x00polish worktree removed: round cap reached":             {"productCritiqueRound >= 2", `true`, "go/superauto/superauto.go productPolishRemoveWT.Route", false},
+	"RoastSeatJudge\x00confirm":                                                       {"verdict = CONFIRM", `{"verdict":"CONFIRM"}`, "go/superauto/roast.go seatChild judge.Route", false},
+	"RoastSeatJudge\x00unverified":                                                    {"verdict = UNVERIFIED", `{"verdict":"UNVERIFIED"}`, "go/superauto/roast.go seatChild judge.Route", false},
+	"RoastSeatJudge\x00refute":                                                        {"verdict is neither CONFIRM nor UNVERIFIED", `{"verdict":"REJECT"}`, "go/superauto/roast.go seatChild judge.Route", false},
 }
 
 func exitMarker(s wf.StateView, label string) string {

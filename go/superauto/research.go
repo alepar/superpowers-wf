@@ -715,7 +715,7 @@ func researchFindingIDCheck(prep func(wf.Ctx) (researchWorkerPrep, bool), logObs
 
 // researchDocChild is the "research-doc" graph template: one read-only
 // alternatives or docs-verify question answered with citations.
-func researchDocChild() *wf.Def {
+func researchDocChild(forkUpstream wf.State) *wf.Def {
 	type (
 		ResearchDocPrep   struct{}
 		ResearchDocWorker struct{}
@@ -727,14 +727,18 @@ func researchDocChild() *wf.Def {
 	prep := wf.NewCompute[ResearchDocPrep](d, func(c wf.Ctx) (researchWorkerPrep, error) {
 		return prepResearchWorker(wf.InputOf[ResearchWorkerInput](c)), nil
 	})
-	worker := wf.NewAgent[ResearchDocWorker, ResearchFinding](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Network()).Labels("research")
+	docOpts := []wf.DispatchOption{wf.ModelTier(wf.TierStandard), wf.Network()}
+	if forkUpstream != nil {
+		docOpts = append(docOpts, wf.ForkFrom(forkUpstream))
+	}
+	worker := wf.NewAgent[ResearchDocWorker, ResearchFinding](d).Dispatch(docOpts...).Labels("research")
 	done := wf.NewTerminal[ResearchDocDone](d, wf.Success)
 	failed := wf.NewTerminal[ResearchDocFailed](d, wf.Stopped)
 
 	prep.Retry(wf.Attempts(1, prep.To(failed, "research prepare failed")))
 	prep.ThenTo(worker, "research item ready")
 	worker.Spec(
-		researchWorkerPrompt(stateOf(d, "ResearchDocWorker")+"-{itemId}", "doc", prep),
+		researchWorkerPrompt(stateOf(d, "ResearchDocWorker")+"-{itemId}", "doc", prep, wf.Forked()),
 		wf.Attempts(1, worker.To(failed, "research worker exhausted")).
 			OnClass(wf.Blocked, worker.To(failed, "research worker blocked")).
 			OnClass(wf.Unavailable, worker.To(failed, "research worker unavailable")),
@@ -974,7 +978,7 @@ func addResearchTriage[PF any](d *wf.Def, preflight *wf.Compute[PF, preflightInf
 		pf := wf.ComputedOf(c, preflight)
 		return buildResearchGraph(wf.OutputOf(c, triage).Items, c.Param(slugP), pf.BaseCommit, strings.TrimSpace(c.Param(goalP))), nil
 	}).
-		Template("research-doc", researchDocChild()).
+		Template("research-doc", researchDocChild(triage)).
 		Template("research-spike", researchSpikeChild()).
 		Bounds(wf.GraphBounds{MaxNodes: maxResearchCap + 2, MaxDepth: 2, MaxExpandRounds: 2}).
 		Parallel(4).

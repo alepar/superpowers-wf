@@ -19,7 +19,8 @@ func TestModelsVerbListsTheEntrysTiers(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, errb.String())
 	}
 	for _, want := range []string{modelMapForm, modelMapKeys, modelMapVerbs, modelMapScope, "tiers supercode uses",
-		"  top       RoastDedupe, RoastReport\n"} {
+		"  standard  DesignTrim, ProductPolish, RebaseFix, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastSeatJudge, TaskWorker\n",
+		"  strong    Design, DesignRefine, ProductCritique, ProductCritiqueVerify, RoastExplore, RoastScoutRun, RoastScoutRunOther, StepBack, TaskRecover\n"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("output lacks %q:\n%s", want, out.String())
 		}
@@ -29,11 +30,11 @@ func TestModelsVerbListsTheEntrysTiers(t *testing.T) {
 			continue
 		}
 		steps := tierSteps(wf.Inspect(r.Def))
-		if !slices.Contains(steps[wf.TierStandard], "TaskWorker") || !slices.Contains(steps[wf.TierStrong], "Design") {
+		if !slices.Contains(steps[wf.TierStandard], "TaskWorker") || !slices.Contains(steps[wf.TierStandard], "RoastDedupe") || !slices.Contains(steps[wf.TierStrong], "Design") {
 			t.Errorf("tiers: %v", steps)
 		}
-		if want := []string{"RoastDedupe", "RoastReport"}; !slices.Equal(steps[wf.TierTop], want) {
-			t.Errorf("supercode top tier = %v, want %v", steps[wf.TierTop], want)
+		if len(steps[wf.TierTop]) != 0 {
+			t.Errorf("supercode top tier = %v, want empty (RoastReport is deterministic compute, RoastDedupe is standard)", steps[wf.TierTop])
 		}
 	}
 	for _, args := range [][]string{nil, {"nosuch"}, {"--help"}} {

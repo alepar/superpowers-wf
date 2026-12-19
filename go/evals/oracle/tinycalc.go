@@ -34,6 +34,7 @@ func TinyCalc(exp verify.Expectation) Table {
 		"TaskGraph/task-worker/TaskRecover": a.taskWorker,
 		"FixTasks/task-worker/TaskRecover":  a.taskWorker,
 		"ProductCritique":                   a.fixed(map[string]any{"verdict": "pass", "summary": "Built tinycalc binary and verified Add, Sub, and Mul end-to-end against GOAL.", "defects": []any{}}),
+		"ProductCritiqueVerify":             a.fixed(map[string]any{"verdict": "pass", "summary": "Rebuilt tinycalc binary and verified polished defects end-to-end against GOAL.", "defects": []any{}}),
 		"land-task/RebaseFix":               a.rebaseFix,
 		"TaskGraph/land-task/RebaseFix":     a.rebaseFix,
 		"FixTasks/land-task/RebaseFix":      a.rebaseFix,
@@ -51,6 +52,8 @@ func (a tinycalc) roast(ans map[string]Answer, prefix string) {
 		}
 		return prefix + "/" + s
 	}
+	ans[key("RoastExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
+	ans[key("RoastJudgeExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"spec.md"}})
 	ans[key("super-roast-scout/RoastScoutRun")] = a.scout
 	ans[key("super-roast-scout/RoastScoutRunOther")] = a.scout
 	ans[key("RoastScouts/super-roast-scout/RoastScoutRun")] = a.scout
@@ -58,6 +61,8 @@ func (a tinycalc) roast(ans map[string]Answer, prefix string) {
 	ans[key("RoastDedupe")] = a.dedupe
 	ans[key("super-roast-judge-seat/RoastSeatJudge")] = a.seat
 	ans[key("RoastPanels/super-roast-judge-seat/RoastSeatJudge")] = a.seat
+	ans[key("super-roast-judge-seat-pr/RoastSeatJudge")] = a.seat
+	ans[key("RoastPanels/super-roast-judge-seat-pr/RoastSeatJudge")] = a.seat
 	ans[key("super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
 	ans[key("RoastPanels/super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
 	ans[key("RoastReport")] = a.reporter

@@ -15,7 +15,7 @@ import (
 	"github.com/alepar/super-workflow/docs/proposals/go-api/wf"
 )
 
-func TestRoastTemplatesHaveSubstantialSharedPrefixAndLintClean(t *testing.T) {
+func TestRoastTemplatesLintCleanAndHaveNoSharedBlocks(t *testing.T) {
 	t.Parallel()
 
 	// All 4 top-level definitions must pass Def.Lint() with zero findings.
@@ -29,6 +29,7 @@ func TestRoastTemplatesHaveSubstantialSharedPrefixAndLintClean(t *testing.T) {
 	sources := map[string]string{}
 	for _, rel := range []string{
 		"scratch.tmpl.md",
+		"super-roast/explore-prompt.tmpl.md",
 		"super-roast/scout-prompt.tmpl.md",
 		"super-roast/judge-seat-common.tmpl.md",
 		"super-roast/judge-seat-prompts.tmpl.md",
@@ -36,6 +37,9 @@ func TestRoastTemplatesHaveSubstantialSharedPrefixAndLintClean(t *testing.T) {
 		raw, err := os.ReadFile(filepath.Join(root, rel))
 		if err != nil {
 			t.Fatalf("read %s: %v", rel, err)
+		}
+		if strings.Contains(string(raw), "{{#"+"shared}}") || strings.Contains(string(raw), "{{/"+"shared}}") {
+			t.Errorf("%s still contains removed shared block marker", rel)
 		}
 		sources[rel] = string(raw)
 	}
@@ -45,53 +49,23 @@ func TestRoastTemplatesHaveSubstantialSharedPrefixAndLintClean(t *testing.T) {
 		t.Fatalf("prompttmpl.Parse problems: %v", problems)
 	}
 
-	// Verify both scout sections have substantial #shared prefixes.
-	for _, section := range []string{"pr", "design"} {
-		body := sources["super-roast/scout-prompt.tmpl.md"]
-		if !strings.Contains(body, "{{#section "+section+"}}\n{{#shared}}") {
-			t.Errorf("scout-prompt.tmpl.md section %q does not start with {{#shared}}", section)
-		}
-	}
-	// Verify all 7 judge seat sections (including pr-reproduce-or-ground) have #shared prefixes.
-	judgeSrc := sources["super-roast/judge-seat-prompts.tmpl.md"]
-	for _, section := range []string{
-		"pr-reproduce", "pr-reproduce-or-ground", "pr-refute", "pr-ground",
-		"design-reproduce", "design-refute", "design-ground",
-	} {
-		marker := "{{#section " + section + "}}\n{{#shared}}"
-		if !strings.Contains(judgeSrc, marker) {
-			t.Errorf("judge-seat-prompts.tmpl.md missing %q", marker)
-		}
-	}
-
-	// Verify RenderShared produces substantial non-empty shared prefix text for scout and judge sections.
-	checkSharedSize := func(file, section string, schema prompttmpl.Schema) {
+	// Verify all scout and judge seat sections type-check and render cleanly.
+	checkSection := func(file, section string, schema prompttmpl.Schema, sample map[string]json.RawMessage) {
 		t.Helper()
 		prog, probs := set.Check(prompttmpl.Entry{File: file, Section: section}, schema)
 		if len(probs) > 0 {
 			t.Fatalf("%s#%s check problems: %v", file, section, probs)
 		}
-		if !prog.HasShared() {
-			t.Fatalf("%s#%s HasShared() = false, want true", file, section)
-		}
-		sample := map[string]json.RawMessage{
-			"ROUND":      json.RawMessage(`1`),
-			"LATE_ROUND": json.RawMessage(`false`),
-			"INPUTS":     json.RawMessage(`"mode: pr"`),
-		}
-		parts, err := prog.RenderShared(func(name string) (json.RawMessage, bool, error) {
-			v, ok := sample[name]
-			return v, ok, nil
-		}, prompttmpl.Target{OmitShared: true})
+		res, err := prog.Render(sample, prompttmpl.Target{})
 		if err != nil {
-			t.Fatalf("%s#%s RenderShared: %v", file, section, err)
+			t.Fatalf("%s#%s Render: %v", file, section, err)
 		}
-		var sharedLen int
-		for _, p := range parts {
-			sharedLen += len(p.Text)
+		var n int
+		for _, p := range res.Parts {
+			n += len(p.Text)
 		}
-		if sharedLen < 500 {
-			t.Errorf("%s#%s shared prefix too small (%d bytes), want >= 500 bytes", file, section, sharedLen)
+		if n < 500 {
+			t.Errorf("%s#%s rendered prompt too small (%d bytes), want >= 500 bytes", file, section, n)
 		}
 	}
 
@@ -112,10 +86,20 @@ func TestRoastTemplatesHaveSubstantialSharedPrefixAndLintClean(t *testing.T) {
 		"RESEARCH_MODE":         {Type: &prompttmpl.Type{Kind: prompttmpl.Label}, Optional: true},
 		"RESEARCH_DOSSIER_PATH": {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"RESEARCH_INDEX":        {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
+		"FORKED":                {Type: &prompttmpl.Type{Kind: prompttmpl.Flag}},
 		"SCRATCH":               {Type: &prompttmpl.Type{Kind: prompttmpl.Path}},
 	}}
-	checkSharedSize("super-roast/scout-prompt.tmpl.md", "pr", scoutSchema)
-	checkSharedSize("super-roast/scout-prompt.tmpl.md", "design", scoutSchema)
+	scoutSample := map[string]json.RawMessage{
+		"LANE_NAME":      json.RawMessage(`"correctness"`),
+		"LANE_FOCUS":     json.RawMessage(`"focus"`),
+		"LANE_CHECKLIST": json.RawMessage(`"checklist"`),
+		"ROUND":          json.RawMessage(`1`),
+		"LATE_ROUND":     json.RawMessage(`false`),
+		"FORKED":         json.RawMessage(`false`),
+		"SCRATCH":        json.RawMessage(`"/tmp/scratch"`),
+	}
+	checkSection("super-roast/scout-prompt.tmpl.md", "pr", scoutSchema, scoutSample)
+	checkSection("super-roast/scout-prompt.tmpl.md", "design", scoutSchema, scoutSample)
 
 	judgeSchema := prompttmpl.Schema{Inputs: map[string]prompttmpl.Field{
 		"FINDING_JSON":          {Type: &prompttmpl.Type{Kind: prompttmpl.JSON}},
@@ -126,13 +110,20 @@ func TestRoastTemplatesHaveSubstantialSharedPrefixAndLintClean(t *testing.T) {
 		"RESEARCH_DOSSIER_PATH": {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"RESEARCH_INDEX":        {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"SPIKE_ALLOWED":         {Type: &prompttmpl.Type{Kind: prompttmpl.Flag}, Optional: true},
+		"FORKED":                {Type: &prompttmpl.Type{Kind: prompttmpl.Flag}},
 		"SCRATCH":               {Type: &prompttmpl.Type{Kind: prompttmpl.Path}},
 	}}
+	judgeSample := map[string]json.RawMessage{
+		"FINDING_JSON": json.RawMessage(`{"name":"ground","round":1,"mode":"pr","finding":{"id":"F1","claim":"c","location":"a.go:1","category":"correctness","external":false,"evidence":"ev"}}`),
+		"INPUTS":       json.RawMessage(`"mode: pr"`),
+		"FORKED":       json.RawMessage(`false`),
+		"SCRATCH":      json.RawMessage(`"/tmp/scratch"`),
+	}
 	for _, section := range []string{
 		"pr-reproduce", "pr-reproduce-or-ground", "pr-refute", "pr-ground",
 		"design-reproduce", "design-refute", "design-ground",
 	} {
-		checkSharedSize("super-roast/judge-seat-prompts.tmpl.md", section, judgeSchema)
+		checkSection("super-roast/judge-seat-prompts.tmpl.md", section, judgeSchema, judgeSample)
 	}
 }
 
@@ -261,6 +252,7 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		"PRIOR_POLISH_SUMMARY": {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"lastRefusal":          {Type: &prompttmpl.Type{Kind: prompttmpl.List, Elem: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}}, Optional: true},
 		"MODEL_CLASS":          {Type: &prompttmpl.Type{Kind: prompttmpl.Enum, Values: []string{"compact", "standard"}}},
+		"FORKED":               {Type: &prompttmpl.Type{Kind: prompttmpl.Flag}},
 		"SCRATCH":              {Type: &prompttmpl.Type{Kind: prompttmpl.Path}},
 	}}
 	prog, probs := set.Check(prompttmpl.Entry{File: "super-code/product-critique-prompt.tmpl.md"}, schema)
@@ -281,6 +273,7 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 			"SPEC_PATH":     json.RawMessage(`"docs/spec.md"`),
 			"SUITE_COMMAND": json.RawMessage(`"go test ./..."`),
 			"MODEL_CLASS":   json.RawMessage(`"standard"`),
+			"FORKED":        json.RawMessage(`false`),
 			"SCRATCH":       json.RawMessage(`"/tmp/scratch"`),
 		}
 		res, err := prog.Render(vals, prompttmpl.Target{})
@@ -294,6 +287,66 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		rendered := b.String()
 		if !strings.Contains(rendered, wantSubstr) {
 			t.Errorf("mode=%s rendered prompt missing %q", mode, wantSubstr)
+		}
+	}
+
+	// Regression: a Round-1 verifier retry-fork sets FORKED=true without PRIOR_POLISH_SUMMARY.
+	// It MUST stay in initial-walkthrough mode and MUST NOT claim Round 1 critique/polish already landed.
+	r1RetryRes, err := prog.Render(map[string]json.RawMessage{
+		"ROUND":         json.RawMessage(`"1"`),
+		"CRITIQUE_MODE": json.RawMessage(`"standard"`),
+		"GOAL":          json.RawMessage(`"Build a CLI"`),
+		"WORKTREE":      json.RawMessage(`".worktrees/super-auto/demo"`),
+		"BRANCH":        json.RawMessage(`"super-auto/demo"`),
+		"SPEC_PATH":     json.RawMessage(`"docs/spec.md"`),
+		"SUITE_COMMAND": json.RawMessage(`"go test ./..."`),
+		"MODEL_CLASS":   json.RawMessage(`"standard"`),
+		"FORKED":        json.RawMessage(`true`),
+		"SCRATCH":       json.RawMessage(`"/tmp/scratch"`),
+	}, prompttmpl.Target{})
+	if err != nil {
+		t.Fatalf("render Round-1 retry-fork: %v", err)
+	}
+	var r1Retry strings.Builder
+	for _, p := range r1RetryRes.Parts {
+		r1Retry.WriteString(p.Text)
+	}
+	r1Text := r1Retry.String()
+	if strings.Contains(r1Text, "Forked post-polish verification") || strings.Contains(r1Text, "already contains your Round 1") {
+		t.Errorf("Round-1 retry-fork (FORKED=true, no PRIOR_POLISH_SUMMARY) falsely entered post-polish delta mode:\n%s", r1Text)
+	}
+	for _, want := range []string{"## Context", "- Round: `1`", "### Goal and quality bar", "Build a CLI", "Mode: standard (blinded first-time user walkthrough)"} {
+		if !strings.Contains(r1Text, want) {
+			t.Errorf("Round-1 retry-fork missing %q in:\n%s", want, r1Text)
+		}
+	}
+
+	// Post-polish Round 2 (FORKED=true + PRIOR_POLISH_SUMMARY present) enters delta mode.
+	r2DeltaRes, err := prog.Render(map[string]json.RawMessage{
+		"ROUND":                json.RawMessage(`"2"`),
+		"CRITIQUE_MODE":        json.RawMessage(`"standard"`),
+		"GOAL":                 json.RawMessage(`"Build a CLI"`),
+		"WORKTREE":             json.RawMessage(`".worktrees/super-auto/demo"`),
+		"BRANCH":               json.RawMessage(`"super-auto/demo"`),
+		"SPEC_PATH":            json.RawMessage(`"docs/spec.md"`),
+		"SUITE_COMMAND":        json.RawMessage(`"go test ./..."`),
+		"PRIOR_SUMMARY":        json.RawMessage(`"Round 1 found bad exit code"`),
+		"PRIOR_POLISH_SUMMARY": json.RawMessage(`"Fixed CLI exit code on invalid flag"`),
+		"MODEL_CLASS":          json.RawMessage(`"standard"`),
+		"FORKED":               json.RawMessage(`true`),
+		"SCRATCH":              json.RawMessage(`"/tmp/scratch"`),
+	}, prompttmpl.Target{})
+	if err != nil {
+		t.Fatalf("render Round-2 post-polish fork: %v", err)
+	}
+	var r2Delta strings.Builder
+	for _, p := range r2DeltaRes.Parts {
+		r2Delta.WriteString(p.Text)
+	}
+	r2Text := r2Delta.String()
+	for _, want := range []string{"Forked post-polish verification (delta mode)", "Fixed CLI exit code on invalid flag"} {
+		if !strings.Contains(r2Text, want) {
+			t.Errorf("Round-2 post-polish fork missing %q", want)
 		}
 	}
 }

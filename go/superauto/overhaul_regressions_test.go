@@ -240,6 +240,10 @@ func TestDesignRoastHonorsJudgeCapAndRoundCapIsolation(t *testing.T) {
 						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
 							t.Fatalf("submit DesignTrim: %v", err)
 						}
+					case strings.HasSuffix(in.State, "RoastExplore"):
+						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)}); err != nil {
+							t.Fatalf("submit explore: %v", err)
+						}
 					case strings.HasSuffix(in.State, "RoastScoutRun"):
 						var out json.RawMessage
 						if !scoutSent {
@@ -428,6 +432,10 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit TaskWorker: %v", err)
 							}
+						case strings.HasSuffix(in.State, "RoastExplore"):
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)}); err != nil {
+								t.Fatalf("submit explore: %v", err)
+							}
 						case strings.HasSuffix(in.State, "RoastScoutRun"):
 							round := strings.TrimSpace(in.Inputs["ROUND"])
 							lane := strings.TrimSpace(in.Inputs["LANE_NAME"])
@@ -439,7 +447,7 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 							}
 							var out json.RawMessage
 							// Rounds 1 and 2 each emit 1 finding on distinct files so FixDecision loops twice cleanly.
-							if (round == "1" || round == "2") && lane == "correctness" && !scoutRounds[round] {
+							if (round == "1" || round == "2") && strings.HasPrefix(lane, "correctness") && !scoutRounds[round] {
 								scoutRounds[round] = true
 								loc := fmt.Sprintf("f%s.txt:1", round)
 								out = json.RawMessage(`{"findings":[{"claim":"bug in round ` + round + `","location":"` + loc + `","category":"correctness","external":false,"evidence":"ev","kind":"ISSUE"}]}`)
@@ -1498,7 +1506,7 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 			}
 		}
 	}
-	for _, stage := range []string{"Design", "DesignTrim", "Scout", "Dedupe", "Judge", "Report", "DesignRefine"} {
+	for _, stage := range []string{"Design", "DesignTrim", "Scout", "Dedupe", "Judge", "DesignRefine"} {
 		if !sawNFR[stage] {
 			recs, _ := wf.ReadJournal(stateDir, runID)
 			for _, r := range recs {
@@ -1709,6 +1717,10 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 						case strings.HasSuffix(in.State, "TaskRecover"):
 							if _, err := x.FailedAs(runID, in.Name, "fix recover blocked", wf.FailBlocked); err != nil {
 								t.Fatalf("FailedAs TaskRecover: %v", err)
+							}
+						case strings.HasSuffix(in.State, "RoastExplore"):
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)}); err != nil {
+								t.Fatalf("submit explore: %v", err)
 							}
 						case strings.HasSuffix(in.State, "RoastScoutRun"):
 							rnd := strings.TrimSpace(in.Inputs["ROUND"])
@@ -2002,6 +2014,10 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 					out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done"})
 					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 						t.Fatalf("submit TaskWorker: %v", err)
+					}
+				case strings.HasSuffix(in.State, "RoastExplore"):
+					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)}); err != nil {
+						t.Fatalf("submit explore: %v", err)
 					}
 				case strings.HasSuffix(in.State, "RoastScoutRun"):
 					rnd := strings.TrimSpace(in.Inputs["ROUND"])
@@ -2357,6 +2373,10 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 							finalScouts++
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"findings":[]}`)}); err != nil {
 								t.Fatalf("submit clean final regression scout: %v", err)
+							}
+						case strings.HasSuffix(in.State, "RoastExplore"):
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)}); err != nil {
+								t.Fatalf("submit explore: %v", err)
 							}
 						case strings.HasSuffix(in.State, "RoastScoutRun"):
 							mode := string(ModeDesign)

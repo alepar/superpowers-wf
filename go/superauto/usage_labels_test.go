@@ -74,39 +74,46 @@ func TestUsageLabelsLintAndEffectiveIntersections(t *testing.T) {
 				"superauto/Design":                                                            {"design"},
 				"superauto/DesignTrim":                                                        {"design"},
 				"superauto/DesignRefine":                                                      {"design"},
+				"superauto/DesignRoast/RoastExplore":                                          {"explore", "roast", "roast-design"},
 				"superauto/DesignRoast/RoastScouts/RoastScoutRun":                             {"roast", "roast-design", "scout"},
 				"superauto/DesignRoast/RoastScouts/RoastScoutRunOther":                        {"roast", "roast-design", "scout"},
 				"superauto/DesignRoast/RoastDedupe":                                           {"dedupe", "roast", "roast-design"},
+				"superauto/DesignRoast/RoastJudgeExplore":                                     {"explore", "roast", "roast-design"},
 				"superauto/DesignRoast/RoastPanels/judge-seat/RoastSeatJudge":                 {"judge", "roast", "roast-design"},
 				"superauto/DesignRoast/RoastPanels/identity-judge/RoastIdentityJudge":         {"judge", "roast", "roast-design"},
-				"superauto/DesignRoast/RoastReport":                                           {"report", "roast", "roast-design"},
+				"superauto/DesignRoastResearch/RoastExplore":                                  {"explore", "roast", "roast-design"},
 				"superauto/DesignRoastResearch/RoastScouts/RoastScoutRun":                     {"roast", "roast-design", "scout"},
 				"superauto/DesignRoastResearch/RoastScouts/RoastScoutRunOther":                {"roast", "roast-design", "scout"},
 				"superauto/DesignRoastResearch/RoastDedupe":                                   {"dedupe", "roast", "roast-design"},
+				"superauto/DesignRoastResearch/RoastJudgeExplore":                             {"explore", "roast", "roast-design"},
 				"superauto/DesignRoastResearch/RoastPanels/judge-seat/RoastSeatJudge":         {"judge", "roast", "roast-design"},
 				"superauto/DesignRoastResearch/RoastPanels/identity-judge/RoastIdentityJudge": {"judge", "roast", "roast-design"},
-				"superauto/DesignRoastResearch/RoastReport":                                   {"report", "roast", "roast-design"},
 				"superauto/TaskGraph/task-worker/TaskWorker":                                  {"code"},
 				"superauto/TaskGraph/task-worker/TaskRecover":                                 {"code"},
 				"superauto/TaskGraph/land-task/RebaseFix":                                     {"code"},
 				"superauto/ProductCritique":                                                   {"code", "critique"},
+				"superauto/ProductCritiqueVerify":                                             {"code", "critique"},
 				"superauto/ProductPolish":                                                     {"code", "critique"},
+				"superauto/RoastCode/RoastExplore":                                            {"explore", "roast", "roast-code"},
 				"superauto/RoastCode/RoastScouts/RoastScoutRun":                               {"roast", "roast-code", "scout"},
 				"superauto/RoastCode/RoastScouts/RoastScoutRunOther":                          {"roast", "roast-code", "scout"},
 				"superauto/RoastCode/RoastDedupe":                                             {"dedupe", "roast", "roast-code"},
+				"superauto/RoastCode/RoastJudgeExplore":                                       {"explore", "roast", "roast-code"},
 				"superauto/RoastCode/RoastPanels/judge-seat/RoastSeatJudge":                   {"judge", "roast", "roast-code"},
+				"superauto/RoastCode/RoastPanels/judge-seat-pr/RoastSeatJudge":                {"judge", "roast", "roast-code"},
 				"superauto/RoastCode/RoastPanels/identity-judge/RoastIdentityJudge":           {"judge", "roast", "roast-code"},
-				"superauto/RoastCode/RoastReport":                                             {"report", "roast", "roast-code"},
 				"superauto/StepBack":                                                          {"code"},
 				"superauto/FixTasks/task-worker/TaskWorker":                                   {"code"},
 				"superauto/FixTasks/task-worker/TaskRecover":                                  {"code"},
 				"superauto/FixTasks/land-task/RebaseFix":                                      {"code"},
+				"superauto/FinalFixRoast/RoastExplore":                                        {"explore", "roast", "roast-code"},
 				"superauto/FinalFixRoast/RoastScouts/RoastScoutRun":                           {"roast", "roast-code", "scout"},
 				"superauto/FinalFixRoast/RoastScouts/RoastScoutRunOther":                      {"roast", "roast-code", "scout"},
 				"superauto/FinalFixRoast/RoastDedupe":                                         {"dedupe", "roast", "roast-code"},
+				"superauto/FinalFixRoast/RoastJudgeExplore":                                   {"explore", "roast", "roast-code"},
 				"superauto/FinalFixRoast/RoastPanels/judge-seat/RoastSeatJudge":               {"judge", "roast", "roast-code"},
+				"superauto/FinalFixRoast/RoastPanels/judge-seat-pr/RoastSeatJudge":            {"judge", "roast", "roast-code"},
 				"superauto/FinalFixRoast/RoastPanels/identity-judge/RoastIdentityJudge":       {"judge", "roast", "roast-code"},
-				"superauto/FinalFixRoast/RoastReport":                                         {"report", "roast", "roast-code"},
 			},
 		},
 		{
@@ -125,35 +132,41 @@ func TestUsageLabelsLintAndEffectiveIntersections(t *testing.T) {
 				"superdesign/DesignRoastResearch/RoastPanels/judge-seat/RoastSeatJudge":         {"judge", "roast", "roast-design"},
 				"superdesign/DesignRoastResearch/RoastPanels/identity-judge/RoastIdentityJudge": {"judge", "roast", "roast-design"},
 				"superdesign/DesignRoastResearch/RoastDedupe":                                   {"dedupe", "roast", "roast-design"},
-				"superdesign/DesignRoastResearch/RoastReport":                                   {"report", "roast", "roast-design"},
+				"superdesign/DesignRoastResearch/RoastJudgeExplore":                             {"explore", "roast", "roast-design"},
 			},
 		},
 		{
 			name: EntrySuperCode,
 			def:  SuperCode(),
 			want: map[string][]string{
-				"supercode/TaskGraph/task-worker/TaskWorker":                    {"code"},
-				"supercode/TaskGraph/task-worker/TaskRecover":                   {"code"},
-				"supercode/TaskGraph/land-task/RebaseFix":                       {"code"},
-				"supercode/ProductCritique":                                     {"code", "critique"},
-				"supercode/ProductPolish":                                       {"code", "critique"},
-				"supercode/RoastCode/RoastScouts/RoastScoutRun":                 {"roast", "roast-code", "scout"},
-				"supercode/RoastCode/RoastPanels/judge-seat/RoastSeatJudge":     {"judge", "roast", "roast-code"},
-				"supercode/StepBack":                                            {"code"},
-				"supercode/FixTasks/task-worker/TaskWorker":                     {"code"},
-				"supercode/FinalFixRoast/RoastPanels/judge-seat/RoastSeatJudge": {"judge", "roast", "roast-code"},
+				"supercode/TaskGraph/task-worker/TaskWorker":                       {"code"},
+				"supercode/TaskGraph/task-worker/TaskRecover":                      {"code"},
+				"supercode/TaskGraph/land-task/RebaseFix":                          {"code"},
+				"supercode/ProductCritique":                                        {"code", "critique"},
+				"supercode/ProductCritiqueVerify":                                  {"code", "critique"},
+				"supercode/ProductPolish":                                          {"code", "critique"},
+				"supercode/RoastCode/RoastScouts/RoastScoutRun":                    {"roast", "roast-code", "scout"},
+				"supercode/RoastCode/RoastJudgeExplore":                            {"explore", "roast", "roast-code"},
+				"supercode/RoastCode/RoastPanels/judge-seat/RoastSeatJudge":        {"judge", "roast", "roast-code"},
+				"supercode/RoastCode/RoastPanels/judge-seat-pr/RoastSeatJudge":     {"judge", "roast", "roast-code"},
+				"supercode/StepBack":                                               {"code"},
+				"supercode/FixTasks/task-worker/TaskWorker":                        {"code"},
+				"supercode/FinalFixRoast/RoastPanels/judge-seat/RoastSeatJudge":    {"judge", "roast", "roast-code"},
+				"supercode/FinalFixRoast/RoastPanels/judge-seat-pr/RoastSeatJudge": {"judge", "roast", "roast-code"},
 			},
 		},
 		{
 			name: EntrySuperRoast,
 			def:  SuperRoast(),
 			want: map[string][]string{
+				"superroast/RoastRun/RoastExplore":                                  {"explore", "roast"},
 				"superroast/RoastRun/RoastScouts/RoastScoutRun":                     {"roast", "scout"},
 				"superroast/RoastRun/RoastScouts/RoastScoutRunOther":                {"roast", "scout"},
 				"superroast/RoastRun/RoastDedupe":                                   {"dedupe", "roast"},
+				"superroast/RoastRun/RoastJudgeExplore":                             {"explore", "roast"},
 				"superroast/RoastRun/RoastPanels/judge-seat/RoastSeatJudge":         {"judge", "roast"},
+				"superroast/RoastRun/RoastPanels/judge-seat-pr/RoastSeatJudge":      {"judge", "roast"},
 				"superroast/RoastRun/RoastPanels/identity-judge/RoastIdentityJudge": {"judge", "roast"},
-				"superroast/RoastRun/RoastReport":                                   {"report", "roast"},
 			},
 		},
 	}
@@ -283,6 +296,9 @@ func TestUsageLabelsOfflineSummaryAndRender(t *testing.T) {
 				out    any
 			)
 			switch baseState {
+			case "RoastExplore":
+				txPath = writeTestPiTranscript(t, filepath.Join(transcriptDir, ins.Name+".jsonl"), 500, 100, 1000, 100, 0, 0.03)
+				out = RoastExploreOut{Loaded: true, FilesRead: []string{"pkg/cfg.go"}}
 			case "RoastScoutRun":
 				txPath = writeTestPiTranscript(t, filepath.Join(transcriptDir, ins.Name+".jsonl"), 1000, 200, 5000, 300, 100, 0.10)
 				out = RoastScoutAnswer{
@@ -355,7 +371,7 @@ func TestUsageLabelsOfflineSummaryAndRender(t *testing.T) {
 	if !ended {
 		t.Fatalf("run did not end; seen states = %v", seenStates)
 	}
-	for _, st := range []string{"RoastScoutRun", "RoastDedupe", "RoastSeatJudge", "RoastReport"} {
+	for _, st := range []string{"RoastExplore", "RoastScoutRun", "RoastDedupe", "RoastSeatJudge"} {
 		if seenStates[st] == 0 {
 			t.Fatalf("expected state %s to execute, seen = %v", st, seenStates)
 		}
@@ -363,9 +379,9 @@ func TestUsageLabelsOfflineSummaryAndRender(t *testing.T) {
 
 	scouts := seenStates["RoastScoutRun"]
 	wantScoutIn := int64(scouts) * 1000
-	wantTotalUnits := scouts + 3 // scouts + dedupe + judge + report
-	wantTotalIn := wantScoutIn + 800 + 2000 + 600
-	wantTotalCost := fmt.Sprintf("$%.2f", float64(scouts)*0.10+0.05+0.25+0.04)
+	wantTotalUnits := scouts + 3 // explore + scouts + dedupe + judge (RoastReportBuild is deterministic compute)
+	wantTotalIn := wantScoutIn + 500 + 800 + 2000
+	wantTotalCost := fmt.Sprintf("$%.2f", float64(scouts)*0.10+0.03+0.05+0.25)
 
 	renderedEnd := wf.RenderNext(endRes, "claude", func(v string, a ...string) string { return v })
 	for _, want := range []string{

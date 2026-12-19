@@ -127,6 +127,12 @@ func TestDesignRoastRendersOriginalGoalInScoutAndJudgePrompts(t *testing.T) {
 							t.Fatalf("submit DesignTrim: err=%v refusal=%v", err, sub.Refusal)
 						}
 
+					case strings.HasSuffix(in.State, "RoastExplore"):
+						out, _ := json.Marshal(RoastExploreOut{Loaded: true, FilesRead: []string{"spec.md"}})
+						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+							t.Fatalf("submit explore %s: %v", in.State, err)
+						}
+
 					case strings.HasSuffix(in.State, "RoastScoutRun") || strings.HasSuffix(in.State, "RoastScoutRunOther"):
 						if !strings.Contains(in.Prompt, "### Original user goal") || !strings.Contains(in.Prompt, userGoal) {
 							t.Errorf("design scout prompt %s missing rendered GOAL:\n%s", in.State, in.Prompt)
@@ -316,6 +322,11 @@ func TestRoastOmitsOriginalGoalWhenUnset(t *testing.T) {
 						continue
 					}
 					switch {
+					case strings.HasSuffix(in.State, "RoastExplore"):
+						out, _ := json.Marshal(RoastExploreOut{Loaded: true, FilesRead: []string{"docs/spec.md"}})
+						if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
+							t.Fatalf("submit explore: err=%v refusal=%v", err, sub.Refusal)
+						}
 					case strings.HasSuffix(in.State, "RoastScoutRun") || strings.HasSuffix(in.State, "RoastScoutRunOther"):
 						sawScout = true
 						if strings.Contains(in.Prompt, "### Original user goal") {

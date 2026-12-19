@@ -60,9 +60,10 @@ func TestSuperCodeResultFieldsHaveDescriptions(t *testing.T) {
 // field carries a description tag: the text renders into the prompt the
 // agent sees.
 var describedRoastStates = []string{
+	"RoastExplore",
+	"RoastJudgeExplore",
 	"RoastScoutRun",
 	"RoastScoutRunOther",
-	"RoastReport",
 	"RoastDedupe",
 	"RoastSeatJudge",
 	"RoastIdentityJudge",

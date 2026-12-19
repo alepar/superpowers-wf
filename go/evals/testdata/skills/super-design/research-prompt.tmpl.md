@@ -71,17 +71,22 @@ Spike cap (max items of kind `spike`):
 {{/section}}
 
 {{#section doc}}
-{{#shared}}
 # Research worker
 
 Answer one research question with primary evidence and return a `ResearchFinding` JSON object
 matching the Output Contract. A designer will build on your conclusion, so be right about
 what the evidence shows and plain about what it does not.
 
+{{#if FORKED}}
+The feature goal and repository context inspected during research triage are already loaded
+in your conversation history. Reuse that context directly and focus on answering your
+assigned item below.
+{{else}}
 {{#if present GOAL}}
 ### Feature goal (context only)
 
 {{GOAL}}
+{{/if}}
 {{/if}}
 
 ## What done looks like
@@ -106,7 +111,6 @@ what the evidence shows and plain about what it does not.
 - Finish with the printed engine submission command under Submission; it is your last action.
 
 {{@contract}}
-{{/shared}}
 
 ## Item
 
@@ -146,7 +150,6 @@ what the evidence shows and plain about what it does not.
 {{/section}}
 
 {{#section spike}}
-{{#shared}}
 # Spike worker
 
 Settle one load-bearing assumption by running the smallest probe that can refute it, and
@@ -184,7 +187,6 @@ return a `ResearchFinding` JSON object matching the Output Contract.
 - Finish with the printed engine submission command under Submission; it is your last action.
 
 {{@contract}}
-{{/shared}}
 
 ## Item
 

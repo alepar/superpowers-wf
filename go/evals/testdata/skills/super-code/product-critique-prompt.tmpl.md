@@ -8,6 +8,55 @@ user experience and observable polish** (leaving internal code quality, concurre
 architecture review to `CodeRoast` next), identify concrete observable end-product defects,
 and return your structured verdict matching the Output Contract.
 
+{{#if FORKED}}
+{{#if present PRIOR_POLISH_SUMMARY}}
+## Forked post-polish verification (delta mode)
+
+Your conversation history already contains your Round 1 end-product critique, the
+specification, goal/NFRs, and the full walkthrough results. **Do not re-read the entire
+specification or repeat unaffected walkthrough checks.** Inspect the landed polish diff,
+rebuild the artifact into {{SCRATCH}}, and run focused end-to-end checks verifying every
+defect from Round 1 plus any directly affected user flows.
+
+### Latest polish summary
+
+{{PRIOR_POLISH_SUMMARY}}
+{{else}}
+## Context
+
+- Round: {{ROUND}}
+- Critique mode: {{CRITIQUE_MODE}}
+- Worktree: {{WORKTREE}}
+- Integration branch: {{BRANCH}}
+- Specification: {{SPEC_PATH}}
+
+### Goal and quality bar
+
+{{GOAL}}
+
+{{#if present NFR}}
+### Non-functional requirements
+
+{{NFR}}
+{{/if}}
+
+{{#if present BUILD_COMMAND}}
+### Build command
+
+{{BUILD_COMMAND}}
+{{/if}}
+
+### Suite command
+
+{{SUITE_COMMAND}}
+
+{{#if present PRIOR_SUMMARY}}
+### Prior critique summary
+
+{{PRIOR_SUMMARY}}
+{{/if}}
+{{/if}}
+{{else}}
 ## Context
 
 - Round: {{ROUND}}
@@ -46,6 +95,7 @@ and return your structured verdict matching the Output Contract.
 ### Latest polish summary
 
 {{PRIOR_POLISH_SUMMARY}}
+{{/if}}
 {{/if}}
 
 {{#if present lastRefusal}}

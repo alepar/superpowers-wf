@@ -480,6 +480,11 @@ func TestDesignTrimCountsAcrossRoastAndRefineConfigs(t *testing.T) {
 						if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
 							t.Fatalf("submit DesignRefine: err=%v refusal=%v", err, sub.Refusal)
 						}
+					case strings.HasSuffix(in.State, "RoastExplore"):
+						out, _ := json.Marshal(RoastExploreOut{Loaded: true, FilesRead: []string{"spec.md"}})
+						if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
+							t.Fatalf("submit explore: err=%v refusal=%v", err, sub.Refusal)
+						}
 					case strings.HasSuffix(in.State, "RoastScoutRun") || strings.HasSuffix(in.State, "RoastScoutRunOther"):
 						if roasts == 0 {
 							roasts = 1

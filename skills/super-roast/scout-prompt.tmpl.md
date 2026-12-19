@@ -1,11 +1,20 @@
 {{#section pr}}
-{{#shared}}
 # PR scout prompt
 
 Review the code change below through your assigned lens and return concrete,
 evidence-backed findings matching the Output Contract. Do not assign severity — dedupe and
 judge panels determine severity downstream. Your role is read-only.
 
+{{#if FORKED}}
+## Forked context
+
+The review target, specification (when present), `git diff --stat`, line-numbered core
+changed files, prior report, and NFRs are already loaded in your conversation history from
+the preceding read-only exploration. Reuse those loaded files and their line numbers directly
+for `file:line` citations instead of re-reading already-loaded files; only read additional
+repository files, callers, or tests not yet in history when needed to verify a claim in your
+lane.
+{{else}}
 ## Review target
 
 ### Round
@@ -51,6 +60,7 @@ This is a late round (round 2+).
 
 {{NFR}}
 {{/if}}
+{{/if}}
 
 ## What done looks like
 
@@ -74,10 +84,11 @@ This is a late round (round 2+).
 
 - Read-only: never edit repository files, commit, push, or run `bd` commands. Use your
   assigned scratch directory only for temporary files if needed.
+- Never run unfiltered `rg --files --hidden` (which dumps `.worktrees/`, `.superpowers/`,
+  and `.git/` paths into context); scope file listings to repo source/docs or `git ls-files`.
 - Finish with the printed engine submission command under Submission.
 
 {{@contract}}
-{{/shared}}
 
 ## Your lane
 
@@ -100,13 +111,21 @@ This is a late round (round 2+).
 {{/section}}
 
 {{#section design}}
-{{#shared}}
 # Design scout prompt
 
 Review the design specification below through your assigned lens and
 return concrete, evidence-backed findings matching the Output Contract. Do not assign
 severity — dedupe and judge panels determine severity downstream. Your role is read-only.
 
+{{#if FORKED}}
+## Forked context
+
+The line-numbered specification, original user goal, NFRs, prior report, and settled research
+items/dossier (when present) are already loaded in your conversation history from the
+preceding read-only exploration. Reuse those loaded files and their line numbers directly
+instead of re-reading them; only read additional repository files not yet in history when
+needed to verify a claim in your lane.
+{{else}}
 ## Review target
 
 ### Round
@@ -140,6 +159,7 @@ This is a late round (round 2+).
 
 {{NFR}}
 {{/if}}
+{{/if}}
 
 {{#if present RESEARCH_MODE}}
 ### Research verification
@@ -153,6 +173,14 @@ answer would change the design; check repository docs (such as `docs/`) first, a
 raise external research findings on pure repository-local goals unless the draft spec itself
 directly calls that external interface or library.
 
+{{#if FORKED}}
+When settled research items or a dossier are present in your forked conversation history, do
+not re-raise a settled `verified` or `refuted` item unless you can name a specific flaw in
+its evidence or the spec contradicts or ignores it; those two are findings. An `inconclusive`
+item the spec leans on is fair game. Trust external URLs and specifications already grounded
+in `research-dossier.md` — do not re-fetch them unless checking a concrete contradiction, and
+cap any new external web searches at **at most 2** per scout.
+{{else}}
 {{#if present RESEARCH_INDEX}}
 Settled research items:
 
@@ -166,7 +194,10 @@ Full dossier (once committed):
 
 Do not re-raise a settled `verified` or `refuted` item unless you can name a specific flaw in
 its evidence or the spec contradicts or ignores it; those two are findings. An `inconclusive`
-item the spec leans on is fair game.
+item the spec leans on is fair game. Trust external URLs and specifications already grounded
+in the dossier — do not re-fetch them unless checking a concrete contradiction, and cap any
+new external web searches at **at most 2** per scout.
+{{/if}}
 {{/if}}
 {{/if}}
 
@@ -195,10 +226,11 @@ item the spec leans on is fair game.
 
 - Read-only: never edit repository files, commit, push, or run `bd` commands. Use your
   assigned scratch directory only for temporary files if needed.
+- Never run unfiltered `rg --files --hidden` (which dumps `.worktrees/`, `.superpowers/`,
+  and `.git/` paths into context); scope file listings to repo source/docs or `git ls-files`.
 - Finish with the printed engine submission command under Submission.
 
 {{@contract}}
-{{/shared}}
 
 ## Your lane
 

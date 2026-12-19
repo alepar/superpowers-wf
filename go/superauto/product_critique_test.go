@@ -296,7 +296,7 @@ func TestTaskWorkerBlockedRoutesToRecoverWithoutRecoveryPause(t *testing.T) {
 		t.Fatalf("FailedAs TaskWorker: %v", err)
 	}
 
-	// 2. Because TaskWorker has .NoRecovery(), Next MUST route straight into TaskRecover
+	// 2. Because TaskWorker has .GraphRecovery(), Next MUST route straight into TaskRecover
 	// without offering wf.InstructionRecovery for TaskWorker.
 	in = next()
 	if in.Kind != wf.InstructionAgent || !strings.HasSuffix(in.State, "TaskRecover") {
@@ -350,6 +350,8 @@ func TestProductCritiqueReadinessAndWorktreeIsolation(t *testing.T) {
 		wantShouldFix      int
 		wantReasonContains string
 		wantPolishedFile   bool
+		wantPolishRounds   int
+		wantPolishFiles    []string
 	}
 
 	commitInWorktree := func(t *testing.T, wt, file, body, msg string) string {
@@ -405,6 +407,8 @@ func TestProductCritiqueReadinessAndWorktreeIsolation(t *testing.T) {
 			wantShouldFix:      1,
 			wantReasonContains: "round cap (2)",
 			wantPolishedFile:   true,
+			wantPolishRounds:   2,
+			wantPolishFiles:    []string{"polish-r1.txt", "polish-r2.txt"},
 		},
 		{
 			name:         "critique_blocked_give_up_is_partial",
@@ -506,6 +510,68 @@ func TestProductCritiqueReadinessAndWorktreeIsolation(t *testing.T) {
 			wantBlocking:     0,
 			wantShouldFix:    0,
 			wantPolishedFile: true,
+			wantPolishRounds: 1,
+		},
+		{
+			name:         "two_revise_verdicts_land_both_polishes_and_cap_partial",
+			suiteCommand: "test -f polish-r1.txt && test -f polish-r2.txt",
+			critiqueBehavior: func(round int, x *wf.Engine, runID wf.RunID, in wf.Instruction) {
+				if round == 1 && in.State != "ProductCritique" {
+					t.Errorf("round 1 state = %q, want ProductCritique", in.State)
+				}
+				if round == 2 && in.State != "ProductCritiqueVerify" {
+					t.Errorf("round 2 state = %q, want ProductCritiqueVerify", in.State)
+				}
+				sev := SeverityBlocking
+				obs := "r1-unique-defect-missing-flag"
+				if round == 2 {
+					sev = SeverityShouldFix
+					obs = "r2-unique-defect-bad-error-text"
+				}
+				out, _ := json.Marshal(ProductCritiqueOutput{
+					Verdict: "revise",
+					Summary: fmt.Sprintf("Round %d critique observed %s.", round, obs),
+					Defects: []ProductDefect{{
+						Severity:    sev,
+						Area:        fmt.Sprintf("Round %d area", round),
+						Observed:    obs,
+						Expected:    "Clean end-to-end UX",
+						FixGuidance: fmt.Sprintf("Repair %s", obs),
+					}},
+				})
+				if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+					t.Fatalf("submit ProductCritique r%d: %v", round, err)
+				}
+			},
+			polishBehavior: func(round int, repo, intWT string, x *wf.Engine, runID wf.RunID, in wf.Instruction) {
+				wtRel := strings.TrimSpace(in.Inputs["WORKTREE"])
+				if wtRel == "" || filepath.Join(repo, wtRel) == intWT {
+					t.Fatalf("ProductPolish must run in isolated worktree, got %q (integration=%q)", wtRel, intWT)
+				}
+				// Round 2 polish MUST receive Round 2 ProductCritiqueVerify's defect, not stale Round 1 defects.
+				if round == 2 {
+					if !strings.Contains(in.Inputs["DEFECTS_SUMMARY"], "r2-unique-defect-bad-error-text") {
+						t.Errorf("round 2 ProductPolish DEFECTS_SUMMARY did not receive ProductCritiqueVerify defect: %q", in.Inputs["DEFECTS_SUMMARY"])
+					}
+					if strings.Contains(in.Inputs["DEFECTS_SUMMARY"], "r1-unique-defect-missing-flag") {
+						t.Errorf("round 2 ProductPolish DEFECTS_SUMMARY still contains stale Round 1 defect: %q", in.Inputs["DEFECTS_SUMMARY"])
+					}
+				}
+				file := fmt.Sprintf("polish-r%d.txt", round)
+				sha := commitInWorktree(t, filepath.Join(repo, wtRel), file, fmt.Sprintf("polished r%d\n", round), fmt.Sprintf("polish r%d", round))
+				out, _ := json.Marshal(ProductPolishOutput{Head: sha, TestsPassed: true, Summary: fmt.Sprintf("added %s", file)})
+				if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+					t.Fatalf("submit ProductPolish r%d: %v", round, err)
+				}
+			},
+			wantOutcome:        wf.Partial,
+			wantReady:          false,
+			wantBlocking:       0,
+			wantShouldFix:      1,
+			wantReasonContains: "round cap (2)",
+			wantPolishedFile:   true,
+			wantPolishRounds:   2,
+			wantPolishFiles:    []string{"polish-r1.txt", "polish-r2.txt"},
 		},
 	}
 
@@ -599,7 +665,7 @@ func TestProductCritiqueReadinessAndWorktreeIsolation(t *testing.T) {
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit TaskWorker: %v", err)
 							}
-						case in.State == "ProductCritique":
+						case in.State == "ProductCritique" || in.State == "ProductCritiqueVerify":
 							critiqueRounds++
 							if tc.critiqueBehavior != nil {
 								tc.critiqueBehavior(critiqueRounds, x.(*wf.Engine), runID, in)
@@ -626,6 +692,18 @@ func TestProductCritiqueReadinessAndWorktreeIsolation(t *testing.T) {
 			}
 			if _, err := os.Stat(filepath.Join(intWT, "dirty-leak.txt")); err == nil {
 				t.Errorf("dirty-leak.txt leaked into integration worktree")
+			}
+			if tc.wantPolishRounds > 0 && polishRounds != tc.wantPolishRounds {
+				t.Errorf("polishRounds = %d, want %d", polishRounds, tc.wantPolishRounds)
+			}
+			for i, f := range tc.wantPolishFiles {
+				if _, err := os.Stat(filepath.Join(intWT, f)); err != nil {
+					t.Errorf("expected %s merged into integration worktree: %v", f, err)
+				}
+				wt := filepath.Join(repo, ".worktrees/super-auto", fmt.Sprintf("%s-polish-r%d", slug, i+1))
+				if _, err := os.Stat(wt); err == nil {
+					t.Errorf("polish-r%d worktree was not removed after landing", i+1)
+				}
 			}
 			if tc.wantPolishedFile {
 				if _, err := os.Stat(filepath.Join(intWT, "polish-r1.txt")); err != nil {

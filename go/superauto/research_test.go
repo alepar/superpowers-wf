@@ -330,6 +330,9 @@ func (r *researchRun) defaultAnswer(in wf.Instruction, key string, t1 TaskSpec) 
 	case "ResearchTriage":
 		out, _ := json.Marshal(ResearchTriageOut{Items: []ResearchItem{}, Rationale: "Repository-local change."})
 		return out
+	case "RoastExplore":
+		out, _ := json.Marshal(RoastExploreOut{Loaded: true, FilesRead: []string{"spec.md"}})
+		return out
 	case "RoastScoutRun", "RoastScoutRunOther":
 		out, _ := json.Marshal(RoastScoutAnswer{Findings: []RoastScoutFinding{}})
 		return out

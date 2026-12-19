@@ -140,6 +140,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		TaskGraphExit         struct{}
 		ProductCritiquePrep   struct{}
 		ProductCritique       struct{}
+		ProductCritiqueVerify struct{}
 		ProductPolishPrep     struct{}
 		ProductPolish         struct{}
 		ProductPolishLand     struct{}
@@ -297,7 +298,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	designTrimPrep := wf.NewCompute[DesignTrimPrep](d, func(c wf.Ctx) (designTrimPrepOut, error) {
 		return buildDesignTrimPrep(wf.OutputOf(c, design), false, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
 	})
-	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable()).Labels("design")
+	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).Labels("design")
 	trimStagedSpecObs := observeDesignTrimSpec()
 	designTrimPromote := wf.NewCompute[DesignTrimPromote](d, func(c wf.Ctx) (designTrimPromoteOut, error) {
 		stagedRes, stagedErr := wf.Observed(c, trimStagedSpecObs)
@@ -463,11 +464,15 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return out, nil
 	})
 	productCritique = wf.NewAgent[ProductCritique, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell()).Labels("code", "critique")
+	productCritiqueVerify := wf.NewAgent[ProductCritiqueVerify, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell(), wf.ForkFrom(productCritique)).Labels("code", "critique")
 	polishBaseObs := git.RevParse("{integrationWorktree}", "refs/heads/{integrationBr}")
 	productPolishPrep := wf.NewCompute[ProductPolishPrep](d, func(c wf.Ctx) (productPolishPrepOut, error) {
 		pf := wf.ComputedOf(c, preflight)
 		plan := activeDesignPlan(c)
 		crit := wf.OutputOf(c, productCritique)
+		if v := wf.OutputOf(c, productCritiqueVerify); v.Verdict != "" {
+			crit = v
+		}
 		baseSHA, err := wf.Observed(c, polishBaseObs)
 		if err != nil {
 			return productPolishPrepOut{}, err
@@ -820,7 +825,11 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			default:
 				productCritiqueReason = "product critique failed or was blocked without confirming product readiness"
 			}
-			critBlocking, critShouldFix := productDefectsToFindings(wf.OutputOf(c, productCritique).Defects)
+			critDefects := wf.OutputOf(c, productCritique).Defects
+			if v := wf.OutputOf(c, productCritiqueVerify); v.Verdict != "" {
+				critDefects = v.Defects
+			}
+			critBlocking, critShouldFix := productDefectsToFindings(critDefects)
 			openBlocking = append(openBlocking, critBlocking...)
 			openShouldFix = append(openShouldFix, critShouldFix...)
 		}
@@ -1122,12 +1131,20 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return tgToRoast
 	}, tgToConflict, tgToCritique, tgToVerify, tgToRoast)
 
-	// ProductCritiquePrep -> ProductCritique -> (ProductPolishPrep -> ProductPolish -> ProductPolishLand -> ProductPolishRemoveWT -> ProductCritiquePrep | ProductCritiqueExit)
-	productCritiquePrep.ThenTo(productCritique, "product critique inputs ready")
-	wf.MaxVisits(wf.Const(2), productCritique.To(productCritiqueExit, "product critique round limit reached").With(productCritiqueCapped.Inc()))
-	productCritique.Spec(
-		tieredPromptTemplate(
-			stateOf(d, "ProductCritique"),
+	// ProductCritiquePrep -> (ProductCritique [round 1] | ProductCritiqueVerify [round 2, ForkFrom ProductCritique]) -> (ProductPolish... | ProductCritiqueExit)
+	pcpToCritique := productCritiquePrep.To(productCritique, "product critique inputs ready")
+	pcpToVerify := productCritiquePrep.To(productCritiqueVerify, "post-polish product critique inputs ready")
+	productCritiquePrep.Route(func(_ productCritiquePrepOut, c wf.Ctx) wf.Edge[ProductCritiquePrep] {
+		if c.Count(productCritiqueRound) > 0 {
+			return pcpToVerify
+		}
+		return pcpToCritique
+	}, pcpToCritique, pcpToVerify)
+	wf.MaxVisits(wf.Const(1), productCritique.To(productCritiqueExit, "product critique round limit reached").With(productCritiqueCapped.Inc()))
+
+	critiquePrompt := func(stateName string) wf.Prompt {
+		return tieredPromptTemplate(
+			stateOf(d, stateName),
 			SkillPrompt("super-code/product-critique-prompt.tmpl.md"),
 			wf.Label("ROUND", wf.OutField(productCritiquePrep, "round")),
 			wf.As("CRITIQUE_MODE", wf.OutField(productCritiquePrep, "critiqueMode")),
@@ -1142,7 +1159,11 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.OptionalInput(wf.Untrusted("PRIOR_POLISH_SUMMARY", wf.OutField(productCritiquePrep, "priorPolishSummary"))),
 			wf.LastRefusal(),
 			wf.ModelClass(),
-		),
+			wf.Forked(),
+		)
+	}
+	productCritique.Spec(
+		critiquePrompt("ProductCritique"),
 		wf.Attempts(2, productCritique.To(productCritiqueExit, "product critique exhausted: proceed").With(productCritiqueFailed.Inc())).
 			OnClass(wf.Blocked, productCritique.To(productCritiqueExit, "product critique blocked: proceed").With(productCritiqueFailed.Inc())),
 		productCritiqueCheck(),
@@ -1155,6 +1176,22 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		return pcToExit
 	}, pcToExit, pcToPolish)
+
+	wf.MaxVisits(wf.Const(1), productCritiqueVerify.To(productCritiqueExit, "product critique round limit reached").With(productCritiqueCapped.Inc()))
+	productCritiqueVerify.Spec(
+		critiquePrompt("ProductCritiqueVerify"),
+		wf.Attempts(2, productCritiqueVerify.To(productCritiqueExit, "product critique verify exhausted: proceed").With(productCritiqueFailed.Inc())).
+			OnClass(wf.Blocked, productCritiqueVerify.To(productCritiqueExit, "product critique verify blocked: proceed").With(productCritiqueFailed.Inc())),
+		productCritiqueCheck(),
+	)
+	pcvToExit := productCritiqueVerify.To(productCritiqueExit, "product critique passed").With(productCritiquePassed.Inc())
+	pcvToPolish := productCritiqueVerify.To(productPolishPrep, "product critique requested revisions")
+	productCritiqueVerify.Route(func(o ProductCritiqueOutput, _ wf.Ctx) wf.Edge[ProductCritiqueVerify] {
+		if o.Verdict == "revise" {
+			return pcvToPolish
+		}
+		return pcvToExit
+	}, pcvToExit, pcvToPolish)
 
 	productPolishPrep.Retry(wf.Attempts(1, productPolishPrep.To(productCritiqueExit, "product polish prep failed").With(productPolishFailed.Inc())).
 		OnClass(wf.Blocked, productPolishPrep.To(productCritiqueExit, "product polish prep blocked").With(productPolishFailed.Inc())))
@@ -1204,12 +1241,19 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		productCritiquePassed.Inc(),
 		git.WorktreeRemove(wf.KeyOf("rm-polish-wt", "{slug}", "{round}"), "{polishWorktree}"),
 	)
+	pprToCapped := productPolishRemoveWT.To(productCritiqueExit, "polish worktree removed: round cap reached").Optional().With(
+		productCritiqueCapped.Inc(),
+		git.WorktreeRemove(wf.KeyOf("rm-polish-wt", "{slug}", "{round}"), "{polishWorktree}"),
+	)
 	productPolishRemoveWT.Route(func(_ bool, c wf.Ctx) wf.Edge[ProductPolishRemoveWT] {
 		if wf.ComputedOf(c, preflight).ProductCritiqueMaxRounds == 1 && c.Count(productCritiqueRound) >= 1 {
 			return pprToExit
 		}
+		if c.Count(productCritiqueRound) >= 2 {
+			return pprToCapped
+		}
 		return pprToPrep
-	}, pprToPrep, pprToExit)
+	}, pprToPrep, pprToExit, pprToCapped)
 
 	pceToVerify := productCritiqueExit.To(verifySuite, "skip code roast: verify suite")
 	pceToRoast := productCritiqueExit.To(roastCode, "code roast")
