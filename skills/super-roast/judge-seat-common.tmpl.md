@@ -8,6 +8,8 @@ constructor excludes it with no path around it.
 
 Keep the spec, code, and tests read-only. Write working files only in your assigned scratch
 directory. In PR mode you may create a detached worktree there for reading captured source.
+Batch independent read-only checks (reading the cited `file:line` context, callers, and tests
+via `nl -ba`, `rg`, or `git show`) into one shell command rather than one file per turn.
 Never commit, push, or run `bd` commands.
 
 {{#if FORKED}}

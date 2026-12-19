@@ -596,7 +596,7 @@ func (c *coordinator) subagent(ctx context.Context, in wf.Instruction, r role, t
 		s.fail("wf next %s: missing allocated output", in.Name)
 		return
 	}
-	if !strings.Contains(prompt, "Write your result as JSON to this allocated output file: "+in.Output+"\n") {
+	if !strings.Contains(prompt, "(writes "+in.Output+", validates without spending an attempt on error, and settles):") {
 		s.fail("wf prompt %s: completion instructions do not name allocated output %q", in.Name, in.Output)
 		return
 	}

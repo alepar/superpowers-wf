@@ -605,7 +605,7 @@ func (c *pagedExecutor) HandOut(_ wf.RunID, n int) ([]wf.Instruction, error) {
 			return nil, fmt.Errorf("wf prompt %s --json: %w", in.Name, err)
 		}
 		prompt := fetch.Prompt
-		if !strings.Contains(prompt, "Write your result as JSON to this allocated output file: "+in.Output+"\n") {
+		if !strings.Contains(prompt, "(writes "+in.Output+", validates without spending an attempt on error, and settles):") {
 			return nil, fmt.Errorf("wf prompt %s: completion instructions do not name allocated output %q", in.Name, in.Output)
 		}
 		ins[i].Prompt, ins[i].Inputs = prompt, fetch.Inputs
