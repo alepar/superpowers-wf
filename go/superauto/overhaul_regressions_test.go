@@ -240,7 +240,7 @@ func TestDesignRoastHonorsJudgeCapAndRoundCapIsolation(t *testing.T) {
 						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
 							t.Fatalf("submit DesignTrim: %v", err)
 						}
-					case strings.HasSuffix(in.State, "RoastExplore"):
+					case strings.HasSuffix(in.State, "Explore"):
 						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)}); err != nil {
 							t.Fatalf("submit explore: %v", err)
 						}
@@ -432,7 +432,7 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit TaskWorker: %v", err)
 							}
-						case strings.HasSuffix(in.State, "RoastExplore"):
+						case strings.HasSuffix(in.State, "Explore"):
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)}); err != nil {
 								t.Fatalf("submit explore: %v", err)
 							}
@@ -1115,6 +1115,10 @@ func TestTaskWorkerAndRebaseFixUseTaskWorkdirWhileLandAndBuildUseIntegrationTree
 					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: out}); err != nil {
 						t.Fatalf("submit RebaseFix: %v", err)
 					}
+				case in.State == "SpecExplore":
+					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: json.RawMessage(`{"loaded":true}`)}); err != nil {
+						t.Fatalf("submit SpecExplore: %v", err)
+					}
 				case in.State == "ProductCritique":
 					out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
 					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: out}); err != nil {
@@ -1718,7 +1722,7 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 							if _, err := x.FailedAs(runID, in.Name, "fix recover blocked", wf.FailBlocked); err != nil {
 								t.Fatalf("FailedAs TaskRecover: %v", err)
 							}
-						case strings.HasSuffix(in.State, "RoastExplore"):
+						case strings.HasSuffix(in.State, "Explore"):
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)}); err != nil {
 								t.Fatalf("submit explore: %v", err)
 							}
@@ -2015,7 +2019,7 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 						t.Fatalf("submit TaskWorker: %v", err)
 					}
-				case strings.HasSuffix(in.State, "RoastExplore"):
+				case strings.HasSuffix(in.State, "Explore"):
 					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)}); err != nil {
 						t.Fatalf("submit explore: %v", err)
 					}
@@ -2367,6 +2371,12 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 								t.Fatalf("submit TaskWorker: %v", err)
 							}
 						case strings.HasPrefix(in.Child, "FinalFixRoast#"):
+							if strings.HasSuffix(in.State, "Explore") {
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)}); err != nil {
+									t.Fatalf("submit final review explore: %v", err)
+								}
+								continue
+							}
 							if !strings.HasSuffix(in.State, "RoastScoutRun") || in.Inputs["LANE_NAME"] != "regression" {
 								t.Fatalf("unexpected final review handout %s (lane %q)", in.State, in.Inputs["LANE_NAME"])
 							}
@@ -2374,7 +2384,7 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"findings":[]}`)}); err != nil {
 								t.Fatalf("submit clean final regression scout: %v", err)
 							}
-						case strings.HasSuffix(in.State, "RoastExplore"):
+						case strings.HasSuffix(in.State, "Explore"):
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)}); err != nil {
 								t.Fatalf("submit explore: %v", err)
 							}

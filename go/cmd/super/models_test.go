@@ -19,8 +19,8 @@ func TestModelsVerbListsTheEntrysTiers(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, errb.String())
 	}
 	for _, want := range []string{modelMapForm, modelMapKeys, modelMapVerbs, modelMapScope, "tiers supercode uses",
-		"  standard  DesignTrim, ProductPolish, RebaseFix, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastSeatJudge, TaskWorker\n",
-		"  strong    Design, DesignRefine, ProductCritique, ProductCritiqueVerify, RoastExplore, RoastScoutRun, RoastScoutRunOther, StepBack, TaskRecover\n"} {
+		"  standard  DesignTrim, ProductCritiqueVerify, ProductPolish, RebaseFix, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastJudgeFileExplore, RoastSeatJudge, SpecExplore, TaskWorker\n",
+		"  strong    Design, DesignRefine, ProductCritique, RoastExplore, RoastScoutRun, RoastScoutRunOther, StepBack, TaskRecover\n"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("output lacks %q:\n%s", want, out.String())
 		}

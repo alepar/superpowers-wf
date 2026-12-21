@@ -207,7 +207,11 @@ func TestDesignTrimRemovesUnsupportedWorkAndFeedsDownstream(t *testing.T) {
 				if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
 					t.Fatalf("submit DesignTrim: err=%v refusal=%v", err, sub.Refusal)
 				}
-			case "task-worker/TaskWorker":
+			case "SpecExplore":
+				if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)}); err != nil {
+					t.Fatalf("submit SpecExplore: %v", err)
+				}
+			case "task-worker/TaskWorker", "task-worker-forked/TaskWorker":
 				spawnedTasks = append(spawnedTasks, strings.TrimSpace(in.Inputs["TASK_ID"]))
 				if gotSpec := strings.TrimSpace(in.Inputs["SPEC_PATH"]); !strings.HasSuffix(gotSpec, "spec-trim-1.md") {
 					t.Errorf("TaskWorker SPEC_PATH = %q, want versioned spec-trim-1.md", gotSpec)
@@ -671,7 +675,11 @@ func TestDesignTrimPartialSpecEditNotPromotedOnFailure(t *testing.T) {
 						if _, err := x.(*wf.Engine).FailedAs(runID, in.Name, "reviewer failed after writing candidate spec", tc.failClass); err != nil {
 							t.Fatalf("FailedAs DesignTrim: %v", err)
 						}
-					case "task-worker/TaskWorker":
+					case "SpecExplore":
+						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)}); err != nil {
+							t.Fatalf("submit SpecExplore: %v", err)
+						}
+					case "task-worker/TaskWorker", "task-worker-forked/TaskWorker":
 						spawned[strings.TrimSpace(in.Inputs["TASK_ID"])] = true
 						if len(spawned) == 2 {
 							goto done
@@ -827,7 +835,11 @@ func TestDesignTrimRejectsRemovalWithoutStagedSpec(t *testing.T) {
 							t.Fatalf("expected refusal when removal has no staged spec at TRIM_SPEC_PATH, got accepted")
 						}
 						refused = true
-					case "task-worker/TaskWorker":
+					case "SpecExplore":
+						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)}); err != nil {
+							t.Fatalf("submit SpecExplore: %v", err)
+						}
+					case "task-worker/TaskWorker", "task-worker-forked/TaskWorker":
 						spawned[strings.TrimSpace(in.Inputs["TASK_ID"])] = true
 						if len(spawned) == 2 {
 							goto done
@@ -956,7 +968,11 @@ func TestDesignTrimRejectsMismatchedSpecPath(t *testing.T) {
 					t.Fatalf("expected refusal for mismatched plan.specPath %q vs %q, got accepted", otherRel, specRel)
 				}
 				refused = true
-			case "task-worker/TaskWorker":
+			case "SpecExplore":
+				if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)}); err != nil {
+					t.Fatalf("submit SpecExplore: %v", err)
+				}
+			case "task-worker/TaskWorker", "task-worker-forked/TaskWorker":
 				spawned[strings.TrimSpace(in.Inputs["TASK_ID"])] = true
 				if len(spawned) == 2 {
 					goto done
@@ -1117,7 +1133,11 @@ func TestDesignTrimPromoteCommitFailureKeepsOriginalPair(t *testing.T) {
 					t.Fatalf("submit DesignTrim: err=%v refusal=%v", err, sub.Refusal)
 				}
 				trimSubmitted = true
-			case "task-worker/TaskWorker":
+			case "SpecExplore":
+				if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)}); err != nil {
+					t.Fatalf("submit SpecExplore: %v", err)
+				}
+			case "task-worker/TaskWorker", "task-worker-forked/TaskWorker":
 				removeHook()
 				if gotSpec := strings.TrimSpace(in.Inputs["SPEC_PATH"]); !strings.HasSuffix(gotSpec, "/design.md") {
 					t.Errorf("fallback TaskWorker SPEC_PATH = %q, want original design.md", gotSpec)

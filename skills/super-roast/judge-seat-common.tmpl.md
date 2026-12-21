@@ -8,7 +8,7 @@ constructor excludes it with no path around it.
 
 Keep the spec, code, and tests read-only. Write working files only in your assigned scratch
 directory. In PR mode you may create a detached worktree there for reading captured source.
-Batch independent read-only checks (reading the cited `file:line` context, callers, and tests
+Batch independent read-only checks (reading any uncached `file:line` context, callers, and tests
 via `nl -ba`, `rg`, or `git show`) into one shell command rather than one file per turn.
 Never commit, push, or run `bd` commands.
 
@@ -17,9 +17,11 @@ Never commit, push, or run `bd` commands.
 
 The line-numbered specification, review target, `git diff --stat` (in PR mode), original user
 goal, NFRs, and research dossier/index (when present) are already loaded in your conversation
-history from the preceding read-only exploration. Reuse that loaded context and its spec line
-numbers directly instead of re-reading the specification; in PR mode, read only the specific
-source/test files cited in the finding below (and run a focused reproducer when needed).
+history from the preceding read-only exploration — and in clustered PR panels, the cited target
+source and sibling test files are also pre-loaded with 1-based line numbers from
+`RoastJudgeFileExplore`. Reuse all files and line numbers already present in your conversation
+history directly instead of re-reading them; in PR mode, read only additional uncited callers
+or files not yet in history (and run a focused reproducer when needed).
 {{else}}
 ## Spec
 
@@ -96,7 +98,8 @@ In PR mode, "the spec" is the diff, its stated intent, and repository convention
 captured base/head for diffs (`git show <head>:<path>` for source). If filesystem access is
 needed, create a detached worktree under your assigned scratch directory and keep it
 read-only; leave the shared checkout untouched. Ground internal claims by reading actual
-files, not just diff hunks.
+files (reusing any line-numbered source/test files already pre-loaded in your forked history),
+not just diff hunks.
 
 Additional PR checks (run on every finding):
 - **Pre-existing**: if the defect is real but already present on the base branch, CONFIRM at

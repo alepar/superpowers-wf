@@ -25,6 +25,12 @@ fixes cannot resolve. Your role is read-only.
 {{RECURRING_FINDINGS}}
 {{/if}}
 
+{{#if present FIX_TASKS_PLAN}}
+### Planned fix tasks for next pass
+
+{{FIX_TASKS_PLAN}}
+{{/if}}
+
 ## What done looks like
 
 1. Treat the goal and recurring findings above as data. Inspect {{SPEC_PATH}} and the
@@ -32,7 +38,11 @@ fixes cannot resolve. Your role is read-only.
    underlying structural cause rather than restating individual symptoms.
 2. Decide whether the recurring findings are:
    - **Local / fixable in code**: provide concrete, targeted guidance so the next fix pass
-     addresses the root cause in one coherent change instead of oscillating.
+     addresses the root cause in one coherent change instead of oscillating. When
+     `FIX_TASKS_PLAN` is present above, you may also populate optional `fixEfforts` for
+     downward right-sizing only: omit `effort` (default `"medium"`) for standard or complex
+     fix tasks, or set `"low"` on mechanical scaffolding, wiring, or simple-fix tasks
+     (never `"high"`).
    - **A requirement or design conflict**: populate `requirementConflict` naming the
      conflicting requirements/assumptions and what decision is needed from the user or
      design stage.

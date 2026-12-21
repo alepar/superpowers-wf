@@ -158,7 +158,7 @@ func SuperDesign() *wf.Def {
 	designTrimPrep := wf.NewCompute[DesignTrimPrep](d, func(c wf.Ctx) (designTrimPrepOut, error) {
 		return buildDesignTrimPrep(wf.OutputOf(c, design), false, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
 	})
-	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).Labels("design")
+	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.NoMCP()).Labels("design")
 	trimStagedSpecObs := observeDesignTrimSpec()
 	designTrimPromote := wf.NewCompute[DesignTrimPromote](d, func(c wf.Ctx) (designTrimPromoteOut, error) {
 		stagedRes, stagedErr := wf.Observed(c, trimStagedSpecObs)
@@ -249,14 +249,16 @@ func SuperDesign() *wf.Def {
 	})
 	designExit := wf.NewCompute[DesignExit](d, func(c wf.Ctx) (designExitOut, error) {
 		pf := wf.ComputedOf(c, preflight)
+		plan := activeDesignPlan(c)
 		interactive := isInteractiveDesign(pf.DesignMode, wf.OptionsOf(c, opts))
 		visit := 1 + c.Count(designGateCount)
 		out := designExitOut{
 			Interactive: interactive,
 			Visit:       visit,
+			SpecPath:    plan.SpecPathString(),
 		}
 		if interactive {
-			out.Brief = renderDesignGateBrief(activeDesignPlan(c), pf.WorktreePath, visit, activeTrimDisagreements(c)...)
+			out.Brief = renderDesignGateBrief(plan, pf.WorktreePath, visit, activeTrimDisagreements(c)...)
 		}
 		return out, nil
 	})

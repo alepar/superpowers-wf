@@ -83,6 +83,7 @@ type fixDecisionOut struct {
 	BaseSHA      string `json:"baseSha" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
 	HeadSHA      string `json:"headSha" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
 	Recurring    string `json:"recurring,omitempty"`
+	FixTasksPlan string `json:"fixTasksPlan,omitempty"`
 }
 
 type designRoastGateOut struct {
@@ -90,9 +91,15 @@ type designRoastGateOut struct {
 	Report   string `json:"report"`
 }
 
+type FixEffortHint struct {
+	TaskID string `json:"taskId" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]*$" maxlen:"64" description:"Fix task ID (for example fix-r1-1)."`
+	Effort string `json:"effort,omitempty" pattern:"^(low|medium|)$" maxlen:"16" description:"Optional downward reasoning effort override: low for mechanical or simple fixes; omit (default medium) for standard or complex fixes."`
+}
+
 type stepBackAdvice struct {
 	Diagnosis           string               `json:"diagnosis" maxlen:"4000" description:"Root architectural or cross-cutting cause behind the recurring findings."`
 	Guidance            string               `json:"guidance" maxlen:"4000" description:"Concrete guidance for the fix workers."`
+	FixEfforts          []FixEffortHint      `json:"fixEfforts,omitempty" description:"Optional downward per-fix-task reasoning effort hints (low or medium; omit for default medium) keyed by planned fix task ID."`
 	RequirementConflict *RequirementConflict `json:"requirementConflict,omitempty" description:"Set only if the recurring findings stem from an irreducible requirement conflict."`
 }
 
@@ -136,6 +143,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		DesignRefine          struct{}
 		DesignExit            struct{}
 		DesignGate            struct{}
+		SpecExplorePrep       struct{}
+		SpecExplore           struct{}
 		TaskGraph             struct{}
 		TaskGraphExit         struct{}
 		ProductCritiquePrep   struct{}
@@ -298,7 +307,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	designTrimPrep := wf.NewCompute[DesignTrimPrep](d, func(c wf.Ctx) (designTrimPrepOut, error) {
 		return buildDesignTrimPrep(wf.OutputOf(c, design), false, c.Count(designTrimApplied), 1+c.Count(designTrimVisit)), nil
 	})
-	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable()).Labels("design")
+	designTrim := wf.NewAgent[DesignTrim, DesignTrimResult](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.NoMCP()).Labels("design")
 	trimStagedSpecObs := observeDesignTrimSpec()
 	designTrimPromote := wf.NewCompute[DesignTrimPromote](d, func(c wf.Ctx) (designTrimPromoteOut, error) {
 		stagedRes, stagedErr := wf.Observed(c, trimStagedSpecObs)
@@ -394,14 +403,16 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 
 	designExit := wf.NewCompute[DesignExit](d, func(c wf.Ctx) (designExitOut, error) {
 		pf := wf.ComputedOf(c, preflight)
+		plan := activeDesignPlan(c)
 		interactive := isInteractiveDesign(pf.DesignMode, wf.OptionsOf(c, opts))
 		visit := 1 + c.Count(designGateCount)
 		out := designExitOut{
 			Interactive: interactive,
 			Visit:       visit,
+			SpecPath:    plan.SpecPathString(),
 		}
 		if interactive {
-			out.Brief = renderDesignGateBrief(activeDesignPlan(c), pf.WorktreePath, visit, activeTrimDisagreements(c)...)
+			out.Brief = renderDesignGateBrief(plan, pf.WorktreePath, visit, activeTrimDisagreements(c)...)
 		}
 		return out, nil
 	})
@@ -414,7 +425,21 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		wf.Reserved,
 	).Presents(designGateArt)
 
-	// 6. TaskGraph (wf.SpawnGraph)
+	// 6. SpecExplorePrep -> SpecExplore (when wave1Count >= 2) -> TaskGraph (wf.SpawnGraph)
+	specExploreBundleObs := observeSpecExploreBundle()
+	specExplorePrep := wf.NewCompute[SpecExplorePrep](d, func(c wf.Ctx) (specExplorePrepOut, error) {
+		plan := activeDesignPlan(c)
+		wave1Count := countWave1Tasks(plan.Tasks)
+		var res shell.Result
+		var err error
+		if wave1Count >= 2 {
+			res, err = wf.Observed(c, specExploreBundleObs)
+		}
+		return decodeSpecExploreBundle(wave1Count, plan.SpecPathString(), res, err), nil
+	}).Observes(specExploreBundleObs)
+	specExplore := wf.NewAgent[SpecExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.NoMCP()).Labels("code", "explore")
+	taskWorkerForkedDef := taskWorkerChild(withTaskWorkerFork("task-worker-forked", specExplore))
+
 	taskGraph := wf.NewSpawnGraph[TaskGraph](d, func(c wf.Ctx) (wf.GraphSpec, error) {
 		pf := wf.ComputedOf(c, preflight)
 		plan := activeDesignPlan(c)
@@ -424,6 +449,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return spec, nil
 	}).
 		Template("task-worker", taskWorkerDef).
+		Template("task-worker-forked", taskWorkerForkedDef).
 		Template("land-task", landTaskDef).
 		Bounds(wf.GraphBounds{MaxNodes: 2*MaxTaskNodes + 20, MaxDepth: 2*MaxTaskDepth + 2, MaxExpandRounds: MaxTaskNodes + 4}).
 		Parallel(16).
@@ -458,13 +484,16 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			BuildCommand: pf.BuildCommand,
 		}
 		if c.Count(productCritiqueRound) > 0 {
-			out.PriorSummary = strings.TrimSpace(wf.OutputOf(c, productCritique).Summary)
+			priorCrit := wf.OutputOf(c, productCritique)
+			out.PriorSummary = strings.TrimSpace(priorCrit.Summary)
+			out.PriorDefects = formatProductDefects(priorCrit.Defects)
 			out.PriorPolishSummary = strings.TrimSpace(wf.OutputOf(c, productPolish).Summary)
 		}
 		return out, nil
 	})
 	productCritique = wf.NewAgent[ProductCritique, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell()).Labels("code", "critique")
-	productCritiqueVerify := wf.NewAgent[ProductCritiqueVerify, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell(), wf.ForkFrom(productCritique)).Labels("code", "critique")
+	productPolish = wf.NewAgent[ProductPolish, ProductPolishOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell()).GitAuthority(GitAuthorityFor()).Labels("code", "critique")
+	productCritiqueVerify := wf.NewAgent[ProductCritiqueVerify, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Shell(), wf.ForkFrom(productPolish)).Labels("code", "critique")
 	polishBaseObs := git.RevParse("{integrationWorktree}", "refs/heads/{integrationBr}")
 	productPolishPrep := wf.NewCompute[ProductPolishPrep](d, func(c wf.Ctx) (productPolishPrepOut, error) {
 		pf := wf.ComputedOf(c, preflight)
@@ -498,7 +527,6 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			DefectsSummary:  formatProductDefects(crit.Defects),
 		}, nil
 	}).Observes(polishBaseObs)
-	productPolish = wf.NewAgent[ProductPolish, ProductPolishOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell()).GitAuthority(GitAuthorityFor()).Labels("code", "critique")
 	productPolishLand := wf.NewCompute[ProductPolishLand](d, func(c wf.Ctx) (productPolishLandOut, error) {
 		pf := wf.ComputedOf(c, preflight)
 		prep := wf.ComputedOf(c, productPolishPrep)
@@ -526,6 +554,12 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		plan := activeDesignPlan(c)
 		round := 1 + c.Count(roastRound)
 		prev := wf.ChildResult(c, roastCode)
+		var prevHead string
+		var priorConfirmed []ReportFinding
+		if round >= 2 && isCommitID(prev.ReviewedHead) {
+			prevHead = prev.ReviewedHead
+			priorConfirmed = filterMustFixFindings(prev.Report.Confirmed)
+		}
 		return RoastInput{
 			SingleJudge:       pf.SingleJudge,
 			SingleScout:       pf.SingleScout,
@@ -534,6 +568,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			Worktree:          pf.WorktreePath,
 			Base:              pf.BaseBranch,
 			Iteration:         round,
+			PrevRoastHead:     prevHead,
+			PriorConfirmed:    priorConfirmed,
 			PriorReport:       prev.ReportMarkdown,
 			PriorPath:         prev.ReportPath,
 			PriorLedger:       prev.LedgerEntries,
@@ -610,6 +646,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 				}
 				out.Route = "step-back"
 				out.Recurring = strings.Join(recurring, "\n")
+				groups, _ := assignFixGroups(rr.Report.Confirmed, 1+fixesDone)
+				out.FixTasksPlan = formatFixTasksPlan(groups)
 				return out, nil
 			}
 		}
@@ -619,18 +657,18 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	})
 
 	// 9. StepBack (conditional max 1/run, Agent, TierStrong)
-	stepBack := wf.NewAgent[StepBack, stepBackAdvice](d).Dispatch(wf.ModelTier(wf.TierStrong)).Labels("code")
+	stepBack := wf.NewAgent[StepBack, stepBackAdvice](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.NoMCP()).Labels("code")
 
 	// 10. FixTasks (wf.SpawnGraph)
 	fixTasks := wf.NewSpawnGraph[FixTasks](d, func(c wf.Ctx) (wf.GraphSpec, error) {
 		pf := wf.ComputedOf(c, preflight)
 		rr := wf.ChildResult(c, roastCode)
 		plan := activeDesignPlan(c)
-		guidance := wf.OutputOf(c, stepBack).Guidance
+		sb := wf.OutputOf(c, stepBack)
 		spec := groupFindingsIntoFixTasks(
 			rr.Report.Confirmed,
 			1+c.Count(fixRound),
-			guidance,
+			sb.Guidance,
 			c.Param(slugP),
 			plan.SpecPathString(),
 			pf.WorktreePath,
@@ -638,6 +676,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			pf.BaseCommit,
 			pf.SuiteCommand,
 			pf.BuildCommand,
+			sb.FixEfforts...,
 		)
 		spec.Parallel = pf.Parallel
 		return spec, nil
@@ -668,6 +707,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			Base:           prior.ReviewedHead,
 			Target:         prior.ReviewedHead + ".." + pf.IntegrationBr,
 			Iteration:      2 + c.Count(roastRound),
+			PrevRoastHead:  prior.ReviewedHead,
+			PriorConfirmed: filterMustFixFindings(prior.Report.Confirmed),
 			PriorReport:    prior.ReportMarkdown,
 			PriorPath:      prior.ReportPath,
 			PriorLedger:    prior.LedgerEntries,
@@ -1088,12 +1129,12 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return drfToExit
 	}, drfToConflict, drfToExit)
 
-	// DesignExit -> (DesignGate | TaskGraph)
+	// DesignExit -> (DesignGate | SpecExplorePrep)
 	deToGate := designExit.To(designGate, "interactive design: await approval").With(
 		designGateCount.Inc(),
 		writeDesignGateBriefEffect(),
 	)
-	deToGraph := designExit.To(taskGraph, "autonomous design: task graph")
+	deToGraph := designExit.To(specExplorePrep, "autonomous design: task graph")
 	designExit.Route(func(g designExitOut, _ wf.Ctx) wf.Edge[DesignExit] {
 		if g.Interactive {
 			return deToGate
@@ -1105,10 +1146,50 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		OnClass(wf.Unavailable, designExit.To(stopHard, "design gate brief write unavailable").Ends(endsEnvironment)))
 
 	designGate.Answers(
-		wf.On(DesignGateApprove, designGate.To(taskGraph, "design approved")),
+		wf.On(DesignGateApprove, designGate.To(specExplorePrep, "design approved")),
 		wf.On(DesignGateRevise, designGate.To(designFeedbackPrep, "revise design").With(designReviseCount.Inc())),
 		wf.On(DesignGateAbort, designGate.To(stopHard, "design aborted").Ends(wf.Stopped, endsHuman)),
 	)
+
+	// SpecExplorePrep -> (SpecExplore [wave1Count >= 2] | TaskGraph [wave1Count < 2])
+	sepToExplore := specExplorePrep.To(specExplore, "wave-1 fan-out: load shared spec context")
+	sepToGraph := specExplorePrep.To(taskGraph, "single wave-1 task: skip spec explore")
+	specExplorePrep.Route(func(o specExplorePrepOut, _ wf.Ctx) wf.Edge[SpecExplorePrep] {
+		if o.Wave1Count >= 2 {
+			return sepToExplore
+		}
+		return sepToGraph
+	}, sepToExplore, sepToGraph)
+	specExploreFallback := specExplorePrep.To(taskGraph, "spec explore prep failed: continue without fork")
+	specExplorePrep.Retry(wf.Attempts(1, specExploreFallback).
+		OnClass(wf.Blocked, specExploreFallback).
+		OnClass(wf.Unavailable, specExploreFallback))
+
+	specExploreCheck := wf.Checkf("spec-explore", func(o RoastExploreOut, _ wf.Ctx) error {
+		if !o.Loaded {
+			return fmt.Errorf("loaded must be true")
+		}
+		return nil
+	}).
+		Accepts(RoastExploreOut{Loaded: true, FilesRead: []string{"spec.md"}}).
+		Refuses(RoastExploreOut{Loaded: false}, "loaded must be true")
+	specExplore.Spec(
+		tieredPromptTemplate(
+			stateOf(d, "SpecExplore"),
+			SkillPrompt("super-code/spec-explore-prompt.tmpl.md"),
+			wf.BoundPath("WORKTREE", "{integrationWorktree}"),
+			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
+			wf.OptionalInput(wf.Untrusted("SPEC_BUNDLE", wf.OutField(specExplorePrep, "bundle"))),
+			wf.OptionalInput(wf.As("TRUNCATED", wf.OutField(specExplorePrep, "truncated"))),
+			researchDossierInput(preflight),
+		),
+		wf.Attempts(1, specExplore.To(taskGraph, "spec explore exhausted: continue without fork")).
+			OnClass(wf.Blocked, specExplore.To(taskGraph, "spec explore blocked: continue without fork")).
+			OnClass(wf.Unavailable, specExplore.To(taskGraph, "spec explore unavailable: continue without fork")).
+			GraphRecovery(),
+		specExploreCheck,
+	)
+	specExplore.ThenTo(taskGraph, "spec context loaded")
 
 	// TaskGraph -> TaskGraphExit -> (Assess | ProductCritiquePrep | VerifySuite | RoastCode)
 	taskGraph.Join(wf.AllSettled(), taskGraph.To(taskGraphExit, "task graph settled"), taskGraph.To(taskGraphExit, "task graph partial"))
@@ -1131,7 +1212,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return tgToRoast
 	}, tgToConflict, tgToCritique, tgToVerify, tgToRoast)
 
-	// ProductCritiquePrep -> (ProductCritique [round 1] | ProductCritiqueVerify [round 2, ForkFrom ProductCritique]) -> (ProductPolish... | ProductCritiqueExit)
+	// ProductCritiquePrep -> (ProductCritique [round 1] | ProductCritiqueVerify [round 2, ForkFrom ProductPolish]) -> (ProductPolish... | ProductCritiqueExit)
 	pcpToCritique := productCritiquePrep.To(productCritique, "product critique inputs ready")
 	pcpToVerify := productCritiquePrep.To(productCritiqueVerify, "post-polish product critique inputs ready")
 	productCritiquePrep.Route(func(_ productCritiquePrepOut, c wf.Ctx) wf.Edge[ProductCritiquePrep] {
@@ -1156,6 +1237,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.Untrusted("SUITE_COMMAND", wf.OutField(productCritiquePrep, "suiteCommand")),
 			wf.OptionalInput(wf.Untrusted("BUILD_COMMAND", wf.OutField(productCritiquePrep, "buildCommand"))),
 			wf.OptionalInput(wf.Untrusted("PRIOR_SUMMARY", wf.OutField(productCritiquePrep, "priorSummary"))),
+			wf.OptionalInput(wf.Untrusted("PRIOR_DEFECTS", wf.OutField(productCritiquePrep, "priorDefects"))),
 			wf.OptionalInput(wf.Untrusted("PRIOR_POLISH_SUMMARY", wf.OutField(productCritiquePrep, "priorPolishSummary"))),
 			wf.LastRefusal(),
 			wf.ModelClass(),
@@ -1298,6 +1380,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
 			wf.As("ROUND", wf.OutField(fixDecision, "round")),
 			wf.OptionalInput(wf.Untrusted("RECURRING_FINDINGS", wf.OutField(fixDecision, "recurring"))),
+			wf.OptionalInput(wf.Untrusted("FIX_TASKS_PLAN", wf.OutField(fixDecision, "fixTasksPlan"))),
 			wf.BoundCommit("BASE_SHA", "{baseSha}"),
 			wf.BoundCommit("HEAD_SHA", "{headSha}"),
 		),

@@ -693,3 +693,128 @@ func TestSingleJudgeAndDeepPanelModes(t *testing.T) {
 		})
 	}
 }
+
+func TestTwoFindingPRFileForksDirectlyFromJudgeExploreWithoutClusterHop(t *testing.T) {
+	t.Parallel()
+	isolate(t)
+
+	repo := preflightReadyRepo(t, "main")
+	if err := os.MkdirAll(filepath.Join(repo, "pkg"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "pkg/same.go"), []byte("package pkg\nfunc F() {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testGitCmd(t, repo, "add", ".")
+	testGitCmd(t, repo, "commit", "-q", "-m", "add same.go")
+	headSHA := testGitCmd(t, repo, "rev-parse", "HEAD")
+	baseSHA := testGitCmd(t, repo, "rev-parse", "HEAD~1")
+
+	type (
+		RunRoast struct{}
+		Done     struct{}
+	)
+	d := wf.New("two-finding-no-cluster-hop")
+	d.Param("slug")
+	d.Param("repo")
+	sub := wf.NewSub[RunRoast](d, Roast(), func(wf.Ctx) RoastInput {
+		return RoastInput{
+			SinglePass:  true,
+			SingleJudge: true,
+			SingleScout: true,
+			Mode:        ModePR,
+			Base:        baseSHA,
+			Head:        headSHA,
+			Target:      baseSHA + ".." + headSHA,
+			Iteration:   1,
+			Cap:         10,
+			Options:     Options{Autonomous: true, Scouts: ScoutsSame},
+		}
+	})
+	done := wf.NewTerminal[Done](d, wf.Success)
+	sub.Exits(
+		wf.OnExit[RoastConverged](sub.To(done, "converged")),
+		wf.OnExit[RoastNotConverged](sub.To(done, "not-converged")),
+		wf.OnExit[RoastCapped](sub.To(done, "capped")),
+		wf.OnExit[RoastDegraded](sub.To(done, "degraded")),
+	)
+
+	reg := wf.NewAdapters()
+	for _, rt := range []wf.AdapterRuntime{fsx.Runtime(fsx.Config{}), shell.Runtime(shell.Config{}), git.Runtime(git.Config{})} {
+		if err := reg.Register(rt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stateDir := filepath.Join(t.TempDir(), "state")
+	x := wf.NewEngine(wf.FileJournal(stateDir), reg, wf.EngineOptions{
+		Defs:      []*wf.Def{d},
+		Assets:    skillsRootDir(t),
+		Harness:   "claude",
+		Workspace: repo,
+		RunDir:    func(r wf.RunID) string { return filepath.Join(stateDir, "runs", string(r)) },
+	})
+	runID, err := x.Run(d, map[string]string{"slug": "two-find", "repo": "."}, Options{Autonomous: true, Scouts: ScoutsSame})
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+
+	var sawJudgeExplore, sawFileExplore bool
+	var seatForkFroms []string
+	var ended bool
+	for range 100 {
+		ins, err := x.Next(runID, "")
+		if err != nil {
+			t.Fatalf("next: %v", err)
+		}
+		for _, in := range ins {
+			if in.Kind == wf.InstructionEnded {
+				ended = true
+				break
+			}
+			if in.Kind != wf.InstructionAgent {
+				continue
+			}
+			switch {
+			case strings.HasSuffix(in.State, "RoastJudgeFileExplore"):
+				sawFileExplore = true
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)})
+			case strings.HasSuffix(in.State, "RoastJudgeExplore"):
+				sawJudgeExplore = true
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)})
+			case strings.HasSuffix(in.State, "RoastExplore"):
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)})
+			case strings.HasSuffix(in.State, "RoastScoutRun"):
+				out := json.RawMessage(`{"findings":[
+					{"claim":"bug 1","location":"pkg/same.go:1","paths":["pkg/same.go"],"category":"all-lanes","external":false,"evidence":"e1","kind":"ISSUE"},
+					{"claim":"bug 2","location":"pkg/same.go:2","paths":["pkg/same.go"],"category":"all-lanes","external":false,"evidence":"e2","kind":"ISSUE"}
+				]}`)
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: out})
+			case strings.HasSuffix(in.State, "RoastDedupe"):
+				out := json.RawMessage(`{"groups":[
+					{"ids":[1],"suggestedSeverity":"Blocking","rank":1},
+					{"ids":[2],"suggestedSeverity":"Should-fix","rank":2}
+				]}`)
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: out})
+			case strings.HasSuffix(in.State, "RoastSeatJudge"):
+				writeAllocatedVoteMD(t, in)
+				seatForkFroms = append(seatForkFroms, in.Dispatch.ForkFrom)
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"verdict":"CONFIRM","severity":"Should-fix","evidence":"verified"}`)})
+			}
+		}
+		if ended {
+			break
+		}
+	}
+	if !ended {
+		t.Fatal("run did not end")
+	}
+	if !sawJudgeExplore {
+		t.Error("expected RoastJudgeExplore to run for 2 unclustered findings")
+	}
+	if sawFileExplore {
+		t.Error("2-finding file must not spawn RoastJudgeFileExplore (threshold >= 3)")
+	}
+	if !slices.Equal(seatForkFroms, []string{"RoastJudgeExplore", "RoastJudgeExplore"}) {
+		t.Errorf("2-finding seats ForkFrom = %v, want [RoastJudgeExplore RoastJudgeExplore]", seatForkFroms)
+	}
+}

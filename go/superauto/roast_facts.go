@@ -465,3 +465,55 @@ func formatJSONPretty(v any) string {
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+func filterMustFixFindings(confirmed []ReportFinding) []ReportFinding {
+	var out []ReportFinding
+	for _, f := range confirmed {
+		if f.Severity == SeverityBlocking || f.Severity == SeverityShouldFix {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+func formatPriorConfirmedManifest(confirmed []ReportFinding) string {
+	mustFix := filterMustFixFindings(confirmed)
+	if len(mustFix) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	for i, f := range mustFix {
+		if i > 0 {
+			b.WriteByte('\n')
+		}
+		id := strings.TrimSpace(f.FindingID)
+		if id == "" {
+			id = fmt.Sprintf("F%d", i+1)
+		}
+		loc := oneLine(f.Location)
+		if loc == "" && len(f.Paths) > 0 {
+			loc = strings.Join(pathStrings(f.Paths), ", ")
+		}
+		fmt.Fprintf(&b, "- [%s] [%s] %s — %s", id, f.Severity, loc, oneLine(f.Claim))
+		if lid := strings.TrimSpace(f.LedgerID); lid != "" {
+			fmt.Fprintf(&b, " (ledger: %s)", lid)
+		}
+	}
+	return b.String()
+}
+
+func collectPriorConfirmedPaths(confirmed []ReportFinding) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, f := range filterMustFixFindings(confirmed) {
+		for _, p := range f.Paths {
+			np := normalizeFixPath(p.String())
+			if np != "" && !ReviewExcluded(np) && !seen[np] {
+				seen[np] = true
+				out = append(out, np)
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
+}

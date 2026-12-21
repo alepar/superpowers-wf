@@ -487,12 +487,14 @@ var handReadRoutes = map[string]struct {
 	guard, output, source string
 	usual                 bool // the golden-run edge: the state's default when nothing recorded or checked it
 }{
-	"RoastPreFlight\x00load shared roast context":                                     {"!skipExplore", `{"skipExplore":false}`, "go/superauto/roast.go Roast pre.Route", true},
-	"RoastPreFlight\x00regression-only: skip explore":                                 {"skipExplore", `{"skipExplore":true}`, "go/superauto/roast.go Roast pre.Route", false},
-	"RoastDedupe\x00load compact PR judge context":                                    {"mode = pr && !skipExplore && len(judged) >= 3", `{"groups":[{"ids":[1],"suggestedSeverity":"Blocking","rank":1},{"ids":[2],"suggestedSeverity":"Blocking","rank":2},{"ids":[3],"suggestedSeverity":"Blocking","rank":3}]}`, "go/superauto/roast.go Roast dedupe.Route", false},
-	"RoastDedupe\x00spawn per-finding judge panels":                                   {"not (mode = pr && !skipExplore && len(judged) >= 3)", `{"groups":[{"ids":[1],"suggestedSeverity":"Blocking","rank":1}]}`, "go/superauto/roast.go Roast dedupe.Route", true},
-	"RoastDedupeFallback\x00load compact PR judge context from fallback":              {"mode = pr && !skipExplore && len(judged) >= 3", `{}`, "go/superauto/roast.go Roast dedupeFallback.Route", false},
-	"RoastDedupeFallback\x00spawn panels from fallback":                               {"not (mode = pr && !skipExplore && len(judged) >= 3)", `{}`, "go/superauto/roast.go Roast dedupeFallback.Route", true},
+	"RoastExplorePrep\x00load shared roast context":                                   {"!skipExplore", `{"skipExplore":false}`, "go/superauto/roast.go Roast explorePrep.Route", true},
+	"RoastExplorePrep\x00regression-only: skip explore":                               {"skipExplore", `{"skipExplore":true}`, "go/superauto/roast.go Roast explorePrep.Route", false},
+	"RoastDedupe\x00load compact PR judge context":                                    {"mode = pr && !skipExplore && countUnclusteredPRFindings(judged) >= 2", `{"groups":[{"ids":[1],"suggestedSeverity":"Blocking","rank":1},{"ids":[2],"suggestedSeverity":"Blocking","rank":2}]}`, "go/superauto/roast.go Roast dedupe.Route", false},
+	"RoastDedupe\x00spawn per-finding judge panels":                                   {"not (mode = pr && !skipExplore && countUnclusteredPRFindings(judged) >= 2)", `{"groups":[{"ids":[1],"suggestedSeverity":"Blocking","rank":1}]}`, "go/superauto/roast.go Roast dedupe.Route", true},
+	"RoastDedupeFallback\x00load compact PR judge context from fallback":              {"mode = pr && !skipExplore && countUnclusteredPRFindings(judged) >= 2", `{}`, "go/superauto/roast.go Roast dedupeFallback.Route", false},
+	"RoastDedupeFallback\x00spawn panels from fallback":                               {"not (mode = pr && !skipExplore && countUnclusteredPRFindings(judged) >= 2)", `{}`, "go/superauto/roast.go Roast dedupeFallback.Route", true},
+	"SpecExplorePrep\x00wave-1 fan-out: load shared spec context":                     {"wave1Count >= 2", `{"wave1Count":2,"specPath":"spec.md"}`, "go/superauto/superauto.go specExplorePrep.Route", true},
+	"SpecExplorePrep\x00single wave-1 task: skip spec explore":                        {"wave1Count < 2", `{"wave1Count":1,"specPath":"spec.md"}`, "go/superauto/superauto.go specExplorePrep.Route", false},
 	"ProductCritiquePrep\x00product critique inputs ready":                            {"productCritiqueRound == 0", `{}`, "go/superauto/superauto.go productCritiquePrep.Route", true},
 	"ProductCritiquePrep\x00post-polish product critique inputs ready":                {"productCritiqueRound > 0", `{}`, "go/superauto/superauto.go productCritiquePrep.Route", false},
 	"ProductCritiqueVerify\x00product critique passed":                                {"verdict != revise", `{"verdict":"pass","summary":"verified"}`, "go/superauto/superauto.go productCritiqueVerify.Route", true},

@@ -147,11 +147,30 @@ type ReportedConflict struct {
 
 // TaskSpec is one coarse implementation unit produced by Design / DesignRefine.
 type TaskSpec struct {
-	ID    string                   `json:"id" pattern:"^[A-Za-z][A-Za-z0-9_-]*$" maxlen:"64" description:"Short unique task ID (e.g. T1, T2)."`
-	Title string                   `json:"title" maxlen:"200" description:"Short task title."`
-	Goal  string                   `json:"goal" maxlen:"4000" description:"Concrete implementation and verification goal."`
-	Paths []form.Of[form.RepoPath] `json:"paths" description:"Repository-relative paths this task owns or modifies."`
-	After []string                 `json:"after,omitempty" pattern:"^[A-Za-z][A-Za-z0-9_-]*$" maxlen:"64" description:"Optional IDs of prerequisite tasks that must land before this task starts."`
+	ID     string                   `json:"id" pattern:"^[A-Za-z][A-Za-z0-9_-]*$" maxlen:"64" description:"Short unique task ID (e.g. T1, T2)."`
+	Title  string                   `json:"title" maxlen:"200" description:"Short task title."`
+	Goal   string                   `json:"goal" maxlen:"4000" description:"Concrete implementation and verification goal."`
+	Paths  []form.Of[form.RepoPath] `json:"paths" description:"Repository-relative paths this task owns or modifies."`
+	After  []string                 `json:"after,omitempty" pattern:"^[A-Za-z][A-Za-z0-9_-]*$" maxlen:"64" description:"Optional IDs of prerequisite tasks that must land before this task starts."`
+	Effort string                   `json:"effort,omitempty" pattern:"^(low|medium|)$" maxlen:"16" description:"Optional downward reasoning effort hint: low for mechanical scaffolding, wiring, config, or fixtures; omit (default medium) for standard or complex tasks."`
+}
+
+func normalizeTaskEffort(s string) string {
+	switch v := strings.ToLower(strings.TrimSpace(s)); v {
+	case "low", "medium":
+		return v
+	default:
+		return ""
+	}
+}
+
+func checkTaskEffort(s string) error {
+	switch strings.TrimSpace(s) {
+	case "", "low", "medium":
+		return nil
+	default:
+		return fmt.Errorf("effort %q must be low, medium, or empty", s)
+	}
 }
 
 // DesignPlan is the typed output of Design and DesignRefine.
@@ -309,6 +328,8 @@ type RoastInput struct {
 	Goal              string             `json:"goal,omitempty"`
 	NFR               string             `json:"nfr,omitempty"`
 	RegressionOnly    bool               `json:"regressionOnly,omitempty"`
+	PrevRoastHead     string             `json:"prevRoastHead,omitempty" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$|^$"`
+	PriorConfirmed    []ReportFinding    `json:"priorConfirmed,omitempty"`
 	// Research (design mode, design-research arms only): the research mode,
 	// the triage dossier, its committed path and the counter-spike budget.
 	ResearchMode        string           `json:"researchMode,omitempty"`

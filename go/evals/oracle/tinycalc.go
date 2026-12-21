@@ -23,23 +23,28 @@ const runWorktree = ".worktrees/super-auto/tinycalc"
 func TinyCalc(exp verify.Expectation) Table {
 	a := tinycalc{exp: exp}
 	ans := map[string]Answer{
-		"Design":                            a.design,
-		"DesignTrim":                        a.designTrim,
-		"DesignRefine":                      a.design,
-		"StepBack":                          a.stepBack,
-		"task-worker/TaskWorker":            a.taskWorker,
-		"TaskGraph/task-worker/TaskWorker":  a.taskWorker,
-		"FixTasks/task-worker/TaskWorker":   a.taskWorker,
-		"task-worker/TaskRecover":           a.taskWorker,
-		"TaskGraph/task-worker/TaskRecover": a.taskWorker,
-		"FixTasks/task-worker/TaskRecover":  a.taskWorker,
-		"ProductCritique":                   a.fixed(map[string]any{"verdict": "pass", "summary": "Built tinycalc binary and verified Add, Sub, and Mul end-to-end against GOAL.", "defects": []any{}}),
-		"ProductCritiqueVerify":             a.fixed(map[string]any{"verdict": "pass", "summary": "Rebuilt tinycalc binary and verified polished defects end-to-end against GOAL.", "defects": []any{}}),
-		"land-task/RebaseFix":               a.rebaseFix,
-		"TaskGraph/land-task/RebaseFix":     a.rebaseFix,
-		"FixTasks/land-task/RebaseFix":      a.rebaseFix,
+		"Design":                                   a.design,
+		"DesignTrim":                               a.designTrim,
+		"DesignRefine":                             a.design,
+		"SpecExplore":                              a.fixed(map[string]any{"loaded": true, "filesRead": []string{"spec.md"}}),
+		"StepBack":                                 a.stepBack,
+		"task-worker/TaskWorker":                   a.taskWorker,
+		"TaskGraph/task-worker/TaskWorker":         a.taskWorker,
+		"FixTasks/task-worker/TaskWorker":          a.taskWorker,
+		"task-worker-forked/TaskWorker":            a.taskWorker,
+		"TaskGraph/task-worker-forked/TaskWorker":  a.taskWorker,
+		"task-worker/TaskRecover":                  a.taskWorker,
+		"TaskGraph/task-worker/TaskRecover":        a.taskWorker,
+		"FixTasks/task-worker/TaskRecover":         a.taskWorker,
+		"task-worker-forked/TaskRecover":           a.taskWorker,
+		"TaskGraph/task-worker-forked/TaskRecover": a.taskWorker,
+		"ProductCritique":                          a.fixed(map[string]any{"verdict": "pass", "summary": "Built tinycalc binary and verified Add, Sub, and Mul end-to-end against GOAL.", "defects": []any{}}),
+		"ProductCritiqueVerify":                    a.fixed(map[string]any{"verdict": "pass", "summary": "Rebuilt tinycalc binary and verified polished defects end-to-end against GOAL.", "defects": []any{}}),
+		"land-task/RebaseFix":                      a.rebaseFix,
+		"TaskGraph/land-task/RebaseFix":            a.rebaseFix,
+		"FixTasks/land-task/RebaseFix":             a.rebaseFix,
 	}
-	for _, prefix := range []string{"DesignRoast", "RoastCode", "RoastRun", "super-roast", ""} {
+	for _, prefix := range []string{"DesignRoast", "RoastCode", "FinalFixRoast", "RoastRun", "super-roast", ""} {
 		a.roast(ans, prefix)
 	}
 	return Table{Answers: ans, Gates: map[string]string{"finish/Menu": "coordinator"}}
@@ -54,6 +59,9 @@ func (a tinycalc) roast(ans map[string]Answer, prefix string) {
 	}
 	ans[key("RoastExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
 	ans[key("RoastJudgeExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"spec.md"}})
+	ans[key("RoastJudgeFileExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
+	ans[key("super-roast-judge-cluster/RoastJudgeFileExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
+	ans[key("RoastPanels/super-roast-judge-cluster/RoastJudgeFileExplore")] = a.fixed(map[string]any{"loaded": true, "filesRead": []string{"calc.go"}})
 	ans[key("super-roast-scout/RoastScoutRun")] = a.scout
 	ans[key("super-roast-scout/RoastScoutRunOther")] = a.scout
 	ans[key("RoastScouts/super-roast-scout/RoastScoutRun")] = a.scout
@@ -63,8 +71,13 @@ func (a tinycalc) roast(ans map[string]Answer, prefix string) {
 	ans[key("RoastPanels/super-roast-judge-seat/RoastSeatJudge")] = a.seat
 	ans[key("super-roast-judge-seat-pr/RoastSeatJudge")] = a.seat
 	ans[key("RoastPanels/super-roast-judge-seat-pr/RoastSeatJudge")] = a.seat
+	ans[key("super-roast-judge-seat-clustered/RoastSeatJudge")] = a.seat
+	ans[key("RoastClusterPanels/super-roast-judge-seat-clustered/RoastSeatJudge")] = a.seat
+	ans[key("RoastPanels/super-roast-judge-cluster/RoastClusterPanels/super-roast-judge-seat-clustered/RoastSeatJudge")] = a.seat
 	ans[key("super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
 	ans[key("RoastPanels/super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
+	ans[key("RoastClusterPanels/super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
+	ans[key("RoastPanels/super-roast-judge-cluster/RoastClusterPanels/super-roast-identity/RoastIdentityJudge")] = a.fixed(map[string]any{"sameDefect": "no"})
 	ans[key("RoastReport")] = a.reporter
 }
 

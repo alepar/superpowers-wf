@@ -1,15 +1,20 @@
 {
  "definition": "supercode",
- "hash": "sha256:c6dc5c4de1ad59f8",
+ "hash": "sha256:b67231b7dba30b1e",
  "agents": {
-  "total": 18,
+  "total": 24,
   "noStub": 0,
-  "withStubs": 12,
+  "withStubs": 13,
   "unreachable": [
    "supercode/super-roast/super-roast-identity/RoastIdentityJudge",
+   "supercode/super-roast/super-roast-judge-cluster/RoastJudgeFileExplore",
+   "supercode/super-roast/super-roast-judge-cluster/super-roast-identity/RoastIdentityJudge",
+   "supercode/super-roast/super-roast-judge-cluster/super-roast-judge-seat-clustered/RoastSeatJudge",
    "supercode/super-roast/super-roast-judge-seat/RoastSeatJudge",
    "supercode/super-roast/super-roast-judge-seat-pr/RoastSeatJudge",
    "supercode/land-task/RebaseFix",
+   "supercode/task-worker-forked/TaskWorker",
+   "supercode/task-worker-forked/TaskRecover",
    "supercode/task-worker/TaskWorker",
    "supercode/task-worker/TaskRecover"
   ]
@@ -22,7 +27,7 @@
    "label": "no bead-id provided",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 12,
+   "unblocks": 13,
    "agents": [
     "supercode/Design",
     "supercode/DesignRefine",
@@ -30,6 +35,7 @@
     "supercode/ProductCritique",
     "supercode/ProductCritiqueVerify",
     "supercode/ProductPolish",
+    "supercode/SpecExplore",
     "supercode/StepBack",
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastExplore",
@@ -45,7 +51,7 @@
    "label": "worktree ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 12,
+   "unblocks": 13,
    "agents": [
     "supercode/Design",
     "supercode/DesignRefine",
@@ -53,6 +59,7 @@
     "supercode/ProductCritique",
     "supercode/ProductCritiqueVerify",
     "supercode/ProductPolish",
+    "supercode/SpecExplore",
     "supercode/StepBack",
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastExplore",
@@ -68,19 +75,53 @@
    "label": "design trim inputs ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 11,
+   "unblocks": 12,
    "agents": [
     "supercode/DesignRefine",
     "supercode/DesignTrim",
     "supercode/ProductCritique",
     "supercode/ProductCritiqueVerify",
     "supercode/ProductPolish",
+    "supercode/SpecExplore",
     "supercode/StepBack",
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastExplore",
     "supercode/super-roast/RoastJudgeExplore",
     "supercode/super-roast/super-roast-scout/RoastScoutRun",
     "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "supercode/DesignTrimRoute/edge[1]",
+   "from": "supercode/DesignTrimRoute",
+   "to": "DesignExit",
+   "label": "skip design roast: check design gate",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 6,
+   "agents": [
+    "supercode/DesignRefine",
+    "supercode/ProductCritique",
+    "supercode/ProductCritiqueVerify",
+    "supercode/ProductPolish",
+    "supercode/SpecExplore",
+    "supercode/StepBack"
+   ]
+  },
+  {
+   "edge": "supercode/DesignExit/edge[1]",
+   "from": "supercode/DesignExit",
+   "to": "SpecExplorePrep",
+   "label": "autonomous design: task graph",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 5,
+   "agents": [
+    "supercode/ProductCritique",
+    "supercode/ProductCritiqueVerify",
+    "supercode/ProductPolish",
+    "supercode/SpecExplore",
+    "supercode/StepBack"
    ]
   },
   {
@@ -100,26 +141,26 @@
    ]
   },
   {
-   "edge": "supercode/DesignTrimRoute/edge[1]",
-   "from": "supercode/DesignTrimRoute",
-   "to": "DesignExit",
-   "label": "skip design roast: check design gate",
+   "edge": "supercode/super-roast/RoastPreFlight/edge[3]",
+   "from": "supercode/super-roast/RoastPreFlight",
+   "to": "RoastExplorePrep",
+   "label": "prepare deterministic roast bundle",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 5,
    "agents": [
-    "supercode/DesignRefine",
-    "supercode/ProductCritique",
-    "supercode/ProductCritiqueVerify",
-    "supercode/ProductPolish",
-    "supercode/StepBack"
+    "supercode/super-roast/RoastDedupe",
+    "supercode/super-roast/RoastExplore",
+    "supercode/super-roast/RoastJudgeExplore",
+    "supercode/super-roast/super-roast-scout/RoastScoutRun",
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
    ]
   },
   {
-   "edge": "supercode/DesignExit/edge[1]",
-   "from": "supercode/DesignExit",
+   "edge": "supercode/SpecExplorePrep/edge[1]",
+   "from": "supercode/SpecExplorePrep",
    "to": "TaskGraph",
-   "label": "autonomous design: task graph",
+   "label": "single wave-1 task: skip spec explore",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 4,
@@ -146,8 +187,8 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/RoastPreFlight/edge[4]",
-   "from": "supercode/super-roast/RoastPreFlight",
+   "edge": "supercode/super-roast/RoastExplorePrep/edge[1]",
+   "from": "supercode/super-roast/RoastExplorePrep",
    "to": "RoastScouts",
    "label": "regression-only: skip explore",
    "driver": "observation",
@@ -300,6 +341,18 @@
    ]
   },
   {
+   "edge": "supercode/SpecExplorePrep/edge[0]",
+   "from": "supercode/SpecExplorePrep",
+   "to": "SpecExplore",
+   "label": "wave-1 fan-out: load shared spec context",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/SpecExplore"
+   ]
+  },
+  {
    "edge": "supercode/TaskGraphExit/edge[3]",
    "from": "supercode/TaskGraphExit",
    "to": "RoastCode",
@@ -312,6 +365,18 @@
    ]
   },
   {
+   "edge": "supercode/super-roast/RoastExplorePrep/edge[0]",
+   "from": "supercode/super-roast/RoastExplorePrep",
+   "to": "RoastExplore",
+   "label": "load shared roast context",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/super-roast/RoastExplore"
+   ]
+  },
+  {
    "edge": "supercode/super-roast/RoastPreFlight/edge[0]",
    "from": "supercode/super-roast/RoastPreFlight",
    "to": "RoastDegraded",
@@ -321,18 +386,6 @@
    "unblocks": 1,
    "agents": [
     "supercode/StepBack"
-   ]
-  },
-  {
-   "edge": "supercode/super-roast/RoastPreFlight/edge[3]",
-   "from": "supercode/super-roast/RoastPreFlight",
-   "to": "RoastExplore",
-   "label": "load shared roast context",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/super-roast/RoastExplore"
    ]
   },
   {
@@ -540,7 +593,7 @@
   {
    "target": "supercode/ProductCritique",
    "recorded": false,
-   "stubs": 8,
+   "stubs": 9,
    "script": [
     {
      "state": "supercode/Preflight",
@@ -600,6 +653,21 @@
      "edge": "supercode/DesignExit/edge[1]",
      "stub": true,
      "world": "needs-stub"
+    },
+    {
+     "state": "supercode/SpecExplorePrep",
+     "edge": "supercode/SpecExplorePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecExplorePrep",
+      "output": {
+       "wave1Count": 1,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
     },
     {
      "state": "supercode/TaskGraph",
@@ -636,103 +704,6 @@
   },
   {
    "target": "supercode/ProductCritiqueVerify",
-   "recorded": false,
-   "stubs": 8,
-   "script": [
-    {
-     "state": "supercode/Preflight",
-     "edge": "supercode/Preflight/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Preflight",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/Workspace",
-     "edge": "supercode/Workspace/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/Design",
-     "edge": "supercode/Design/edge[3]"
-    },
-    {
-     "state": "supercode/DesignTrimPrep",
-     "edge": "supercode/DesignTrimPrep/edge[0]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/DesignTrimPrep",
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/DesignTrim",
-     "edge": "supercode/DesignTrim/edge[0]",
-     "step": {
-      "op": "fail",
-      "state": "supercode/DesignTrim",
-      "class": "transient",
-      "times": 1
-     }
-    },
-    {
-     "state": "supercode/DesignTrimRoute",
-     "edge": "supercode/DesignTrimRoute/edge[1]",
-     "stub": true,
-     "world": "needs-stub"
-    },
-    {
-     "state": "supercode/DesignExit",
-     "edge": "supercode/DesignExit/edge[1]",
-     "stub": true,
-     "world": "needs-stub"
-    },
-    {
-     "state": "supercode/TaskGraph",
-     "edge": "supercode/TaskGraph/edge[0]",
-     "stub": true,
-     "world": "needs-stub"
-    },
-    {
-     "state": "supercode/TaskGraphExit",
-     "edge": "supercode/TaskGraphExit/edge[1]",
-     "stub": true,
-     "world": "needs-stub"
-    },
-    {
-     "state": "supercode/ProductCritiquePrep",
-     "edge": "supercode/ProductCritiquePrep/edge[1]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ProductCritiquePrep",
-      "output": {},
-      "partial": true
-     }
-    }
-   ],
-   "targetEdges": [
-    "supercode/ProductCritiqueVerify/edge[0]",
-    "supercode/ProductCritiqueVerify/edge[1]",
-    "supercode/ProductCritiqueVerify/edge[2]",
-    "supercode/ProductCritiqueVerify/edge[3]",
-    "supercode/ProductCritiqueVerify/edge[4]"
-   ]
-  },
-  {
-   "target": "supercode/ProductPolish",
    "recorded": false,
    "stubs": 9,
    "script": [
@@ -794,6 +765,133 @@
      "edge": "supercode/DesignExit/edge[1]",
      "stub": true,
      "world": "needs-stub"
+    },
+    {
+     "state": "supercode/SpecExplorePrep",
+     "edge": "supercode/SpecExplorePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecExplorePrep",
+      "output": {
+       "wave1Count": 1,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/TaskGraph",
+     "edge": "supercode/TaskGraph/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/TaskGraphExit",
+     "edge": "supercode/TaskGraphExit/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/ProductCritiquePrep",
+     "edge": "supercode/ProductCritiquePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ProductCritiquePrep",
+      "output": {},
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "supercode/ProductCritiqueVerify/edge[0]",
+    "supercode/ProductCritiqueVerify/edge[1]",
+    "supercode/ProductCritiqueVerify/edge[2]",
+    "supercode/ProductCritiqueVerify/edge[3]",
+    "supercode/ProductCritiqueVerify/edge[4]"
+   ]
+  },
+  {
+   "target": "supercode/ProductPolish",
+   "recorded": false,
+   "stubs": 10,
+   "script": [
+    {
+     "state": "supercode/Preflight",
+     "edge": "supercode/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Preflight",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Workspace",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Design",
+     "edge": "supercode/Design/edge[3]"
+    },
+    {
+     "state": "supercode/DesignTrimPrep",
+     "edge": "supercode/DesignTrimPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/DesignTrimPrep",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/DesignTrim",
+     "edge": "supercode/DesignTrim/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "supercode/DesignTrim",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "supercode/DesignTrimRoute",
+     "edge": "supercode/DesignTrimRoute/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/DesignExit",
+     "edge": "supercode/DesignExit/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/SpecExplorePrep",
+     "edge": "supercode/SpecExplorePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecExplorePrep",
+      "output": {
+       "wave1Count": 1,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
     },
     {
      "state": "supercode/TaskGraph",
@@ -859,9 +957,9 @@
    ]
   },
   {
-   "target": "supercode/StepBack",
+   "target": "supercode/SpecExplore",
    "recorded": false,
-   "stubs": 9,
+   "stubs": 6,
    "script": [
     {
      "state": "supercode/Preflight",
@@ -921,6 +1019,107 @@
      "edge": "supercode/DesignExit/edge[1]",
      "stub": true,
      "world": "needs-stub"
+    },
+    {
+     "state": "supercode/SpecExplorePrep",
+     "edge": "supercode/SpecExplorePrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecExplorePrep",
+      "output": {
+       "wave1Count": 2,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "supercode/SpecExplore/edge[0]",
+    "supercode/SpecExplore/edge[1]",
+    "supercode/SpecExplore/edge[3]"
+   ]
+  },
+  {
+   "target": "supercode/StepBack",
+   "recorded": false,
+   "stubs": 10,
+   "script": [
+    {
+     "state": "supercode/Preflight",
+     "edge": "supercode/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Preflight",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Workspace",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Design",
+     "edge": "supercode/Design/edge[3]"
+    },
+    {
+     "state": "supercode/DesignTrimPrep",
+     "edge": "supercode/DesignTrimPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/DesignTrimPrep",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/DesignTrim",
+     "edge": "supercode/DesignTrim/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "supercode/DesignTrim",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "supercode/DesignTrimRoute",
+     "edge": "supercode/DesignTrimRoute/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/DesignExit",
+     "edge": "supercode/DesignExit/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/SpecExplorePrep",
+     "edge": "supercode/SpecExplorePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecExplorePrep",
+      "output": {
+       "wave1Count": 1,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
     },
     {
      "state": "supercode/TaskGraph",

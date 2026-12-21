@@ -5,6 +5,18 @@ You own one task end-to-end in an isolated worktree during an unattended run: im
 task, write and run focused tests, self-review your diff against the spec, fix what you find,
 commit on your assigned task branch, and return your result matching the Output Contract.
 
+{{#if FORKED}}
+## Forked wave-1 context
+
+The specification (plus `research-dossier.md` when present) and repository file layout
+(`git ls-files`) at your base commit ({{BASE_SHA}}) are already loaded in your conversation
+history from `SpecExplore`. Reuse that specification and file layout directly without
+re-reading {{SPEC_PATH}} (unless it was marked truncated in history and you need an omitted
+section). **Worktree switch:** `SpecExplore` read from the integration worktree; run every
+file read, edit, build, test, and `git commit` strictly inside your assigned task worktree
+{{WORKTREE}} on branch {{BRANCH}}.
+{{/if}}
+
 {{#if present BUILD_COMMAND}}
 ### Build command
 

@@ -154,10 +154,30 @@ type taskRecoverPrepOut struct {
 	FailureContext string `json:"failureContext"`
 }
 
-// taskWorkerChild builds the "task-worker" SpawnGraph template:
+type taskWorkerOption struct {
+	name         string
+	forkUpstream wf.State
+}
+
+func withTaskWorkerFork(name string, upstream wf.State) taskWorkerOption {
+	return taskWorkerOption{name: name, forkUpstream: upstream}
+}
+
+// taskWorkerChild builds the "task-worker" (or "task-worker-forked") SpawnGraph template:
 // TaskPrepare (Compute) -> TaskWorker (Agent, TierStandard) -> bounded
 // TaskRecover (Agent, TierStrong, max 1 visit) on worker failure/block.
-func taskWorkerChild() *wf.Def {
+// Only TaskWorker carries wf.ForkFrom when configured; TaskRecover is never forked.
+func taskWorkerChild(opts ...taskWorkerOption) *wf.Def {
+	defName := "task-worker"
+	var forkUpstream wf.State
+	for _, opt := range opts {
+		if opt.name != "" {
+			defName = opt.name
+		}
+		if opt.forkUpstream != nil {
+			forkUpstream = opt.forkUpstream
+		}
+	}
 	type (
 		TaskPrepare        struct{}
 		TaskWorker         struct{}
@@ -167,7 +187,7 @@ func taskWorkerChild() *wf.Def {
 		TaskWorkerConflict struct{}
 		TaskWorkerFailed   struct{}
 	)
-	d := wf.New("task-worker")
+	d := wf.New(defName)
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
 
 	recoverRan := d.Counter("recoverRan")
@@ -202,7 +222,11 @@ func taskWorkerChild() *wf.Def {
 		}, nil
 	}).Observes(tipObs)
 
-	worker := wf.NewAgent[TaskWorker, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell()).GitAuthority(GitAuthorityFor()).Labels("code")
+	workerDispatch := []wf.DispatchOption{wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell(), wf.NoMCP()}
+	if forkUpstream != nil {
+		workerDispatch = append(workerDispatch, wf.ForkFrom(forkUpstream))
+	}
+	worker := wf.NewAgent[TaskWorker, TaskWorkerOutput](d).Dispatch(workerDispatch...).GitAuthority(GitAuthorityFor()).Labels("code")
 	recoverPrep := wf.NewCompute[TaskRecoverPrep](d, func(c wf.Ctx) (taskRecoverPrepOut, error) {
 		cause := strings.TrimSpace(wf.BlockedCause(c))
 		if cause == "" {
@@ -210,7 +234,7 @@ func taskWorkerChild() *wf.Def {
 		}
 		return taskRecoverPrepOut{FailureContext: truncateTail(cause, 3000)}, nil
 	})
-	recoverAgent := wf.NewAgent[TaskRecover, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable(), wf.Shell()).GitAuthority(GitAuthorityFor()).Labels("code")
+	recoverAgent := wf.NewAgent[TaskRecover, TaskWorkerOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Writable(), wf.Shell(), wf.NoMCP()).GitAuthority(GitAuthorityFor()).Labels("code")
 	done := wf.NewTerminal[TaskWorkerDone](d, wf.Success)
 	tConflict := wf.NewTerminal[TaskWorkerConflict](d, wf.Stopped)
 	failed := wf.NewTerminal[TaskWorkerFailed](d, wf.Stopped)
@@ -266,6 +290,7 @@ func taskWorkerChild() *wf.Def {
 			wf.OptionalInput(wf.Untrusted("BUILD_COMMAND", wf.OutField(prepare, "buildCommand"))),
 			wf.OptionalInput(wf.Untrusted("RESEARCH_DOSSIER_PATH", wf.OutField(prepare, "researchDossier"))),
 			wf.ModelClass(),
+			wf.Forked(),
 		),
 		wf.Attempts(2, worker.To(recoverPrep, "task worker exhausted: attempt recovery")).
 			OnClass(wf.Blocked, worker.To(recoverPrep, "task worker blocked: attempt recovery")).
@@ -484,7 +509,7 @@ fi`
 
 	removeWorktree := wf.NewCompute[RemoveWorktree](d, func(wf.Ctx) (bool, error) { return true, nil })
 
-	rebaseFix = wf.NewAgent[RebaseFix, RebaseFixOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell()).GitAuthority(GitAuthorityFor()).Labels("code")
+	rebaseFix = wf.NewAgent[RebaseFix, RebaseFixOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell(), wf.NoMCP()).GitAuthority(GitAuthorityFor()).Labels("code")
 	landInfraGate := wf.NewGate[LandInfraGate, LandInfraAnswer](
 		d,
 		"Landing hit a git infrastructure or sandbox error. Fix the repository or sandbox permissions and choose retry, or abort landing this task.",
@@ -624,8 +649,22 @@ cat > "$1.tmp" && mv "$1.tmp" "$1"`
 // edge T -> T-land, and rewires every pending downstream edge e (e.After == T &&
 // snap.Nodes[e.Node].Status == wf.GraphNodePending) to add edge T-land -> e.Node
 // so downstream tasks never cut before T-land commits.
+func isTaskWorkerTemplate(tmpl string) bool {
+	return tmpl == "task-worker" || tmpl == "task-worker-forked"
+}
+
+func countWave1Tasks(tasks []TaskSpec) int {
+	n := 0
+	for _, t := range tasks {
+		if len(t.After) == 0 {
+			n++
+		}
+	}
+	return n
+}
+
 func onTaskNodeSettled(snap wf.GraphSnapshot, settled wf.SettledNode) (wf.GraphDelta, error) {
-	if settled.Template != "task-worker" || settled.Class != wf.Accepted {
+	if !isTaskWorkerTemplate(settled.Template) || settled.Class != wf.Accepted {
 		return wf.GraphDelta{}, nil
 	}
 	res, err := wf.DecodeNodeResult[TaskWorkerResult](settled)
@@ -669,7 +708,11 @@ func onTaskNodeSettled(snap wf.GraphSnapshot, settled wf.SettledNode) (wf.GraphD
 }
 
 // buildInitialTaskGraph builds the TaskGraph wf.GraphSpec from DesignPlan.Tasks.
+// NodeSpec.Tier is omitted so TaskWorker runs at TierStandard while TaskRecover
+// retains its declared TierStrong dispatch; wave-1 tasks (len(After) == 0) use
+// "task-worker-forked" when 2+ wave-1 tasks exist so they inherit SpecExplore.
 func buildInitialTaskGraph(plan DesignPlan, slug, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd string) wf.GraphSpec {
+	wave1Count := countWave1Tasks(plan.Tasks)
 	nodes := make([]wf.NodeSpec, 0, len(plan.Tasks))
 	var edges []wf.EdgeSpec
 	for _, t := range plan.Tasks {
@@ -677,10 +720,14 @@ func buildInitialTaskGraph(plan DesignPlan, slug, integrationTree, integrationBr
 		for i, p := range t.Paths {
 			paths[i] = p.String()
 		}
+		tmpl := "task-worker"
+		if wave1Count >= 2 && len(t.After) == 0 {
+			tmpl = "task-worker-forked"
+		}
 		nodes = append(nodes, wf.NodeSpec{
 			ID:       t.ID,
-			Template: "task-worker",
-			Tier:     wf.TierStandard,
+			Template: tmpl,
+			Effort:   normalizeTaskEffort(t.Effort),
 			Input: TaskWorkerInput{
 				Mode:              WorkerModeTask,
 				TaskID:            t.ID,
@@ -870,14 +917,42 @@ func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]s
 	return out, taskByIndex
 }
 
+func formatFixTasksPlan(groups []fixGroup) string {
+	if len(groups) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	for i, g := range groups {
+		if i > 0 {
+			b.WriteByte('\n')
+		}
+		paths := "pathless"
+		if len(g.Paths) > 0 {
+			paths = strings.Join(g.Paths, ", ")
+		}
+		noun := "findings"
+		if len(g.Findings) == 1 {
+			noun = "finding"
+		}
+		fmt.Fprintf(&b, "- %s (paths: %s): %d %s", g.TaskID, paths, len(g.Findings), noun)
+	}
+	return b.String()
+}
+
 // groupFindingsIntoFixTasks clusters confirmed Blocking and Should-fix findings
 // with overlapping file paths into file-disjoint fix tasks (capped at
 // maxFixGroupSize findings per worker). Consecutive chunks split from the same
 // overlapping component are chained with After edges so onTaskNodeSettled
 // serializes them through each predecessor's land-task while disjoint
 // components fan out in parallel.
-func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd string) wf.GraphSpec {
+func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd string, efforts ...FixEffortHint) wf.GraphSpec {
 	groups, _ := assignFixGroups(findings, round)
+	effortByTaskID := make(map[string]string, len(efforts))
+	for _, h := range efforts {
+		if e := normalizeTaskEffort(h.Effort); e != "" && strings.TrimSpace(h.TaskID) != "" {
+			effortByTaskID[strings.TrimSpace(h.TaskID)] = e
+		}
+	}
 	nodes := make([]wf.NodeSpec, 0, len(groups))
 	var edges []wf.EdgeSpec
 	for _, g := range groups {
@@ -894,7 +969,7 @@ func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuid
 		nodes = append(nodes, wf.NodeSpec{
 			ID:       g.TaskID,
 			Template: "task-worker",
-			Tier:     wf.TierStandard,
+			Effort:   effortByTaskID[g.TaskID],
 			Input: TaskWorkerInput{
 				Mode:              WorkerModeFix,
 				TaskID:            g.TaskID,
@@ -932,7 +1007,7 @@ func summarizeTaskGraph(res wf.GraphResult) taskGraphSummary {
 	}
 	for _, n := range res.Completed {
 		switch n.Template {
-		case "task-worker":
+		case "task-worker", "task-worker-forked":
 			out, err := wf.DecodeNodeResult[TaskWorkerResult](n)
 			if err == nil && out.RequirementConflict != nil {
 				s.Conflicts = append(s.Conflicts, ReportedConflict{Source: n.ID, Conflict: *out.RequirementConflict})
@@ -950,7 +1025,7 @@ func summarizeTaskGraph(res wf.GraphResult) taskGraphSummary {
 		}
 	}
 	for _, n := range res.Failed {
-		if n.Template == "task-worker" {
+		if isTaskWorkerTemplate(n.Template) {
 			if out, err := wf.DecodeNodeResult[TaskWorkerResult](n); err == nil && out.RequirementConflict != nil {
 				s.Conflicts = append(s.Conflicts, ReportedConflict{Source: n.ID, Conflict: *out.RequirementConflict})
 				continue

@@ -325,17 +325,35 @@ func TestOfflineJournalHasNoUnresolvedPlaceholderAndCarriesEveryModelHint(t *tes
 	// the dispatch hints its state declares (the offline run's harness is claude).
 	declared := map[string][]string{} // state name -> distinct declared dispatch hint strings
 	var hinted []string
+	// stripToolPolicyTokens removes ToolPolicy tokens (such as no-mcp) that
+	// StateView.Dispatch appends to DispatchHints.String(); InstructionIssuedData
+	// journals DispatchHints separately from effective Instruction.Tools.
+	stripToolPolicyTokens := func(disp string) string {
+		var kept []string
+		for _, tok := range strings.Fields(disp) {
+			if tok == "no-mcp" ||
+				strings.HasPrefix(tok, "mcp-config=") ||
+				strings.HasPrefix(tok, "allowed-tools=") ||
+				strings.HasPrefix(tok, "disallowed-tools=") ||
+				strings.HasPrefix(tok, "min-mcp-tools=") {
+				continue
+			}
+			kept = append(kept, tok)
+		}
+		return strings.Join(kept, " ")
+	}
 	walk(wf.Inspect(superauto.Definition()), func(v wf.DefView) {
 		for _, s := range v.States {
 			if s.Kind != "agent" {
 				continue
 			}
-			if s.Dispatch == "" {
+			hintsOnly := stripToolPolicyTokens(s.Dispatch)
+			if hintsOnly == "" {
 				continue
 			}
 			hinted = append(hinted, s.Name)
-			if !slices.Contains(declared[s.Name], s.Dispatch) {
-				declared[s.Name] = append(declared[s.Name], s.Dispatch)
+			if !slices.Contains(declared[s.Name], hintsOnly) {
+				declared[s.Name] = append(declared[s.Name], hintsOnly)
 			}
 		}
 	})

@@ -12,11 +12,34 @@ and return your structured verdict matching the Output Contract.
 {{#if present PRIOR_POLISH_SUMMARY}}
 ## Forked post-polish verification (delta mode)
 
-Your conversation history already contains your Round 1 end-product critique, the
-specification, goal/NFRs, and the full walkthrough results. **Do not re-read the entire
-specification or repeat unaffected walkthrough checks.** Inspect the landed polish diff,
-rebuild the artifact into {{SCRATCH}}, and run focused end-to-end checks verifying every
-defect from Round 1 plus any directly affected user flows.
+Your conversation history comes from the `ProductPolish` pass that just landed its commit onto
+the integration branch, so the specification, goal/NFRs, Round 1 defects, and the exact files
+changed during polish are already in your history.
+
+- **Role switch (independent verifier):** You are no longer the polish author — you are now an
+  **independent, adversarial end-product verifier** (read-only). Do **not** assume any polish
+  change worked based on code edits or unit tests in history; directly rebuild and exercise the
+  merged product end-to-end as a real human user to confirm every Round 1 defect is genuinely
+  resolved and no regression was introduced.
+- **Worktree switch:** The disposable polish worktree used in earlier history has been merged
+  and removed (`ENOENT`). Run every build, check, and command against the integration worktree
+  {{WORKTREE}} (on branch {{BRANCH}}, spec {{SPEC_PATH}}), writing all temporary build outputs
+  and runtime captures into {{SCRATCH}}.
+- **Do not re-read the entire specification or repeat unaffected walkthrough checks** when
+  already covered cleanly. Focus on rebuilding into {{SCRATCH}} and verifying every Round 1
+  defect plus directly affected user flows.
+
+{{#if present PRIOR_SUMMARY}}
+### Round 1 critique summary
+
+{{PRIOR_SUMMARY}}
+{{/if}}
+
+{{#if present PRIOR_DEFECTS}}
+### Round 1 defects to verify
+
+{{PRIOR_DEFECTS}}
+{{/if}}
 
 ### Latest polish summary
 
@@ -55,6 +78,12 @@ defect from Round 1 plus any directly affected user flows.
 
 {{PRIOR_SUMMARY}}
 {{/if}}
+
+{{#if present PRIOR_DEFECTS}}
+### Prior critique defects
+
+{{PRIOR_DEFECTS}}
+{{/if}}
 {{/if}}
 {{else}}
 ## Context
@@ -89,6 +118,12 @@ defect from Round 1 plus any directly affected user flows.
 ### Prior critique summary
 
 {{PRIOR_SUMMARY}}
+{{/if}}
+
+{{#if present PRIOR_DEFECTS}}
+### Prior critique defects
+
+{{PRIOR_DEFECTS}}
 {{/if}}
 
 {{#if present PRIOR_POLISH_SUMMARY}}

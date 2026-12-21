@@ -14,6 +14,7 @@ type productCritiquePrepOut struct {
 	SuiteCommand       string     `json:"suiteCommand"`
 	BuildCommand       string     `json:"buildCommand,omitempty"`
 	PriorSummary       string     `json:"priorSummary,omitempty"`
+	PriorDefects       string     `json:"priorDefects,omitempty"`
 	PriorPolishSummary string     `json:"priorPolishSummary,omitempty"`
 }
 

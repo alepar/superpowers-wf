@@ -14,7 +14,9 @@ import (
 var describedCodeStates = []string{"TaskWorker", "RebaseFix"}
 
 func isDescribedCodeState(statePath string) bool {
-	if !strings.Contains(statePath, "task-worker/") && !strings.Contains(statePath, "land-task/") {
+	if !strings.Contains(statePath, "task-worker/") &&
+		!strings.Contains(statePath, "task-worker-forked/") &&
+		!strings.Contains(statePath, "land-task/") {
 		return false
 	}
 	leaf := path.Base(statePath)
@@ -62,6 +64,7 @@ func TestSuperCodeResultFieldsHaveDescriptions(t *testing.T) {
 var describedRoastStates = []string{
 	"RoastExplore",
 	"RoastJudgeExplore",
+	"RoastJudgeFileExplore",
 	"RoastScoutRun",
 	"RoastScoutRunOther",
 	"RoastDedupe",

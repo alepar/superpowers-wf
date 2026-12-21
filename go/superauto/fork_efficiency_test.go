@@ -46,27 +46,36 @@ func TestForkFromTopologyAndMinimalFindingPayload(t *testing.T) {
 	walk("", wf.Inspect(def))
 
 	wantFork := map[string]string{
-		"super-roast/super-roast-scout/RoastScoutRun":          "RoastExplore",
-		"super-roast/super-roast-judge-seat/RoastSeatJudge":    "RoastExplore",
-		"super-roast/super-roast-judge-seat-pr/RoastSeatJudge": "RoastJudgeExplore",
-		"research-doc/ResearchDocWorker":                       "ResearchTriage",
-		"ProductCritiqueVerify":                                "ProductCritique",
+		"super-roast/super-roast-scout/RoastScoutRun":                                           "RoastExplore",
+		"super-roast/super-roast-judge-seat/RoastSeatJudge":                                     "RoastExplore",
+		"super-roast/super-roast-judge-seat-pr/RoastSeatJudge":                                  "RoastJudgeExplore",
+		"super-roast/super-roast-judge-cluster/super-roast-judge-seat-clustered/RoastSeatJudge": "RoastJudgeFileExplore",
+		"research-doc/ResearchDocWorker":                                                        "ResearchTriage",
+		"task-worker-forked/TaskWorker":                                                         "SpecExplore",
+		"ProductCritiqueVerify":                                                                 "ProductPolish",
 	}
 	for path, want := range wantFork {
 		if got := forkFromByPath[path]; got != want {
 			t.Errorf("ForkFrom(%s) = %q, want %q (all=%v)", path, got, want, forkFromByPath)
 		}
 	}
-	// Non-forking states must not carry ForkFrom.
+	// Non-forking states must not carry ForkFrom (including RoastJudgeFileExplore,
+	// which runs as a fresh persisted 1-turn prewarm to avoid persisted middle-hop misses).
 	for _, noFork := range []string{
 		"super-roast/super-roast-scout/RoastScoutRunOther",
 		"super-roast/RoastDedupe",
 		"super-roast/RoastJudgeExplore",
+		"super-roast/super-roast-judge-cluster/RoastJudgeFileExplore",
 		"super-roast/super-roast-identity/RoastIdentityJudge",
+		"super-roast/super-roast-judge-cluster/super-roast-identity/RoastIdentityJudge",
 		"research-spike/SpikeWorker",
 		"task-worker/TaskWorker",
+		"task-worker/TaskRecover",
+		"task-worker-forked/TaskRecover",
 		"land-task/RebaseFix",
 		"ProductCritique",
+		"ProductPolish",
+		"SpecExplore",
 	} {
 		if got := forkFromByPath[noFork]; got != "" {
 			t.Errorf("state %s unexpectedly declares ForkFrom=%q", noFork, got)
@@ -189,6 +198,11 @@ func TestForkedTemplatesOmitRedundantContextWhenForkedAndKeepFullFallback(t *tes
 		"RESEARCH_MODE":         {Type: &prompttmpl.Type{Kind: prompttmpl.Label}, Optional: true},
 		"RESEARCH_DOSSIER_PATH": {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"RESEARCH_INDEX":        {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
+		"DELTA_MODE":            {Type: &prompttmpl.Type{Kind: prompttmpl.Flag}, Optional: true},
+		"PRIOR_FINDINGS":        {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
+		"PREBUNDLE":             {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
+		"PREBUNDLE_TRUNCATED":   {Type: &prompttmpl.Type{Kind: prompttmpl.Flag}, Optional: true},
+		"OMITTED_FILES":         {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"FORKED":                {Type: &prompttmpl.Type{Kind: prompttmpl.Flag}},
 		"SCRATCH":               {Type: &prompttmpl.Type{Kind: prompttmpl.Path}},
 	}}

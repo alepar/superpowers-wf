@@ -1,12 +1,15 @@
 {
  "definition": "superdesign",
- "hash": "sha256:89dd7cab004c6b19",
+ "hash": "sha256:a49d115b30eed9e9",
  "agents": {
-  "total": 14,
+  "total": 17,
   "noStub": 0,
   "withStubs": 9,
   "unreachable": [
    "superdesign/super-roast/super-roast-identity/RoastIdentityJudge",
+   "superdesign/super-roast/super-roast-judge-cluster/RoastJudgeFileExplore",
+   "superdesign/super-roast/super-roast-judge-cluster/super-roast-identity/RoastIdentityJudge",
+   "superdesign/super-roast/super-roast-judge-cluster/super-roast-judge-seat-clustered/RoastSeatJudge",
    "superdesign/super-roast/super-roast-judge-seat/RoastSeatJudge",
    "superdesign/super-roast/super-roast-judge-seat-pr/RoastSeatJudge",
    "superdesign/research-doc/ResearchDocWorker",
@@ -88,8 +91,24 @@
    ]
   },
   {
-   "edge": "superdesign/super-roast/RoastPreFlight/edge[4]",
+   "edge": "superdesign/super-roast/RoastPreFlight/edge[3]",
    "from": "superdesign/super-roast/RoastPreFlight",
+   "to": "RoastExplorePrep",
+   "label": "prepare deterministic roast bundle",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 5,
+   "agents": [
+    "superdesign/super-roast/RoastDedupe",
+    "superdesign/super-roast/RoastExplore",
+    "superdesign/super-roast/RoastJudgeExplore",
+    "superdesign/super-roast/super-roast-scout/RoastScoutRun",
+    "superdesign/super-roast/super-roast-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "superdesign/super-roast/RoastExplorePrep/edge[1]",
+   "from": "superdesign/super-roast/RoastExplorePrep",
    "to": "RoastScouts",
    "label": "regression-only: skip explore",
    "driver": "observation",
@@ -203,8 +222,8 @@
    ]
   },
   {
-   "edge": "superdesign/super-roast/RoastPreFlight/edge[3]",
-   "from": "superdesign/super-roast/RoastPreFlight",
+   "edge": "superdesign/super-roast/RoastExplorePrep/edge[0]",
+   "from": "superdesign/super-roast/RoastExplorePrep",
    "to": "RoastExplore",
    "label": "load shared roast context",
    "driver": "observation",

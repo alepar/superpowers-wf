@@ -234,6 +234,9 @@ func checkDesignPlan(p DesignPlan) error {
 				return fmt.Errorf("task %q path %d is empty", task.ID, j)
 			}
 		}
+		if err := checkTaskEffort(task.Effort); err != nil {
+			return fmt.Errorf("task %q: %w", task.ID, err)
+		}
 	}
 	// Verify After edges reference declared IDs and are acyclic.
 	adj := make(map[string][]string, len(p.Tasks))
@@ -315,6 +318,7 @@ cat > "$1.tmp" && mv "$1.tmp" "$1"`
 type designExitOut struct {
 	Interactive bool   `json:"interactive"`
 	Visit       int    `json:"visit"`
+	SpecPath    string `json:"specPath"`
 	Brief       string `json:"brief,omitempty"`
 }
 
