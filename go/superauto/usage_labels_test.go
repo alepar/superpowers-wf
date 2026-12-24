@@ -127,7 +127,7 @@ func TestUsageLabelsLintAndEffectiveIntersections(t *testing.T) {
 				"superauto/FinalFixRoast/RoastPanels/judge-seat/RoastSeatJudge":         {"judge", "roast", "roast-code"},
 				"superauto/FinalFixRoast/RoastPanels/judge-seat-pr/RoastSeatJudge":      {"judge", "roast", "roast-code"},
 				"superauto/FinalFixRoast/RoastPanels/identity-judge/RoastIdentityJudge": {"judge", "roast", "roast-code"},
-				"superauto/VerifyRecover":                                               {"code"},
+				"superauto/VerifyRecover":                                               {"code", "verify"},
 			},
 		},
 		{
@@ -177,7 +177,7 @@ func TestUsageLabelsLintAndEffectiveIntersections(t *testing.T) {
 				"supercode/DeclineJudge/DeclineJudgeRun":                           {"judge", "roast", "roast-code"},
 				"supercode/FinalFixRoast/RoastPanels/judge-seat/RoastSeatJudge":    {"judge", "roast", "roast-code"},
 				"supercode/FinalFixRoast/RoastPanels/judge-seat-pr/RoastSeatJudge": {"judge", "roast", "roast-code"},
-				"supercode/VerifyRecover":                                          {"code"},
+				"supercode/VerifyRecover":                                          {"code", "verify"},
 			},
 		},
 		{

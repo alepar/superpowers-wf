@@ -1295,7 +1295,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	verifyRecover := wf.NewAgent[VerifyRecover, VerifyRecoverOutput](d).
 		Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell(), wf.NoMCP()).
 		GitAuthority(GitAuthorityFor()).
-		Labels("code")
+		Labels("code", "verify")
 
 	const verifyBuildScript = `cmd=$(cat); if [ -n "$cmd" ]; then bash -c "$cmd"; fi`
 	verifyBuild := shell.Command[VerifyBuild](d, shell.Run("bash", "-c", verifyBuildScript, "verify-build").WithStdin("{buildCmd}").In("{integrationWorktree}"))

@@ -114,8 +114,8 @@ func TestConfigurationSmoke(t *testing.T) {
 	if !strings.Contains(next, `"state": "Design"`) || !strings.Contains(next, unit) {
 		t.Fatalf("the first agent state is not Design:\n%s", next)
 	}
-	// The models verb names the flag and the tiers the entry uses.
-	if out, _ := superRun(t, bin, home, tmp, "models", "superauto"); !strings.Contains(out, modelMapFlag+" <key>=<value>") || !strings.Contains(out, "  standard  ") {
+	// The models verb names the flag, the tiers, the labels and the harness discovery hints.
+	if out, _ := superRun(t, bin, home, tmp, "models", "superauto"); !strings.Contains(out, "--model-map <entry>[,<entry>...] (repeatable)") || !strings.Contains(out, "  standard ") || !strings.Contains(out, "@verify") || !strings.Contains(out, "Model discovery by harness:") {
 		t.Errorf("super models superauto:\n%s", out)
 	}
 	superRun(t, bin, home, evalDir, "wf", "dev", "started", "--state-dir", state, unit,

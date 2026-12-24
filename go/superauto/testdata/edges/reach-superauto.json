@@ -1,6 +1,6 @@
 {
  "definition": "superauto",
- "hash": "sha256:9dedd469ab2363b9",
+ "hash": "sha256:1129187d5f86a201",
  "agents": {
   "total": 32,
   "noStub": 0,
@@ -244,10 +244,10 @@
    ]
   },
   {
-   "edge": "superauto/DesignTrimRoute/edge[0]",
+   "edge": "superauto/DesignTrimRoute/edge[2]",
    "from": "superauto/DesignTrimRoute",
-   "to": "DesignRoast",
-   "label": "design roast",
+   "to": "DesignRoastResearch",
+   "label": "design roast with research",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 5,

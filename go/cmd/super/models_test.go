@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -10,39 +12,128 @@ import (
 	"github.com/alepar/superpowers-wf/go/superauto"
 )
 
-// super models <entry> prints the --model-map form and, per tier the entry's
-// definition uses, the agent steps that run at it, read from the dispatch
-// hints: a step lands under its own tier, and an unused tier is not listed.
-func TestModelsVerbListsTheEntrysTiers(t *testing.T) {
+func runSuperCLI(args ...string) (code int, stdout, stderr string) {
 	var out, errb bytes.Buffer
-	if code := models([]string{superauto.EntrySuperCode}, &out, &errb); code != 0 {
-		t.Fatalf("exit %d: %s", code, errb.String())
-	}
-	for _, want := range []string{modelMapForm, modelMapKeys, modelMapVerbs, modelMapScope, "tiers supercode uses",
-		"  light     TestDiffAudit\n",
-		"  standard  DesignTrim, ProductCritiqueVerify, ProductPolish, RebaseFix, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastJudgeFileExplore, RoastSeatJudge, SpecExplore, SpecOracle, TaskWorker, VerifyRecover\n",
-		"  strong    DeclineJudgeRun, Design, DesignRefine, ProductCritique, RoastExplore, RoastScoutRun, RoastScoutRunOther, SpecOracleAdjudicate, StepBack, TaskRecover\n"} {
-		if !strings.Contains(out.String(), want) {
-			t.Errorf("output lacks %q:\n%s", want, out.String())
-		}
-	}
+	code = cli(config(), args, &out, &errb)
+	return code, out.String(), errb.String()
+}
+
+func defByName(t *testing.T, entry string) *wf.Def {
+	t.Helper()
 	for _, r := range superauto.Registrations() {
-		if r.Def.Name() != superauto.EntrySuperCode {
-			continue
-		}
-		steps := tierSteps(wf.Inspect(r.Def))
-		if !slices.Contains(steps[wf.TierStandard], "TaskWorker") || !slices.Contains(steps[wf.TierStandard], "RoastDedupe") || !slices.Contains(steps[wf.TierStrong], "Design") {
-			t.Errorf("tiers: %v", steps)
-		}
-		if len(steps[wf.TierTop]) != 0 {
-			t.Errorf("supercode top tier = %v, want empty (RoastReport is deterministic compute, RoastDedupe is standard)", steps[wf.TierTop])
+		if r.Def.Name() == entry {
+			return r.Def
 		}
 	}
-	for _, args := range [][]string{nil, {"nosuch"}, {"--help"}} {
-		out.Reset()
-		errb.Reset()
-		if code := models(args, &out, &errb); code != 2 || errb.Len() == 0 {
-			t.Errorf("%v: exit %d, stderr %q", args, code, errb.String())
+	t.Fatalf("unknown registration %q", entry)
+	return nil
+}
+
+// super models <entry> delegates to wf.RenderModelsHelp / wf.InspectModels so
+// operators and driver skills get the repeatable --model-map grammar, per-tier
+// steps, every @<label> tag with its covered agent states, and per-harness
+// model discovery commands.
+func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
+	code, out, errText := runSuperCLI("models", superauto.EntrySuperCode)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errText)
+	}
+	for _, want := range []string{
+		"--model-map <entry>[,<entry>...] (repeatable)",
+		"@<label>=<model>",
+		"@<label>.effort=<effort>",
+		"@<label>.harness=<harness>",
+		"tiers supercode uses, and the steps each runs:",
+		"  light    TestDiffAudit\n",
+		"  standard DesignTrim, ProductCritiqueVerify, ProductPolish, RebaseFix, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastJudgeFileExplore, RoastSeatJudge, SpecExplore, SpecOracle, TaskWorker, VerifyRecover\n",
+		"  strong   DeclineJudgeRun, Design, DesignRefine, ProductCritique, RoastExplore, RoastScoutRun, RoastScoutRunOther, SpecOracleAdjudicate, StepBack, TaskRecover\n",
+		"labels supercode uses, and the agent states each covers:",
+		"@verify",
+		"Model discovery by harness:",
+		"agy models",
+		"models_cache.json",
+		"opus, sonnet, haiku, opusplan, default",
+		"pi --list-models",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("super models supercode lacks %q:\n%s", want, out)
+		}
+	}
+
+	superCodeModels := wf.InspectModels(defByName(t, superauto.EntrySuperCode))
+	if !slices.Contains(superCodeModels.Tiers[wf.TierStandard], "TaskWorker") ||
+		!slices.Contains(superCodeModels.Tiers[wf.TierStandard], "RoastDedupe") ||
+		!slices.Contains(superCodeModels.Tiers[wf.TierStrong], "Design") {
+		t.Errorf("supercode tiers: %v", superCodeModels.Tiers)
+	}
+	if len(superCodeModels.Tiers[wf.TierTop]) != 0 {
+		t.Errorf("supercode top tier = %v, want empty (RoastReport is deterministic compute, RoastDedupe is standard)", superCodeModels.Tiers[wf.TierTop])
+	}
+
+	// superauto text + --json + wf models parity.
+	autoDef := defByName(t, superauto.EntrySuperAuto)
+	for _, args := range [][]string{
+		{"models", superauto.EntrySuperAuto},
+		{"models"},
+		{"wf", "models", superauto.EntrySuperAuto},
+	} {
+		c, got, er := runSuperCLI(args...)
+		if c != 0 || got != wf.RenderModelsHelp(autoDef) {
+			t.Fatalf("%v = (%d, len=%d, stderr=%q), want RenderModelsHelp(superauto)", args, c, len(got), er)
+		}
+	}
+
+	for _, args := range [][]string{
+		{"models", superauto.EntrySuperAuto, "--json"},
+		{"models", "--json", superauto.EntrySuperAuto},
+		{"wf", "models", superauto.EntrySuperAuto, "--json"},
+	} {
+		c, got, er := runSuperCLI(args...)
+		if c != 0 {
+			t.Fatalf("%v exit %d: %s", args, c, er)
+		}
+		var parsed wf.DefModels
+		if err := json.Unmarshal([]byte(got), &parsed); err != nil {
+			t.Fatalf("%v invalid JSON: %v\n%s", args, err, got)
+		}
+		want := wf.InspectModels(autoDef)
+		if !reflect.DeepEqual(parsed, want) {
+			t.Fatalf("%v JSON = %+v, want %+v", args, parsed, want)
+		}
+		labelsByName := map[string][]string{}
+		for _, row := range parsed.Labels {
+			labelsByName[row.Label] = row.States
+		}
+		for _, majorLabel := range []string{
+			"design", "research", "roast-design",
+			"code", "oracle", "critique", "roast-code", "verify",
+		} {
+			if len(labelsByName[majorLabel]) == 0 {
+				t.Errorf("superauto missing major phase label @%s in %v", majorLabel, parsed.Labels)
+			}
+		}
+		if !slices.Equal(labelsByName["verify"], []string{"VerifyRecover"}) {
+			t.Errorf("superauto @verify states = %v, want [VerifyRecover]", labelsByName["verify"])
+		}
+	}
+
+	// Help lists models once (not shadowed/duplicated under client subcommands).
+	hCode, hOut, hErr := runSuperCLI("--help")
+	if hCode != 0 {
+		t.Fatalf("--help exit %d: %s", hCode, hErr)
+	}
+	if strings.Contains(hOut, "models   (client subcommand)") {
+		t.Errorf("--help duplicates models as a client subcommand:\n%s", hOut)
+	}
+
+	for _, args := range [][]string{
+		{"models", "nosuch"},
+		{"models", "--help"},
+		{"models", superauto.EntrySuperAuto, "extra"},
+	} {
+		c, _, er := runSuperCLI(args...)
+		if c != 2 || len(er) == 0 {
+			t.Errorf("%v: exit %d, stderr %q", args, c, er)
 		}
 	}
 }
@@ -52,23 +143,30 @@ func TestModelsListsEntrySpecificSteps(t *testing.T) {
 		entry      string
 		wantDesign bool
 		wantWorker bool
+		wantVerify bool
 	}{
-		{superauto.EntrySuperAuto, true, true},
-		{superauto.EntrySuperCode, true, true},
-		{superauto.EntrySuperDesign, true, false},
-		{superauto.EntrySuperRoast, false, false},
+		{superauto.EntrySuperAuto, true, true, true},
+		{superauto.EntrySuperCode, true, true, true},
+		{superauto.EntrySuperDesign, true, false, false},
+		{superauto.EntrySuperRoast, false, false, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.entry, func(t *testing.T) {
-			var out, errb bytes.Buffer
-			if code := models([]string{tc.entry}, &out, &errb); code != 0 {
-				t.Fatalf("exit %d: %s", code, errb.String())
+			code, out, errText := runSuperCLI("models", tc.entry)
+			if code != 0 {
+				t.Fatalf("exit %d: %s", code, errText)
 			}
-			if has := strings.Contains(out.String(), "Design"); has != tc.wantDesign {
-				t.Errorf("Design listed for %s: %t, want %t\n%s", tc.entry, has, tc.wantDesign, out.String())
+			if has := strings.Contains(out, "Design"); has != tc.wantDesign {
+				t.Errorf("Design listed for %s: %t, want %t\n%s", tc.entry, has, tc.wantDesign, out)
 			}
-			if has := strings.Contains(out.String(), "TaskWorker"); has != tc.wantWorker {
-				t.Errorf("TaskWorker listed for %s: %t, want %t\n%s", tc.entry, has, tc.wantWorker, out.String())
+			if has := strings.Contains(out, "TaskWorker"); has != tc.wantWorker {
+				t.Errorf("TaskWorker listed for %s: %t, want %t\n%s", tc.entry, has, tc.wantWorker, out)
+			}
+			if has := strings.Contains(out, "@verify"); has != tc.wantVerify {
+				t.Errorf("@verify listed for %s: %t, want %t\n%s", tc.entry, has, tc.wantVerify, out)
+			}
+			if !strings.Contains(out, "Model discovery by harness:") {
+				t.Errorf("Model discovery section missing for %s:\n%s", tc.entry, out)
 			}
 		})
 	}

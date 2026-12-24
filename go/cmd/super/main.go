@@ -44,7 +44,6 @@ func config() wf.MainConfig {
 			installVerb:        install,
 			uninstallVerb:      uninstall,
 			evalVerb:           evalCommand,
-			modelsVerb:         models,
 			contain.Verb:       contain.Main,
 		},
 		Binary: "super",
