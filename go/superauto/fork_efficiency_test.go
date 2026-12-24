@@ -52,7 +52,6 @@ func TestForkFromTopologyAndMinimalFindingPayload(t *testing.T) {
 		"super-roast/super-roast-judge-cluster/super-roast-judge-seat-clustered/RoastSeatJudge": "RoastJudgeFileExplore",
 		"research-doc/ResearchDocWorker":                                                        "ResearchTriage",
 		"task-worker-forked/TaskWorker":                                                         "SpecExplore",
-		"ProductCritiqueVerify":                                                                 "ProductPolish",
 	}
 	for path, want := range wantFork {
 		if got := forkFromByPath[path]; got != want {
@@ -75,6 +74,10 @@ func TestForkFromTopologyAndMinimalFindingPayload(t *testing.T) {
 		"land-task/RebaseFix",
 		"ProductCritique",
 		"ProductPolish",
+		"ProductCritiqueVerify",
+		"SpecOracle",
+		"SpecOracleAdjudicate",
+		"decline-judge/DeclineJudgeRun",
 		"SpecExplore",
 	} {
 		if got := forkFromByPath[noFork]; got != "" {

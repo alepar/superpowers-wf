@@ -171,6 +171,7 @@ type RoastSeatAnswer struct {
 	Evidence    string           `json:"evidence" maxlen:"3500" description:"Summary of the deciding evidence and citations."`
 	PreExisting bool             `json:"preExisting,omitempty" description:"True in PR mode when the defect already existed on the base branch."`
 	Obligation  *Obligation      `json:"obligation,omitempty" description:"Optional obligation evidence."`
+	Repro       *FindingRepro    `json:"repro,omitempty" description:"Optional (PR mode, CONFIRM only): self-contained executable reproduction command (and optional transient test file) you actually ran that failed on the reviewed commit and will exit 0 once fixed."`
 	Research    *ResearchFinding `json:"research,omitempty" description:"Optional (design research runs only): the external fact or counter-spike you verified, as a research finding."`
 }
 
@@ -247,10 +248,15 @@ type RoastPlan struct {
 	SkipExplore       bool             `json:"skipExplore,omitempty"`
 	Cap               int              `json:"cap"`
 	SingleJudge       bool             `json:"singleJudge,omitempty"`
+	SingleScout       bool             `json:"singleScout,omitempty"`
+	RegressionOnly    bool             `json:"regressionOnly,omitempty"`
+	ScoutsBoth        bool             `json:"scoutsBoth,omitempty"`
 	MinSeverity       string           `json:"minSeverity,omitempty"`
 	Goal              string           `json:"goal,omitempty"`
 	NFR               string           `json:"nfr,omitempty"`
 	PriorReport       string           `json:"priorReport,omitempty"`
+	PriorFindingLanes []string         `json:"priorFindingLanes,omitempty"`
+	TestAuditSummary  string           `json:"testAuditSummary,omitempty"`
 	CapturedBase      string           `json:"capturedBase,omitempty"`
 	CapturedHead      string           `json:"capturedHead,omitempty"`
 	Target            string           `json:"target,omitempty"`
@@ -313,6 +319,27 @@ func checkSeatVote(v RoastSeatAnswer) error {
 		return fmt.Errorf("severity %q is not one of %v", v.Severity, roastSeverities)
 	case strings.TrimSpace(v.Evidence) == "":
 		return fmt.Errorf("vote has no evidence")
+	}
+	if v.Repro != nil {
+		if strings.TrimSpace(v.Repro.Command) == "" {
+			return fmt.Errorf("repro.command is required when repro is set")
+		}
+		if v.Verdict == "CONFIRM" {
+			if v.Repro.ObservedExit == 0 {
+				return fmt.Errorf("repro.observedExit must be non-zero for CONFIRM")
+			}
+			if strings.TrimSpace(v.Repro.ObservedOutput) == "" {
+				return fmt.Errorf("repro.observedOutput is required for CONFIRM")
+			}
+		}
+		if tp := strings.TrimSpace(v.Repro.TestPath); tp != "" {
+			if _, err := form.Parse[form.RepoPath](tp); err != nil {
+				return fmt.Errorf("repro.testPath invalid: %w", err)
+			}
+			if strings.TrimSpace(v.Repro.TestCode) == "" {
+				return fmt.Errorf("repro.testCode is required when repro.testPath is set")
+			}
+		}
 	}
 	return nil
 }
@@ -1027,10 +1054,15 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			SkipExplore:       in.RegressionOnly,
 			Cap:               capN,
 			SingleJudge:       in.SingleJudge,
+			SingleScout:       in.SingleScout,
+			RegressionOnly:    in.RegressionOnly,
+			ScoutsBoth:        in.Options.Scouts == ScoutsBoth,
 			MinSeverity:       minSev,
 			Goal:              goal,
 			NFR:               nfr,
 			PriorReport:       explorePriorReport,
+			PriorFindingLanes: slices.Clone(in.PriorFindingLanes),
+			TestAuditSummary:  strings.TrimSpace(in.TestAuditSummary),
 			CapturedBase:      baseSHA,
 			CapturedHead:      headSHA,
 			Target:            target,
@@ -1054,29 +1086,105 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	}).Observes(headObs, repoHeadObs, baseObs, repoBaseObs, rangeRevsObs, ancestorsObs)
 
 	prebundleObs := observeRoastPrebundle()
+	detAuditObs := observeDeterministicAudit()
 	explorePrep := wf.NewCompute[RoastExplorePrep](d, func(c wf.Ctx) (roastExplorePrepOut, error) {
 		plan := wf.ComputedOf(c, pre)
 		res, err := wf.Observed(c, prebundleObs)
 		raw := decodeRoastPrebundle(res, err)
+		detRes, detErr := wf.Observed(c, detAuditObs)
+		detFull, detJudge := formatDeterministicAudit(decodeDeterministicAudit(detRes, detErr))
+
 		lanes := slices.Clone(plan.Lanes)
-		if raw.Bundle != "" {
+		if plan.Mode == ModePR && !plan.RegressionOnly && len(raw.ChangedFiles) > 0 {
+			specs := selectPRLanes(plan.Round, plan.PriorFindingLanes, raw.ChangedFiles)
+			if plan.SingleScout && len(specs) > 1 {
+				specs = []RoastLaneSpec{combinedRoastLane(specs)}
+			} else {
+				specs = bundlePRScoutLanes(specs)
+			}
+			var rebuilt []RoastScoutItem
+			addItems := func(other bool) {
+				for _, sp := range specs {
+					rebuilt = append(rebuilt, RoastScoutItem{
+						LaneName:            sp.Name,
+						LaneFocus:           sp.Focus,
+						LaneChecklist:       sp.Checklist,
+						Mode:                plan.Mode,
+						Round:               plan.Round,
+						LateRound:           plan.LateRound,
+						Target:              plan.Target,
+						BaseSHA:             plan.ReviewBase,
+						HeadSHA:             plan.CapturedHead,
+						DiffExcludes:        plan.DiffExcludes,
+						SpecPath:            plan.SpecPath,
+						PriorReport:         plan.PriorReport,
+						Goal:                plan.Goal,
+						NFR:                 plan.NFR,
+						Other:               other,
+						DeltaMode:           plan.DeltaMode,
+						PriorFindings:       plan.PriorFindings,
+						ResearchMode:        plan.ResearchMode,
+						ResearchDossierPath: plan.ResearchDossierPath,
+						ResearchIndex:       plan.ResearchIndex,
+					})
+				}
+			}
+			addItems(false)
+			if plan.ScoutsBoth {
+				addItems(true)
+			}
+			lanes = rebuilt
+		}
+
+		var prefixParts []string
+		if detFull != "" {
+			prefixParts = append(prefixParts, detFull)
+		}
+		var testAuditBlock string
+		if plan.TestAuditSummary != "" {
+			testAuditBlock = "=== Test-Diff Integrity Audit (TierLight pre-screen) ===\n" + plan.TestAuditSummary
+			prefixParts = append(prefixParts, testAuditBlock)
+		}
+		bundle := raw.Bundle
+		if len(prefixParts) > 0 {
+			prefix := strings.Join(prefixParts, "\n\n")
+			if bundle != "" {
+				bundle = prefix + "\n\n" + bundle
+			} else {
+				bundle = prefix
+			}
+		}
+
+		judgeBundle := raw.JudgeBundle
+		for _, extra := range []string{detJudge, testAuditBlock} {
+			if extra == "" {
+				continue
+			}
+			if judgeBundle == "" {
+				judgeBundle = extra
+			} else if len(judgeBundle)+2+len(extra) <= roastJudgeBundleCapBytes {
+				judgeBundle = judgeBundle + "\n\n" + extra
+			}
+		}
+
+		if bundle != "" {
 			for i := range lanes {
-				lanes[i].Prebundle = raw.Bundle
+				lanes[i].Prebundle = bundle
 				lanes[i].PrebundleTruncated = raw.Truncated
 				lanes[i].OmittedFiles = raw.OmittedFiles
 			}
 		}
 		return roastExplorePrepOut{
 			SkipExplore:   plan.SkipExplore,
-			Bundle:        raw.Bundle,
+			Bundle:        bundle,
 			FilesIncluded: raw.FilesIncluded,
 			OmittedFiles:  raw.OmittedFiles,
 			Truncated:     raw.Truncated,
-			JudgeBundle:   raw.JudgeBundle,
+			JudgeBundle:   judgeBundle,
 			JudgeFiles:    raw.JudgeFiles,
 			Lanes:         lanes,
 		}, nil
-	}).Observes(prebundleObs)
+	}).Observes(prebundleObs, detAuditObs)
 
 	explore := wf.NewAgent[RoastExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.NoMCP()).Labels("explore")
 

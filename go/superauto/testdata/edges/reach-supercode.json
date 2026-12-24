@@ -1,10 +1,10 @@
 {
  "definition": "supercode",
- "hash": "sha256:b67231b7dba30b1e",
+ "hash": "sha256:6f1f6bdfcbda17fe",
  "agents": {
-  "total": 24,
+  "total": 29,
   "noStub": 0,
-  "withStubs": 13,
+  "withStubs": 21,
   "unreachable": [
    "supercode/super-roast/super-roast-identity/RoastIdentityJudge",
    "supercode/super-roast/super-roast-judge-cluster/RoastJudgeFileExplore",
@@ -12,11 +12,8 @@
    "supercode/super-roast/super-roast-judge-cluster/super-roast-judge-seat-clustered/RoastSeatJudge",
    "supercode/super-roast/super-roast-judge-seat/RoastSeatJudge",
    "supercode/super-roast/super-roast-judge-seat-pr/RoastSeatJudge",
-   "supercode/land-task/RebaseFix",
    "supercode/task-worker-forked/TaskWorker",
-   "supercode/task-worker-forked/TaskRecover",
-   "supercode/task-worker/TaskWorker",
-   "supercode/task-worker/TaskRecover"
+   "supercode/task-worker-forked/TaskRecover"
   ]
  },
  "ranking": [
@@ -27,7 +24,7 @@
    "label": "no bead-id provided",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 13,
+   "unblocks": 21,
    "agents": [
     "supercode/Design",
     "supercode/DesignRefine",
@@ -36,12 +33,20 @@
     "supercode/ProductCritiqueVerify",
     "supercode/ProductPolish",
     "supercode/SpecExplore",
+    "supercode/SpecOracle",
+    "supercode/SpecOracleAdjudicate",
     "supercode/StepBack",
+    "supercode/TestDiffAudit",
+    "supercode/VerifyRecover",
+    "supercode/decline-judge/DeclineJudgeRun",
+    "supercode/land-task/RebaseFix",
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastExplore",
     "supercode/super-roast/RoastJudgeExplore",
     "supercode/super-roast/super-roast-scout/RoastScoutRun",
-    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther",
+    "supercode/task-worker/TaskRecover",
+    "supercode/task-worker/TaskWorker"
    ]
   },
   {
@@ -51,7 +56,7 @@
    "label": "worktree ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 13,
+   "unblocks": 21,
    "agents": [
     "supercode/Design",
     "supercode/DesignRefine",
@@ -60,12 +65,20 @@
     "supercode/ProductCritiqueVerify",
     "supercode/ProductPolish",
     "supercode/SpecExplore",
+    "supercode/SpecOracle",
+    "supercode/SpecOracleAdjudicate",
     "supercode/StepBack",
+    "supercode/TestDiffAudit",
+    "supercode/VerifyRecover",
+    "supercode/decline-judge/DeclineJudgeRun",
+    "supercode/land-task/RebaseFix",
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastExplore",
     "supercode/super-roast/RoastJudgeExplore",
     "supercode/super-roast/super-roast-scout/RoastScoutRun",
-    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther",
+    "supercode/task-worker/TaskRecover",
+    "supercode/task-worker/TaskWorker"
    ]
   },
   {
@@ -75,7 +88,7 @@
    "label": "design trim inputs ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 12,
+   "unblocks": 20,
    "agents": [
     "supercode/DesignRefine",
     "supercode/DesignTrim",
@@ -83,12 +96,20 @@
     "supercode/ProductCritiqueVerify",
     "supercode/ProductPolish",
     "supercode/SpecExplore",
+    "supercode/SpecOracle",
+    "supercode/SpecOracleAdjudicate",
     "supercode/StepBack",
+    "supercode/TestDiffAudit",
+    "supercode/VerifyRecover",
+    "supercode/decline-judge/DeclineJudgeRun",
+    "supercode/land-task/RebaseFix",
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastExplore",
     "supercode/super-roast/RoastJudgeExplore",
     "supercode/super-roast/super-roast-scout/RoastScoutRun",
-    "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+    "supercode/super-roast/super-roast-scout/RoastScoutRunOther",
+    "supercode/task-worker/TaskRecover",
+    "supercode/task-worker/TaskWorker"
    ]
   },
   {
@@ -98,30 +119,125 @@
    "label": "skip design roast: check design gate",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 6,
+   "unblocks": 14,
    "agents": [
     "supercode/DesignRefine",
     "supercode/ProductCritique",
     "supercode/ProductCritiqueVerify",
     "supercode/ProductPolish",
     "supercode/SpecExplore",
-    "supercode/StepBack"
+    "supercode/SpecOracle",
+    "supercode/SpecOracleAdjudicate",
+    "supercode/StepBack",
+    "supercode/TestDiffAudit",
+    "supercode/VerifyRecover",
+    "supercode/decline-judge/DeclineJudgeRun",
+    "supercode/land-task/RebaseFix",
+    "supercode/task-worker/TaskRecover",
+    "supercode/task-worker/TaskWorker"
    ]
   },
   {
    "edge": "supercode/DesignExit/edge[1]",
    "from": "supercode/DesignExit",
-   "to": "SpecExplorePrep",
+   "to": "ContractWavePrep",
    "label": "autonomous design: task graph",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 5,
+   "unblocks": 13,
    "agents": [
     "supercode/ProductCritique",
     "supercode/ProductCritiqueVerify",
     "supercode/ProductPolish",
     "supercode/SpecExplore",
-    "supercode/StepBack"
+    "supercode/SpecOracle",
+    "supercode/SpecOracleAdjudicate",
+    "supercode/StepBack",
+    "supercode/TestDiffAudit",
+    "supercode/VerifyRecover",
+    "supercode/decline-judge/DeclineJudgeRun",
+    "supercode/land-task/RebaseFix",
+    "supercode/task-worker/TaskRecover",
+    "supercode/task-worker/TaskWorker"
+   ]
+  },
+  {
+   "edge": "supercode/ContractWavePrep/edge[1]",
+   "from": "supercode/ContractWavePrep",
+   "to": "SpecOraclePrep",
+   "label": "no wave-0 contract skeleton: proceed to spec oracle",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 10,
+   "agents": [
+    "supercode/ProductCritique",
+    "supercode/ProductCritiqueVerify",
+    "supercode/ProductPolish",
+    "supercode/SpecExplore",
+    "supercode/SpecOracle",
+    "supercode/SpecOracleAdjudicate",
+    "supercode/StepBack",
+    "supercode/TestDiffAudit",
+    "supercode/VerifyRecover",
+    "supercode/decline-judge/DeclineJudgeRun"
+   ]
+  },
+  {
+   "edge": "supercode/SpecOraclePrep/edge[1]",
+   "from": "supercode/SpecOraclePrep",
+   "to": "SpecExplorePrep",
+   "label": "skip spec oracle",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 9,
+   "agents": [
+    "supercode/ProductCritique",
+    "supercode/ProductCritiqueVerify",
+    "supercode/ProductPolish",
+    "supercode/SpecExplore",
+    "supercode/SpecOracleAdjudicate",
+    "supercode/StepBack",
+    "supercode/TestDiffAudit",
+    "supercode/VerifyRecover",
+    "supercode/decline-judge/DeclineJudgeRun"
+   ]
+  },
+  {
+   "edge": "supercode/SpecExplorePrep/edge[1]",
+   "from": "supercode/SpecExplorePrep",
+   "to": "TaskGraph",
+   "label": "single wave-1 task: skip spec explore",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 8,
+   "agents": [
+    "supercode/ProductCritique",
+    "supercode/ProductCritiqueVerify",
+    "supercode/ProductPolish",
+    "supercode/SpecOracleAdjudicate",
+    "supercode/StepBack",
+    "supercode/TestDiffAudit",
+    "supercode/VerifyRecover",
+    "supercode/decline-judge/DeclineJudgeRun"
+   ]
+  },
+  {
+   "edge": "supercode/TaskGraph/edge[0]",
+   "from": "supercode/TaskGraph",
+   "to": "TaskGraphExit",
+   "label": "task graph settled",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 8,
+   "agents": [
+    "supercode/ProductCritique",
+    "supercode/ProductCritiqueVerify",
+    "supercode/ProductPolish",
+    "supercode/SpecOracleAdjudicate",
+    "supercode/StepBack",
+    "supercode/TestDiffAudit",
+    "supercode/VerifyRecover",
+    "supercode/decline-judge/DeclineJudgeRun"
    ]
   },
   {
@@ -141,6 +257,22 @@
    ]
   },
   {
+   "edge": "supercode/TaskGraphExit/edge[2]",
+   "from": "supercode/TaskGraphExit",
+   "to": "ProductCritiquePrep",
+   "label": "product critique",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 5,
+   "agents": [
+    "supercode/ProductCritique",
+    "supercode/ProductCritiqueVerify",
+    "supercode/ProductPolish",
+    "supercode/StepBack",
+    "supercode/decline-judge/DeclineJudgeRun"
+   ]
+  },
+  {
    "edge": "supercode/super-roast/RoastPreFlight/edge[3]",
    "from": "supercode/super-roast/RoastPreFlight",
    "to": "RoastExplorePrep",
@@ -154,36 +286,6 @@
     "supercode/super-roast/RoastJudgeExplore",
     "supercode/super-roast/super-roast-scout/RoastScoutRun",
     "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
-   ]
-  },
-  {
-   "edge": "supercode/SpecExplorePrep/edge[1]",
-   "from": "supercode/SpecExplorePrep",
-   "to": "TaskGraph",
-   "label": "single wave-1 task: skip spec explore",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 4,
-   "agents": [
-    "supercode/ProductCritique",
-    "supercode/ProductCritiqueVerify",
-    "supercode/ProductPolish",
-    "supercode/StepBack"
-   ]
-  },
-  {
-   "edge": "supercode/TaskGraph/edge[0]",
-   "from": "supercode/TaskGraph",
-   "to": "TaskGraphExit",
-   "label": "task graph settled",
-   "driver": "observation",
-   "world": "needs-stub",
-   "unblocks": 4,
-   "agents": [
-    "supercode/ProductCritique",
-    "supercode/ProductCritiqueVerify",
-    "supercode/ProductPolish",
-    "supercode/StepBack"
    ]
   },
   {
@@ -202,17 +304,17 @@
    ]
   },
   {
-   "edge": "supercode/TaskGraphExit/edge[1]",
-   "from": "supercode/TaskGraphExit",
-   "to": "ProductCritiquePrep",
-   "label": "product critique",
+   "edge": "supercode/ContractWavePrep/edge[0]",
+   "from": "supercode/ContractWavePrep",
+   "to": "ContractTask",
+   "label": "wave-0 contract skeleton declared: run contract task",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 3,
    "agents": [
-    "supercode/ProductCritique",
-    "supercode/ProductCritiqueVerify",
-    "supercode/ProductPolish"
+    "supercode/land-task/RebaseFix",
+    "supercode/task-worker/TaskRecover",
+    "supercode/task-worker/TaskWorker"
    ]
   },
   {
@@ -230,16 +332,56 @@
    ]
   },
   {
-   "edge": "supercode/ProductCritiquePrep/edge[1]",
-   "from": "supercode/ProductCritiquePrep",
-   "to": "ProductCritiqueVerify",
-   "label": "post-polish product critique inputs ready",
+   "edge": "supercode/task-worker/TaskPrepare/edge[1]",
+   "from": "supercode/task-worker/TaskPrepare",
+   "to": "TaskWorker",
+   "label": "cut task worktree",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 3,
+   "agents": [
+    "supercode/land-task/RebaseFix",
+    "supercode/task-worker/TaskRecover",
+    "supercode/task-worker/TaskWorker"
+   ]
+  },
+  {
+   "edge": "supercode/ProductCritiqueExit/edge[1]",
+   "from": "supercode/ProductCritiqueExit",
+   "to": "FixDecision",
+   "label": "skip code roast: fix adjudicated spec oracle findings",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 2,
    "agents": [
-    "supercode/ProductCritiqueVerify",
+    "supercode/StepBack",
+    "supercode/decline-judge/DeclineJudgeRun"
+   ]
+  },
+  {
+   "edge": "supercode/ProductCritiquePrep/edge[0]",
+   "from": "supercode/ProductCritiquePrep",
+   "to": "ProductCritique",
+   "label": "product critique inputs ready",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 2,
+   "agents": [
+    "supercode/ProductCritique",
     "supercode/ProductPolish"
+   ]
+  },
+  {
+   "edge": "supercode/ProductCritiquePrep/edge[2]",
+   "from": "supercode/ProductCritiquePrep",
+   "to": "ProductCritiqueExit",
+   "label": "product critique prep unavailable: proceed",
+   "driver": "retry-exhausted",
+   "world": "needs-fault-stub",
+   "unblocks": 2,
+   "agents": [
+    "supercode/StepBack",
+    "supercode/decline-judge/DeclineJudgeRun"
    ]
   },
   {
@@ -266,6 +408,18 @@
    "agents": [
     "supercode/super-roast/RoastDedupe",
     "supercode/super-roast/RoastJudgeExplore"
+   ]
+  },
+  {
+   "edge": "supercode/DeclineJudgePrep/edge[0]",
+   "from": "supercode/DeclineJudgePrep",
+   "to": "DeclineJudge",
+   "label": "adjudicate declined findings",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/decline-judge/DeclineJudgeRun"
    ]
   },
   {
@@ -317,15 +471,51 @@
    ]
   },
   {
-   "edge": "supercode/ProductCritiquePrep/edge[0]",
-   "from": "supercode/ProductCritiquePrep",
-   "to": "ProductCritique",
-   "label": "product critique inputs ready",
+   "edge": "supercode/FixDecision/edge[2]",
+   "from": "supercode/FixDecision",
+   "to": "FixTasks",
+   "label": "spawn fix tasks",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/ProductCritique"
+    "supercode/decline-judge/DeclineJudgeRun"
+   ]
+  },
+  {
+   "edge": "supercode/FixTasks/edge[0]",
+   "from": "supercode/FixTasks",
+   "to": "FixTasksExit",
+   "label": "fix tasks settled",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/decline-judge/DeclineJudgeRun"
+   ]
+  },
+  {
+   "edge": "supercode/FixTasksExit/edge[2]",
+   "from": "supercode/FixTasksExit",
+   "to": "DeclineJudgePrep",
+   "label": "no executable repros attached: skip verification",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/decline-judge/DeclineJudgeRun"
+   ]
+  },
+  {
+   "edge": "supercode/ProductCritiquePrep/edge[1]",
+   "from": "supercode/ProductCritiquePrep",
+   "to": "ProductCritiqueVerify",
+   "label": "post-polish product critique inputs ready",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/ProductCritiqueVerify"
    ]
   },
   {
@@ -353,15 +543,147 @@
    ]
   },
   {
-   "edge": "supercode/TaskGraphExit/edge[3]",
-   "from": "supercode/TaskGraphExit",
-   "to": "RoastCode",
-   "label": "skip product critique: code roast",
+   "edge": "supercode/SpecOracleEval/edge[0]",
+   "from": "supercode/SpecOracleEval",
+   "to": "SpecOracleAdjudicate",
+   "label": "adjudicate failing spec oracle cases",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
-    "supercode/StepBack"
+    "supercode/SpecOracleAdjudicate"
+   ]
+  },
+  {
+   "edge": "supercode/SpecOraclePrep/edge[0]",
+   "from": "supercode/SpecOraclePrep",
+   "to": "SpecOracle",
+   "label": "author pre-code spec oracle",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/SpecOracle"
+   ]
+  },
+  {
+   "edge": "supercode/TaskGraphExit/edge[1]",
+   "from": "supercode/TaskGraphExit",
+   "to": "SpecOracleEval",
+   "label": "evaluate frozen spec oracle",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/SpecOracleAdjudicate"
+   ]
+  },
+  {
+   "edge": "supercode/TaskGraphExit/edge[3]",
+   "from": "supercode/TaskGraphExit",
+   "to": "VerifyPrep",
+   "label": "skip product critique and code roast: verify suite",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/VerifyRecover"
+   ]
+  },
+  {
+   "edge": "supercode/TaskGraphExit/edge[4]",
+   "from": "supercode/TaskGraphExit",
+   "to": "TestDiffAuditPrep",
+   "label": "skip product critique: audit test diff before code roast",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/TestDiffAudit"
+   ]
+  },
+  {
+   "edge": "supercode/TestDiffAuditPrep/edge[0]",
+   "from": "supercode/TestDiffAuditPrep",
+   "to": "TestDiffAudit",
+   "label": "test or harness diff detected: run TierLight audit",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/TestDiffAudit"
+   ]
+  },
+  {
+   "edge": "supercode/VerifyPrep/edge[1]",
+   "from": "supercode/VerifyPrep",
+   "to": "VerifySuite",
+   "label": "verify suite inputs ready",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/VerifyRecover"
+   ]
+  },
+  {
+   "edge": "supercode/VerifyRecoverPrep/edge[1]",
+   "from": "supercode/VerifyRecoverPrep",
+   "to": "VerifyRecover",
+   "label": "verify recovery context ready",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/VerifyRecover"
+   ]
+  },
+  {
+   "edge": "supercode/VerifySuite/edge[3]",
+   "from": "supercode/VerifySuite",
+   "to": "VerifyRecoverPrep",
+   "label": "verify suite failed: attempt bounded recovery",
+   "driver": "command-exit",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/VerifyRecover"
+   ]
+  },
+  {
+   "edge": "supercode/decline-judge/DeclineJudgeItemPrep/edge[0]",
+   "from": "supercode/decline-judge/DeclineJudgeItemPrep",
+   "to": "DeclineJudgeRun",
+   "label": "decline judge inputs ready",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/decline-judge/DeclineJudgeRun"
+   ]
+  },
+  {
+   "edge": "supercode/land-task/LandMerge/edge[1]",
+   "from": "supercode/land-task/LandMerge",
+   "to": "LandReset",
+   "label": "merge conflict or failure: reset",
+   "driver": "retry-exhausted",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/land-task/RebaseFix"
+   ]
+  },
+  {
+   "edge": "supercode/land-task/LandReset/edge[0]",
+   "from": "supercode/land-task/LandReset",
+   "to": "RebaseFix",
+   "label": "first failure: reset and dispatch RebaseFix",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/land-task/RebaseFix"
    ]
   },
   {
@@ -377,18 +699,6 @@
    ]
   },
   {
-   "edge": "supercode/super-roast/RoastPreFlight/edge[0]",
-   "from": "supercode/super-roast/RoastPreFlight",
-   "to": "RoastDegraded",
-   "label": "preflight failed",
-   "driver": "retry-exhausted",
-   "world": "needs-fault-stub",
-   "unblocks": 1,
-   "agents": [
-    "supercode/StepBack"
-   ]
-  },
-  {
    "edge": "supercode/super-roast/super-roast-scout/RoastScoutFamily/edge[1]",
    "from": "supercode/super-roast/super-roast-scout/RoastScoutFamily",
    "to": "RoastScoutRunOther",
@@ -398,6 +708,18 @@
    "unblocks": 1,
    "agents": [
     "supercode/super-roast/super-roast-scout/RoastScoutRunOther"
+   ]
+  },
+  {
+   "edge": "supercode/task-worker/TaskRecoverPrep/edge[1]",
+   "from": "supercode/task-worker/TaskRecoverPrep",
+   "to": "TaskRecover",
+   "label": "recover context ready",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "supercode/task-worker/TaskRecover"
    ]
   }
  ],
@@ -422,12 +744,7 @@
      "state": "supercode/Workspace",
      "edge": "supercode/Workspace/edge[0]",
      "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "partial": true
-     }
+     "world": "needs-stub"
     }
    ],
    "targetEdges": [
@@ -457,12 +774,7 @@
      "state": "supercode/Workspace",
      "edge": "supercode/Workspace/edge[0]",
      "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "partial": true
-     }
+     "world": "needs-stub"
     },
     {
      "state": "supercode/Design",
@@ -561,12 +873,7 @@
      "state": "supercode/Workspace",
      "edge": "supercode/Workspace/edge[0]",
      "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "partial": true
-     }
+     "world": "needs-stub"
     },
     {
      "state": "supercode/Design",
@@ -593,7 +900,7 @@
   {
    "target": "supercode/ProductCritique",
    "recorded": false,
-   "stubs": 9,
+   "stubs": 11,
    "script": [
     {
      "state": "supercode/Preflight",
@@ -610,12 +917,7 @@
      "state": "supercode/Workspace",
      "edge": "supercode/Workspace/edge[0]",
      "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "partial": true
-     }
+     "world": "needs-stub"
     },
     {
      "state": "supercode/Design",
@@ -655,6 +957,37 @@
      "world": "needs-stub"
     },
     {
+     "state": "supercode/ContractWavePrep",
+     "edge": "supercode/ContractWavePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ContractWavePrep",
+      "output": {
+       "hasContract": false,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/SpecOraclePrep",
+     "edge": "supercode/SpecOraclePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecOraclePrep",
+      "output": {
+       "enabled": false,
+       "specPath": "spec.md",
+       "suiteCommand": "true"
+      },
+      "partial": true
+     }
+    },
+    {
      "state": "supercode/SpecExplorePrep",
      "edge": "supercode/SpecExplorePrep/edge[1]",
      "stub": true,
@@ -677,7 +1010,7 @@
     },
     {
      "state": "supercode/TaskGraphExit",
-     "edge": "supercode/TaskGraphExit/edge[1]",
+     "edge": "supercode/TaskGraphExit/edge[2]",
      "stub": true,
      "world": "needs-stub"
     },
@@ -705,7 +1038,7 @@
   {
    "target": "supercode/ProductCritiqueVerify",
    "recorded": false,
-   "stubs": 9,
+   "stubs": 11,
    "script": [
     {
      "state": "supercode/Preflight",
@@ -722,12 +1055,7 @@
      "state": "supercode/Workspace",
      "edge": "supercode/Workspace/edge[0]",
      "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "partial": true
-     }
+     "world": "needs-stub"
     },
     {
      "state": "supercode/Design",
@@ -767,6 +1095,37 @@
      "world": "needs-stub"
     },
     {
+     "state": "supercode/ContractWavePrep",
+     "edge": "supercode/ContractWavePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ContractWavePrep",
+      "output": {
+       "hasContract": false,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/SpecOraclePrep",
+     "edge": "supercode/SpecOraclePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecOraclePrep",
+      "output": {
+       "enabled": false,
+       "specPath": "spec.md",
+       "suiteCommand": "true"
+      },
+      "partial": true
+     }
+    },
+    {
      "state": "supercode/SpecExplorePrep",
      "edge": "supercode/SpecExplorePrep/edge[1]",
      "stub": true,
@@ -789,7 +1148,7 @@
     },
     {
      "state": "supercode/TaskGraphExit",
-     "edge": "supercode/TaskGraphExit/edge[1]",
+     "edge": "supercode/TaskGraphExit/edge[2]",
      "stub": true,
      "world": "needs-stub"
     },
@@ -817,7 +1176,7 @@
   {
    "target": "supercode/ProductPolish",
    "recorded": false,
-   "stubs": 10,
+   "stubs": 12,
    "script": [
     {
      "state": "supercode/Preflight",
@@ -834,12 +1193,7 @@
      "state": "supercode/Workspace",
      "edge": "supercode/Workspace/edge[0]",
      "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "partial": true
-     }
+     "world": "needs-stub"
     },
     {
      "state": "supercode/Design",
@@ -877,6 +1231,397 @@
      "edge": "supercode/DesignExit/edge[1]",
      "stub": true,
      "world": "needs-stub"
+    },
+    {
+     "state": "supercode/ContractWavePrep",
+     "edge": "supercode/ContractWavePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ContractWavePrep",
+      "output": {
+       "hasContract": false,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/SpecOraclePrep",
+     "edge": "supercode/SpecOraclePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecOraclePrep",
+      "output": {
+       "enabled": false,
+       "specPath": "spec.md",
+       "suiteCommand": "true"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/SpecExplorePrep",
+     "edge": "supercode/SpecExplorePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecExplorePrep",
+      "output": {
+       "wave1Count": 1,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/TaskGraph",
+     "edge": "supercode/TaskGraph/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/TaskGraphExit",
+     "edge": "supercode/TaskGraphExit/edge[2]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/ProductCritiquePrep",
+     "edge": "supercode/ProductCritiquePrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ProductCritiquePrep",
+      "output": {},
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/ProductCritique",
+     "edge": "supercode/ProductCritique/edge[4]"
+    },
+    {
+     "state": "supercode/ProductPolishPrep",
+     "edge": "supercode/ProductPolishPrep/edge[2]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ProductPolishPrep",
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "supercode/ProductPolish/edge[0]",
+    "supercode/ProductPolish/edge[1]",
+    "supercode/ProductPolish/edge[2]"
+   ]
+  },
+  {
+   "target": "supercode/SpecExplore",
+   "recorded": false,
+   "stubs": 8,
+   "script": [
+    {
+     "state": "supercode/Preflight",
+     "edge": "supercode/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Preflight",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/Design",
+     "edge": "supercode/Design/edge[3]"
+    },
+    {
+     "state": "supercode/DesignTrimPrep",
+     "edge": "supercode/DesignTrimPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/DesignTrimPrep",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/DesignTrim",
+     "edge": "supercode/DesignTrim/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "supercode/DesignTrim",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "supercode/DesignTrimRoute",
+     "edge": "supercode/DesignTrimRoute/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/DesignExit",
+     "edge": "supercode/DesignExit/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/ContractWavePrep",
+     "edge": "supercode/ContractWavePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ContractWavePrep",
+      "output": {
+       "hasContract": false,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/SpecOraclePrep",
+     "edge": "supercode/SpecOraclePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecOraclePrep",
+      "output": {
+       "enabled": false,
+       "specPath": "spec.md",
+       "suiteCommand": "true"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/SpecExplorePrep",
+     "edge": "supercode/SpecExplorePrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecExplorePrep",
+      "output": {
+       "wave1Count": 2,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "supercode/SpecExplore/edge[0]",
+    "supercode/SpecExplore/edge[1]",
+    "supercode/SpecExplore/edge[3]"
+   ]
+  },
+  {
+   "target": "supercode/SpecOracle",
+   "recorded": false,
+   "stubs": 7,
+   "script": [
+    {
+     "state": "supercode/Preflight",
+     "edge": "supercode/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Preflight",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/Design",
+     "edge": "supercode/Design/edge[3]"
+    },
+    {
+     "state": "supercode/DesignTrimPrep",
+     "edge": "supercode/DesignTrimPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/DesignTrimPrep",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/DesignTrim",
+     "edge": "supercode/DesignTrim/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "supercode/DesignTrim",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "supercode/DesignTrimRoute",
+     "edge": "supercode/DesignTrimRoute/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/DesignExit",
+     "edge": "supercode/DesignExit/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/ContractWavePrep",
+     "edge": "supercode/ContractWavePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ContractWavePrep",
+      "output": {
+       "hasContract": false,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/SpecOraclePrep",
+     "edge": "supercode/SpecOraclePrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecOraclePrep",
+      "output": {
+       "enabled": true,
+       "specPath": "spec.md",
+       "suiteCommand": "true"
+      },
+      "partial": true
+     }
+    }
+   ],
+   "targetEdges": [
+    "supercode/SpecOracle/edge[0]",
+    "supercode/SpecOracle/edge[1]",
+    "supercode/SpecOracle/edge[3]"
+   ]
+  },
+  {
+   "target": "supercode/SpecOracleAdjudicate",
+   "recorded": false,
+   "stubs": 11,
+   "script": [
+    {
+     "state": "supercode/Preflight",
+     "edge": "supercode/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Preflight",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/Design",
+     "edge": "supercode/Design/edge[3]"
+    },
+    {
+     "state": "supercode/DesignTrimPrep",
+     "edge": "supercode/DesignTrimPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/DesignTrimPrep",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/DesignTrim",
+     "edge": "supercode/DesignTrim/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "supercode/DesignTrim",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "supercode/DesignTrimRoute",
+     "edge": "supercode/DesignTrimRoute/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/DesignExit",
+     "edge": "supercode/DesignExit/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/ContractWavePrep",
+     "edge": "supercode/ContractWavePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ContractWavePrep",
+      "output": {
+       "hasContract": false,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/SpecOraclePrep",
+     "edge": "supercode/SpecOraclePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecOraclePrep",
+      "output": {
+       "enabled": false,
+       "specPath": "spec.md",
+       "suiteCommand": "true"
+      },
+      "partial": true
+     }
     },
     {
      "state": "supercode/SpecExplorePrep",
@@ -906,60 +1651,35 @@
      "world": "needs-stub"
     },
     {
-     "state": "supercode/ProductCritiquePrep",
-     "edge": "supercode/ProductCritiquePrep/edge[1]",
+     "state": "supercode/SpecOracleEval",
+     "edge": "supercode/SpecOracleEval/edge[0]",
      "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
-      "state": "supercode/ProductCritiquePrep",
-      "output": {},
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/ProductCritiqueVerify",
-     "edge": "supercode/ProductCritiqueVerify/edge[4]",
-     "step": {
-      "op": "submit",
-      "state": "supercode/ProductCritiqueVerify",
+      "state": "supercode/SpecOracleEval",
       "output": {
-       "verdict": "revise",
-       "summary": "still broken",
-       "defects": [
-        {
-         "severity": "Blocking",
-         "observed": "bad",
-         "expected": "good",
-         "fixGuidance": "fix"
-        }
+       "ran": true,
+       "integrityOk": true,
+       "failingCaseIds": [
+        "O1"
        ]
       },
-      "partial": true
-     }
-    },
-    {
-     "state": "supercode/ProductPolishPrep",
-     "edge": "supercode/ProductPolishPrep/edge[2]",
-     "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/ProductPolishPrep",
       "partial": true
      }
     }
    ],
    "targetEdges": [
-    "supercode/ProductPolish/edge[0]",
-    "supercode/ProductPolish/edge[1]",
-    "supercode/ProductPolish/edge[2]"
+    "supercode/SpecOracleAdjudicate/edge[0]",
+    "supercode/SpecOracleAdjudicate/edge[1]",
+    "supercode/SpecOracleAdjudicate/edge[2]",
+    "supercode/SpecOracleAdjudicate/edge[4]"
    ]
   },
   {
-   "target": "supercode/SpecExplore",
+   "target": "supercode/StepBack",
    "recorded": false,
-   "stubs": 6,
+   "stubs": 13,
    "script": [
     {
      "state": "supercode/Preflight",
@@ -976,12 +1696,7 @@
      "state": "supercode/Workspace",
      "edge": "supercode/Workspace/edge[0]",
      "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "partial": true
-     }
+     "world": "needs-stub"
     },
     {
      "state": "supercode/Design",
@@ -1021,31 +1736,110 @@
      "world": "needs-stub"
     },
     {
+     "state": "supercode/ContractWavePrep",
+     "edge": "supercode/ContractWavePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ContractWavePrep",
+      "output": {
+       "hasContract": false,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/SpecOraclePrep",
+     "edge": "supercode/SpecOraclePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecOraclePrep",
+      "output": {
+       "enabled": false,
+       "specPath": "spec.md",
+       "suiteCommand": "true"
+      },
+      "partial": true
+     }
+    },
+    {
      "state": "supercode/SpecExplorePrep",
-     "edge": "supercode/SpecExplorePrep/edge[0]",
+     "edge": "supercode/SpecExplorePrep/edge[1]",
      "stub": true,
      "world": "needs-stub",
      "step": {
       "op": "compute",
       "state": "supercode/SpecExplorePrep",
       "output": {
-       "wave1Count": 2,
+       "wave1Count": 1,
        "specPath": "spec.md"
       },
       "partial": true
      }
+    },
+    {
+     "state": "supercode/TaskGraph",
+     "edge": "supercode/TaskGraph/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/TaskGraphExit",
+     "edge": "supercode/TaskGraphExit/edge[2]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/ProductCritiquePrep",
+     "edge": "supercode/ProductCritiquePrep/edge[2]",
+     "stub": true,
+     "world": "needs-fault-stub",
+     "step": {
+      "op": "fail",
+      "state": "supercode/ProductCritiquePrep",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "supercode/ProductCritiqueExit",
+     "edge": "supercode/ProductCritiqueExit/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ProductCritiqueExit",
+      "output": {
+       "skipCodeRoast": true,
+       "hasOracleFindings": true,
+       "workdir": "wt"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/FixDecision",
+     "edge": "supercode/FixDecision/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
     }
    ],
    "targetEdges": [
-    "supercode/SpecExplore/edge[0]",
-    "supercode/SpecExplore/edge[1]",
-    "supercode/SpecExplore/edge[3]"
+    "supercode/StepBack/edge[0]",
+    "supercode/StepBack/edge[1]",
+    "supercode/StepBack/edge[2]",
+    "supercode/StepBack/edge[3]",
+    "supercode/StepBack/edge[4]"
    ]
   },
   {
-   "target": "supercode/StepBack",
+   "target": "supercode/TestDiffAudit",
    "recorded": false,
-   "stubs": 10,
+   "stubs": 11,
    "script": [
     {
      "state": "supercode/Preflight",
@@ -1062,12 +1856,7 @@
      "state": "supercode/Workspace",
      "edge": "supercode/Workspace/edge[0]",
      "stub": true,
-     "world": "needs-stub",
-     "step": {
-      "op": "compute",
-      "state": "supercode/Workspace",
-      "partial": true
-     }
+     "world": "needs-stub"
     },
     {
      "state": "supercode/Design",
@@ -1105,6 +1894,166 @@
      "edge": "supercode/DesignExit/edge[1]",
      "stub": true,
      "world": "needs-stub"
+    },
+    {
+     "state": "supercode/ContractWavePrep",
+     "edge": "supercode/ContractWavePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ContractWavePrep",
+      "output": {
+       "hasContract": false,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/SpecOraclePrep",
+     "edge": "supercode/SpecOraclePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecOraclePrep",
+      "output": {
+       "enabled": false,
+       "specPath": "spec.md",
+       "suiteCommand": "true"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/SpecExplorePrep",
+     "edge": "supercode/SpecExplorePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecExplorePrep",
+      "output": {
+       "wave1Count": 1,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/TaskGraph",
+     "edge": "supercode/TaskGraph/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/TaskGraphExit",
+     "edge": "supercode/TaskGraphExit/edge[4]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/TestDiffAuditPrep",
+     "edge": "supercode/TestDiffAuditPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    }
+   ],
+   "targetEdges": [
+    "supercode/TestDiffAudit/edge[0]",
+    "supercode/TestDiffAudit/edge[1]"
+   ]
+  },
+  {
+   "target": "supercode/VerifyRecover",
+   "recorded": false,
+   "stubs": 13,
+   "script": [
+    {
+     "state": "supercode/Preflight",
+     "edge": "supercode/Preflight/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/Preflight",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/Workspace",
+     "edge": "supercode/Workspace/edge[0]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/Design",
+     "edge": "supercode/Design/edge[3]"
+    },
+    {
+     "state": "supercode/DesignTrimPrep",
+     "edge": "supercode/DesignTrimPrep/edge[0]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/DesignTrimPrep",
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/DesignTrim",
+     "edge": "supercode/DesignTrim/edge[0]",
+     "step": {
+      "op": "fail",
+      "state": "supercode/DesignTrim",
+      "class": "transient",
+      "times": 1
+     }
+    },
+    {
+     "state": "supercode/DesignTrimRoute",
+     "edge": "supercode/DesignTrimRoute/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/DesignExit",
+     "edge": "supercode/DesignExit/edge[1]",
+     "stub": true,
+     "world": "needs-stub"
+    },
+    {
+     "state": "supercode/ContractWavePrep",
+     "edge": "supercode/ContractWavePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/ContractWavePrep",
+      "output": {
+       "hasContract": false,
+       "specPath": "spec.md"
+      },
+      "partial": true
+     }
+    },
+    {
+     "state": "supercode/SpecOraclePrep",
+     "edge": "supercode/SpecOraclePrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/SpecOraclePrep",
+      "output": {
+       "enabled": false,
+       "specPath": "spec.md",
+       "suiteCommand": "true"
+      },
+      "partial": true
+     }
     },
     {
      "state": "supercode/SpecExplorePrep",
@@ -1134,39 +2083,39 @@
      "world": "needs-stub"
     },
     {
-     "state": "supercode/super-roast/RoastPreFlight",
-     "edge": "supercode/super-roast/RoastPreFlight/edge[0]",
+     "state": "supercode/VerifyPrep",
+     "edge": "supercode/VerifyPrep/edge[1]",
      "stub": true,
-     "world": "needs-fault-stub",
+     "world": "needs-stub",
      "step": {
-      "op": "fail",
-      "state": "supercode/super-roast/RoastPreFlight",
-      "class": "transient",
-      "times": 1
+      "op": "compute",
+      "state": "supercode/VerifyPrep",
+      "partial": true
      }
     },
     {
-     "state": "supercode/RoastCode",
-     "edge": "supercode/RoastCode/edge[3]",
-     "step": {
-      "op": "child",
-      "state": "supercode/RoastCode",
-      "marker": "RoastDegraded"
-     }
-    },
-    {
-     "state": "supercode/FixDecision",
-     "edge": "supercode/FixDecision/edge[1]",
+     "state": "supercode/VerifySuite",
+     "edge": "supercode/VerifySuite/edge[3]",
      "stub": true,
      "world": "needs-stub"
+    },
+    {
+     "state": "supercode/VerifyRecoverPrep",
+     "edge": "supercode/VerifyRecoverPrep/edge[1]",
+     "stub": true,
+     "world": "needs-stub",
+     "step": {
+      "op": "compute",
+      "state": "supercode/VerifyRecoverPrep",
+      "partial": true
+     }
     }
    ],
    "targetEdges": [
-    "supercode/StepBack/edge[0]",
-    "supercode/StepBack/edge[1]",
-    "supercode/StepBack/edge[2]",
-    "supercode/StepBack/edge[3]",
-    "supercode/StepBack/edge[4]"
+    "supercode/VerifyRecover/edge[0]",
+    "supercode/VerifyRecover/edge[1]",
+    "supercode/VerifyRecover/edge[2]",
+    "supercode/VerifyRecover/edge[3]"
    ]
   }
  ]

@@ -8,26 +8,54 @@ user experience and observable polish** (leaving internal code quality, concurre
 architecture review to `CodeRoast` next), identify concrete observable end-product defects,
 and return your structured verdict matching the Output Contract.
 
-{{#if FORKED}}
 {{#if present PRIOR_POLISH_SUMMARY}}
-## Forked post-polish verification (delta mode)
+## Independent post-polish verification
 
-Your conversation history comes from the `ProductPolish` pass that just landed its commit onto
-the integration branch, so the specification, goal/NFRs, Round 1 defects, and the exact files
-changed during polish are already in your history.
+You are running in a **fresh, independent verifier context** (separate from the `ProductPolish`
+author) to verify that every Round 1 defect was genuinely resolved on {{BRANCH}} in {{WORKTREE}}
+and that no end-to-end user workflow regressed.
 
-- **Role switch (independent verifier):** You are no longer the polish author — you are now an
-  **independent, adversarial end-product verifier** (read-only). Do **not** assume any polish
-  change worked based on code edits or unit tests in history; directly rebuild and exercise the
-  merged product end-to-end as a real human user to confirm every Round 1 defect is genuinely
-  resolved and no regression was introduced.
-- **Worktree switch:** The disposable polish worktree used in earlier history has been merged
-  and removed (`ENOENT`). Run every build, check, and command against the integration worktree
-  {{WORKTREE}} (on branch {{BRANCH}}, spec {{SPEC_PATH}}), writing all temporary build outputs
-  and runtime captures into {{SCRATCH}}.
-- **Do not re-read the entire specification or repeat unaffected walkthrough checks** when
-  already covered cleanly. Focus on rebuilding into {{SCRATCH}} and verifying every Round 1
-  defect plus directly affected user flows.
+- Do **not** trust `PRIOR_POLISH_SUMMARY` on faith: verify the merged product directly in
+  {{WORKTREE}} (putting all temporary build binaries and runtime captures in {{SCRATCH}}).
+- When `SCENARIO_REPLAY_RESULTS` is present below, treat its exit codes and output matches as
+  deterministic machine facts already executed against current `HEAD` in {{WORKTREE}}: treat any
+  `FAIL` replay as an unfixed defect or regression, and focus your interactive checks on
+  verifying the Round 1 defects, UX/visual polish, and any flows not covered by deterministic
+  replay.
+
+## Context
+
+- Round: {{ROUND}}
+- Critique mode: {{CRITIQUE_MODE}}
+- Worktree: {{WORKTREE}}
+- Integration branch: {{BRANCH}}
+- Specification: {{SPEC_PATH}}
+
+### Goal and quality bar
+
+{{GOAL}}
+
+{{#if present NFR}}
+### Non-functional requirements
+
+{{NFR}}
+{{/if}}
+
+{{#if present REQUIREMENT_CHECKLIST}}
+### Requirement checklist
+
+{{REQUIREMENT_CHECKLIST}}
+{{/if}}
+
+{{#if present BUILD_COMMAND}}
+### Build command
+
+{{BUILD_COMMAND}}
+{{/if}}
+
+### Suite command
+
+{{SUITE_COMMAND}}
 
 {{#if present PRIOR_SUMMARY}}
 ### Round 1 critique summary
@@ -44,46 +72,11 @@ changed during polish are already in your history.
 ### Latest polish summary
 
 {{PRIOR_POLISH_SUMMARY}}
-{{else}}
-## Context
 
-- Round: {{ROUND}}
-- Critique mode: {{CRITIQUE_MODE}}
-- Worktree: {{WORKTREE}}
-- Integration branch: {{BRANCH}}
-- Specification: {{SPEC_PATH}}
+{{#if present SCENARIO_REPLAY_RESULTS}}
+### Deterministic scenario replay at current HEAD
 
-### Goal and quality bar
-
-{{GOAL}}
-
-{{#if present NFR}}
-### Non-functional requirements
-
-{{NFR}}
-{{/if}}
-
-{{#if present BUILD_COMMAND}}
-### Build command
-
-{{BUILD_COMMAND}}
-{{/if}}
-
-### Suite command
-
-{{SUITE_COMMAND}}
-
-{{#if present PRIOR_SUMMARY}}
-### Prior critique summary
-
-{{PRIOR_SUMMARY}}
-{{/if}}
-
-{{#if present PRIOR_DEFECTS}}
-### Prior critique defects
-
-{{PRIOR_DEFECTS}}
-{{/if}}
+{{SCENARIO_REPLAY_RESULTS}}
 {{/if}}
 {{else}}
 ## Context
@@ -102,6 +95,12 @@ changed during polish are already in your history.
 ### Non-functional requirements
 
 {{NFR}}
+{{/if}}
+
+{{#if present REQUIREMENT_CHECKLIST}}
+### Requirement checklist
+
+{{REQUIREMENT_CHECKLIST}}
 {{/if}}
 
 {{#if present BUILD_COMMAND}}
@@ -126,10 +125,10 @@ changed during polish are already in your history.
 {{PRIOR_DEFECTS}}
 {{/if}}
 
-{{#if present PRIOR_POLISH_SUMMARY}}
-### Latest polish summary
+{{#if present SCENARIO_REPLAY_RESULTS}}
+### Deterministic scenario replay at current HEAD
 
-{{PRIOR_POLISH_SUMMARY}}
+{{SCENARIO_REPLAY_RESULTS}}
 {{/if}}
 {{/if}}
 
@@ -203,6 +202,12 @@ human-visible artifacts into {{SCRATCH}} and critique those captured artifacts d
      prior round.
    - Do NOT spend this step auditing internal code structure, concurrency, or unit tests —
      code review (`CodeRoast`) handles internal code quality next.
+   - Walk every item in `REQUIREMENT_CHECKLIST` (when provided, alongside `GOAL` and `NFR`)
+     and directly exercise the built artifact end-to-end against each item. Report any
+     missing, broken, or stubbed requirement as a `Blocking` defect (`verdict: "revise"`). If
+     a requirement genuinely cannot be directly verified end-to-end in this workspace (for
+     example an unavailable external service or hardware dependency), record that requirement
+     in `unverifiedRequirements` rather than assuming it passed.
 3. **Classify findings honestly and concretely:**
    - `Blocking`: broken core requirement, crash, wrong result, placeholder/stub behavior,
      or unusable workflow.
@@ -211,13 +216,21 @@ human-visible artifacts into {{SCRATCH}} and critique those captured artifacts d
    - `Nit`: minor polish item that does not warrant another revision round on its own.
    - For every defect, report what you concretely `observed`, what is `expected`, and
      actionable `fixGuidance` (plus repo-relative `paths` when known).
-4. **Decide your verdict:**
+4. **Record replayable `scenarios` and decide your verdict:**
+   - For every scriptable CLI, API, or library end-to-end check you executed (both passing
+     workflows to guard against later regression and failing commands reproducing reported
+     defects), record an entry in `scenarios` (`S1`, `S2`, ...) with a self-contained `command`
+     runnable from {{WORKTREE}} root (using `CRITIQUE_SCRATCH` for temporary files so
+     {{WORKTREE}} stays clean and stopping any spawned processes), `expectedExit`, optional
+     `expectedOutput` substring, observed `status` (`"pass"` or `"fail"`), and `observed`
+     summary. The workflow persists and deterministically replays these scenarios after polish
+     and at final branch tip.
    - Return `"revise"` with a non-empty `defects` list whenever any `Blocking` or
      `Should-fix` defect exists.
    - Return `"pass"` only when you have directly exercised the built artifact end-to-end
      and verified that it satisfies GOAL and its quality bar with no `Blocking` or
-     `Should-fix` defects. Your `summary` MUST cite the concrete end-to-end checks you
-     actually executed and their observed results.
+     `Should-fix` defects (and no `"fail"` entry in `scenarios`). Your `summary` MUST cite the
+     concrete end-to-end checks you actually executed and their observed results.
 {{#if MODEL_CLASS is compact}}
 
 ### Compact-model critique checklist

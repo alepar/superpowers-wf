@@ -420,6 +420,10 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
 								t.Fatalf("submit DesignTrim: %v", err)
 							}
+						case in.State == "SpecOracle":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
+								t.Fatalf("submit SpecOracle: %v", err)
+							}
 						case strings.HasSuffix(in.State, "TaskWorker"):
 							wt := filepath.Join(repo, in.Inputs["WORKTREE"])
 							commitSeq++
@@ -776,6 +780,10 @@ func TestTaskWorkerConflictStopsDownstreamAndPreservesAssessment(t *testing.T) {
 					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
 						t.Fatalf("submit DesignTrim: %v", err)
 					}
+				case in.State == "SpecOracle":
+					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
+						t.Fatalf("submit SpecOracle: %v", err)
+					}
 				case strings.HasSuffix(in.State, "TaskWorker"):
 					taskID := strings.TrimSpace(in.Inputs["TASK_ID"])
 					offeredWorkers = append(offeredWorkers, taskID)
@@ -1062,6 +1070,10 @@ func TestTaskWorkerAndRebaseFixUseTaskWorkdirWhileLandAndBuildUseIntegrationTree
 				case in.State == "DesignTrim":
 					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: passThroughDesignTrimInputs(t, pf.Inputs)}); err != nil {
 						t.Fatalf("submit DesignTrim: %v", err)
+					}
+				case in.State == "SpecOracle":
+					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: passThroughSpecOracleInputs(t, in.Workspace, pf.Inputs)}); err != nil {
+						t.Fatalf("submit SpecOracle: %v", err)
 					}
 				case strings.HasSuffix(in.State, "TaskWorker"):
 					taskID := strings.TrimSpace(pf.Inputs["TASK_ID"])
@@ -1470,6 +1482,9 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 			case in.State == "DesignTrim":
 				checkNFR("DesignTrim")
 				out = passThroughDesignTrimInputs(t, pf.Inputs)
+			case in.State == "SpecOracle":
+				checkNFR("SpecOracle")
+				out = passThroughSpecOracleInputs(t, in.Workspace, pf.Inputs)
 			case strings.HasSuffix(in.State, "RoastScoutRun"):
 				checkNFR("Scout")
 				if !scoutSent {
@@ -1677,6 +1692,10 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 						case in.State == "DesignTrim":
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
 								t.Fatalf("submit DesignTrim: %v", err)
+							}
+						case in.State == "SpecOracle":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
+								t.Fatalf("submit SpecOracle: %v", err)
 							}
 						case strings.HasSuffix(in.State, "TaskWorker"):
 							if finalScouts > 0 && strings.HasPrefix(in.Inputs["TASK_ID"], "fix-") {
@@ -2000,6 +2019,10 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 				case in.State == "DesignTrim":
 					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
 						t.Fatalf("submit DesignTrim: %v", err)
+					}
+				case in.State == "SpecOracle":
+					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
+						t.Fatalf("submit SpecOracle: %v", err)
 					}
 				case strings.HasSuffix(in.State, "TaskWorker"):
 					taskID := in.Inputs["TASK_ID"]
@@ -2357,6 +2380,10 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
 								t.Fatalf("submit DesignTrim: %v", err)
 							}
+						case in.State == "SpecOracle":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
+								t.Fatalf("submit SpecOracle: %v", err)
+							}
 						case strings.HasSuffix(in.State, "TaskWorker"):
 							sawTaskWorker = true
 							wt := filepath.Join(repo, in.Inputs["WORKTREE"])
@@ -2667,6 +2694,10 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
 									t.Fatalf("submit DesignTrim: %v", err)
 								}
+							case in.State == "SpecOracle":
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
+									t.Fatalf("submit SpecOracle: %v", err)
+								}
 							case in.State == "DesignRefine":
 								refineCount++
 								out := json.RawMessage(`{"specPath":"docs/superpowers/specs/dgate/design.md","summary":"revised","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
@@ -2898,6 +2929,10 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 							case in.State == "DesignTrim":
 								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
 									t.Fatalf("submit DesignTrim: %v", err)
+								}
+							case in.State == "SpecOracle":
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
+									t.Fatalf("submit SpecOracle: %v", err)
 								}
 							case in.State == "DesignRefine":
 								refineVisits++

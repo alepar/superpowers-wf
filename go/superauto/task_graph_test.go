@@ -299,7 +299,7 @@ func runLandSubWithHandlers(t *testing.T, repo, intTree, taskTree, branch, taskH
 			}},
 		}, nil
 	}).
-		Template("land-task", landTaskChild()).
+		Template("land-task", landTaskChild().Def()).
 		Bounds(wf.GraphBounds{MaxNodes: 4, MaxDepth: 2, MaxExpandRounds: 2}).
 		OnSiblingFailure(wf.ContinueSiblings)
 	done := wf.NewTerminal[Done](d, wf.Success)
@@ -505,8 +505,8 @@ func TestLandTaskInfraErrorGateRetryPreservesDownstreamNodes(t *testing.T) {
 			},
 		}, "demo", intTree, intBranch, baseSHA, "true", ""), nil
 	}).
-		Template("task-worker", taskWorkerChild()).
-		Template("land-task", landTaskChild()).
+		Template("task-worker", taskWorkerChild().Def()).
+		Template("land-task", landTaskChild().Def()).
 		Bounds(wf.GraphBounds{MaxNodes: 8, MaxDepth: 4, MaxExpandRounds: 4}).
 		OnSiblingFailure(wf.ContinueSiblings).
 		OnNodeSettled(onTaskNodeSettled)
@@ -906,6 +906,10 @@ func TestTaskGraphEnforcesParallelParam(t *testing.T) {
 						case in.State == "DesignTrim":
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)}); err != nil {
 								t.Fatalf("submit DesignTrim: %v", err)
+							}
+						case in.State == "SpecOracle":
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
+								t.Fatalf("submit SpecOracle: %v", err)
 							}
 						case in.State == "SpecExplore":
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)}); err != nil {

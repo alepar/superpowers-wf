@@ -58,7 +58,9 @@ commit on {{BRANCH}}, and return your result matching the Output Contract.
 2. Fix every `Blocking` and `Should-fix` defect thoroughly — fix root causes, replace any
    placeholder/stub behavior with real implementation that meets GOAL's quality bar, and
    address `Nit` items where straightforward.
-3. Add or update automated tests covering the fixed behavior and edge cases.
+3. Add or update automated tests covering the fixed behavior and edge cases, promoting any
+   reproducible defect scenarios from the critique into permanent repository tests where
+   appropriate.
 4. Run the build command (when provided) and the test suite above, AND
    re-exercise the built artifact end-to-end (using {{SCRATCH}} for any temporary outputs)
    to confirm the reported defects are genuinely resolved.

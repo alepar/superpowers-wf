@@ -244,22 +244,24 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		t.Fatalf("parse problems: %v", probs)
 	}
 	schema := prompttmpl.Schema{Inputs: map[string]prompttmpl.Field{
-		"ROUND":                {Type: &prompttmpl.Type{Kind: prompttmpl.Label}},
-		"CRITIQUE_MODE":        {Type: &prompttmpl.Type{Kind: prompttmpl.Enum, Values: []string{"quick", "standard", "deep"}}},
-		"GOAL":                 {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}},
-		"NFR":                  {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
-		"WORKTREE":             {Type: &prompttmpl.Type{Kind: prompttmpl.Path}},
-		"BRANCH":               {Type: &prompttmpl.Type{Kind: prompttmpl.Branch}},
-		"SPEC_PATH":            {Type: &prompttmpl.Type{Kind: prompttmpl.Path}},
-		"SUITE_COMMAND":        {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}},
-		"BUILD_COMMAND":        {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
-		"PRIOR_SUMMARY":        {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
-		"PRIOR_DEFECTS":        {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
-		"PRIOR_POLISH_SUMMARY": {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
-		"lastRefusal":          {Type: &prompttmpl.Type{Kind: prompttmpl.List, Elem: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}}, Optional: true},
-		"MODEL_CLASS":          {Type: &prompttmpl.Type{Kind: prompttmpl.Enum, Values: []string{"compact", "standard"}}},
-		"FORKED":               {Type: &prompttmpl.Type{Kind: prompttmpl.Flag}},
-		"SCRATCH":              {Type: &prompttmpl.Type{Kind: prompttmpl.Path}},
+		"ROUND":                   {Type: &prompttmpl.Type{Kind: prompttmpl.Label}},
+		"CRITIQUE_MODE":           {Type: &prompttmpl.Type{Kind: prompttmpl.Enum, Values: []string{"quick", "standard", "deep"}}},
+		"GOAL":                    {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}},
+		"NFR":                     {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
+		"REQUIREMENT_CHECKLIST":   {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
+		"WORKTREE":                {Type: &prompttmpl.Type{Kind: prompttmpl.Path}},
+		"BRANCH":                  {Type: &prompttmpl.Type{Kind: prompttmpl.Branch}},
+		"SPEC_PATH":               {Type: &prompttmpl.Type{Kind: prompttmpl.Path}},
+		"SUITE_COMMAND":           {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}},
+		"BUILD_COMMAND":           {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
+		"PRIOR_SUMMARY":           {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
+		"PRIOR_DEFECTS":           {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
+		"PRIOR_POLISH_SUMMARY":    {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
+		"SCENARIO_REPLAY_RESULTS": {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
+		"lastRefusal":             {Type: &prompttmpl.Type{Kind: prompttmpl.List, Elem: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}}, Optional: true},
+		"MODEL_CLASS":             {Type: &prompttmpl.Type{Kind: prompttmpl.Enum, Values: []string{"compact", "standard"}}},
+		"FORKED":                  {Type: &prompttmpl.Type{Kind: prompttmpl.Flag}},
+		"SCRATCH":                 {Type: &prompttmpl.Type{Kind: prompttmpl.Path}},
 	}}
 	prog, probs := set.Check(prompttmpl.Entry{File: "super-code/product-critique-prompt.tmpl.md"}, schema)
 	if len(probs) > 0 {
@@ -318,8 +320,8 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		r1Retry.WriteString(p.Text)
 	}
 	r1Text := r1Retry.String()
-	if strings.Contains(r1Text, "Forked post-polish verification") || strings.Contains(r1Text, "already contains your Round 1") {
-		t.Errorf("Round-1 retry-fork (FORKED=true, no PRIOR_POLISH_SUMMARY) falsely entered post-polish delta mode:\n%s", r1Text)
+	if strings.Contains(r1Text, "Independent post-polish verification") || strings.Contains(r1Text, "Round 1 defects to verify") {
+		t.Errorf("Round-1 retry-fork (FORKED=true, no PRIOR_POLISH_SUMMARY) falsely entered post-polish verification mode:\n%s", r1Text)
 	}
 	for _, want := range []string{"## Context", "- Round: `1`", "### Goal and quality bar", "Build a CLI", "Mode: standard (blinded first-time user walkthrough)"} {
 		if !strings.Contains(r1Text, want) {
@@ -327,25 +329,26 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		}
 	}
 
-	// Post-polish Round 2 (FORKED=true + PRIOR_POLISH_SUMMARY present) enters delta mode
-	// with explicit role-switch (independent verifier from ProductPolish) and worktree-switch guidance.
+	// Post-polish Round 2 (fresh non-author verifier with PRIOR_POLISH_SUMMARY + SCENARIO_REPLAY_RESULTS)
+	// renders independent verifier framing and deterministic scenario replay results.
 	r2DeltaRes, err := prog.Render(map[string]json.RawMessage{
-		"ROUND":                json.RawMessage(`"2"`),
-		"CRITIQUE_MODE":        json.RawMessage(`"standard"`),
-		"GOAL":                 json.RawMessage(`"Build a CLI"`),
-		"WORKTREE":             json.RawMessage(`".worktrees/super-auto/demo"`),
-		"BRANCH":               json.RawMessage(`"super-auto/demo"`),
-		"SPEC_PATH":            json.RawMessage(`"docs/spec.md"`),
-		"SUITE_COMMAND":        json.RawMessage(`"go test ./..."`),
-		"PRIOR_SUMMARY":        json.RawMessage(`"Round 1 found bad exit code"`),
-		"PRIOR_DEFECTS":        json.RawMessage(`"1. [Blocking] exit code 0 on invalid flag"`),
-		"PRIOR_POLISH_SUMMARY": json.RawMessage(`"Fixed CLI exit code on invalid flag"`),
-		"MODEL_CLASS":          json.RawMessage(`"standard"`),
-		"FORKED":               json.RawMessage(`true`),
-		"SCRATCH":              json.RawMessage(`"/tmp/scratch"`),
+		"ROUND":                   json.RawMessage(`"2"`),
+		"CRITIQUE_MODE":           json.RawMessage(`"standard"`),
+		"GOAL":                    json.RawMessage(`"Build a CLI"`),
+		"WORKTREE":                json.RawMessage(`".worktrees/super-auto/demo"`),
+		"BRANCH":                  json.RawMessage(`"super-auto/demo"`),
+		"SPEC_PATH":               json.RawMessage(`"docs/spec.md"`),
+		"SUITE_COMMAND":           json.RawMessage(`"go test ./..."`),
+		"PRIOR_SUMMARY":           json.RawMessage(`"Round 1 found bad exit code"`),
+		"PRIOR_DEFECTS":           json.RawMessage(`"1. [Blocking] exit code 0 on invalid flag"`),
+		"PRIOR_POLISH_SUMMARY":    json.RawMessage(`"Fixed CLI exit code on invalid flag"`),
+		"SCENARIO_REPLAY_RESULTS": json.RawMessage(`"- [S1] PASS (exit 0)"`),
+		"MODEL_CLASS":             json.RawMessage(`"standard"`),
+		"FORKED":                  json.RawMessage(`false`),
+		"SCRATCH":                 json.RawMessage(`"/tmp/scratch"`),
 	}, prompttmpl.Target{})
 	if err != nil {
-		t.Fatalf("render Round-2 post-polish fork: %v", err)
+		t.Fatalf("render Round-2 post-polish verification: %v", err)
 	}
 	var r2Delta strings.Builder
 	for _, p := range r2DeltaRes.Parts {
@@ -353,14 +356,14 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 	}
 	r2Text := r2Delta.String()
 	for _, want := range []string{
-		"Forked post-polish verification (delta mode)",
-		"Role switch (independent verifier):",
-		"Worktree switch:",
+		"## Independent post-polish verification",
+		"fresh, independent verifier context",
 		"1. [Blocking] exit code 0 on invalid flag",
 		"Fixed CLI exit code on invalid flag",
+		"- [S1] PASS (exit 0)",
 	} {
 		if !strings.Contains(r2Text, want) {
-			t.Errorf("Round-2 post-polish fork missing %q", want)
+			t.Errorf("Round-2 post-polish verification missing %q", want)
 		}
 	}
 }

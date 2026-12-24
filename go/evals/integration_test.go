@@ -119,6 +119,8 @@ func TestEveryDeclaredParamReachesAnInstructionOrClosure(t *testing.T) {
 		"ResearchCapParam":           superauto.ResearchCapParam,
 		"SpikeCapParam":              superauto.SpikeCapParam,
 		"ProductCritiqueParam":       superauto.ProductCritiqueParam,
+		"SpecOracleParam":            superauto.SpecOracleParam,
+		"BaselineSuiteParam":         superauto.BaselineSuiteParam,
 	}
 	bound := regexp.MustCompile(`(\w+)\s*:?=\s*\w+\.Param\(([^)]+)\)`)
 	varOf := map[string]string{} // param name -> Go variable, when bound

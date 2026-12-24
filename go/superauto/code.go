@@ -37,33 +37,53 @@ type TaskWorkerInput struct {
 	BuildCommand      string         `json:"buildCommand"`
 	// ResearchDossier is the spec-relative research dossier a task worker may
 	// read (set for design-research runs and standalone super-code runs).
-	ResearchDossier string `json:"researchDossier,omitempty"`
+	ResearchDossier       string   `json:"researchDossier,omitempty"`
+	IsContractTask        bool     `json:"isContractTask,omitempty"`
+	OracleVisibleDir      string   `json:"oracleVisibleDir,omitempty"`
+	OracleVisibleManifest string   `json:"oracleVisibleManifest,omitempty"`
+	AssignedFindingIDs    []string `json:"assignedFindingIds,omitempty"`
 }
 
 // TaskPrepareOut preserves eval.py's TaskPrepare contract (Output.integrationBranch)
 // and provides clean relative paths for TaskWorker.
 type TaskPrepareOut struct {
-	TaskID            string `json:"taskId"`
-	Worktree          string `json:"worktree" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
-	Workdir           string `json:"workdir" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
-	Branch            string `json:"branch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
-	IntegrationBranch string `json:"integrationBranch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
-	BaseSHA           string `json:"baseSha" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
-	SpecPath          string `json:"specPath"`
-	Title             string `json:"title,omitempty"`
-	Goal              string `json:"goal,omitempty"`
-	PathsText         string `json:"pathsText,omitempty"`
-	FindingsSummary   string `json:"findingsSummary,omitempty"`
-	StepBackGuidance  string `json:"stepBackGuidance,omitempty"`
-	SuiteCommand      string `json:"suiteCommand"`
-	BuildCommand      string `json:"buildCommand"`
-	ResearchDossier   string `json:"researchDossier,omitempty"`
+	TaskID                string `json:"taskId"`
+	Worktree              string `json:"worktree" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
+	Workdir               string `json:"workdir" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
+	Branch                string `json:"branch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+	IntegrationBranch     string `json:"integrationBranch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
+	BaseSHA               string `json:"baseSha" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
+	SpecPath              string `json:"specPath"`
+	Title                 string `json:"title,omitempty"`
+	Goal                  string `json:"goal,omitempty"`
+	PathsText             string `json:"pathsText,omitempty"`
+	FindingsSummary       string `json:"findingsSummary,omitempty"`
+	StepBackGuidance      string `json:"stepBackGuidance,omitempty"`
+	SuiteCommand          string `json:"suiteCommand"`
+	BuildCommand          string `json:"buildCommand"`
+	ResearchDossier       string `json:"researchDossier,omitempty"`
+	OracleVisibleDir      string `json:"oracleVisibleDir,omitempty"`
+	OracleVisibleManifest string `json:"oracleVisibleManifest,omitempty"`
+}
+
+// DeclinedFinding records one confirmed finding a fix worker declined instead of fixing.
+type DeclinedFinding struct {
+	FindingID string `json:"findingId" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"64" description:"Finding ID (for example F1 or O1) from FINDINGS_SUMMARY declined as invalid or wontfix."`
+	Reason    string `json:"reason" maxlen:"1500" description:"Concrete technical justification citing code, spec, or test output for declining this finding."`
+}
+
+// DeclinedFindingRecord pairs a fix task ID with one declined finding and its reason.
+type DeclinedFindingRecord struct {
+	TaskID    string `json:"taskId"`
+	FindingID string `json:"findingId"`
+	Reason    string `json:"reason"`
 }
 
 type TaskWorkerOutput struct {
 	Head                string               `json:"head" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$|^$" description:"Full lowercase commit SHA on your task branch; empty only when requirementConflict is set."`
 	TestsPassed         bool                 `json:"testsPassed" description:"True only when the suite (and build command if configured) passed at head."`
 	Summary             string               `json:"summary" maxlen:"4000" description:"Concise summary of implemented changes and verification."`
+	DeclinedFindings    []DeclinedFinding    `json:"declinedFindings,omitempty" description:"Optional (fix mode only): confirmed findings you declined instead of fixing; each declined finding is routed to an independent judge re-check."`
 	RequirementConflict *RequirementConflict `json:"requirementConflict,omitempty" description:"Set only when an irreducible requirement contradiction blocks completion."`
 }
 
@@ -85,7 +105,9 @@ type TaskWorkerResult struct {
 	IntegrationBranch   string               `json:"integrationBranch,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	SuiteCommand        string               `json:"suiteCommand,omitempty"`
 	BuildCommand        string               `json:"buildCommand"`
+	IsContractTask      bool                 `json:"isContractTask,omitempty"`
 	Summary             string               `json:"summary,omitempty"`
+	DeclinedFindings    []DeclinedFinding    `json:"declinedFindings,omitempty"`
 	RequirementConflict *RequirementConflict `json:"requirementConflict,omitempty"`
 }
 
@@ -98,12 +120,14 @@ type LandTaskInput struct {
 	IntegrationBranch string `json:"integrationBranch" pattern:"^[A-Za-z0-9][A-Za-z0-9._/-]*$"`
 	SuiteCommand      string `json:"suiteCommand"`
 	BuildCommand      string `json:"buildCommand"`
+	IsContractTask    bool   `json:"isContractTask,omitempty"`
 }
 
 type landState struct {
-	Attempt         int    `json:"attempt"`
-	CurrentHead     string `json:"currentHead" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
-	IntegrationHead string `json:"integrationHead" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
+	Attempt           int    `json:"attempt"`
+	CurrentHead       string `json:"currentHead" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
+	IntegrationHead   string `json:"integrationHead" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
+	EffectiveBuildCmd string `json:"effectiveBuildCmd"`
 }
 
 type landResetOut struct {
@@ -135,10 +159,11 @@ type RebaseFixOutput struct {
 }
 
 type LandTaskResult struct {
-	TaskID string `json:"taskId"`
-	Landed bool   `json:"landed"`
-	Head   string `json:"head,omitempty"`
-	Reason string `json:"reason,omitempty"`
+	TaskID        string `json:"taskId"`
+	Landed        bool   `json:"landed"`
+	Head          string `json:"head,omitempty"`
+	BuildVerified bool   `json:"buildVerified,omitempty"`
+	Reason        string `json:"reason,omitempty"`
 }
 
 func sanitizeTaskSlug(id string) string {
@@ -163,11 +188,23 @@ func withTaskWorkerFork(name string, upstream wf.State) taskWorkerOption {
 	return taskWorkerOption{name: name, forkUpstream: upstream}
 }
 
+type (
+	TaskWorkerDone     struct{}
+	TaskWorkerConflict struct{}
+	TaskWorkerFailed   struct{}
+)
+
+type (
+	Landed      struct{}
+	LandFailed  struct{}
+	LandBlocked struct{}
+)
+
 // taskWorkerChild builds the "task-worker" (or "task-worker-forked") SpawnGraph template:
 // TaskPrepare (Compute) -> TaskWorker (Agent, TierStandard) -> bounded
 // TaskRecover (Agent, TierStrong, max 1 visit) on worker failure/block.
 // Only TaskWorker carries wf.ForkFrom when configured; TaskRecover is never forked.
-func taskWorkerChild(opts ...taskWorkerOption) *wf.Def {
+func taskWorkerChild(opts ...taskWorkerOption) wf.Child[TaskWorkerInput, TaskWorkerResult] {
 	defName := "task-worker"
 	var forkUpstream wf.State
 	for _, opt := range opts {
@@ -179,13 +216,10 @@ func taskWorkerChild(opts ...taskWorkerOption) *wf.Def {
 		}
 	}
 	type (
-		TaskPrepare        struct{}
-		TaskWorker         struct{}
-		TaskRecoverPrep    struct{}
-		TaskRecover        struct{}
-		TaskWorkerDone     struct{}
-		TaskWorkerConflict struct{}
-		TaskWorkerFailed   struct{}
+		TaskPrepare     struct{}
+		TaskWorker      struct{}
+		TaskRecoverPrep struct{}
+		TaskRecover     struct{}
 	)
 	d := wf.New(defName)
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
@@ -204,21 +238,23 @@ func taskWorkerChild(opts ...taskWorkerOption) *wf.Def {
 		branch := "super-auto/" + in.Slug + "-task-" + taskSlug
 		specPath := path.Join(wt, strings.TrimPrefix(in.SpecPath, "./"))
 		return TaskPrepareOut{
-			TaskID:            in.TaskID,
-			Worktree:          wt,
-			Workdir:           wt,
-			Branch:            branch,
-			IntegrationBranch: in.IntegrationBranch,
-			BaseSHA:           baseSHA,
-			SpecPath:          specPath,
-			Title:             in.Title,
-			Goal:              in.Goal,
-			PathsText:         strings.Join(in.Paths, "\n"),
-			FindingsSummary:   in.FindingsSummary,
-			StepBackGuidance:  in.StepBackGuidance,
-			SuiteCommand:      in.SuiteCommand,
-			BuildCommand:      in.BuildCommand,
-			ResearchDossier:   researchDossierInWorktree(wt, in.ResearchDossier),
+			TaskID:                in.TaskID,
+			Worktree:              wt,
+			Workdir:               wt,
+			Branch:                branch,
+			IntegrationBranch:     in.IntegrationBranch,
+			BaseSHA:               baseSHA,
+			SpecPath:              specPath,
+			Title:                 in.Title,
+			Goal:                  in.Goal,
+			PathsText:             strings.Join(in.Paths, "\n"),
+			FindingsSummary:       in.FindingsSummary,
+			StepBackGuidance:      in.StepBackGuidance,
+			SuiteCommand:          in.SuiteCommand,
+			BuildCommand:          in.BuildCommand,
+			ResearchDossier:       researchDossierInWorktree(wt, in.ResearchDossier),
+			OracleVisibleDir:      in.OracleVisibleDir,
+			OracleVisibleManifest: in.OracleVisibleManifest,
 		}, nil
 	}).Observes(tipObs)
 
@@ -255,7 +291,7 @@ func taskWorkerChild(opts ...taskWorkerOption) *wf.Def {
 		TaskWorkerOutput{Head: exampleSHA, TestsPassed: true, Summary: "ok"},
 		TaskWorkerOutput{Head: "short", TestsPassed: true, Summary: "ok"},
 	)
-	outputCheck := wf.Checkf("task-worker-output", func(o TaskWorkerOutput, _ wf.Ctx) error {
+	outputCheck := wf.Checkf("task-worker-output", func(o TaskWorkerOutput, c wf.Ctx) error {
 		if o.RequirementConflict != nil {
 			return o.RequirementConflict.check()
 		}
@@ -264,6 +300,40 @@ func taskWorkerChild(opts ...taskWorkerOption) *wf.Def {
 		}
 		if !o.TestsPassed {
 			return fmt.Errorf("testsPassed must be true unless requirementConflict is set")
+		}
+		var assignedSet map[string]bool
+		var assignedList []string
+		if c != nil {
+			in := wf.InputOf[TaskWorkerInput](c)
+			if len(o.DeclinedFindings) > 0 && in.Mode != WorkerModeFix {
+				return fmt.Errorf("declinedFindings is only valid in fix mode")
+			}
+			if in.Mode == WorkerModeFix && len(in.AssignedFindingIDs) > 0 {
+				assignedSet = make(map[string]bool, len(in.AssignedFindingIDs))
+				for _, id := range in.AssignedFindingIDs {
+					if trimmed := strings.TrimSpace(id); trimmed != "" {
+						assignedSet[trimmed] = true
+						assignedList = append(assignedList, trimmed)
+					}
+				}
+			}
+		}
+		seenDeclined := make(map[string]bool, len(o.DeclinedFindings))
+		for i, df := range o.DeclinedFindings {
+			fid := strings.TrimSpace(df.FindingID)
+			if fid == "" {
+				return fmt.Errorf("declinedFindings[%d]: findingId is required", i)
+			}
+			if assignedSet != nil && !assignedSet[fid] {
+				return fmt.Errorf("declinedFindings[%d]: findingId %q is not assigned to this fix task (assigned: %s)", i, fid, strings.Join(assignedList, ", "))
+			}
+			if strings.TrimSpace(df.Reason) == "" {
+				return fmt.Errorf("declinedFindings[%d] (%s): reason is required", i, fid)
+			}
+			if seenDeclined[fid] {
+				return fmt.Errorf("declinedFindings: duplicate findingId %q", fid)
+			}
+			seenDeclined[fid] = true
 		}
 		return nil
 	}).
@@ -289,6 +359,8 @@ func taskWorkerChild(opts ...taskWorkerOption) *wf.Def {
 			wf.Untrusted("SUITE_COMMAND", wf.OutField(prepare, "suiteCommand")),
 			wf.OptionalInput(wf.Untrusted("BUILD_COMMAND", wf.OutField(prepare, "buildCommand"))),
 			wf.OptionalInput(wf.Untrusted("RESEARCH_DOSSIER_PATH", wf.OutField(prepare, "researchDossier"))),
+			wf.OptionalInput(wf.Untrusted("ORACLE_VISIBLE_DIR", wf.OutField(prepare, "oracleVisibleDir"))),
+			wf.OptionalInput(wf.Untrusted("ORACLE_VISIBLE_MANIFEST", wf.OutField(prepare, "oracleVisibleManifest"))),
 			wf.ModelClass(),
 			wf.Forked(),
 		),
@@ -328,6 +400,8 @@ func taskWorkerChild(opts ...taskWorkerOption) *wf.Def {
 			wf.Untrusted("SUITE_COMMAND", wf.OutField(prepare, "suiteCommand")),
 			wf.OptionalInput(wf.Untrusted("BUILD_COMMAND", wf.OutField(prepare, "buildCommand"))),
 			wf.OptionalInput(wf.Untrusted("RESEARCH_DOSSIER_PATH", wf.OutField(prepare, "researchDossier"))),
+			wf.OptionalInput(wf.Untrusted("ORACLE_VISIBLE_DIR", wf.OutField(prepare, "oracleVisibleDir"))),
+			wf.OptionalInput(wf.Untrusted("ORACLE_VISIBLE_MANIFEST", wf.OutField(prepare, "oracleVisibleManifest"))),
 			wf.Untrusted("FAILURE_CONTEXT", wf.OutField(recoverPrep, "failureContext")),
 			wf.LastRefusal(),
 			wf.ModelClass(),
@@ -367,7 +441,9 @@ func taskWorkerChild(opts ...taskWorkerOption) *wf.Def {
 			IntegrationBranch: in.IntegrationBranch,
 			SuiteCommand:      in.SuiteCommand,
 			BuildCommand:      in.BuildCommand,
+			IsContractTask:    in.IsContractTask,
 			Summary:           out.Summary,
+			DeclinedFindings:  out.DeclinedFindings,
 		}
 	})
 	wf.Yield(tConflict, func(c wf.Ctx) TaskWorkerResult {
@@ -385,10 +461,10 @@ func taskWorkerChild(opts ...taskWorkerOption) *wf.Def {
 	})
 	wf.Yield(failed, func(c wf.Ctx) TaskWorkerResult {
 		in := wf.InputOf[TaskWorkerInput](c)
-		return TaskWorkerResult{TaskID: in.TaskID, Status: TaskWorkerFailedStatus}
+		return TaskWorkerResult{TaskID: in.TaskID, Status: TaskWorkerFailedStatus, IsContractTask: in.IsContractTask}
 	})
 
-	return wf.Typed[TaskWorkerInput, TaskWorkerResult](d).Def()
+	return wf.Typed[TaskWorkerInput, TaskWorkerResult](d)
 }
 
 const (
@@ -396,6 +472,41 @@ const (
 	landFailureBuildRed      = "build-red"
 	landFailureInfra         = "infra-error"
 )
+
+const buildExitSkipped = 10
+
+const contractAutoBuildProbe = `run_probe() (
+  "$@"; rc=$?
+  [ "$rc" -ne 10 ] || rc=1
+  exit "$rc"
+)
+if [ -f go.mod ] && command -v go >/dev/null 2>&1; then
+  run_probe go build ./...
+elif [ -f Cargo.toml ] && command -v cargo >/dev/null 2>&1; then
+  run_probe cargo check
+elif [ -f tsconfig.json ] && [ -x ./node_modules/.bin/tsc ]; then
+  run_probe ./node_modules/.bin/tsc --noEmit
+elif [ -f pyproject.toml ] && command -v python3 >/dev/null 2>&1; then
+  run_probe env PYTHONDONTWRITEBYTECODE=1 python3 -B -c '
+import os, sys
+bad = 0
+for root, dirs, files in os.walk("."):
+    dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("__pycache__", "node_modules", "vendor", "third_party")]
+    for fn in files:
+        if fn.endswith(".py"):
+            p = os.path.join(root, fn)
+            try:
+                with open(p, "rb") as f:
+                    src = f.read()
+                compile(src, p, "exec")
+            except Exception as ex:
+                sys.stderr.write("%s: %s\n" % (p, ex))
+                bad = 1
+sys.exit(bad)
+'
+else
+  exit 10
+fi`
 
 // landTaskChild builds the "land-task" SpawnGraph template:
 // LandMerge -> BuildCheck -> RemoveWorktree -> Landed.
@@ -406,7 +517,7 @@ const (
 // (EROFS, EACCES, EPERM, unavailable git) route to LandInfraGate (wf.Reserved)
 // so the operator can fix permissions and retry without burning RebaseFix or
 // dropping downstream SpawnGraph dependents, or explicitly abort to LandBlocked.
-func landTaskChild() *wf.Def {
+func landTaskChild() wf.Child[LandTaskInput, LandTaskResult] {
 	type (
 		LandMerge      struct{}
 		BuildCheck     struct{}
@@ -414,9 +525,6 @@ func landTaskChild() *wf.Def {
 		LandReset      struct{}
 		LandInfraGate  struct{}
 		RebaseFix      struct{}
-		Landed         struct{}
-		LandFailed     struct{}
-		LandBlocked    struct{}
 	)
 	d := wf.New("land-task")
 	d.OnFailureAs(wf.Uncertain, wf.Blocked)
@@ -441,15 +549,20 @@ func landTaskChild() *wf.Def {
 				head = rHead
 			}
 		}
+		effBuild := in.BuildCommand
+		if strings.TrimSpace(effBuild) == "" && in.IsContractTask {
+			effBuild = contractAutoBuildProbe
+		}
 		return landState{
-			Attempt:         c.Count(attempts),
-			CurrentHead:     head,
-			IntegrationHead: strings.TrimSpace(intHead),
+			Attempt:           c.Count(attempts),
+			CurrentHead:       head,
+			IntegrationHead:   strings.TrimSpace(intHead),
+			EffectiveBuildCmd: effBuild,
 		}, nil
 	}).Observes(intHeadObs)
 
 	const buildScript = `cmd=$(cat); if [ -n "$cmd" ]; then bash -c "$cmd"; fi`
-	buildCheck := shell.Command[BuildCheck](d, shell.Run("bash", "-c", buildScript, "build-check").WithStdin("{buildCommand}").In("{integrationTree}"))
+	buildCheck := shell.Command[BuildCheck](d, shell.Run("bash", "-c", buildScript, "build-check").WithStdin("{effectiveBuildCmd}").In("{integrationTree}"))
 
 	const resetScript = `set -euo pipefail
 head_commit=$1
@@ -484,9 +597,29 @@ fi`
 				diag = truncateTail(cause, 3000)
 			}
 		}
+		effBuild := st.EffectiveBuildCmd
+		if effBuild == "" {
+			effBuild = in.BuildCommand
+		}
 		if c.Count(buildFailed) > 0 {
 			kind = landFailureBuildRed
-			diag = "build command failed on integration branch: " + in.BuildCommand
+			if in.BuildCommand != "" {
+				diag = "build command failed on integration branch: " + in.BuildCommand
+			} else {
+				diag = "contract skeleton compile check failed on integration branch"
+			}
+			cmdOut := wf.CommandOutputOf(c, buildCheck)
+			combined := strings.TrimSpace(cmdOut.Stdout)
+			if se := strings.TrimSpace(cmdOut.Stderr); se != "" {
+				if combined != "" {
+					combined += "\n" + se
+				} else {
+					combined = se
+				}
+			}
+			if combined != "" {
+				diag += "\n" + truncateTail(combined, 2500)
+			}
 		} else if isGitInfraFailure(diag) {
 			kind = landFailureInfra
 		}
@@ -501,7 +634,7 @@ fi`
 			IntegrationHead: st.IntegrationHead,
 			FailureKind:     kind,
 			Diagnostics:     diag,
-			BuildCommand:    in.BuildCommand,
+			BuildCommand:    effBuild,
 			SuiteCommand:    in.SuiteCommand,
 		}, nil
 	})
@@ -527,11 +660,13 @@ fi`
 	landMerge.Retry(wf.Attempts(1, landMerge.To(landReset, "merge conflict or failure: reset")).
 		OnClass(wf.Blocked, landMerge.To(landReset, "merge conflict or failure: reset")))
 
-	// BuildCheck -> RemoveWorktree on exit 0, else LandReset.
+	// BuildCheck -> RemoveWorktree on exit 0 (or skipped auto-probe exit 10), else LandReset.
 	buildOK := buildCheck.To(removeWorktree, "build green")
 	buildRed := buildCheck.To(landReset, "build red: reset").With(buildFailed.Inc())
-	buildCheck.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[BuildCheck] {
-		if r.Exit == 0 {
+	buildCheck.Route(func(r wf.RunResult, c wf.Ctx) wf.Edge[BuildCheck] {
+		in := wf.InputOf[LandTaskInput](c)
+		skippedProbe := in.IsContractTask && strings.TrimSpace(in.BuildCommand) == "" && r.Exit == buildExitSkipped
+		if r.Exit == 0 || skippedProbe {
 			return buildOK
 		}
 		return buildRed
@@ -624,7 +759,8 @@ cat > "$1.tmp" && mv "$1.tmp" "$1"`
 	wf.Yield(landed, func(c wf.Ctx) LandTaskResult {
 		in := wf.InputOf[LandTaskInput](c)
 		st := wf.ComputedOf(c, landMerge)
-		return LandTaskResult{TaskID: in.TaskID, Landed: true, Head: st.CurrentHead}
+		buildVerified := (strings.TrimSpace(in.BuildCommand) != "" || in.IsContractTask) && wf.CommandOutputOf(c, buildCheck).Exit == 0
+		return LandTaskResult{TaskID: in.TaskID, Landed: true, Head: st.CurrentHead, BuildVerified: buildVerified}
 	})
 	wf.Yield(landFailed, func(c wf.Ctx) LandTaskResult {
 		in := wf.InputOf[LandTaskInput](c)
@@ -640,7 +776,7 @@ cat > "$1.tmp" && mv "$1.tmp" "$1"`
 		}
 	})
 
-	return wf.Typed[LandTaskInput, LandTaskResult](d).Def()
+	return wf.Typed[LandTaskInput, LandTaskResult](d)
 }
 
 // onTaskNodeSettled is the pure OnNodeSettled hook shared by TaskGraph and FixTasks.
@@ -692,6 +828,7 @@ func onTaskNodeSettled(snap wf.GraphSnapshot, settled wf.SettledNode) (wf.GraphD
 				IntegrationBranch: res.IntegrationBranch,
 				SuiteCommand:      res.SuiteCommand,
 				BuildCommand:      res.BuildCommand,
+				IsContractTask:    res.IsContractTask,
 			},
 		}},
 		Edges: []wf.EdgeSpec{{After: settled.ID, Node: landID}},
@@ -705,6 +842,87 @@ func onTaskNodeSettled(snap wf.GraphSnapshot, settled wf.SettledNode) (wf.GraphD
 		}
 	}
 	return delta, nil
+}
+
+// splitContractTask separates the optional wave-0 ContractTaskID from plan.Tasks.
+// When ContractTaskID is empty or unmatched, it returns (nil, plan.Tasks, nil).
+// When contractLanded is true, ContractTaskID is stripped from remaining tasks'
+// After slices so wave-1 dependents run immediately atop the landed skeleton.
+// When contractLanded is false, tasks transitively depending on ContractTaskID
+// are excluded and returned in blockedIDs so they never run on a missing skeleton.
+func splitContractTask(plan DesignPlan, contractLanded bool) (contract *TaskSpec, remaining []TaskSpec, blockedIDs []string) {
+	cid := strings.TrimSpace(plan.ContractTaskID)
+	if cid == "" {
+		return nil, plan.Tasks, nil
+	}
+	var found *TaskSpec
+	others := make([]TaskSpec, 0, len(plan.Tasks))
+	for _, t := range plan.Tasks {
+		if t.ID == cid && found == nil {
+			cp := t
+			found = &cp
+			continue
+		}
+		others = append(others, t)
+	}
+	if found == nil {
+		return nil, plan.Tasks, nil
+	}
+	if contractLanded {
+		remaining = make([]TaskSpec, 0, len(others))
+		for _, t := range others {
+			cp := t
+			if len(t.After) > 0 {
+				filtered := make([]string, 0, len(t.After))
+				for _, dep := range t.After {
+					if dep != cid {
+						filtered = append(filtered, dep)
+					}
+				}
+				cp.After = filtered
+			}
+			remaining = append(remaining, cp)
+		}
+		return found, remaining, nil
+	}
+	blocked := map[string]bool{cid: true}
+	changed := true
+	for changed {
+		changed = false
+		for _, t := range others {
+			if blocked[t.ID] {
+				continue
+			}
+			for _, dep := range t.After {
+				if blocked[dep] {
+					blocked[t.ID] = true
+					changed = true
+					break
+				}
+			}
+		}
+	}
+	for _, t := range others {
+		if blocked[t.ID] {
+			blockedIDs = append(blockedIDs, t.ID)
+		} else {
+			remaining = append(remaining, t)
+		}
+	}
+	return found, remaining, blockedIDs
+}
+
+func attachOracleVisible(spec *wf.GraphSpec, visibleDir, visibleManifest string) {
+	if visibleDir == "" || visibleManifest == "" {
+		return
+	}
+	for i := range spec.Nodes {
+		if in, ok := spec.Nodes[i].Input.(TaskWorkerInput); ok {
+			in.OracleVisibleDir = visibleDir
+			in.OracleVisibleManifest = visibleManifest
+			spec.Nodes[i].Input = in
+		}
+	}
 }
 
 // buildInitialTaskGraph builds the TaskGraph wf.GraphSpec from DesignPlan.Tasks.
@@ -946,6 +1164,10 @@ func formatFixTasksPlan(groups []fixGroup) string {
 // serializes them through each predecessor's land-task while disjoint
 // components fan out in parallel.
 func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd string, efforts ...FixEffortHint) wf.GraphSpec {
+	return groupFindingsIntoFixTasksWithOracle(findings, round, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd, "", "", efforts...)
+}
+
+func groupFindingsIntoFixTasksWithOracle(findings []ReportFinding, round int, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd, oracleVisibleDir, oracleVisibleManifest string, efforts ...FixEffortHint) wf.GraphSpec {
 	groups, _ := assignFixGroups(findings, round)
 	effortByTaskID := make(map[string]string, len(efforts))
 	for _, h := range efforts {
@@ -957,32 +1179,70 @@ func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuid
 	var edges []wf.EdgeSpec
 	for _, g := range groups {
 		var sum strings.Builder
+		var assignedIDs []string
+		hasVisibleOracle := false
 		for j, f := range g.Findings {
 			if j > 0 {
 				sum.WriteString("\n\n")
 			}
-			fmt.Fprintf(&sum, "- [%s] %s — %s\n  Evidence: %s", f.Severity, f.Location, f.Claim, f.Evidence)
+			fid := strings.TrimSpace(f.FindingID)
+			if fid != "" {
+				assignedIDs = append(assignedIDs, fid)
+				fmt.Fprintf(&sum, "- [%s] [%s] %s — %s\n  Evidence: %s", fid, f.Severity, f.Location, f.Claim, f.Evidence)
+			} else {
+				fmt.Fprintf(&sum, "- [%s] %s — %s\n  Evidence: %s", f.Severity, f.Location, f.Claim, f.Evidence)
+			}
 			if f.FixShape != "" {
 				fmt.Fprintf(&sum, "\n  Suggested shape: %s", f.FixShape)
 			}
+			if f.OracleTier == OracleTierHeldOut {
+				if len(f.OracleRequirementIDs) > 0 {
+					fmt.Fprintf(&sum, "\n  Requirement IDs: %s", strings.Join(f.OracleRequirementIDs, ", "))
+				}
+				continue
+			}
+			if strings.TrimSpace(f.OracleCaseID) != "" {
+				hasVisibleOracle = true
+			}
+			if f.Repro != nil && strings.TrimSpace(f.Repro.Command) != "" {
+				cmdText := oneLine(f.Repro.Command)
+				if strings.TrimSpace(f.OracleCaseID) != "" && oracleVisibleDir != "" {
+					cmdText = fmt.Sprintf("ORACLE_DIR=%q %s", oracleVisibleDir, cmdText)
+				}
+				fmt.Fprintf(&sum, "\n  Executable repro command: %s", cmdText)
+				if f.Repro.ObservedExit != 0 || strings.TrimSpace(f.Repro.ObservedOutput) != "" {
+					fmt.Fprintf(&sum, "\n  Observed failing output (exit %d): %s", f.Repro.ObservedExit, strings.TrimSpace(f.Repro.ObservedOutput))
+				}
+				if strings.TrimSpace(f.Repro.TestPath) != "" && strings.TrimSpace(f.Repro.TestCode) != "" {
+					fmt.Fprintf(&sum, "\n  Transient repro test (%s):\n%s", strings.TrimSpace(f.Repro.TestPath), f.Repro.TestCode)
+				}
+			}
+		}
+		var visDir, visManifest string
+		if hasVisibleOracle && oracleVisibleDir != "" && oracleVisibleManifest != "" {
+			visDir = oracleVisibleDir
+			visManifest = oracleVisibleManifest
 		}
 		nodes = append(nodes, wf.NodeSpec{
 			ID:       g.TaskID,
 			Template: "task-worker",
 			Effort:   effortByTaskID[g.TaskID],
 			Input: TaskWorkerInput{
-				Mode:              WorkerModeFix,
-				TaskID:            g.TaskID,
-				Slug:              slug,
-				Paths:             g.Paths,
-				FindingsSummary:   sum.String(),
-				StepBackGuidance:  stepBackGuidance,
-				SpecPath:          specPath,
-				IntegrationTree:   integrationTree,
-				IntegrationBranch: integrationBranch,
-				BaseSHA:           baseSHA,
-				SuiteCommand:      suiteCmd,
-				BuildCommand:      buildCmd,
+				Mode:                  WorkerModeFix,
+				TaskID:                g.TaskID,
+				Slug:                  slug,
+				Paths:                 g.Paths,
+				FindingsSummary:       sum.String(),
+				StepBackGuidance:      stepBackGuidance,
+				SpecPath:              specPath,
+				IntegrationTree:       integrationTree,
+				IntegrationBranch:     integrationBranch,
+				BaseSHA:               baseSHA,
+				SuiteCommand:          suiteCmd,
+				BuildCommand:          buildCmd,
+				OracleVisibleDir:      visDir,
+				OracleVisibleManifest: visManifest,
+				AssignedFindingIDs:    assignedIDs,
 			},
 		})
 		if g.After != "" {
@@ -993,11 +1253,13 @@ func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuid
 }
 
 type taskGraphSummary struct {
-	Conflicts     []ReportedConflict `json:"conflicts,omitempty"`
-	Failed        []string           `json:"failed,omitempty"`
-	Dropped       []string           `json:"dropped,omitempty"`
-	Landed        int                `json:"landed"`
-	LandedTaskIDs []string           `json:"landedTaskIds,omitempty"`
+	Conflicts     []ReportedConflict      `json:"conflicts,omitempty"`
+	Failed        []string                `json:"failed,omitempty"`
+	Dropped       []string                `json:"dropped,omitempty"`
+	Landed        int                     `json:"landed"`
+	LandedTaskIDs []string                `json:"landedTaskIds,omitempty"`
+	Declined      []DeclinedFindingRecord `json:"declined,omitempty"`
+	ReproReqJSON  string                  `json:"reproReqJson"`
 }
 
 func summarizeTaskGraph(res wf.GraphResult) taskGraphSummary {
@@ -1009,8 +1271,19 @@ func summarizeTaskGraph(res wf.GraphResult) taskGraphSummary {
 		switch n.Template {
 		case "task-worker", "task-worker-forked":
 			out, err := wf.DecodeNodeResult[TaskWorkerResult](n)
-			if err == nil && out.RequirementConflict != nil {
-				s.Conflicts = append(s.Conflicts, ReportedConflict{Source: n.ID, Conflict: *out.RequirementConflict})
+			if err == nil {
+				if out.RequirementConflict != nil {
+					s.Conflicts = append(s.Conflicts, ReportedConflict{Source: n.ID, Conflict: *out.RequirementConflict})
+				}
+				for _, df := range out.DeclinedFindings {
+					if fid := strings.TrimSpace(df.FindingID); fid != "" {
+						s.Declined = append(s.Declined, DeclinedFindingRecord{
+							TaskID:    n.ID,
+							FindingID: fid,
+							Reason:    strings.TrimSpace(df.Reason),
+						})
+					}
+				}
 			}
 		case "land-task":
 			out, err := wf.DecodeNodeResult[LandTaskResult](n)

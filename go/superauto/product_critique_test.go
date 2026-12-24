@@ -243,7 +243,7 @@ func TestTaskWorkerBlockedRoutesToRecoverWithoutRecoveryPause(t *testing.T) {
 			}},
 		}, nil
 	}).
-		Template("task-worker", taskWorkerChild()).
+		Template("task-worker", taskWorkerChild().Def()).
 		Bounds(wf.GraphBounds{MaxNodes: 4, MaxDepth: 2, MaxExpandRounds: 2})
 	allDone := wf.NewTerminal[AllDone](parent, wf.Success)
 	partial := wf.NewTerminal[Partial](parent, wf.Partial)
@@ -602,9 +602,10 @@ func TestProductCritiqueReadinessAndWorktreeIsolation(t *testing.T) {
 				"repo":           ".",
 				DesignRoastParam: string(DepthOff),
 				CodeRoastParam:   string(DepthOff),
+				SpecOracleParam:  string(DepthOff),
 				"suite-command":  tc.suiteCommand,
 				"build-command":  "",
-			}, Options{Autonomous: true, SkipPlanRoast: true, SkipCodeRoast: true})
+			}, Options{Autonomous: true, SkipPlanRoast: true, SkipCodeRoast: true, SkipSpecOracle: true})
 			if err != nil {
 				t.Fatalf("run: %v", err)
 			}

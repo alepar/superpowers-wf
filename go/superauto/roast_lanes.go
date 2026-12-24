@@ -2,6 +2,7 @@ package superauto
 
 import (
 	"fmt"
+	"path"
 	"strings"
 )
 
@@ -283,7 +284,7 @@ var prScoutBundles = []prScoutBundle{
 	{Name: "concurrency-perf", Lanes: []string{"concurrency-async", "hot-path-perf"}},
 	{Name: "security-formats", Lanes: []string{"security", "text-formats"}},
 	{Name: "design-guarantees", Lanes: []string{"simplicity-design", "base-guarantees"}},
-	{Name: "testing", Lanes: []string{"testing"}},
+	{Name: "testing", Lanes: []string{"testing", "test-causality-lifecycle", "test-suite-cost"}},
 }
 
 // bundlePRScoutLanes consolidates active PR lanes into multi-lens scouts per
@@ -408,4 +409,189 @@ func combinedRoastLane(specs []RoastLaneSpec) RoastLaneSpec {
 		Focus:     "Combined single-scout review covering all active lanes: " + strings.Join(names, ", ") + ". Set each finding's category to the most relevant lane name.",
 		Checklist: b.String(),
 	}
+}
+
+func isTestFilePath(p string) bool {
+	p = path.Clean(strings.TrimPrefix(strings.TrimSpace(p), "./"))
+	if p == "" || p == "." {
+		return false
+	}
+	b := path.Base(p)
+	for _, suf := range []string{
+		"_test.go", "_test.py", "_test.rs",
+		".test.ts", ".test.tsx", ".test.js", ".test.jsx",
+		".spec.ts", ".spec.tsx", ".spec.js", ".spec.jsx",
+		"_spec.rb", "Test.java", "Test.kt", "Tests.cs",
+	} {
+		if strings.HasSuffix(b, suf) {
+			return true
+		}
+	}
+	if strings.HasPrefix(b, "test_") && (strings.HasSuffix(b, ".py") || strings.HasSuffix(b, ".sh")) {
+		return true
+	}
+	parts := strings.Split(p, "/")
+	for _, seg := range parts[:len(parts)-1] {
+		switch seg {
+		case "tests", "__tests__", "spec", "test":
+			return true
+		}
+	}
+	return false
+}
+
+func isDependencyFilePath(p string) bool {
+	b := path.Base(path.Clean(strings.TrimPrefix(strings.TrimSpace(p), "./")))
+	switch b {
+	case "go.mod", "go.sum", "go.work", "go.work.sum",
+		"package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock",
+		"Cargo.toml", "Cargo.lock",
+		"pyproject.toml", "poetry.lock", "uv.lock",
+		"Gemfile", "Gemfile.lock",
+		"composer.json", "composer.lock":
+		return true
+	}
+	return strings.HasPrefix(b, "requirements") && strings.HasSuffix(b, ".txt")
+}
+
+func isDataMigrationFilePath(p string) bool {
+	p = path.Clean(strings.TrimPrefix(strings.TrimSpace(p), "./"))
+	if p == "" || p == "." {
+		return false
+	}
+	low := strings.ToLower(p)
+	if strings.HasSuffix(low, ".sql") {
+		return true
+	}
+	b := strings.ToLower(path.Base(p))
+	if strings.Contains(b, "migration") || b == "schema.prisma" {
+		return true
+	}
+	parts := strings.Split(low, "/")
+	for _, seg := range parts[:len(parts)-1] {
+		switch seg {
+		case "migrations", "migration", "migrate", "alembic", "prisma":
+			return true
+		}
+	}
+	return false
+}
+
+func isAPIContractFilePath(p string) bool {
+	p = path.Clean(strings.TrimPrefix(strings.TrimSpace(p), "./"))
+	if p == "" || p == "." || isTestFilePath(p) {
+		return false
+	}
+	low := strings.ToLower(p)
+	for _, suf := range []string{".proto", ".graphql", ".gql", ".avsc"} {
+		if strings.HasSuffix(low, suf) {
+			return true
+		}
+	}
+	b := strings.ToLower(path.Base(p))
+	if (strings.Contains(b, "openapi") || strings.Contains(b, "swagger")) &&
+		(strings.HasSuffix(b, ".yaml") || strings.HasSuffix(b, ".yml") || strings.HasSuffix(b, ".json")) {
+		return true
+	}
+	parts := strings.Split(low, "/")
+	for _, seg := range parts[:len(parts)-1] {
+		switch seg {
+		case "api", "proto", "schemas", "contracts":
+			return true
+		}
+	}
+	return false
+}
+
+// triggeredPRDormantLanes returns dormant PR lanes triggered deterministically
+// by the diff's changed file paths.
+func triggeredPRDormantLanes(changedFiles []string) []RoastLaneSpec {
+	var wantDep, wantMig, wantAPI, wantTest bool
+	for _, raw := range changedFiles {
+		p := strings.TrimSpace(raw)
+		if p == "" || ReviewExcluded(p) {
+			continue
+		}
+		if isDependencyFilePath(p) {
+			wantDep = true
+		}
+		if isDataMigrationFilePath(p) {
+			wantMig = true
+		}
+		if isAPIContractFilePath(p) {
+			wantAPI = true
+		}
+		if isTestFilePath(p) {
+			wantTest = true
+		}
+	}
+	want := map[string]bool{
+		"dependency":               wantDep,
+		"data-migrations":          wantMig,
+		"api-contract":             wantAPI,
+		"test-causality-lifecycle": wantTest,
+		"test-suite-cost":          wantTest,
+	}
+	var out []RoastLaneSpec
+	for _, s := range prLaneSpecs {
+		if want[s.Name] {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// selectPRLanes combines static active PR lanes with diff-triggered dormant PR
+// lanes (preserving prLaneSpecs order and applying late-round narrowing on round >= 2).
+func selectPRLanes(round int, priorFindingLanes, changedFiles []string) []RoastLaneSpec {
+	active := map[string]bool{}
+	for _, s := range activeRoastLanes(ModePR, round) {
+		active[s.Name] = true
+	}
+	for _, s := range triggeredPRDormantLanes(changedFiles) {
+		active[s.Name] = true
+	}
+	var all []RoastLaneSpec
+	for _, s := range prLaneSpecs {
+		if active[s.Name] {
+			all = append(all, s)
+		}
+	}
+	if round < 2 {
+		return all
+	}
+	keep := map[string]bool{
+		"regression":        true,
+		"correctness":       true,
+		"concurrency-async": true,
+	}
+	bundleByName := make(map[string][]string, len(prScoutBundles))
+	for _, b := range prScoutBundles {
+		bundleByName[b.Name] = b.Lanes
+	}
+	for _, lane := range priorFindingLanes {
+		name := strings.TrimSpace(lane)
+		if name == "concurrency" {
+			name = "concurrency-async"
+		}
+		if members, ok := bundleByName[name]; ok {
+			for _, m := range members {
+				keep[m] = true
+			}
+			continue
+		}
+		if name != "" && name != "all-lanes" {
+			keep[name] = true
+		}
+	}
+	var out []RoastLaneSpec
+	for _, s := range all {
+		if keep[s.Name] {
+			out = append(out, s)
+		}
+	}
+	if len(out) < 2 {
+		return all
+	}
+	return out
 }

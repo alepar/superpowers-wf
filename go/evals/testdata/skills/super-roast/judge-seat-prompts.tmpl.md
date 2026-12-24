@@ -12,7 +12,12 @@ Otherwise write a one-off test or small reproducer in your assigned scratch dire
 in the tree under review), run it, and record the exact command and observed failing output
 under `## Command` and `## Output` in `vote.md`.
 - **CONFIRM**: the recorded check or scratch run demonstrates the material defect (not a
-  compile/setup error or unrelated failure).
+  compile/setup error or unrelated failure). When your reproduction can be expressed as a
+  self-contained command runnable from the worktree root (with optional `testPath` and
+  `testCode` for a transient unit/regression test file, never referencing files left inside your
+  scratch directory) that exits non-zero on the reviewed commit and will exit `0` once fixed,
+  populate `repro` (`command`, `observedExit`, `observedOutput`, plus optional `testPath` and
+  `testCode`) so the harness can deterministically verify red-to-green closure after fixes.
 - **REJECT**: a fair case passes and disproves the claim.
 - **UNVERIFIED**: you cannot construct or run a fair case; state what one would need.
 
@@ -47,7 +52,12 @@ load-bearing premise strictly in the actual code, callers, tests, docs, or spec.
 
 Verdict bar:
 - **CONFIRM**: a fair reproduction demonstrates the material defect, OR every load-bearing
-  premise is strictly grounded in code/docs/spec and the defect is real and material.
+  premise is strictly grounded in code/docs/spec and the defect is real and material. When you
+  dynamically reproduced the defect with a deterministic command runnable from the worktree root
+  (without referencing files left inside your scratch directory) that failed on the reviewed
+  commit and will exit `0` once fixed, populate `repro` (`command`, `observedExit`,
+  `observedOutput`, plus optional `testPath` and `testCode`); omit `repro` when confirming by
+  code/spec grounding alone.
 - **REJECT**: a fair reproduction disproves the claim, a load-bearing premise fails, or the
   finding is linter territory / out of scope / immaterial.
 - **UNVERIFIED**: neither reproduction nor code/docs/spec grounding can settle a load-bearing

@@ -17,7 +17,9 @@ const (
 	DesignRoastParam     = "design-roast"
 	CodeRoastParam       = "code-roast"
 	ProductCritiqueParam = "product-critique"
+	SpecOracleParam      = "spec-oracle"
 	DesignModeParam      = "design-mode"
+	BaselineSuiteParam   = "baseline-suite"
 )
 
 // RoastDepth selects how many roast rounds and judges per finding a run uses.
@@ -38,6 +40,7 @@ const (
 	DefaultDesignRoast     = DepthStandard
 	DefaultCodeRoast       = DepthStandard
 	DefaultProductCritique = DepthStandard
+	DefaultSpecOracle      = DepthStandard
 )
 
 // DesignMode selects whether the design phase runs autonomously or pauses at DesignGate.
@@ -120,6 +123,30 @@ var designModeParamSpec = wf.ParamSpec{
 	Name:   DesignModeParam,
 	Value:  string(DefaultDesignMode),
 	Source: "design gate mode: autonomous or interactive (pause at DesignGate for approve/revise/abort; non-autonomous options also pause)",
+}
+
+var baselineSuiteParamSpec = wf.ParamSpec{
+	Name:   BaselineSuiteParam,
+	Value:  "off",
+	Source: "optional pre-work baseline test-suite capture on the integration branch: off (default) or on",
+}
+
+// SpecOracleConfig is the resolved configuration for SpecOracle.
+type SpecOracleConfig struct {
+	Depth   RoastDepth `json:"depth"`
+	Enabled bool       `json:"enabled"`
+}
+
+var specOracleParamSpec = wf.ParamSpec{
+	Name:   SpecOracleParam,
+	Value:  string(DefaultSpecOracle),
+	Source: "pre-code independent SpecOracle acceptance suite: off, quick (off), standard (on), deep (on), or on; inherits --param depth when unset",
+	Derive: func(rc wf.RunContext) (string, error) {
+		if v := strings.TrimSpace(rc.Params[DepthParam]); v != "" {
+			return v, nil
+		}
+		return string(DefaultSpecOracle), nil
+	},
 }
 
 // ParseDepth reads a depth value; "" is the default.
@@ -294,6 +321,68 @@ func designModePreflight() wf.PreflightCheck {
 	return wf.PreflightCheck{Name: DesignModeParam, Run: func(c wf.PreflightContext) *wf.Refusal {
 		if _, err := ParseDesignMode(c.Params[DesignModeParam]); err != nil {
 			return &wf.Refusal{Cause: err.Error(), Remedy: "pass design-mode=autonomous|interactive, for example design-mode=interactive"}
+		}
+		return nil
+	}}
+}
+
+// ParseBaselineSuite parses baseline-suite ("" or "off" -> false; "on" -> true).
+func ParseBaselineSuite(s string) (bool, error) {
+	switch strings.TrimSpace(s) {
+	case "", "off":
+		return false, nil
+	case "on":
+		return true, nil
+	default:
+		return false, fmt.Errorf("%s %q: want off or on", BaselineSuiteParam, s)
+	}
+}
+
+func baselineSuitePreflight() wf.PreflightCheck {
+	return wf.PreflightCheck{Name: BaselineSuiteParam, Run: func(c wf.PreflightContext) *wf.Refusal {
+		if _, err := ParseBaselineSuite(c.Params[BaselineSuiteParam]); err != nil {
+			return &wf.Refusal{Cause: err.Error(), Remedy: "pass baseline-suite=off|on, for example baseline-suite=on"}
+		}
+		return nil
+	}}
+}
+
+// ParseSpecOracle reads a spec-oracle value; "" is DefaultSpecOracle (standard -> Enabled: true).
+func ParseSpecOracle(s string) (SpecOracleConfig, error) {
+	v := strings.TrimSpace(s)
+	if v == "" {
+		v = string(DefaultSpecOracle)
+	}
+	switch v {
+	case string(DepthOff):
+		return SpecOracleConfig{Depth: DepthOff, Enabled: false}, nil
+	case string(DepthQuick):
+		return SpecOracleConfig{Depth: DepthQuick, Enabled: false}, nil
+	case string(DepthStandard), "on":
+		return SpecOracleConfig{Depth: DepthStandard, Enabled: true}, nil
+	case string(DepthDeep):
+		return SpecOracleConfig{Depth: DepthDeep, Enabled: true}, nil
+	default:
+		return SpecOracleConfig{}, fmt.Errorf("%s %q: want off, on, quick, standard, or deep", SpecOracleParam, s)
+	}
+}
+
+func resolveSpecOracle(phaseVal, depthVal string) SpecOracleConfig {
+	v := strings.TrimSpace(phaseVal)
+	if v == "" {
+		v = strings.TrimSpace(depthVal)
+	}
+	cfg, err := ParseSpecOracle(v)
+	if err != nil {
+		cfg, _ = ParseSpecOracle("")
+	}
+	return cfg
+}
+
+func specOraclePreflight() wf.PreflightCheck {
+	return wf.PreflightCheck{Name: SpecOracleParam, Run: func(c wf.PreflightContext) *wf.Refusal {
+		if _, err := ParseSpecOracle(c.Params[SpecOracleParam]); err != nil {
+			return &wf.Refusal{Cause: err.Error(), Remedy: "pass spec-oracle=off|on|quick|standard|deep, for example spec-oracle=standard"}
 		}
 		return nil
 	}}

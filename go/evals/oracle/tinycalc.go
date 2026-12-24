@@ -26,8 +26,13 @@ func TinyCalc(exp verify.Expectation) Table {
 		"Design":                                   a.design,
 		"DesignTrim":                               a.designTrim,
 		"DesignRefine":                             a.design,
+		"SpecOracle":                               a.specOracle,
+		"SpecOracleAdjudicate":                     a.specOracleAdjudicate,
 		"SpecExplore":                              a.fixed(map[string]any{"loaded": true, "filesRead": []string{"spec.md"}}),
 		"StepBack":                                 a.stepBack,
+		"ContractTask/TaskWorker":                  a.taskWorker,
+		"ContractTask/TaskRecover":                 a.taskWorker,
+		"ContractLand/RebaseFix":                   a.rebaseFix,
 		"task-worker/TaskWorker":                   a.taskWorker,
 		"TaskGraph/task-worker/TaskWorker":         a.taskWorker,
 		"FixTasks/task-worker/TaskWorker":          a.taskWorker,
@@ -38,8 +43,12 @@ func TinyCalc(exp verify.Expectation) Table {
 		"FixTasks/task-worker/TaskRecover":         a.taskWorker,
 		"task-worker-forked/TaskRecover":           a.taskWorker,
 		"TaskGraph/task-worker-forked/TaskRecover": a.taskWorker,
+		"DeclineJudge/DeclineJudgeRun":             a.fixed(map[string]any{"verdict": "OVERTURNED", "evidence": "confirmed by offline oracle"}),
+		"decline-judge/DeclineJudgeRun":            a.fixed(map[string]any{"verdict": "OVERTURNED", "evidence": "confirmed by offline oracle"}),
 		"ProductCritique":                          a.fixed(map[string]any{"verdict": "pass", "summary": "Built tinycalc binary and verified Add, Sub, and Mul end-to-end against GOAL.", "defects": []any{}}),
 		"ProductCritiqueVerify":                    a.fixed(map[string]any{"verdict": "pass", "summary": "Rebuilt tinycalc binary and verified polished defects end-to-end against GOAL.", "defects": []any{}}),
+		"TestDiffAudit":                            a.fixed(map[string]any{"clean": true, "summary": "Audited tinycalc test diff; table-driven tests cover Add, Sub, and Mul cleanly with no skips or sleep hacks.", "findings": []any{}}),
+		"VerifyRecover":                            a.verifyRecover,
 		"land-task/RebaseFix":                      a.rebaseFix,
 		"TaskGraph/land-task/RebaseFix":            a.rebaseFix,
 		"FixTasks/land-task/RebaseFix":             a.rebaseFix,
@@ -298,6 +307,64 @@ func (a tinycalc) stepBack(in wf.Instruction, _ Env) (json.RawMessage, error) {
 	})
 }
 
+func (a tinycalc) specOracle(in wf.Instruction, env Env) (json.RawMessage, error) {
+	visDir := under(env.Dir, strings.TrimSpace(in.Inputs["VISIBLE_DIR"]))
+	heldDir := under(env.Dir, strings.TrimSpace(in.Inputs["HELDOUT_DIR"]))
+	if visDir != "" {
+		if err := writeFile(visDir, "o1.sh", "#!/bin/sh\ntest -f calc.go && test -f calc_test.go\n"); err != nil {
+			return nil, err
+		}
+	}
+	if heldDir != "" {
+		if err := writeFile(heldDir, "o2.sh", "#!/bin/sh\ngrep -q 'package tinycalc' calc.go && grep -q 'func Add' calc.go\n"); err != nil {
+			return nil, err
+		}
+	}
+	return json.Marshal(map[string]any{
+		"summary": "Authored visible contract check and held-out function surface check for tinycalc.",
+		"cases": []map[string]any{
+			{
+				"id":             "O1",
+				"tier":           "visible",
+				"title":          "calc.go and calc_test.go present",
+				"requirementIds": []string{"R1"},
+				"command":        "sh \"$ORACLE_DIR/visible/o1.sh\"",
+				"expected":       "calc.go and calc_test.go exist in worktree.",
+				"files":          []string{"visible/o1.sh"},
+			},
+			{
+				"id":             "O2",
+				"tier":           "heldout",
+				"title":          "tinycalc package and Add surface present in calc.go",
+				"requirementIds": []string{"R1", "R2", "R3"},
+				"command":        "sh \"$ORACLE_DIR/heldout/o2.sh\"",
+				"expected":       "package tinycalc and Add are defined in calc.go.",
+				"files":          []string{"heldout/o2.sh"},
+			},
+		},
+	})
+}
+
+func (a tinycalc) specOracleAdjudicate(in wf.Instruction, _ Env) (json.RawMessage, error) {
+	var failing []struct {
+		ID string `json:"id"`
+	}
+	_ = json.Unmarshal([]byte(in.Inputs["FAILING_CASES_JSON"]), &failing)
+	judgments := make([]map[string]any, 0, len(failing))
+	for _, f := range failing {
+		judgments = append(judgments, map[string]any{
+			"caseId":    f.ID,
+			"verdict":   "oracle-wrong",
+			"severity":  "FYI",
+			"rationale": "waived in offline oracle script",
+		})
+	}
+	return json.Marshal(map[string]any{
+		"summary":   "Adjudicated failing oracle cases in offline test.",
+		"judgments": judgments,
+	})
+}
+
 func (a tinycalc) design(in wf.Instruction, env Env) (json.RawMessage, error) {
 	ws := strings.TrimSpace(in.Inputs["WORKSPACE"])
 	if ws == "" {
@@ -348,7 +415,12 @@ func (a tinycalc) design(in wf.Instruction, env Env) (json.RawMessage, error) {
 	return json.Marshal(map[string]any{
 		"specPath": specRel,
 		"summary":  "Implement Add, Sub, and Mul with focused tests.",
-		"tasks":    tasks,
+		"requirementChecklist": []string{
+			"Add(a, b int) int returns a+b with focused tests",
+			"Sub(a, b int) int returns a-b with focused tests",
+			"Mul(a, b int) int returns a*b using Add with focused tests",
+		},
+		"tasks": tasks,
 	})
 }
 
@@ -502,6 +574,25 @@ func (a tinycalc) rebaseFix(in wf.Instruction, env Env) (json.RawMessage, error)
 		"head":        head,
 		"testsPassed": true,
 		"summary":     "rebased cleanly and verified tests",
+	})
+}
+
+func (a tinycalc) verifyRecover(in wf.Instruction, env Env) (json.RawMessage, error) {
+	wt := under(env.Dir, strings.TrimSpace(in.Inputs["WORKTREE"]))
+	if wt == "" {
+		wt = a.wt(env)
+	}
+	if _, err := run(wt, "go", "test", "./..."); err != nil {
+		return nil, err
+	}
+	head, err := commit(wt, "tinycalc: verify recover", ".")
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(map[string]any{
+		"head":        head,
+		"testsPassed": true,
+		"summary":     "verified suite on integration branch",
 	})
 }
 

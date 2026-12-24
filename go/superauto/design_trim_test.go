@@ -74,6 +74,44 @@ func passThroughDesignTrimInputs(t *testing.T, inputs map[string]string) json.Ra
 	return b
 }
 
+// passThroughSpecOracle authors a minimal green visible oracle case for offline
+// tests that drive through SpecOracle without focusing on oracle failures.
+func passThroughSpecOracle(t *testing.T, in wf.Instruction) json.RawMessage {
+	t.Helper()
+	return passThroughSpecOracleInputs(t, in.Workspace, in.Inputs)
+}
+
+func passThroughSpecOracleInputs(t *testing.T, workspace string, inputs map[string]string) json.RawMessage {
+	t.Helper()
+	visDir := strings.TrimSpace(inputs["VISIBLE_DIR"])
+	if visDir != "" {
+		if !filepath.IsAbs(visDir) && workspace != "" {
+			visDir = filepath.Join(workspace, visDir)
+		}
+		if err := os.MkdirAll(visDir, 0o755); err != nil {
+			t.Fatalf("mkdir VISIBLE_DIR: %v", err)
+		}
+		if err := os.WriteFile(filepath.Join(visDir, "o1.sh"), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
+			t.Fatalf("write o1.sh: %v", err)
+		}
+	}
+	raw, err := json.Marshal(SpecOracleOutput{
+		Summary: "Authored baseline public contract smoke check.",
+		Cases: []OracleCase{{
+			ID:       "O1",
+			Tier:     OracleTierVisible,
+			Title:    "Workspace public contract smoke check",
+			Command:  "true",
+			Expected: "Workspace contract check exits 0.",
+			Files:    []string{"visible/o1.sh"},
+		}},
+	})
+	if err != nil {
+		t.Fatalf("marshal passThroughSpecOracle: %v", err)
+	}
+	return raw
+}
+
 // TestDesignTrimRemovesUnsupportedWorkAndFeedsDownstream verifies sw-x28g on
 // SuperAuto: DesignTrim renders the goal/NFR/reverse-coverage prompt, removes
 // an unsupported task + spec mechanism, records decisions and disagreements,
@@ -206,6 +244,10 @@ func TestDesignTrimRemovesUnsupportedWorkAndFeedsDownstream(t *testing.T) {
 				out, _ := json.Marshal(res)
 				if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
 					t.Fatalf("submit DesignTrim: err=%v refusal=%v", err, sub.Refusal)
+				}
+			case "SpecOracle":
+				if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
+					t.Fatalf("submit SpecOracle: %v", err)
 				}
 			case "SpecExplore":
 				if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)}); err != nil {
@@ -675,6 +717,10 @@ func TestDesignTrimPartialSpecEditNotPromotedOnFailure(t *testing.T) {
 						if _, err := x.(*wf.Engine).FailedAs(runID, in.Name, "reviewer failed after writing candidate spec", tc.failClass); err != nil {
 							t.Fatalf("FailedAs DesignTrim: %v", err)
 						}
+					case "SpecOracle":
+						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
+							t.Fatalf("submit SpecOracle: %v", err)
+						}
 					case "SpecExplore":
 						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)}); err != nil {
 							t.Fatalf("submit SpecExplore: %v", err)
@@ -835,6 +881,10 @@ func TestDesignTrimRejectsRemovalWithoutStagedSpec(t *testing.T) {
 							t.Fatalf("expected refusal when removal has no staged spec at TRIM_SPEC_PATH, got accepted")
 						}
 						refused = true
+					case "SpecOracle":
+						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
+							t.Fatalf("submit SpecOracle: %v", err)
+						}
 					case "SpecExplore":
 						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)}); err != nil {
 							t.Fatalf("submit SpecExplore: %v", err)
@@ -968,6 +1018,10 @@ func TestDesignTrimRejectsMismatchedSpecPath(t *testing.T) {
 					t.Fatalf("expected refusal for mismatched plan.specPath %q vs %q, got accepted", otherRel, specRel)
 				}
 				refused = true
+			case "SpecOracle":
+				if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
+					t.Fatalf("submit SpecOracle: %v", err)
+				}
 			case "SpecExplore":
 				if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)}); err != nil {
 					t.Fatalf("submit SpecExplore: %v", err)
@@ -1133,6 +1187,10 @@ func TestDesignTrimPromoteCommitFailureKeepsOriginalPair(t *testing.T) {
 					t.Fatalf("submit DesignTrim: err=%v refusal=%v", err, sub.Refusal)
 				}
 				trimSubmitted = true
+			case "SpecOracle":
+				if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
+					t.Fatalf("submit SpecOracle: %v", err)
+				}
 			case "SpecExplore":
 				if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)}); err != nil {
 					t.Fatalf("submit SpecExplore: %v", err)

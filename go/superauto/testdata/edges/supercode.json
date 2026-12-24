@@ -1,36 +1,36 @@
 {
  "definition": "supercode",
- "hash": "sha256:b67231b7dba30b1e",
+ "hash": "sha256:6f1f6bdfcbda17fe",
  "sources": {},
  "summary": {
-  "states": 132,
-  "edges": 318,
-  "denominator": 289,
+  "states": 158,
+  "edges": 408,
+  "denominator": 370,
   "triggers": {
-   "derived": 224,
-   "n/a": 29,
-   "unknown": 65
+   "derived": 302,
+   "n/a": 38,
+   "unknown": 68
   },
   "drivers": {
-   "budget": 8,
-   "child-exit": 13,
-   "command-exit": 10,
-   "failure-class": 67,
-   "observation": 89,
+   "budget": 10,
+   "child-exit": 21,
+   "command-exit": 12,
+   "failure-class": 82,
+   "observation": 120,
    "person-gate": 11,
-   "retry-exhausted": 51,
-   "unit-result": 40
+   "retry-exhausted": 68,
+   "unit-result": 46
   },
   "covered": {},
   "tiers": {
    "engine": {
-    "edges": 183,
-    "known": 134,
+    "edges": 248,
+    "known": 198,
     "covered": 0
    },
    "model": {
-    "edges": 106,
-    "known": 90,
+    "edges": 122,
+    "known": 104,
     "covered": 0
    }
   }
@@ -189,13 +189,7 @@
    "kind": "compute",
    "output": "BaseRecord",
    "retry": "1",
-   "default": {
-    "op": "compute",
-    "state": "supercode/Workspace",
-    "partial": true
-   },
    "defaultEdge": "supercode/Workspace/edge[0]",
-   "defaultSource": "derived",
    "edges": [
     {
      "id": "supercode/Workspace/edge[0]",
@@ -205,18 +199,15 @@
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure's only candidate: any accepted result",
+     "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
       "git.worktree_add key=worktree/{slug} base=\"{base}\" branch=\"super-auto/{slug}\" path=\".worktrees/super-auto/{slug}\""
      ],
      "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "compute",
-       "state": "supercode/Workspace",
-       "partial": true
-      }
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/entries.go:299"
      },
      "coverage": {
       "checker": false
@@ -225,9 +216,31 @@
     {
      "id": "supercode/Workspace/edge[1]",
      "from": "supercode/Workspace",
+     "to": "BaselineSuite",
+     "label": "worktree ready: capture baseline suite",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "git.worktree_add key=worktree/{slug} base=\"{base}\" branch=\"super-auto/{slug}\" path=\".worktrees/super-auto/{slug}\""
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:1824"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/Workspace/edge[2]",
+     "from": "supercode/Workspace",
      "to": "StopHard",
      "label": "workspace setup failed",
-     "index": 1,
+     "index": 2,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -246,11 +259,11 @@
      }
     },
     {
-     "id": "supercode/Workspace/edge[2]",
+     "id": "supercode/Workspace/edge[3]",
      "from": "supercode/Workspace",
      "to": "StopHard",
      "label": "workspace unavailable",
-     "index": 2,
+     "index": 3,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class unavailable",
@@ -269,11 +282,11 @@
      }
     },
     {
-     "id": "supercode/Workspace/edge[3]",
+     "id": "supercode/Workspace/edge[4]",
      "from": "supercode/Workspace",
      "to": "StopHard",
      "label": "workspace blocked",
-     "index": 3,
+     "index": 4,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class blocked",
@@ -292,11 +305,11 @@
      }
     },
     {
-     "id": "supercode/Workspace/edge[4]",
+     "id": "supercode/Workspace/edge[5]",
      "from": "supercode/Workspace",
      "to": "StopHard",
      "label": "uncertain as blocked: workspace blocked",
-     "index": 4,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",
@@ -306,6 +319,66 @@
       "step": {
        "op": "fail",
        "state": "supercode/Workspace",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/BaselineSuite",
+   "kind": "command",
+   "retry": "1",
+   "default": {
+    "op": "settle",
+    "state": "supercode/BaselineSuite",
+    "partial": true
+   },
+   "defaultEdge": "supercode/BaselineSuite/edge[0]",
+   "defaultSource": "derived via superauto/BaselineSuite",
+   "edges": [
+    {
+     "id": "supercode/BaselineSuite/edge[0]",
+     "from": "supercode/BaselineSuite",
+     "to": "Design",
+     "label": "baseline suite captured",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/BaselineSuite",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/BaselineSuite/edge[1]",
+     "from": "supercode/BaselineSuite",
+     "to": "Design",
+     "label": "uncertain as blocked: baseline suite captured",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/BaselineSuite",
        "class": "uncertain",
        "times": 1
       }
@@ -1421,7 +1494,7 @@
     {
      "id": "supercode/DesignExit/edge[1]",
      "from": "supercode/DesignExit",
-     "to": "SpecExplorePrep",
+     "to": "ContractWavePrep",
      "label": "autonomous design: task graph",
      "index": 1,
      "driver": "observation",
@@ -1431,7 +1504,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1137"
+      "source": "go/superauto/superauto.go:2037"
      },
      "coverage": {
       "checker": false
@@ -1545,7 +1618,7 @@
     {
      "id": "supercode/DesignGate/edge[0]",
      "from": "supercode/DesignGate",
-     "to": "SpecExplorePrep",
+     "to": "ContractWavePrep",
      "label": "design approved",
      "index": 0,
      "driver": "person-gate",
@@ -1602,6 +1675,732 @@
        "op": "answer",
        "state": "supercode/DesignGate",
        "value": "abort"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/ContractWavePrep",
+   "kind": "compute",
+   "output": "contractWavePrepOut",
+   "default": {
+    "op": "compute",
+    "state": "supercode/ContractWavePrep",
+    "output": {
+     "hasContract": false,
+     "specPath": "spec.md"
+    },
+    "partial": true
+   },
+   "defaultEdge": "supercode/ContractWavePrep/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/ContractWavePrep/edge[0]",
+     "from": "supercode/ContractWavePrep",
+     "to": "ContractTask",
+     "label": "wave-0 contract skeleton declared: run contract task",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "hasContract",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go contractWavePrep.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/ContractWavePrep",
+       "output": {
+        "hasContract": true,
+        "contractTaskId": "T0",
+        "specPath": "spec.md"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ContractWavePrep/edge[1]",
+     "from": "supercode/ContractWavePrep",
+     "to": "SpecOraclePrep",
+     "label": "no wave-0 contract skeleton: proceed to spec oracle",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "!hasContract",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go contractWavePrep.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/ContractWavePrep",
+       "output": {
+        "hasContract": false,
+        "specPath": "spec.md"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/ContractTask",
+   "kind": "sub",
+   "child": "task-worker",
+   "default": {
+    "op": "child",
+    "state": "supercode/ContractTask",
+    "marker": "TaskWorkerDone"
+   },
+   "defaultEdge": "supercode/ContractTask/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/ContractTask/edge[0]",
+     "from": "supercode/ContractTask",
+     "to": "ContractLand",
+     "label": "contract skeleton ready to land",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at TaskWorkerDone",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "supercode/ContractTask",
+       "marker": "TaskWorkerDone"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ContractTask/edge[1]",
+     "from": "supercode/ContractTask",
+     "to": "Assess",
+     "label": "requirement conflict in contract skeleton",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at TaskWorkerConflict",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "supercode/ContractTask",
+       "marker": "TaskWorkerConflict"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ContractTask/edge[2]",
+     "from": "supercode/ContractTask",
+     "to": "ContractWaveExit",
+     "label": "contract skeleton worker failed",
+     "index": 2,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at TaskWorkerFailed",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "supercode/ContractTask",
+       "marker": "TaskWorkerFailed"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/ContractLand",
+   "kind": "sub",
+   "child": "land-task",
+   "default": {
+    "op": "child",
+    "state": "supercode/ContractLand",
+    "marker": "Landed"
+   },
+   "defaultEdge": "supercode/ContractLand/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/ContractLand/edge[0]",
+     "from": "supercode/ContractLand",
+     "to": "ContractWaveExit",
+     "label": "contract skeleton landed",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at Landed",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "supercode/ContractLand",
+       "marker": "Landed"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ContractLand/edge[1]",
+     "from": "supercode/ContractLand",
+     "to": "ContractWaveExit",
+     "label": "contract skeleton land failed",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at LandFailed",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "supercode/ContractLand",
+       "marker": "LandFailed"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ContractLand/edge[2]",
+     "from": "supercode/ContractLand",
+     "to": "StopHard",
+     "label": "contract skeleton land blocked",
+     "index": 2,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "child ends at LandBlocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "child",
+       "state": "supercode/ContractLand",
+       "marker": "LandBlocked"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/ContractWaveExit",
+   "kind": "compute",
+   "output": "contractWaveExitOut",
+   "default": {
+    "op": "compute",
+    "state": "supercode/ContractWaveExit",
+    "output": {
+     "ran": true,
+     "landed": true,
+     "remainingTaskCount": 1
+    },
+    "partial": true
+   },
+   "defaultEdge": "supercode/ContractWaveExit/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/ContractWaveExit/edge[0]",
+     "from": "supercode/ContractWaveExit",
+     "to": "SpecOraclePrep",
+     "label": "contract wave settled",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "landed || remainingTaskCount \u003e 0",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go contractWaveExit.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/ContractWaveExit",
+       "output": {
+        "ran": true,
+        "landed": true,
+        "remainingTaskCount": 1
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ContractWaveExit/edge[1]",
+     "from": "supercode/ContractWaveExit",
+     "to": "Assess",
+     "label": "contract wave failed with no remaining unblocked tasks",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "!landed \u0026\u0026 remainingTaskCount == 0",
+     "world": "needs-stub",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go contractWaveExit.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/ContractWaveExit",
+       "output": {
+        "ran": true,
+        "landed": false,
+        "remainingTaskCount": 0
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/SpecOraclePrep",
+   "kind": "compute",
+   "output": "specOraclePrepOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/SpecOraclePrep",
+    "output": {
+     "enabled": true,
+     "specPath": "spec.md",
+     "suiteCommand": "true"
+    },
+    "partial": true
+   },
+   "defaultEdge": "supercode/SpecOraclePrep/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/SpecOraclePrep/edge[0]",
+     "from": "supercode/SpecOraclePrep",
+     "to": "SpecOracle",
+     "label": "author pre-code spec oracle",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "enabled",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go specOraclePrep.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/SpecOraclePrep",
+       "output": {
+        "enabled": true,
+        "specPath": "spec.md",
+        "suiteCommand": "true"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOraclePrep/edge[1]",
+     "from": "supercode/SpecOraclePrep",
+     "to": "SpecExplorePrep",
+     "label": "skip spec oracle",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "!enabled",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go specOraclePrep.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/SpecOraclePrep",
+       "output": {
+        "enabled": false,
+        "specPath": "spec.md",
+        "suiteCommand": "true"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOraclePrep/edge[2]",
+     "from": "supercode/SpecOraclePrep",
+     "to": "SpecExplorePrep",
+     "label": "spec oracle prep unavailable: skip spec oracle",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/SpecOraclePrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOraclePrep/edge[3]",
+     "from": "supercode/SpecOraclePrep",
+     "to": "SpecExplorePrep",
+     "label": "uncertain as blocked: spec oracle prep unavailable: skip spec oracle",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/SpecOracle",
+   "kind": "agent",
+   "output": "SpecOracleOutput",
+   "retry": "2",
+   "default": {
+    "op": "submit",
+    "state": "supercode/SpecOracle",
+    "partial": true
+   },
+   "defaultEdge": "supercode/SpecOracle/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "supercode/SpecOracle",
+      "output": {
+       "summary": "missing cases",
+       "cases": null
+      },
+      "refusal": "cases must contain 1 to 16 items, got 0"
+     },
+     "note": "check spec-oracle-output refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/SpecOracle",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "supercode/SpecOracle",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "supercode/SpecOracle/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/SpecOracle",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "supercode/SpecOracle/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "supercode/SpecOracle/edge[0]",
+     "from": "supercode/SpecOracle",
+     "to": "SpecExplorePrep",
+     "label": "spec oracle exhausted: continue without oracle",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/SpecOracle",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracle/edge[1]",
+     "from": "supercode/SpecOracle",
+     "to": "SpecExplorePrep",
+     "label": "spec oracle blocked: continue without oracle",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/SpecOracle",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracle/edge[2]",
+     "from": "supercode/SpecOracle",
+     "to": "SpecExplorePrep",
+     "label": "spec oracle unavailable: continue without oracle",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/SpecOracle",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracle/edge[3]",
+     "from": "supercode/SpecOracle",
+     "to": "SpecOracleFreeze",
+     "label": "freeze spec oracle cases",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "supercode/SpecOracle",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracle/edge[4]",
+     "from": "supercode/SpecOracle",
+     "to": "SpecExplorePrep",
+     "label": "uncertain as blocked: spec oracle blocked: continue without oracle",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/SpecOracleFreeze",
+   "kind": "compute",
+   "output": "specOracleFreezeOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/SpecOracleFreeze",
+    "output": {
+     "oracleActive": true,
+     "worktreeClean": true
+    },
+    "partial": true
+   },
+   "defaultEdge": "supercode/SpecOracleFreeze/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/SpecOracleFreeze/edge[0]",
+     "from": "supercode/SpecOracleFreeze",
+     "to": "SpecExplorePrep",
+     "label": "spec oracle frozen",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "oracleActive",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=write-spec-oracle-manifest/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"write-spec-oracle-manifest\", \"{records}/spec-oracle/manifest.json\"] dir=\"\" stdin=\"{manifestJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/spec-oracle/manifest.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{manifestJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"write-spec-oracle-manifest\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "shell.run key=write-spec-oracle-visible-manifest/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"write-spec-oracle-visible-manifest\", \"{records}/spec-oracle-visible/visible-manifest.json\"] dir=\"\" stdin=\"{visibleManifestJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/spec-oracle-visible/visible-manifest.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{visibleManifestJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"write-spec-oracle-visible-manifest\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "shell.run key=spec-oracle-chmod/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nfor dir in \\\"$@\\\"; do\\n  if [ -d \\\"$dir\\\" ]; then\\n    while IFS= read -r -d '' f; do\\n      chmod a-w \\\"$f\\\" 2\u003e/dev/null || true\\n    done \u003c \u003c(find \\\"$dir\\\" -type f -print0 2\u003e/dev/null)\\n  fi\\ndone\", \"spec-oracle-chmod\", \"{records}/spec-oracle-visible\", \"{records}/spec-oracle\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/spec-oracle-visible\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{records}/spec-oracle\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"spec-oracle-chmod\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go specOracleFreeze.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/SpecOracleFreeze",
+       "output": {
+        "oracleActive": true,
+        "worktreeClean": true
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracleFreeze/edge[1]",
+     "from": "supercode/SpecOracleFreeze",
+     "to": "SpecExplorePrep",
+     "label": "spec oracle disabled on dirty worktree or missing file",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "!oracleActive",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go specOracleFreeze.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/SpecOracleFreeze",
+       "output": {
+        "oracleActive": false
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracleFreeze/edge[2]",
+     "from": "supercode/SpecOracleFreeze",
+     "to": "SpecExplorePrep",
+     "label": "spec oracle freeze failed: continue without oracle",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/SpecOracleFreeze",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracleFreeze/edge[3]",
+     "from": "supercode/SpecOracleFreeze",
+     "to": "SpecExplorePrep",
+     "label": "uncertain as blocked: spec oracle freeze failed: continue without oracle",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/SpecOracleFreeze",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -1910,7 +2709,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:1195"
+      "source": "go/superauto/superauto.go:2179"
      },
      "coverage": {
       "checker": false
@@ -1929,7 +2728,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:1195"
+      "source": "go/superauto/superauto.go:2179"
      },
      "coverage": {
       "checker": false
@@ -1959,7 +2758,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1196"
+      "source": "go/superauto/superauto.go:2180"
      },
      "coverage": {
       "checker": false
@@ -1968,8 +2767,8 @@
     {
      "id": "supercode/TaskGraphExit/edge[1]",
      "from": "supercode/TaskGraphExit",
-     "to": "ProductCritiquePrep",
-     "label": "product critique",
+     "to": "SpecOracleEval",
+     "label": "evaluate frozen spec oracle",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
@@ -1978,7 +2777,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1197"
+      "source": "go/superauto/superauto.go:2181"
      },
      "coverage": {
       "checker": false
@@ -1987,8 +2786,8 @@
     {
      "id": "supercode/TaskGraphExit/edge[2]",
      "from": "supercode/TaskGraphExit",
-     "to": "VerifySuite",
-     "label": "skip product critique and code roast: verify suite",
+     "to": "ProductCritiquePrep",
+     "label": "product critique",
      "index": 2,
      "driver": "observation",
      "tier": "engine",
@@ -1997,7 +2796,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1198"
+      "source": "go/superauto/superauto.go:2182"
      },
      "coverage": {
       "checker": false
@@ -2006,8 +2805,8 @@
     {
      "id": "supercode/TaskGraphExit/edge[3]",
      "from": "supercode/TaskGraphExit",
-     "to": "RoastCode",
-     "label": "skip product critique: code roast",
+     "to": "VerifyPrep",
+     "label": "skip product critique and code roast: verify suite",
      "index": 3,
      "driver": "observation",
      "tier": "engine",
@@ -2016,7 +2815,547 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1199"
+      "source": "go/superauto/superauto.go:2183"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/TaskGraphExit/edge[4]",
+     "from": "supercode/TaskGraphExit",
+     "to": "TestDiffAuditPrep",
+     "label": "skip product critique: audit test diff before code roast",
+     "index": 4,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:2184"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/SpecOracleEval",
+   "kind": "compute",
+   "output": "specOracleEvalOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/SpecOracleEval",
+    "output": {
+     "ran": true,
+     "integrityOk": true
+    },
+    "partial": true
+   },
+   "defaultEdge": "supercode/SpecOracleEval/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/SpecOracleEval/edge[0]",
+     "from": "supercode/SpecOracleEval",
+     "to": "SpecOracleAdjudicate",
+     "label": "adjudicate failing spec oracle cases",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "len(failingCaseIds) \u003e 0",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=write-spec-oracle-eval/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"write-spec-oracle-eval\", \"{records}/spec-oracle/eval-post-tasks.json\"] dir=\"\" stdin=\"{evalJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/spec-oracle/eval-post-tasks.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{evalJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"write-spec-oracle-eval\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go specOracleEval.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/SpecOracleEval",
+       "output": {
+        "ran": true,
+        "integrityOk": true,
+        "failingCaseIds": [
+         "O1"
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracleEval/edge[1]",
+     "from": "supercode/SpecOracleEval",
+     "to": "PostOracleRoute",
+     "label": "spec oracle green",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "len(failingCaseIds) == 0",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=write-spec-oracle-eval/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"write-spec-oracle-eval\", \"{records}/spec-oracle/eval-post-tasks.json\"] dir=\"\" stdin=\"{evalJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/spec-oracle/eval-post-tasks.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{evalJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"write-spec-oracle-eval\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go specOracleEval.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/SpecOracleEval",
+       "output": {
+        "ran": true,
+        "integrityOk": true
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracleEval/edge[2]",
+     "from": "supercode/SpecOracleEval",
+     "to": "PostOracleRoute",
+     "label": "spec oracle eval failed: proceed",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/SpecOracleEval",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracleEval/edge[3]",
+     "from": "supercode/SpecOracleEval",
+     "to": "PostOracleRoute",
+     "label": "uncertain as blocked: spec oracle eval failed: proceed",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/SpecOracleEval",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/SpecOracleAdjudicate",
+   "kind": "agent",
+   "output": "SpecOracleAdjudication",
+   "retry": "2",
+   "maxVisits": "1",
+   "default": {
+    "op": "submit",
+    "state": "supercode/SpecOracleAdjudicate",
+    "partial": true
+   },
+   "defaultEdge": "supercode/SpecOracleAdjudicate/edge[4]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "supercode/SpecOracleAdjudicate",
+      "output": {
+       "summary": "empty",
+       "judgments": null
+      },
+      "refusal": "judgments must not be empty"
+     },
+     "note": "check spec-oracle-adjudication refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/SpecOracleAdjudicate",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "supercode/SpecOracleAdjudicate",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "supercode/SpecOracleAdjudicate/edge[1]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/SpecOracleAdjudicate",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "supercode/SpecOracleAdjudicate/edge[2]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "supercode/SpecOracleAdjudicate/edge[0]",
+     "from": "supercode/SpecOracleAdjudicate",
+     "to": "PostOracleRoute",
+     "label": "spec oracle adjudication limit reached",
+     "index": 0,
+     "driver": "budget",
+     "tier": "model",
+     "guard": "MaxVisits 1 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "supercode/SpecOracleAdjudicate",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracleAdjudicate/edge[1]",
+     "from": "supercode/SpecOracleAdjudicate",
+     "to": "PostOracleRoute",
+     "label": "spec oracle adjudicate exhausted: proceed",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/SpecOracleAdjudicate",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracleAdjudicate/edge[2]",
+     "from": "supercode/SpecOracleAdjudicate",
+     "to": "PostOracleRoute",
+     "label": "spec oracle adjudicate blocked: proceed",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/SpecOracleAdjudicate",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracleAdjudicate/edge[3]",
+     "from": "supercode/SpecOracleAdjudicate",
+     "to": "PostOracleRoute",
+     "label": "spec oracle adjudicate unavailable: proceed",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/SpecOracleAdjudicate",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracleAdjudicate/edge[4]",
+     "from": "supercode/SpecOracleAdjudicate",
+     "to": "SpecOracleAdjudicateRecord",
+     "label": "record spec oracle adjudication",
+     "index": 4,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "supercode/SpecOracleAdjudicate",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracleAdjudicate/edge[5]",
+     "from": "supercode/SpecOracleAdjudicate",
+     "to": "PostOracleRoute",
+     "label": "uncertain as blocked: spec oracle adjudicate blocked: proceed",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/SpecOracleAdjudicateRecord",
+   "kind": "compute",
+   "output": "specOracleAdjudicateRecordOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/SpecOracleAdjudicateRecord",
+    "partial": true
+   },
+   "defaultEdge": "supercode/SpecOracleAdjudicateRecord/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/SpecOracleAdjudicateRecord/edge[0]",
+     "from": "supercode/SpecOracleAdjudicateRecord",
+     "to": "PostOracleRoute",
+     "label": "spec oracle adjudication persisted",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=write-spec-oracle-adjudication/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"write-spec-oracle-adjudication\", \"{records}/spec-oracle/adjudication.json\"] dir=\"\" stdin=\"{adjudicationJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/spec-oracle/adjudication.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{adjudicationJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"write-spec-oracle-adjudication\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/SpecOracleAdjudicateRecord",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracleAdjudicateRecord/edge[1]",
+     "from": "supercode/SpecOracleAdjudicateRecord",
+     "to": "PostOracleRoute",
+     "label": "spec oracle adjudication write failed: proceed",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/SpecOracleAdjudicateRecord",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/SpecOracleAdjudicateRecord/edge[2]",
+     "from": "supercode/SpecOracleAdjudicateRecord",
+     "to": "PostOracleRoute",
+     "label": "uncertain as blocked: spec oracle adjudication write failed: proceed",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/SpecOracleAdjudicateRecord",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/PostOracleRoute",
+   "kind": "compute",
+   "output": "string",
+   "default": {
+    "op": "compute",
+    "state": "supercode/PostOracleRoute",
+    "output": "critique",
+    "partial": true
+   },
+   "defaultEdge": "supercode/PostOracleRoute/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/PostOracleRoute/edge[0]",
+     "from": "supercode/PostOracleRoute",
+     "to": "ProductCritiquePrep",
+     "label": "proceed to product critique",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "route = critique",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go postOracleRoute.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/PostOracleRoute",
+       "output": "critique",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/PostOracleRoute/edge[1]",
+     "from": "supercode/PostOracleRoute",
+     "to": "TestDiffAuditPrep",
+     "label": "skip product critique: audit test diff before code roast",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route = test-audit",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go postOracleRoute.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/PostOracleRoute",
+       "output": "test-audit",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/PostOracleRoute/edge[2]",
+     "from": "supercode/PostOracleRoute",
+     "to": "FixDecision",
+     "label": "skip critique and code roast: fix adjudicated spec oracle findings",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route = fix-decision",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go postOracleRoute.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/PostOracleRoute",
+       "output": "fix-decision",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/PostOracleRoute/edge[3]",
+     "from": "supercode/PostOracleRoute",
+     "to": "VerifyPrep",
+     "label": "skip product critique and code roast: verify suite",
+     "index": 3,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route = verify",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go postOracleRoute.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/PostOracleRoute",
+       "output": "verify",
+       "partial": true
+      }
      },
      "coverage": {
       "checker": false
@@ -2028,6 +3367,7 @@
    "path": "supercode/ProductCritiquePrep",
    "kind": "compute",
    "output": "productCritiquePrepOut",
+   "retry": "1",
    "default": {
     "op": "compute",
     "state": "supercode/ProductCritiquePrep",
@@ -2083,6 +3423,53 @@
        "output": {},
        "partial": true
       }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ProductCritiquePrep/edge[2]",
+     "from": "supercode/ProductCritiquePrep",
+     "to": "ProductCritiqueExit",
+     "label": "product critique prep unavailable: proceed",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc productCritiqueFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/ProductCritiquePrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ProductCritiquePrep/edge[3]",
+     "from": "supercode/ProductCritiquePrep",
+     "to": "ProductCritiqueExit",
+     "label": "uncertain as blocked: product critique prep unavailable: proceed",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc productCritiqueFailed"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -2233,7 +3620,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1253"
+      "source": "go/superauto/superauto.go:2307"
      },
      "coverage": {
       "checker": false
@@ -2251,7 +3638,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1254"
+      "source": "go/superauto/superauto.go:2308"
      },
      "coverage": {
       "checker": false
@@ -2463,7 +3850,7 @@
       },
       "refusal": "defects must be non-empty when verdict is revise"
      },
-     "note": "check product-critique-output refuses it; the unit is re-offered and the attempt is spent"
+     "note": "check product-critique-verify-output refuses it; the unit is re-offered and the attempt is spent"
     },
     {
      "outcome": "failed",
@@ -2736,7 +4123,8 @@
      "guard": "route closure's only candidate: any accepted result",
      "world": "needs-stub",
      "effects": [
-      "git.worktree_add key=polish-wt/{slug}/{round} base=\"{baseSha}\" branch=\"{polishBranch}\" path=\"{polishWorktree}\""
+      "git.worktree_add key=polish-wt/{slug}/{round} base=\"{baseSha}\" branch=\"{polishBranch}\" path=\"{polishWorktree}\"",
+      "shell.run key=write-critique-scenarios-polish/{slug}/{run}/{round} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"write-critique-scenarios-polish\", \"{records}/critique-scenarios.json\"] dir=\"\" stdin=\"{scenariosJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/critique-scenarios.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{scenariosJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"write-critique-scenarios-polish\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{round}\",\"Expand\":true}]"
      ],
      "trigger": {
       "status": "derived",
@@ -3003,22 +4391,44 @@
    "path": "supercode/ProductCritiqueExit",
    "kind": "compute",
    "output": "productCritiqueExitOut",
-   "defaultEdge": "supercode/ProductCritiqueExit/edge[0]",
+   "default": {
+    "op": "compute",
+    "state": "supercode/ProductCritiqueExit",
+    "output": {
+     "skipCodeRoast": false,
+     "workdir": "wt"
+    },
+    "partial": true
+   },
+   "defaultEdge": "supercode/ProductCritiqueExit/edge[2]",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "supercode/ProductCritiqueExit/edge[0]",
      "from": "supercode/ProductCritiqueExit",
-     "to": "VerifySuite",
+     "to": "VerifyPrep",
      "label": "skip code roast: verify suite",
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure returns this candidate",
+     "guard": "skipCodeRoast \u0026\u0026 !hasOracleFindings",
      "world": "needs-stub",
+     "effects": [
+      "shell.run key=write-critique-scenarios-exit/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"write-critique-scenarios-exit\", \"{records}/critique-scenarios.json\"] dir=\"\" stdin=\"{scenariosJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/critique-scenarios.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{scenariosJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"write-critique-scenarios-exit\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1340"
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go productCritiqueExit.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/ProductCritiqueExit",
+       "output": {
+        "skipCodeRoast": true,
+        "workdir": "wt"
+       },
+       "partial": true
+      }
      },
      "coverage": {
       "checker": false
@@ -3027,8 +4437,100 @@
     {
      "id": "supercode/ProductCritiqueExit/edge[1]",
      "from": "supercode/ProductCritiqueExit",
+     "to": "FixDecision",
+     "label": "skip code roast: fix adjudicated spec oracle findings",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "skipCodeRoast \u0026\u0026 hasOracleFindings",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=write-critique-scenarios-exit/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"write-critique-scenarios-exit\", \"{records}/critique-scenarios.json\"] dir=\"\" stdin=\"{scenariosJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/critique-scenarios.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{scenariosJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"write-critique-scenarios-exit\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go productCritiqueExit.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/ProductCritiqueExit",
+       "output": {
+        "skipCodeRoast": true,
+        "hasOracleFindings": true,
+        "workdir": "wt"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/ProductCritiqueExit/edge[2]",
+     "from": "supercode/ProductCritiqueExit",
+     "to": "TestDiffAuditPrep",
+     "label": "audit test diff before code roast",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "!skipCodeRoast",
+     "world": "needs-stub",
+     "effects": [
+      "shell.run key=write-critique-scenarios-exit/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"write-critique-scenarios-exit\", \"{records}/critique-scenarios.json\"] dir=\"\" stdin=\"{scenariosJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/critique-scenarios.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{scenariosJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"write-critique-scenarios-exit\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go productCritiqueExit.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/ProductCritiqueExit",
+       "output": {
+        "skipCodeRoast": false,
+        "workdir": "wt"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/TestDiffAuditPrep",
+   "kind": "compute",
+   "output": "testDiffAuditPrepOut",
+   "retry": "1",
+   "defaultEdge": "supercode/TestDiffAuditPrep/edge[0]",
+   "edges": [
+    {
+     "id": "supercode/TestDiffAuditPrep/edge[0]",
+     "from": "supercode/TestDiffAuditPrep",
+     "to": "TestDiffAudit",
+     "label": "test or harness diff detected: run TierLight audit",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:2413"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/TestDiffAuditPrep/edge[1]",
+     "from": "supercode/TestDiffAuditPrep",
      "to": "RoastCode",
-     "label": "code roast",
+     "label": "no test or harness diff: skip audit",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
@@ -3037,7 +4539,160 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1341"
+      "source": "go/superauto/superauto.go:2414"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/TestDiffAuditPrep/edge[2]",
+     "from": "supercode/TestDiffAuditPrep",
+     "to": "RoastCode",
+     "label": "test diff audit prep unavailable: proceed to code roast",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/TestDiffAuditPrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/TestDiffAuditPrep/edge[3]",
+     "from": "supercode/TestDiffAuditPrep",
+     "to": "RoastCode",
+     "label": "uncertain as blocked: test diff audit prep unavailable: proceed to code roast",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/TestDiffAudit",
+   "kind": "agent",
+   "output": "TestDiffAuditOutput",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "supercode/TestDiffAudit",
+    "partial": true
+   },
+   "defaultEdge": "supercode/TestDiffAudit/edge[1]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "supercode/TestDiffAudit",
+      "output": {
+       "clean": false,
+       "summary": "Suspicious hunk.",
+       "findings": []
+      },
+      "refusal": "findings must be non-empty when clean is false"
+     },
+     "note": "check test-diff-audit-output refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/TestDiffAudit",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "supercode/TestDiffAudit",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "supercode/TestDiffAudit/edge[0]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "supercode/TestDiffAudit/edge[0]",
+     "from": "supercode/TestDiffAudit",
+     "to": "RoastCode",
+     "label": "test diff audit degraded: proceed to code roast",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/TestDiffAudit",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/TestDiffAudit/edge[1]",
+     "from": "supercode/TestDiffAudit",
+     "to": "RoastCode",
+     "label": "test diff audit complete",
+     "index": 1,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "supercode/TestDiffAudit",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/TestDiffAudit/edge[2]",
+     "from": "supercode/TestDiffAudit",
+     "to": "RoastCode",
+     "label": "uncertain as blocked: test diff audit degraded: proceed to code roast",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -3147,13 +4802,14 @@
    "path": "supercode/FixDecision",
    "kind": "compute",
    "output": "fixDecisionOut",
+   "retry": "1",
    "maxVisits": "3",
    "defaultEdge": "supercode/FixDecision/edge[1]",
    "edges": [
     {
      "id": "supercode/FixDecision/edge[0]",
      "from": "supercode/FixDecision",
-     "to": "VerifySuite",
+     "to": "VerifyPrep",
      "label": "clean or capped: verify suite",
      "index": 0,
      "driver": "budget",
@@ -3187,7 +4843,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1360"
+      "source": "go/superauto/superauto.go:2456"
      },
      "coverage": {
       "checker": false
@@ -3206,7 +4862,24 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1361"
+      "source": "go/superauto/superauto.go:2457"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/FixDecision/edge[3]",
+     "from": "supercode/FixDecision",
+     "to": "VerifyPrep",
+     "label": "uncertain as blocked: clean or capped: verify suite",
+     "index": 3,
+     "driver": "budget",
+     "tier": "engine",
+     "guard": "MaxVisits 3 spent",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -3342,7 +5015,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1390"
+      "source": "go/superauto/superauto.go:2489"
      },
      "coverage": {
       "checker": false
@@ -3360,7 +5033,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1391"
+      "source": "go/superauto/superauto.go:2490"
      },
      "coverage": {
       "checker": false
@@ -3409,7 +5082,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:1400"
+      "source": "go/superauto/superauto.go:2499"
      },
      "coverage": {
       "checker": false
@@ -3428,7 +5101,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/superauto.go:1400"
+      "source": "go/superauto/superauto.go:2499"
      },
      "coverage": {
       "checker": false
@@ -3440,7 +5113,14 @@
    "path": "supercode/FixTasksExit",
    "kind": "compute",
    "output": "taskGraphSummary",
-   "defaultEdge": "supercode/FixTasksExit/edge[0]",
+   "default": {
+    "op": "compute",
+    "state": "supercode/FixTasksExit",
+    "output": {},
+    "partial": true
+   },
+   "defaultEdge": "supercode/FixTasksExit/edge[2]",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "supercode/FixTasksExit/edge[0]",
@@ -3450,15 +5130,28 @@
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure returns this candidate",
+     "guard": "len(conflicts) \u003e 0",
      "world": "needs-stub",
      "effects": [
       "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1401"
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go fixTasksExit.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/FixTasksExit",
+       "output": {
+        "conflicts": [
+         {
+          "source": "fix-r1-1",
+          "conflict": {}
+         }
+        ]
+       },
+       "partial": true
+      }
      },
      "coverage": {
       "checker": false
@@ -3467,20 +5160,25 @@
     {
      "id": "supercode/FixTasksExit/edge[1]",
      "from": "supercode/FixTasksExit",
-     "to": "VerifySuite",
-     "label": "final fix round settled: verify suite",
+     "to": "FixReproVerify",
+     "label": "verify finding reproductions",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure returns this candidate",
+     "guard": "len(conflicts) == 0 \u0026\u0026 reproReqJson != \"\"",
      "world": "needs-stub",
-     "effects": [
-      "inc fixRound"
-     ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1402"
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go fixTasksExit.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/FixTasksExit",
+       "output": {
+        "reproReqJson": "{}"
+       },
+       "partial": true
+      }
      },
      "coverage": {
       "checker": false
@@ -3489,43 +5187,450 @@
     {
      "id": "supercode/FixTasksExit/edge[2]",
      "from": "supercode/FixTasksExit",
-     "to": "RoastCode",
-     "label": "re-roast after fixes",
+     "to": "DeclineJudgePrep",
+     "label": "no executable repros attached: skip verification",
      "index": 2,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure returns this candidate",
+     "usual": true,
+     "guard": "len(conflicts) == 0 \u0026\u0026 reproReqJson == \"\"",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go fixTasksExit.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/FixTasksExit",
+       "output": {},
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/FixReproVerify",
+   "kind": "compute",
+   "output": "FixReproVerifyOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/FixReproVerify",
+    "output": {
+     "round": 1,
+     "fixVerifyRound": "1"
+    },
+    "partial": true
+   },
+   "defaultEdge": "supercode/FixReproVerify/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/FixReproVerify/edge[0]",
+     "from": "supercode/FixReproVerify",
+     "to": "DeclineJudgePrep",
+     "label": "repro verification recorded",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "len(checks) \u003e 0",
      "world": "needs-stub",
      "effects": [
-      "inc fixRound",
-      "inc roastRound"
+      "shell.run key=write-fix-repro-verify/{slug}/{run}/{fixVerifyRound} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"write-fix-repro-verify\", \"{records}/fix-repro-verify-r{fixVerifyRound}.json\"] dir=\"\" stdin=\"{reportJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/fix-repro-verify-r{fixVerifyRound}.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{reportJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"write-fix-repro-verify\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{fixVerifyRound}\",\"Expand\":true}]"
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1403"
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go fixReproVerify.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/FixReproVerify",
+       "output": {
+        "round": 1,
+        "fixVerifyRound": "1",
+        "checks": [
+         {
+          "findingId": "F1",
+          "command": "true",
+          "status": "verified-fixed"
+         }
+        ]
+       },
+       "partial": true
+      }
      },
      "coverage": {
       "checker": false
      }
     },
     {
-     "id": "supercode/FixTasksExit/edge[3]",
-     "from": "supercode/FixTasksExit",
-     "to": "FinalFixRoast",
-     "label": "review the landed final fix delta",
-     "index": 3,
+     "id": "supercode/FixReproVerify/edge[1]",
+     "from": "supercode/FixReproVerify",
+     "to": "DeclineJudgePrep",
+     "label": "no executable repros attached",
+     "index": 1,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure returns this candidate",
+     "usual": true,
+     "guard": "len(checks) == 0",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go fixReproVerify.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/FixReproVerify",
+       "output": {
+        "round": 1,
+        "fixVerifyRound": "1"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/FixReproVerify/edge[2]",
+     "from": "supercode/FixReproVerify",
+     "to": "DeclineJudgePrep",
+     "label": "repro verification unavailable: proceed",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/FixReproVerify",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/FixReproVerify/edge[3]",
+     "from": "supercode/FixReproVerify",
+     "to": "DeclineJudgePrep",
+     "label": "uncertain as blocked: repro verification unavailable: proceed",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/FixReproVerify",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/DeclineJudgePrep",
+   "kind": "compute",
+   "output": "declineJudgePrepOut",
+   "default": {
+    "op": "compute",
+    "state": "supercode/DeclineJudgePrep",
+    "output": {},
+    "partial": true
+   },
+   "defaultEdge": "supercode/DeclineJudgePrep/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/DeclineJudgePrep/edge[0]",
+     "from": "supercode/DeclineJudgePrep",
+     "to": "DeclineJudge",
+     "label": "adjudicate declined findings",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "len(items) \u003e 0",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go declineJudgePrep.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/DeclineJudgePrep",
+       "output": {
+        "items": [
+         {
+          "findingId": "F1",
+          "severity": "Blocking",
+          "location": "a.go:1",
+          "claim": "c",
+          "evidence": "e",
+          "workerTaskId": "fix-r1-1",
+          "declineReason": "r",
+          "worktree": "wt"
+         }
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DeclineJudgePrep/edge[1]",
+     "from": "supercode/DeclineJudgePrep",
+     "to": "FixPostRoute",
+     "label": "no declined findings",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "len(items) == 0",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go declineJudgePrep.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/DeclineJudgePrep",
+       "output": {},
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/DeclineJudge",
+   "kind": "map",
+   "child": "decline-judge",
+   "default": {
+    "op": "child",
+    "state": "supercode/DeclineJudge",
+    "marker": "join"
+   },
+   "defaultEdge": "supercode/DeclineJudge/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/DeclineJudge/edge[0]",
+     "from": "supercode/DeclineJudge",
+     "to": "FixPostRoute",
+     "label": "decline judgments settled",
+     "index": 0,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "supercode/DeclineJudge",
+       "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/DeclineJudge/edge[1]",
+     "from": "supercode/DeclineJudge",
+     "to": "FixPostRoute",
+     "label": "decline judgments partial",
+     "index": 1,
+     "driver": "child-exit",
+     "tier": "engine",
+     "guard": "map join all_settled",
+     "trigger": {
+      "status": "derived",
+      "reason": "the map's join policy settles over its children's ends",
+      "step": {
+       "op": "child",
+       "state": "supercode/DeclineJudge",
+       "marker": "join"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/FixPostRoute",
+   "kind": "compute",
+   "output": "fixPostRouteOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/FixPostRoute",
+    "output": {
+     "route": "final-roast"
+    },
+    "partial": true
+   },
+   "defaultEdge": "supercode/FixPostRoute/edge[2]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/FixPostRoute/edge[0]",
+     "from": "supercode/FixPostRoute",
+     "to": "VerifyPrep",
+     "label": "final fix round settled: verify suite",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route = verify",
      "world": "needs-stub",
      "effects": [
       "inc fixRound"
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1404"
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go fixPostRoute.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/FixPostRoute",
+       "output": {
+        "route": "verify"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/FixPostRoute/edge[1]",
+     "from": "supercode/FixPostRoute",
+     "to": "RoastCode",
+     "label": "re-roast after fixes",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route = re-roast",
+     "world": "needs-stub",
+     "effects": [
+      "inc fixRound",
+      "inc roastRound"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go fixPostRoute.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/FixPostRoute",
+       "output": {
+        "route": "re-roast"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/FixPostRoute/edge[2]",
+     "from": "supercode/FixPostRoute",
+     "to": "FinalFixRoast",
+     "label": "review the landed final fix delta",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "route = final-roast",
+     "world": "needs-stub",
+     "effects": [
+      "inc fixRound"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go fixPostRoute.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/FixPostRoute",
+       "output": {
+        "route": "final-roast"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/FixPostRoute/edge[3]",
+     "from": "supercode/FixPostRoute",
+     "to": "VerifyPrep",
+     "label": "fix post-route observation failed: proceed to verify suite",
+     "index": 3,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc fixRound"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/FixPostRoute",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/FixPostRoute/edge[4]",
+     "from": "supercode/FixPostRoute",
+     "to": "VerifyPrep",
+     "label": "uncertain as blocked: fix post-route observation failed: proceed to verify suite",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "inc fixRound"
+     ],
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -3548,7 +5653,7 @@
     {
      "id": "supercode/FinalFixRoast/edge[0]",
      "from": "supercode/FinalFixRoast",
-     "to": "VerifySuite",
+     "to": "VerifyPrep",
      "label": "final fix delta review settled: verify suite",
      "index": 0,
      "driver": "child-exit",
@@ -3560,6 +5665,97 @@
        "op": "child",
        "state": "supercode/FinalFixRoast",
        "marker": "RoastCapped|RoastConverged|RoastDegraded|RoastNotConverged"
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/VerifyPrep",
+   "kind": "compute",
+   "output": "verifyPrepOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/VerifyPrep",
+    "partial": true
+   },
+   "defaultEdge": "supercode/VerifyPrep/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/VerifyPrep/edge[0]",
+     "from": "supercode/VerifyPrep",
+     "to": "Assess",
+     "label": "verify prep failed",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "inc verifyFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/VerifyPrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/VerifyPrep/edge[1]",
+     "from": "supercode/VerifyPrep",
+     "to": "VerifySuite",
+     "label": "verify suite inputs ready",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/VerifyPrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/VerifyPrep/edge[2]",
+     "from": "supercode/VerifyPrep",
+     "to": "Assess",
+     "label": "uncertain as blocked: verify prep failed",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "inc verifyFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/VerifyPrep",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -3585,12 +5781,13 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "inc verifyRan"
+      "inc verifyRan",
+      "inc verifyPassed"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1429"
+      "source": "go/superauto/superauto.go:2569"
      },
      "coverage": {
       "checker": false
@@ -3599,21 +5796,21 @@
     {
      "id": "supercode/VerifySuite/edge[1]",
      "from": "supercode/VerifySuite",
-     "to": "Assess",
-     "label": "verify suite passed",
+     "to": "FinalAcceptanceReplay",
+     "label": "verify suite passed: final acceptance replay",
      "index": 1,
      "driver": "command-exit",
      "tier": "engine",
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
-      "inc verifyRan"
+      "inc verifyRan",
+      "inc verifyPassed"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/superauto.go:1430"
+      "source": "go/superauto/superauto.go:2570"
      },
      "coverage": {
       "checker": false
@@ -3623,8 +5820,54 @@
      "id": "supercode/VerifySuite/edge[2]",
      "from": "supercode/VerifySuite",
      "to": "Assess",
-     "label": "verify suite failed",
+     "label": "verify suite measurement invalid",
      "index": 2,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "inc verifyRan",
+      "inc verifyInvalid"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:2571"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/VerifySuite/edge[3]",
+     "from": "supercode/VerifySuite",
+     "to": "VerifyRecoverPrep",
+     "label": "verify suite failed: attempt bounded recovery",
+     "index": 3,
+     "driver": "command-exit",
+     "tier": "engine",
+     "guard": "route closure returns this candidate",
+     "world": "needs-stub",
+     "effects": [
+      "inc verifyRan"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:2572"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/VerifySuite/edge[4]",
+     "from": "supercode/VerifySuite",
+     "to": "Assess",
+     "label": "verify suite failed",
+     "index": 4,
      "driver": "retry-exhausted",
      "tier": "engine",
      "guard": "retry exhausted",
@@ -3648,11 +5891,11 @@
      }
     },
     {
-     "id": "supercode/VerifySuite/edge[3]",
+     "id": "supercode/VerifySuite/edge[5]",
      "from": "supercode/VerifySuite",
      "to": "Assess",
      "label": "uncertain as blocked: verify suite failed",
-     "index": 3,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",
@@ -3678,6 +5921,265 @@
    ]
   },
   {
+   "path": "supercode/VerifyRecoverPrep",
+   "kind": "compute",
+   "output": "verifyRecoverPrepOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/VerifyRecoverPrep",
+    "partial": true
+   },
+   "defaultEdge": "supercode/VerifyRecoverPrep/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/VerifyRecoverPrep/edge[0]",
+     "from": "supercode/VerifyRecoverPrep",
+     "to": "Assess",
+     "label": "verify recover prep failed",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "inc verifyFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/VerifyRecoverPrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/VerifyRecoverPrep/edge[1]",
+     "from": "supercode/VerifyRecoverPrep",
+     "to": "VerifyRecover",
+     "label": "verify recovery context ready",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "inc verifyRecoverCount"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/VerifyRecoverPrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/VerifyRecoverPrep/edge[2]",
+     "from": "supercode/VerifyRecoverPrep",
+     "to": "Assess",
+     "label": "uncertain as blocked: verify recover prep failed",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "inc verifyFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/VerifyRecoverPrep",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/VerifyRecover",
+   "kind": "agent",
+   "output": "VerifyRecoverOutput",
+   "retry": "2",
+   "maxVisits": "2",
+   "defaultEdge": "supercode/VerifyRecover/edge[2]",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "supercode/VerifyRecover",
+      "output": {
+       "head": "short",
+       "testsPassed": true,
+       "summary": "fixed"
+      },
+      "refusal": "head \"short\" is not a full commit SHA; copy the full lowercase SHA from git rev-parse"
+     },
+     "note": "check head refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/VerifyRecover",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "supercode/VerifyRecover",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "supercode/VerifyRecover/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "supercode/VerifyRecover/edge[0]",
+     "from": "supercode/VerifyRecover",
+     "to": "Assess",
+     "label": "verify recover visit limit reached",
+     "index": 0,
+     "driver": "budget",
+     "tier": "model",
+     "guard": "MaxVisits 2 spent",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "inc verifyFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "supercode/VerifyRecover",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/VerifyRecover/edge[1]",
+     "from": "supercode/VerifyRecover",
+     "to": "Assess",
+     "label": "verify recover exhausted or blocked",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "inc verifyFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/VerifyRecover",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/VerifyRecover/edge[2]",
+     "from": "supercode/VerifyRecover",
+     "to": "VerifyPrep",
+     "label": "verify recover committed fix: re-run suite",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:2633"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/VerifyRecover/edge[3]",
+     "from": "supercode/VerifyRecover",
+     "to": "Assess",
+     "label": "verify recover confirmed pre-existing baseline failures only",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "inc verifyFailed",
+      "inc verifyPreExisting"
+     ],
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/superauto.go:2634"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/VerifyRecover/edge[4]",
+     "from": "supercode/VerifyRecover",
+     "to": "Assess",
+     "label": "uncertain as blocked: verify recover exhausted or blocked",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "inc verifyFailed"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/VerifyRecover",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
    "path": "supercode/VerifyBuild",
    "kind": "command",
    "retry": "1",
@@ -3692,16 +6194,13 @@
     {
      "id": "supercode/VerifyBuild/edge[0]",
      "from": "supercode/VerifyBuild",
-     "to": "Assess",
-     "label": "verify build passed",
+     "to": "FinalAcceptanceReplay",
+     "label": "verify build passed: final acceptance replay",
      "index": 0,
      "driver": "command-exit",
      "tier": "engine",
      "guard": "route closure's only candidate: any accepted result",
      "world": "needs-stub",
-     "effects": [
-      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
-     ],
      "trigger": {
       "status": "derived",
       "step": {
@@ -3760,6 +6259,140 @@
       "step": {
        "op": "fail",
        "state": "supercode/VerifyBuild",
+       "class": "uncertain",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/FinalAcceptanceReplay",
+   "kind": "compute",
+   "output": "finalAcceptanceReplayOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/FinalAcceptanceReplay",
+    "output": {
+     "oracleRan": true,
+     "oracleIntegrityOk": true,
+     "oracleFinalEvalJson": "{}\n"
+    },
+    "partial": true
+   },
+   "defaultEdge": "supercode/FinalAcceptanceReplay/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/FinalAcceptanceReplay/edge[0]",
+     "from": "supercode/FinalAcceptanceReplay",
+     "to": "Assess",
+     "label": "final acceptance replay complete",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "oracleFinalEvalJson != \"\"",
+     "world": "needs-stub",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "shell.run key=write-spec-oracle-final-eval/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"write-spec-oracle-final-eval\", \"{records}/spec-oracle/eval-final.json\"] dir=\"\" stdin=\"{oracleFinalEvalJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/spec-oracle/eval-final.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{oracleFinalEvalJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"write-spec-oracle-final-eval\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go finalAcceptanceReplay.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/FinalAcceptanceReplay",
+       "output": {
+        "oracleRan": true,
+        "oracleIntegrityOk": true,
+        "oracleFinalEvalJson": "{}\n"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/FinalAcceptanceReplay/edge[1]",
+     "from": "supercode/FinalAcceptanceReplay",
+     "to": "Assess",
+     "label": "final acceptance replay complete: no oracle eval",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "oracleFinalEvalJson == \"\"",
+     "world": "needs-stub",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go finalAcceptanceReplay.Route",
+      "step": {
+       "op": "compute",
+       "state": "supercode/FinalAcceptanceReplay",
+       "output": {},
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/FinalAcceptanceReplay/edge[2]",
+     "from": "supercode/FinalAcceptanceReplay",
+     "to": "Assess",
+     "label": "final acceptance replay failed: proceed to assess",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/FinalAcceptanceReplay",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/FinalAcceptanceReplay/edge[3]",
+     "from": "supercode/FinalAcceptanceReplay",
+     "to": "Assess",
+     "label": "uncertain as blocked: final acceptance replay failed: proceed to assess",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "effects": [
+      "wf.status_snapshot key=status-snapshot/{slug}/{run} path=\"{records}/status.json\" predecessors=true keyTemplate=[{\"Text\":\"status-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/FinalAcceptanceReplay",
        "class": "uncertain",
        "times": 1
       }
@@ -4425,7 +7058,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1606"
+      "source": "go/superauto/roast.go:1714"
      },
      "coverage": {
       "checker": false
@@ -4444,7 +7077,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1607"
+      "source": "go/superauto/roast.go:1715"
      },
      "coverage": {
       "checker": false
@@ -4923,7 +7556,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1693"
+      "source": "go/superauto/roast.go:1801"
      },
      "coverage": {
       "checker": false
@@ -4942,7 +7575,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1694"
+      "source": "go/superauto/roast.go:1802"
      },
      "coverage": {
       "checker": false
@@ -4968,7 +7601,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast.go:1691"
+      "source": "go/superauto/roast.go:1799"
      },
      "coverage": {
       "checker": false
@@ -4987,7 +7620,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast.go:1691"
+      "source": "go/superauto/roast.go:1799"
      },
      "coverage": {
       "checker": false
@@ -5053,7 +7686,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:216"
+      "source": "go/superauto/contracts.go:231"
      },
      "coverage": {
       "checker": false
@@ -5075,7 +7708,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:217"
+      "source": "go/superauto/contracts.go:232"
      },
      "coverage": {
       "checker": false
@@ -5097,7 +7730,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:218"
+      "source": "go/superauto/contracts.go:233"
      },
      "coverage": {
       "checker": false
@@ -5119,7 +7752,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:219"
+      "source": "go/superauto/contracts.go:234"
      },
      "coverage": {
       "checker": false
@@ -5162,7 +7795,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:366"
+      "source": "go/superauto/roast.go:393"
      },
      "coverage": {
       "checker": false
@@ -5181,7 +7814,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:367"
+      "source": "go/superauto/roast.go:394"
      },
      "coverage": {
       "checker": false
@@ -7302,7 +9935,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:557"
+      "source": "go/superauto/code.go:692"
      },
      "coverage": {
       "checker": false
@@ -7324,7 +9957,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:558"
+      "source": "go/superauto/code.go:693"
      },
      "coverage": {
       "checker": false
@@ -7347,7 +9980,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:559"
+      "source": "go/superauto/code.go:694"
      },
      "coverage": {
       "checker": false
@@ -7697,472 +10330,6 @@
    "kind": "terminal"
   },
   {
-   "path": "supercode/task-worker-forked/TaskPrepare",
-   "kind": "compute",
-   "output": "TaskPrepareOut",
-   "retry": "1",
-   "default": {
-    "op": "compute",
-    "state": "supercode/task-worker-forked/TaskPrepare",
-    "partial": true
-   },
-   "defaultEdge": "supercode/task-worker-forked/TaskPrepare/edge[1]",
-   "defaultSource": "derived",
-   "edges": [
-    {
-     "id": "supercode/task-worker-forked/TaskPrepare/edge[0]",
-     "from": "supercode/task-worker-forked/TaskPrepare",
-     "to": "TaskWorkerFailed",
-     "label": "task prepare failed",
-     "index": 0,
-     "driver": "retry-exhausted",
-     "tier": "engine",
-     "guard": "retry exhausted",
-     "world": "needs-fault-stub",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "fail",
-       "state": "supercode/task-worker-forked/TaskPrepare",
-       "class": "transient",
-       "times": 1
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "supercode/task-worker-forked/TaskPrepare/edge[1]",
-     "from": "supercode/task-worker-forked/TaskPrepare",
-     "to": "TaskWorker",
-     "label": "cut task worktree",
-     "index": 1,
-     "driver": "observation",
-     "tier": "engine",
-     "guard": "route closure's only candidate: any accepted result",
-     "world": "needs-stub",
-     "effects": [
-      "git.worktree_add key=task-wt/{slug}/{taskId} base=\"{baseSha}\" branch=\"{branch}\" path=\"{worktree}\""
-     ],
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "compute",
-       "state": "supercode/task-worker-forked/TaskPrepare",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    }
-   ]
-  },
-  {
-   "path": "supercode/task-worker-forked/TaskWorker",
-   "kind": "agent",
-   "output": "TaskWorkerOutput",
-   "retry": "2",
-   "defaultEdge": "supercode/task-worker-forked/TaskWorker/edge[2]",
-   "outcomes": [
-    {
-     "outcome": "refused",
-     "step": {
-      "op": "refuse",
-      "state": "supercode/task-worker-forked/TaskWorker",
-      "output": {
-       "head": "short",
-       "testsPassed": true,
-       "summary": "ok"
-      },
-      "refusal": "head \"short\" is not a full commit SHA; copy the full lowercase SHA from git rev-parse"
-     },
-     "note": "check head refuses it; the unit is re-offered and the attempt is spent"
-    },
-    {
-     "outcome": "failed",
-     "step": {
-      "op": "fail",
-      "state": "supercode/task-worker-forked/TaskWorker",
-      "class": "transient",
-      "times": 1
-     },
-     "note": "transient: the unit is re-offered until the retry budget is spent"
-    },
-    {
-     "outcome": "exhausted",
-     "step": {
-      "op": "fail",
-      "state": "supercode/task-worker-forked/TaskWorker",
-      "class": "transient",
-      "times": 2
-     },
-     "edge": "supercode/task-worker-forked/TaskWorker/edge[0]"
-    },
-    {
-     "outcome": "failed",
-     "step": {
-      "op": "fail",
-      "state": "supercode/task-worker-forked/TaskWorker",
-      "class": "blocked",
-      "times": 1
-     },
-     "edge": "supercode/task-worker-forked/TaskWorker/edge[1]"
-    }
-   ],
-   "edges": [
-    {
-     "id": "supercode/task-worker-forked/TaskWorker/edge[0]",
-     "from": "supercode/task-worker-forked/TaskWorker",
-     "to": "TaskRecoverPrep",
-     "label": "task worker exhausted: attempt recovery",
-     "index": 0,
-     "driver": "retry-exhausted",
-     "tier": "model",
-     "guard": "retry exhausted",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "fail",
-       "state": "supercode/task-worker-forked/TaskWorker",
-       "class": "transient",
-       "times": 2
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "supercode/task-worker-forked/TaskWorker/edge[1]",
-     "from": "supercode/task-worker-forked/TaskWorker",
-     "to": "TaskRecoverPrep",
-     "label": "task worker blocked: attempt recovery",
-     "index": 1,
-     "driver": "failure-class",
-     "tier": "model",
-     "guard": "attempt fails with class blocked",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "fail",
-       "state": "supercode/task-worker-forked/TaskWorker",
-       "class": "blocked",
-       "times": 1
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "supercode/task-worker-forked/TaskWorker/edge[2]",
-     "from": "supercode/task-worker-forked/TaskWorker",
-     "to": "TaskWorkerDone",
-     "label": "worker submitted",
-     "index": 2,
-     "driver": "unit-result",
-     "tier": "model",
-     "guard": "route closure returns this candidate",
-     "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:301"
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "supercode/task-worker-forked/TaskWorker/edge[3]",
-     "from": "supercode/task-worker-forked/TaskWorker",
-     "to": "TaskWorkerConflict",
-     "label": "worker reported requirement conflict",
-     "index": 3,
-     "driver": "unit-result",
-     "tier": "model",
-     "guard": "route closure returns this candidate",
-     "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:302"
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "supercode/task-worker-forked/TaskWorker/edge[4]",
-     "from": "supercode/task-worker-forked/TaskWorker",
-     "to": "TaskRecoverPrep",
-     "label": "uncertain as blocked: task worker blocked: attempt recovery",
-     "index": 4,
-     "driver": "failure-class",
-     "tier": "engine",
-     "guard": "attempt fails with class uncertain",
-     "world": "needs-fault-stub",
-     "trigger": {
-      "status": "n/a",
-      "reason": "no command or edge effect can leave an unresolved intent"
-     },
-     "coverage": {
-      "checker": false
-     }
-    }
-   ]
-  },
-  {
-   "path": "supercode/task-worker-forked/TaskRecoverPrep",
-   "kind": "compute",
-   "output": "taskRecoverPrepOut",
-   "retry": "1",
-   "default": {
-    "op": "compute",
-    "state": "supercode/task-worker-forked/TaskRecoverPrep",
-    "partial": true
-   },
-   "defaultEdge": "supercode/task-worker-forked/TaskRecoverPrep/edge[1]",
-   "defaultSource": "derived",
-   "edges": [
-    {
-     "id": "supercode/task-worker-forked/TaskRecoverPrep/edge[0]",
-     "from": "supercode/task-worker-forked/TaskRecoverPrep",
-     "to": "TaskWorkerFailed",
-     "label": "task recover prep failed",
-     "index": 0,
-     "driver": "retry-exhausted",
-     "tier": "engine",
-     "guard": "retry exhausted",
-     "world": "needs-fault-stub",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "fail",
-       "state": "supercode/task-worker-forked/TaskRecoverPrep",
-       "class": "transient",
-       "times": 1
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "supercode/task-worker-forked/TaskRecoverPrep/edge[1]",
-     "from": "supercode/task-worker-forked/TaskRecoverPrep",
-     "to": "TaskRecover",
-     "label": "recover context ready",
-     "index": 1,
-     "driver": "observation",
-     "tier": "engine",
-     "guard": "route closure's only candidate: any accepted result",
-     "world": "needs-stub",
-     "effects": [
-      "inc recoverRan"
-     ],
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "compute",
-       "state": "supercode/task-worker-forked/TaskRecoverPrep",
-       "partial": true
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    }
-   ]
-  },
-  {
-   "path": "supercode/task-worker-forked/TaskRecover",
-   "kind": "agent",
-   "output": "TaskWorkerOutput",
-   "retry": "2",
-   "maxVisits": "1",
-   "defaultEdge": "supercode/task-worker-forked/TaskRecover/edge[3]",
-   "outcomes": [
-    {
-     "outcome": "refused",
-     "step": {
-      "op": "refuse",
-      "state": "supercode/task-worker-forked/TaskRecover",
-      "output": {
-       "head": "short",
-       "testsPassed": true,
-       "summary": "ok"
-      },
-      "refusal": "head \"short\" is not a full commit SHA; copy the full lowercase SHA from git rev-parse"
-     },
-     "note": "check head refuses it; the unit is re-offered and the attempt is spent"
-    },
-    {
-     "outcome": "failed",
-     "step": {
-      "op": "fail",
-      "state": "supercode/task-worker-forked/TaskRecover",
-      "class": "transient",
-      "times": 1
-     },
-     "note": "transient: the unit is re-offered until the retry budget is spent"
-    },
-    {
-     "outcome": "exhausted",
-     "step": {
-      "op": "fail",
-      "state": "supercode/task-worker-forked/TaskRecover",
-      "class": "transient",
-      "times": 2
-     },
-     "edge": "supercode/task-worker-forked/TaskRecover/edge[1]"
-    },
-    {
-     "outcome": "failed",
-     "step": {
-      "op": "fail",
-      "state": "supercode/task-worker-forked/TaskRecover",
-      "class": "blocked",
-      "times": 1
-     },
-     "edge": "supercode/task-worker-forked/TaskRecover/edge[2]"
-    }
-   ],
-   "edges": [
-    {
-     "id": "supercode/task-worker-forked/TaskRecover/edge[0]",
-     "from": "supercode/task-worker-forked/TaskRecover",
-     "to": "TaskWorkerFailed",
-     "label": "task recover limit reached",
-     "index": 0,
-     "driver": "budget",
-     "tier": "model",
-     "guard": "MaxVisits 1 spent",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "visit",
-       "state": "supercode/task-worker-forked/TaskRecover",
-       "times": 1
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "supercode/task-worker-forked/TaskRecover/edge[1]",
-     "from": "supercode/task-worker-forked/TaskRecover",
-     "to": "TaskWorkerFailed",
-     "label": "task recover exhausted",
-     "index": 1,
-     "driver": "retry-exhausted",
-     "tier": "model",
-     "guard": "retry exhausted",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "fail",
-       "state": "supercode/task-worker-forked/TaskRecover",
-       "class": "transient",
-       "times": 2
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "supercode/task-worker-forked/TaskRecover/edge[2]",
-     "from": "supercode/task-worker-forked/TaskRecover",
-     "to": "TaskWorkerFailed",
-     "label": "task recover blocked",
-     "index": 2,
-     "driver": "failure-class",
-     "tier": "model",
-     "guard": "attempt fails with class blocked",
-     "trigger": {
-      "status": "derived",
-      "step": {
-       "op": "fail",
-       "state": "supercode/task-worker-forked/TaskRecover",
-       "class": "blocked",
-       "times": 1
-      }
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "supercode/task-worker-forked/TaskRecover/edge[3]",
-     "from": "supercode/task-worker-forked/TaskRecover",
-     "to": "TaskWorkerDone",
-     "label": "task recover submitted",
-     "index": 3,
-     "driver": "unit-result",
-     "tier": "model",
-     "guard": "route closure returns this candidate",
-     "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:340"
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "supercode/task-worker-forked/TaskRecover/edge[4]",
-     "from": "supercode/task-worker-forked/TaskRecover",
-     "to": "TaskWorkerConflict",
-     "label": "task recover reported requirement conflict",
-     "index": 4,
-     "driver": "unit-result",
-     "tier": "model",
-     "guard": "route closure returns this candidate",
-     "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:341"
-     },
-     "coverage": {
-      "checker": false
-     }
-    },
-    {
-     "id": "supercode/task-worker-forked/TaskRecover/edge[5]",
-     "from": "supercode/task-worker-forked/TaskRecover",
-     "to": "TaskWorkerFailed",
-     "label": "uncertain as blocked: task recover blocked",
-     "index": 5,
-     "driver": "failure-class",
-     "tier": "engine",
-     "guard": "attempt fails with class uncertain",
-     "world": "needs-fault-stub",
-     "trigger": {
-      "status": "n/a",
-      "reason": "no command or edge effect can leave an unresolved intent"
-     },
-     "coverage": {
-      "checker": false
-     }
-    }
-   ]
-  },
-  {
-   "path": "supercode/task-worker-forked/TaskWorkerDone",
-   "kind": "terminal"
-  },
-  {
-   "path": "supercode/task-worker-forked/TaskWorkerConflict",
-   "kind": "terminal"
-  },
-  {
-   "path": "supercode/task-worker-forked/TaskWorkerFailed",
-   "kind": "terminal"
-  },
-  {
    "path": "supercode/task-worker/TaskPrepare",
    "kind": "compute",
    "output": "TaskPrepareOut",
@@ -8334,7 +10501,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:301"
+      "source": "go/superauto/code.go:373"
      },
      "coverage": {
       "checker": false
@@ -8352,7 +10519,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:302"
+      "source": "go/superauto/code.go:374"
      },
      "coverage": {
       "checker": false
@@ -8572,7 +10739,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:340"
+      "source": "go/superauto/code.go:414"
      },
      "coverage": {
       "checker": false
@@ -8590,7 +10757,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/code.go:341"
+      "source": "go/superauto/code.go:415"
      },
      "coverage": {
       "checker": false
@@ -8626,6 +10793,682 @@
   },
   {
    "path": "supercode/task-worker/TaskWorkerFailed",
+   "kind": "terminal"
+  },
+  {
+   "path": "supercode/task-worker-forked/TaskPrepare",
+   "kind": "compute",
+   "output": "TaskPrepareOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/task-worker-forked/TaskPrepare",
+    "partial": true
+   },
+   "defaultEdge": "supercode/task-worker-forked/TaskPrepare/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/task-worker-forked/TaskPrepare/edge[0]",
+     "from": "supercode/task-worker-forked/TaskPrepare",
+     "to": "TaskWorkerFailed",
+     "label": "task prepare failed",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/task-worker-forked/TaskPrepare",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/task-worker-forked/TaskPrepare/edge[1]",
+     "from": "supercode/task-worker-forked/TaskPrepare",
+     "to": "TaskWorker",
+     "label": "cut task worktree",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "git.worktree_add key=task-wt/{slug}/{taskId} base=\"{baseSha}\" branch=\"{branch}\" path=\"{worktree}\""
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/task-worker-forked/TaskPrepare",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/task-worker-forked/TaskWorker",
+   "kind": "agent",
+   "output": "TaskWorkerOutput",
+   "retry": "2",
+   "defaultEdge": "supercode/task-worker-forked/TaskWorker/edge[2]",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "supercode/task-worker-forked/TaskWorker",
+      "output": {
+       "head": "short",
+       "testsPassed": true,
+       "summary": "ok"
+      },
+      "refusal": "head \"short\" is not a full commit SHA; copy the full lowercase SHA from git rev-parse"
+     },
+     "note": "check head refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/task-worker-forked/TaskWorker",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "supercode/task-worker-forked/TaskWorker",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "supercode/task-worker-forked/TaskWorker/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/task-worker-forked/TaskWorker",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "supercode/task-worker-forked/TaskWorker/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "supercode/task-worker-forked/TaskWorker/edge[0]",
+     "from": "supercode/task-worker-forked/TaskWorker",
+     "to": "TaskRecoverPrep",
+     "label": "task worker exhausted: attempt recovery",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/task-worker-forked/TaskWorker",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/task-worker-forked/TaskWorker/edge[1]",
+     "from": "supercode/task-worker-forked/TaskWorker",
+     "to": "TaskRecoverPrep",
+     "label": "task worker blocked: attempt recovery",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/task-worker-forked/TaskWorker",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/task-worker-forked/TaskWorker/edge[2]",
+     "from": "supercode/task-worker-forked/TaskWorker",
+     "to": "TaskWorkerDone",
+     "label": "worker submitted",
+     "index": 2,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:373"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/task-worker-forked/TaskWorker/edge[3]",
+     "from": "supercode/task-worker-forked/TaskWorker",
+     "to": "TaskWorkerConflict",
+     "label": "worker reported requirement conflict",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:374"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/task-worker-forked/TaskWorker/edge[4]",
+     "from": "supercode/task-worker-forked/TaskWorker",
+     "to": "TaskRecoverPrep",
+     "label": "uncertain as blocked: task worker blocked: attempt recovery",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/task-worker-forked/TaskRecoverPrep",
+   "kind": "compute",
+   "output": "taskRecoverPrepOut",
+   "retry": "1",
+   "default": {
+    "op": "compute",
+    "state": "supercode/task-worker-forked/TaskRecoverPrep",
+    "partial": true
+   },
+   "defaultEdge": "supercode/task-worker-forked/TaskRecoverPrep/edge[1]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/task-worker-forked/TaskRecoverPrep/edge[0]",
+     "from": "supercode/task-worker-forked/TaskRecoverPrep",
+     "to": "TaskWorkerFailed",
+     "label": "task recover prep failed",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/task-worker-forked/TaskRecoverPrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/task-worker-forked/TaskRecoverPrep/edge[1]",
+     "from": "supercode/task-worker-forked/TaskRecoverPrep",
+     "to": "TaskRecover",
+     "label": "recover context ready",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "effects": [
+      "inc recoverRan"
+     ],
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/task-worker-forked/TaskRecoverPrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/task-worker-forked/TaskRecover",
+   "kind": "agent",
+   "output": "TaskWorkerOutput",
+   "retry": "2",
+   "maxVisits": "1",
+   "defaultEdge": "supercode/task-worker-forked/TaskRecover/edge[3]",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "supercode/task-worker-forked/TaskRecover",
+      "output": {
+       "head": "short",
+       "testsPassed": true,
+       "summary": "ok"
+      },
+      "refusal": "head \"short\" is not a full commit SHA; copy the full lowercase SHA from git rev-parse"
+     },
+     "note": "check head refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/task-worker-forked/TaskRecover",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "supercode/task-worker-forked/TaskRecover",
+      "class": "transient",
+      "times": 2
+     },
+     "edge": "supercode/task-worker-forked/TaskRecover/edge[1]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/task-worker-forked/TaskRecover",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "supercode/task-worker-forked/TaskRecover/edge[2]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "supercode/task-worker-forked/TaskRecover/edge[0]",
+     "from": "supercode/task-worker-forked/TaskRecover",
+     "to": "TaskWorkerFailed",
+     "label": "task recover limit reached",
+     "index": 0,
+     "driver": "budget",
+     "tier": "model",
+     "guard": "MaxVisits 1 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "supercode/task-worker-forked/TaskRecover",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/task-worker-forked/TaskRecover/edge[1]",
+     "from": "supercode/task-worker-forked/TaskRecover",
+     "to": "TaskWorkerFailed",
+     "label": "task recover exhausted",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/task-worker-forked/TaskRecover",
+       "class": "transient",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/task-worker-forked/TaskRecover/edge[2]",
+     "from": "supercode/task-worker-forked/TaskRecover",
+     "to": "TaskWorkerFailed",
+     "label": "task recover blocked",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/task-worker-forked/TaskRecover",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/task-worker-forked/TaskRecover/edge[3]",
+     "from": "supercode/task-worker-forked/TaskRecover",
+     "to": "TaskWorkerDone",
+     "label": "task recover submitted",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:414"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/task-worker-forked/TaskRecover/edge[4]",
+     "from": "supercode/task-worker-forked/TaskRecover",
+     "to": "TaskWorkerConflict",
+     "label": "task recover reported requirement conflict",
+     "index": 4,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure returns this candidate",
+     "trigger": {
+      "status": "unknown",
+      "reason": "free-form route closure; the output that selects this candidate is opaque",
+      "source": "go/superauto/code.go:415"
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/task-worker-forked/TaskRecover/edge[5]",
+     "from": "supercode/task-worker-forked/TaskRecover",
+     "to": "TaskWorkerFailed",
+     "label": "uncertain as blocked: task recover blocked",
+     "index": 5,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/task-worker-forked/TaskWorkerDone",
+   "kind": "terminal"
+  },
+  {
+   "path": "supercode/task-worker-forked/TaskWorkerConflict",
+   "kind": "terminal"
+  },
+  {
+   "path": "supercode/task-worker-forked/TaskWorkerFailed",
+   "kind": "terminal"
+  },
+  {
+   "path": "supercode/decline-judge/DeclineJudgeItemPrep",
+   "kind": "compute",
+   "output": "DeclineJudgeItem",
+   "default": {
+    "op": "compute",
+    "state": "supercode/decline-judge/DeclineJudgeItemPrep",
+    "partial": true
+   },
+   "defaultEdge": "supercode/decline-judge/DeclineJudgeItemPrep/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "supercode/decline-judge/DeclineJudgeItemPrep/edge[0]",
+     "from": "supercode/decline-judge/DeclineJudgeItemPrep",
+     "to": "DeclineJudgeRun",
+     "label": "decline judge inputs ready",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "supercode/decline-judge/DeclineJudgeItemPrep",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/decline-judge/DeclineJudgeRun",
+   "kind": "agent",
+   "output": "DeclineJudgeAnswer",
+   "retry": "1",
+   "default": {
+    "op": "submit",
+    "state": "supercode/decline-judge/DeclineJudgeRun",
+    "partial": true
+   },
+   "defaultEdge": "supercode/decline-judge/DeclineJudgeRun/edge[3]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "supercode/decline-judge/DeclineJudgeRun",
+      "output": {
+       "verdict": "UPHELD",
+       "evidence": ""
+      },
+      "refusal": "evidence is required"
+     },
+     "note": "check decline-judge-answer refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/decline-judge/DeclineJudgeRun",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "supercode/decline-judge/DeclineJudgeRun",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "supercode/decline-judge/DeclineJudgeRun/edge[0]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "supercode/decline-judge/DeclineJudgeRun",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "supercode/decline-judge/DeclineJudgeRun/edge[1]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "supercode/decline-judge/DeclineJudgeRun/edge[0]",
+     "from": "supercode/decline-judge/DeclineJudgeRun",
+     "to": "DeclineJudgeLost",
+     "label": "decline judge exhausted",
+     "index": 0,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/decline-judge/DeclineJudgeRun",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/decline-judge/DeclineJudgeRun/edge[1]",
+     "from": "supercode/decline-judge/DeclineJudgeRun",
+     "to": "DeclineJudgeLost",
+     "label": "decline judge blocked",
+     "index": 1,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/decline-judge/DeclineJudgeRun",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/decline-judge/DeclineJudgeRun/edge[2]",
+     "from": "supercode/decline-judge/DeclineJudgeRun",
+     "to": "DeclineJudgeLost",
+     "label": "decline judge unavailable",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "supercode/decline-judge/DeclineJudgeRun",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/decline-judge/DeclineJudgeRun/edge[3]",
+     "from": "supercode/decline-judge/DeclineJudgeRun",
+     "to": "DeclineJudgeDone",
+     "label": "decline ruling submitted",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "route closure's only candidate: any accepted result",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "submit",
+       "state": "supercode/decline-judge/DeclineJudgeRun",
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "supercode/decline-judge/DeclineJudgeRun/edge[4]",
+     "from": "supercode/decline-judge/DeclineJudgeRun",
+     "to": "DeclineJudgeLost",
+     "label": "uncertain as blocked: decline judge blocked",
+     "index": 4,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "supercode/decline-judge/DeclineJudgeDone",
+   "kind": "terminal"
+  },
+  {
+   "path": "supercode/decline-judge/DeclineJudgeLost",
    "kind": "terminal"
   },
   {

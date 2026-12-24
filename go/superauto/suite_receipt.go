@@ -224,3 +224,69 @@ func (e SuiteEvidence) Failed() bool {
 
 // Usable is a valid pass or fail of the current tree.
 func (e SuiteEvidence) Usable() bool { return e.Green() || e.Failed() }
+
+// ObserveSuiteReceiptFile reads a suite receipt file under {records} when
+// present, exiting 0 with empty stdout when absent so optional or mock runs
+// never fail observation.
+func ObserveSuiteReceiptFile(worktree, relFile string) wf.Observation[shell.Result] {
+	return shell.Observe(
+		shell.Run("bash", "-c", `if [ -f "$1" ]; then cat "$1"; fi`, "read-suite-receipt", inRecords(relFile)).
+			In(worktree),
+	)
+}
+
+type suiteReceiptSummary struct {
+	Present    bool
+	Exit       int
+	Status     string
+	DurationMs int64
+	Tip        string
+	OutputTail string
+}
+
+func parseSuiteReceiptSummary(res shell.Result, err error) suiteReceiptSummary {
+	if err != nil || res.Exit != 0 || strings.TrimSpace(res.Stdout) == "" {
+		return suiteReceiptSummary{}
+	}
+	run, err := ParseSuiteReceiptFile(res.Stdout)
+	if err != nil {
+		return suiteReceiptSummary{}
+	}
+	out := suiteReceiptSummary{
+		Present: true,
+		Exit:    run.Exit,
+	}
+	if m, merr := ParseSuiteReceipt(run); merr == nil {
+		out.Status = m.Status
+		out.DurationMs = m.DurationMs
+		out.Tip = m.Tip
+	}
+	var stdoutLines []string
+	for _, ln := range strings.Split(run.Stdout, "\n") {
+		if strings.HasPrefix(strings.TrimRight(ln, "\r"), suiteMeasurementPrefix) {
+			continue
+		}
+		stdoutLines = append(stdoutLines, ln)
+	}
+	combined := strings.TrimSpace(strings.Join(stdoutLines, "\n"))
+	if stderr := strings.TrimSpace(run.Stderr); stderr != "" {
+		if combined != "" {
+			combined += "\n--- stderr ---\n" + stderr
+		} else {
+			combined = stderr
+		}
+	}
+	out.OutputTail = truncateSuiteTail(combined, 8192)
+	return out
+}
+
+func truncateSuiteTail(s string, maxBytes int) string {
+	if len(s) <= maxBytes {
+		return s
+	}
+	tail := s[len(s)-maxBytes:]
+	if idx := strings.IndexByte(tail, '\n'); idx >= 0 && idx+1 < len(tail) {
+		tail = tail[idx+1:]
+	}
+	return "... (truncated)\n" + tail
+}

@@ -32,6 +32,7 @@ type roastPrebundleReq struct {
 type roastPrebundleRaw struct {
 	Bundle        string   `json:"bundle,omitempty"`
 	FilesIncluded []string `json:"filesIncluded,omitempty"`
+	ChangedFiles  []string `json:"changedFiles,omitempty"`
 	OmittedFiles  string   `json:"omittedFiles,omitempty"`
 	Truncated     bool     `json:"truncated,omitempty"`
 	JudgeBundle   string   `json:"judgeBundle,omitempty"`
@@ -262,10 +263,19 @@ t_head = git_bytes(["cat-file", "-t", head])
 if t_base is None or t_head is None or t_base.strip() != b"commit" or t_head.strip() != b"commit":
     emit(dict())
 
-names_raw = git_bytes(["diff", "--name-only", "--diff-filter=ACMR", base + ".." + head])
+all_names_raw = git_bytes(["diff", "-z", "--no-renames", "--name-only", "--diff-filter=ACMRD", base + ".." + head])
+changed_all = []
+if all_names_raw is not None:
+    for ln in all_names_raw.decode("utf-8", errors="replace").split("\x00"):
+        cp = clean_rel(ln)
+        if cp and not is_excluded(cp) and cp not in changed_all:
+            changed_all.append(cp)
+changed_all.sort()
+
+names_raw = git_bytes(["diff", "-z", "--no-renames", "--name-only", "--diff-filter=ACMR", base + ".." + head])
 changed = []
 if names_raw is not None:
-    for ln in names_raw.decode("utf-8", errors="replace").splitlines():
+    for ln in names_raw.decode("utf-8", errors="replace").split("\x00"):
         cp = clean_rel(ln)
         if cp and not is_excluded(cp):
             changed.append(cp)
@@ -455,6 +465,7 @@ for p, raw_len, block, b_len in test_entries:
 emit(dict(
     bundle="\n".join([s.rstrip("\n") for s in sections if s]).strip(),
     filesIncluded=included,
+    changedFiles=changed_all,
     omittedFiles="\n".join(omitted),
     truncated=truncated,
     judgeBundle="\n".join([s.rstrip("\n") for s in judge_sections if s]).strip(),

@@ -114,8 +114,8 @@ func TestWorkerScratchExcludedFromSnapshotFork(t *testing.T) {
 			},
 		}, "demo", intTree, intBranch, baseSHA, "true", ""), nil
 	}).
-		Template("task-worker", taskWorkerChild()).
-		Template("land-task", landTaskChild()).
+		Template("task-worker", taskWorkerChild().Def()).
+		Template("land-task", landTaskChild().Def()).
 		Bounds(wf.GraphBounds{MaxNodes: 8, MaxDepth: 4, MaxExpandRounds: 4}).
 		OnSiblingFailure(wf.ContinueSiblings).
 		OnNodeSettled(onTaskNodeSettled)

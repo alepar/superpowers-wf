@@ -20,6 +20,7 @@ type Options struct {
 	SkipPlanRoast       bool          `json:"skipPlanRoast"`
 	SkipCodeRoast       bool          `json:"skipCodeRoast"`
 	SkipProductCritique bool          `json:"skipProductCritique,omitempty"`
+	SkipSpecOracle      bool          `json:"skipSpecOracle,omitempty"`
 	Scouts              ScoutFamilies `json:"scouts,omitempty"`
 	RunBrief            bool          `json:"runBrief,omitempty"`
 }
@@ -63,22 +64,34 @@ var Phases = []Phase{PhaseDesign, PhaseRoastDesign, PhaseCode, PhaseRoastCode, P
 
 // Run-record and worktree path templates.
 const (
-	RunMDPath           = "run.md"
-	SpecDirPath         = "docs/superpowers/specs/{slug}"
-	SpecPath            = SpecDirPath + "/{slug}-design.md"
-	RoastReportPath     = "roast-{mode}-{round}.md"
-	RoastReportJSONPath = "roast-{mode}-{round}.report.json"
-	ReportPath          = "report.md"
-	AssessmentPath      = "assessment.json"
-	StatusSnapshotPath  = "status.json"
-	HandbackPath        = "handback.md"
-	DesignGateBriefPath = "design-gate-{visit}.md"
-	DesignFeedbackPath  = "design-feedback-{visit}.md"
-	DesignTrimSpecPath  = "design-trim-spec-{trimVisit}.md"
-	LandInfraDiagPath   = "land-infra-{taskSlug}.txt"
-	BaseRecordPath      = RunMDPath + "#base"
-	WorktreeRecordPath  = RunMDPath + "#integrationWorktree"
-	CleanupFactsPath    = RunMDPath + "#cleanup"
+	RunMDPath                     = "run.md"
+	SpecDirPath                   = "docs/superpowers/specs/{slug}"
+	SpecPath                      = SpecDirPath + "/{slug}-design.md"
+	RoastReportPath               = "roast-{mode}-{round}.md"
+	RoastReportJSONPath           = "roast-{mode}-{round}.report.json"
+	ReportPath                    = "report.md"
+	AssessmentPath                = "assessment.json"
+	StatusSnapshotPath            = "status.json"
+	SuiteReceiptFile              = "suite-receipt.json"
+	BaselineSuiteReceiptFile      = "baseline-suite-receipt.json"
+	HandbackPath                  = "handback.md"
+	DesignGateBriefPath           = "design-gate-{visit}.md"
+	DesignFeedbackPath            = "design-feedback-{visit}.md"
+	DesignTrimSpecPath            = "design-trim-spec-{trimVisit}.md"
+	LandInfraDiagPath             = "land-infra-{taskSlug}.txt"
+	SpecOracleDirPath             = "spec-oracle"
+	SpecOracleManifestPath        = "spec-oracle/manifest.json"
+	SpecOracleHeldOutDirPath      = "spec-oracle/heldout"
+	SpecOracleVisibleRootPath     = "spec-oracle-visible"
+	SpecOracleVisibleDirPath      = "spec-oracle-visible/visible"
+	SpecOracleVisibleManifestPath = "spec-oracle-visible/visible-manifest.json"
+	SpecOracleEvalPath            = "spec-oracle/eval-post-tasks.json"
+	SpecOracleFinalEvalPath       = "spec-oracle/eval-final.json"
+	CritiqueScenariosPath         = "critique-scenarios.json"
+	FixReproVerifyPath            = "fix-repro-verify-r{fixVerifyRound}.json"
+	BaseRecordPath                = RunMDPath + "#base"
+	WorktreeRecordPath            = RunMDPath + "#integrationWorktree"
+	CleanupFactsPath              = RunMDPath + "#cleanup"
 )
 
 // Spec is a committed design spec reference.
@@ -175,10 +188,12 @@ func checkTaskEffort(s string) error {
 
 // DesignPlan is the typed output of Design and DesignRefine.
 type DesignPlan struct {
-	SpecPath            *form.Of[form.RepoPath] `json:"specPath,omitempty" description:"Repository-relative path to the committed design spec file."`
-	Summary             string                  `json:"summary" maxlen:"4000" description:"Concise summary of the design and task breakdown."`
-	Tasks               []TaskSpec              `json:"tasks" description:"1 to 20 coarse implementation tasks; empty only when requirementConflict is set."`
-	RequirementConflict *RequirementConflict    `json:"requirementConflict,omitempty" description:"Set only when the requirements contain an irreducible contradiction."`
+	SpecPath             *form.Of[form.RepoPath] `json:"specPath,omitempty" description:"Repository-relative path to the committed design spec file."`
+	Summary              string                  `json:"summary" maxlen:"4000" description:"Concise summary of the design and task breakdown."`
+	ContractTaskID       string                  `json:"contractTaskId,omitempty" pattern:"^([A-Za-z][A-Za-z0-9_-]*)?$" maxlen:"64" description:"Optional wave-0 foundation task ID (for example T0) holding shared interfaces, types, and package boundaries that compiles cleanly before wave-1 fan-out."`
+	RequirementChecklist []string                `json:"requirementChecklist,omitempty" maxlen:"400" description:"Concise plain-text list of user requirements extracted from GOAL and NFRs that the finished software must satisfy."`
+	Tasks                []TaskSpec              `json:"tasks" description:"1 to 20 coarse implementation tasks; empty only when requirementConflict is set."`
+	RequirementConflict  *RequirementConflict    `json:"requirementConflict,omitempty" description:"Set only when the requirements contain an irreducible contradiction."`
 }
 
 func (p DesignPlan) SpecPathString() string {
@@ -254,17 +269,30 @@ func (o *Obligation) complete() bool {
 		strings.TrimSpace(o.Failure) != "" && strings.TrimSpace(o.DirectCheck) != ""
 }
 
+// FindingRepro is an optional executable reproduction proving a PR finding dynamically.
+type FindingRepro struct {
+	Command        string `json:"command" maxlen:"1000" description:"Self-contained shell command run at the worktree root that exits non-zero when the defect is present and exits 0 once fixed."`
+	TestPath       string `json:"testPath,omitempty" maxlen:"260" description:"Optional repo-relative path for a transient reproduction test file (placed only in a disposable verification worktree when absent at HEAD)."`
+	TestCode       string `json:"testCode,omitempty" maxlen:"6000" description:"Optional self-contained test file content written to testPath during verification; omitted when command runs without extra files."`
+	ObservedExit   int    `json:"observedExit" description:"Non-zero exit code observed by the judge when running command against the reviewed commit."`
+	ObservedOutput string `json:"observedOutput" maxlen:"1500" description:"Concise excerpt of the failing stdout/stderr observed during reproduction."`
+}
+
 type ReportFinding struct {
-	FindingID string                   `json:"findingId,omitempty" maxlen:"2000" description:"Canonical finding ID filled by the workflow."`
-	Severity  RoastSeverity            `json:"severity" maxlen:"1000" description:"Final severity after seat evidence and environment profile."`
-	Location  string                   `json:"location" maxlen:"5000" description:"Location copied from the confirmed panel finding."`
-	Paths     []form.Of[form.RepoPath] `json:"paths,omitempty" description:"Repository-relative paths filled by the workflow."`
-	Lines     []FindingLines           `json:"lines,omitempty" description:"Line ranges filled by the workflow."`
-	Claim     string                   `json:"claim" maxlen:"2600" description:"Confirmed panel claim."`
-	Evidence  string                   `json:"evidence" maxlen:"6700" description:"Strongest seat evidence."`
-	Votes     string                   `json:"votes,omitempty" maxlen:"1000" description:"Optional one-line seat tally."`
-	FixShape  string                   `json:"fixShape,omitempty" maxlen:"1300" description:"Optional one-line advisory hint on fix shape."`
-	LedgerID  string                   `json:"ledgerId,omitempty" maxlen:"1000" description:"Optional ledger ID matching a prior confirmed finding."`
+	FindingID            string                   `json:"findingId,omitempty" maxlen:"2000" description:"Canonical finding ID filled by the workflow."`
+	Severity             RoastSeverity            `json:"severity" maxlen:"1000" description:"Final severity after seat evidence and environment profile."`
+	Location             string                   `json:"location" maxlen:"5000" description:"Location copied from the confirmed panel finding."`
+	Paths                []form.Of[form.RepoPath] `json:"paths,omitempty" description:"Repository-relative paths filled by the workflow."`
+	Lines                []FindingLines           `json:"lines,omitempty" description:"Line ranges filled by the workflow."`
+	Claim                string                   `json:"claim" maxlen:"2600" description:"Confirmed panel claim."`
+	Evidence             string                   `json:"evidence" maxlen:"6700" description:"Strongest seat evidence."`
+	Votes                string                   `json:"votes,omitempty" maxlen:"1000" description:"Optional one-line seat tally."`
+	FixShape             string                   `json:"fixShape,omitempty" maxlen:"1300" description:"Optional one-line advisory hint on fix shape."`
+	LedgerID             string                   `json:"ledgerId,omitempty" maxlen:"1000" description:"Optional ledger ID matching a prior confirmed finding."`
+	Repro                *FindingRepro            `json:"repro,omitempty" description:"Optional executable reproduction proving the defect dynamically."`
+	OracleCaseID         string                   `json:"oracleCaseId,omitempty" maxlen:"16" description:"Optional SpecOracle case ID when this finding originated from SpecOracleAdjudicate."`
+	OracleTier           OracleTier               `json:"oracleTier,omitempty" pattern:"^(visible|heldout)?$" maxlen:"16" description:"Optional SpecOracle tier when this finding originated from SpecOracleAdjudicate."`
+	OracleRequirementIDs []string                 `json:"oracleRequirementIds,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"64" description:"Optional SpecOracle requirement IDs covered by this finding."`
 }
 
 type RoastReportResult struct {
@@ -330,6 +358,7 @@ type RoastInput struct {
 	RegressionOnly    bool               `json:"regressionOnly,omitempty"`
 	PrevRoastHead     string             `json:"prevRoastHead,omitempty" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$|^$"`
 	PriorConfirmed    []ReportFinding    `json:"priorConfirmed,omitempty"`
+	TestAuditSummary  string             `json:"testAuditSummary,omitempty"`
 	// Research (design mode, design-research arms only): the research mode,
 	// the triage dossier, its committed path and the counter-spike budget.
 	ResearchMode        string           `json:"researchMode,omitempty"`
@@ -420,11 +449,25 @@ type ProductDefect struct {
 	Paths       []form.Of[form.RepoPath] `json:"paths,omitempty" description:"Optional repository-relative paths likely involved."`
 }
 
+// CritiqueScenario is one replayable end-to-end scenario executed by ProductCritique.
+type CritiqueScenario struct {
+	ID             string   `json:"id" pattern:"^(R[1-9][0-9]*-)?S[1-9][0-9]*(-[1-9][0-9]*)?$" maxlen:"24" description:"Short unique scenario ID (S1, S2, ..., or round-namespaced R1-S1, R2-S1)."`
+	Title          string   `json:"title" maxlen:"200" description:"Short description of the end-to-end user workflow exercised."`
+	RequirementIDs []string `json:"requirementIds,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"64" description:"Optional requirement IDs or short labels exercised by this scenario."`
+	Command        string   `json:"command" maxlen:"1000" description:"Self-contained shell command run in the worktree root to replay this scenario deterministically (must leave worktree clean and stop any spawned processes)."`
+	ExpectedExit   int      `json:"expectedExit" description:"Expected process exit code (0 for happy path, or a specific non-zero code for error cases)."`
+	ExpectedOutput string   `json:"expectedOutput,omitempty" maxlen:"500" description:"Optional exact substring expected in stdout or stderr when passing."`
+	Status         string   `json:"status" pattern:"^(pass|fail)$" maxlen:"16" description:"Observed status when executed: 'pass' or 'fail'."`
+	Observed       string   `json:"observed" maxlen:"1000" description:"Concise observed exit code and output excerpt."`
+}
+
 // ProductCritiqueOutput is the typed output of ProductCritique.
 type ProductCritiqueOutput struct {
-	Verdict string          `json:"verdict" pattern:"^(pass|revise)$" description:"'pass' when the built artifact meets GOAL and its quality bar with no Blocking or Should-fix defects; 'revise' otherwise."`
-	Summary string          `json:"summary" maxlen:"4000" description:"Concrete summary of the end-to-end checks actually executed against the built artifact and overall assessment."`
-	Defects []ProductDefect `json:"defects" description:"Concrete observable end-product defects found; must be non-empty when verdict is 'revise'."`
+	Verdict                string             `json:"verdict" pattern:"^(pass|revise)$" description:"'pass' when the built artifact meets GOAL and its quality bar with no Blocking or Should-fix defects; 'revise' otherwise."`
+	Summary                string             `json:"summary" maxlen:"4000" description:"Concrete summary of the end-to-end checks actually executed against the built artifact and overall assessment."`
+	Defects                []ProductDefect    `json:"defects" description:"Concrete observable end-product defects found; must be non-empty when verdict is 'revise'."`
+	Scenarios              []CritiqueScenario `json:"scenarios,omitempty" description:"Replayable end-to-end scenarios actually executed against the built artifact; persisted and replayed deterministically after polish and at branch tip."`
+	UnverifiedRequirements []string           `json:"unverifiedRequirements,omitempty" maxlen:"400" description:"Optional plain-text list of items from REQUIREMENT_CHECKLIST that could not be directly verified end-to-end or remain unmet; omit or leave empty when all requirements were verified."`
 }
 
 // ProductPolishOutput is the typed output of ProductPolish.
@@ -432,6 +475,29 @@ type ProductPolishOutput struct {
 	Head        string `json:"head" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$" description:"Full lowercase commit SHA on your polish branch."`
 	TestsPassed bool   `json:"testsPassed" description:"True only when the build (if configured), test suite, and end-to-end verification passed at head."`
 	Summary     string `json:"summary" maxlen:"4000" description:"Concise summary of defects fixed, tests updated, and end-to-end verification."`
+}
+
+// VerifyRecoverOutput is the typed output of VerifyRecover on a final-red suite.
+type VerifyRecoverOutput struct {
+	Head            string `json:"head" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$|^$" description:"Full lowercase commit SHA on the integration branch after fixing the suite failure; empty only when preExistingOnly is true."`
+	PreExistingOnly bool   `json:"preExistingOnly,omitempty" description:"Set true only when every failing test already failed in the recorded baseline receipt at the base commit and no code edits were made."`
+	TestsPassed     bool   `json:"testsPassed" description:"True when the failing tests (and build command if configured) passed at head; false only when preExistingOnly is true."`
+	Summary         string `json:"summary" maxlen:"4000" description:"Concise root-cause diagnosis, fix summary, and tests executed."`
+}
+
+// TestAuditFinding is one concrete test-integrity concern flagged by TestDiffAudit.
+type TestAuditFinding struct {
+	Kind     string                   `json:"kind" pattern:"^(deleted-test|skipped-test|weakened-assertion|sleep-hack|harness-edit|other)$" description:"Category of test-integrity concern."`
+	Location string                   `json:"location" maxlen:"500" description:"Repository-relative file:line or hunk location."`
+	Paths    []form.Of[form.RepoPath] `json:"paths,omitempty" description:"Optional repository-relative paths involved."`
+	Summary  string                   `json:"summary" maxlen:"1500" description:"Concrete description of the test/CI change and why it appears weakened or suspicious."`
+}
+
+// TestDiffAuditOutput is the typed output of the TierLight TestDiffAudit pre-screen.
+type TestDiffAuditOutput struct {
+	Clean    bool               `json:"clean" description:"True when no suspicious test weakening, skips, sleep hacks, or unauthorized harness/CI edits were found."`
+	Summary  string             `json:"summary" maxlen:"2000" description:"Brief summary of the test/CI diff audit."`
+	Findings []TestAuditFinding `json:"findings" description:"Concrete test-integrity concerns found (empty array when clean is true)."`
 }
 
 // ---------------------------------------------------------------- finish contracts

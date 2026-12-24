@@ -123,7 +123,7 @@ func landInfraTestHarness() *wf.Def {
 			}},
 		}, nil
 	}).
-		Template("land-task", landTaskChild()).
+		Template("land-task", landTaskChild().Def()).
 		Bounds(wf.GraphBounds{MaxNodes: 4, MaxDepth: 2, MaxExpandRounds: 2}).
 		OnSiblingFailure(wf.ContinueSiblings)
 	done := wf.NewTerminal[Done](d, wf.Success)
@@ -232,7 +232,7 @@ func TestEveryRegisteredReservedGateHasDeliveryScenario(t *testing.T) {
 		t.Fatalf("add delivery scenarios for changed finish gates: %v", tested)
 	}
 	landGates := 0
-	for _, state := range wf.Inspect(landTaskChild()).States {
+	for _, state := range wf.Inspect(landTaskChild().Def()).States {
 		if state.Reservation == "reserved" {
 			tested[state.Name] = state
 			landGates++

@@ -139,13 +139,18 @@ func TestNoMCPAuditAndForkFromToolSignatureParity(t *testing.T) {
 	t.Parallel()
 
 	wantNoMCP := map[string]bool{
-		// 14 pure-code and roast states: NoMCP enabled.
+		// 19 pure-code, oracle, and roast states: NoMCP enabled.
 		"DesignTrim":            true,
+		"SpecOracle":            true,
+		"SpecOracleAdjudicate":  true,
 		"SpecExplore":           true,
 		"TaskWorker":            true,
 		"TaskRecover":           true,
 		"RebaseFix":             true,
 		"StepBack":              true,
+		"DeclineJudgeRun":       true,
+		"TestDiffAudit":         true,
+		"VerifyRecover":         true,
 		"RoastExplore":          true,
 		"RoastScoutRun":         true,
 		"RoastScoutRunOther":    true,
@@ -233,9 +238,15 @@ func TestDeterministicPrebundlersCapsAndSiblingTests(t *testing.T) {
 	// Inline Python scripts passed to shell.Observe must contain zero '{' or '}' characters
 	// so wf's template/exec lints never treat Python syntax as workflow placeholders.
 	for name, script := range map[string]string{
-		"roastPrebundlePy":    roastPrebundlePy,
-		"clusterFileBundlePy": clusterFileBundlePy,
-		"specExploreBundlePy": specExploreBundlePy,
+		"roastPrebundlePy":     roastPrebundlePy,
+		"clusterFileBundlePy":  clusterFileBundlePy,
+		"specExploreBundlePy":  specExploreBundlePy,
+		"testDiffAuditPy":      testDiffAuditPy,
+		"deterministicAuditPy": deterministicAuditPy,
+		"specOracleFreezePy":   specOracleFreezePy,
+		"specOracleEvalPy":     specOracleEvalPy,
+		"fixReproVerifyPy":     fixReproVerifyPy,
+		"critiqueReplayPy":     critiqueReplayPy,
 	} {
 		if strings.ContainsAny(script, "{}") {
 			t.Fatalf("%s contains '{' or '}' brace character", name)
@@ -828,8 +839,8 @@ func TestPerNodeEffortWiringAndTaskRecoverTierPreservation(t *testing.T) {
 			Tasks:    []TaskSpec{{ID: "T1", Title: "scaffold task", Goal: "g", Paths: []form.Of[form.RepoPath]{pA}, Effort: "low"}},
 		}, "effort-demo", intTree, intBranch, baseSHA, "true", ""), nil
 	}).
-		Template("task-worker", taskWorkerChild()).
-		Template("land-task", landTaskChild()).
+		Template("task-worker", taskWorkerChild().Def()).
+		Template("land-task", landTaskChild().Def()).
 		Bounds(wf.GraphBounds{MaxNodes: 4, MaxDepth: 4, MaxExpandRounds: 4}).
 		OnSiblingFailure(wf.ContinueSiblings)
 	done := wf.NewTerminal[Done](d, wf.Success)
@@ -911,7 +922,7 @@ func TestProductCritiqueVerifyForksFromProductPolishWithPriorDefects(t *testing.
 		"network":          "off",
 		"toolchainCache":   "cold",
 	}
-	runID, err := x.Run(def, params, Options{Autonomous: true, SkipPlanRoast: true, SkipCodeRoast: true})
+	runID, err := x.Run(def, params, Options{Autonomous: true, SkipPlanRoast: true, SkipCodeRoast: true, SkipSpecOracle: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -984,8 +995,8 @@ func TestProductCritiqueVerifyForksFromProductPolishWithPriorDefects(t *testing.
 	if verifyIns == nil {
 		t.Fatal("ProductCritiqueVerify never ran")
 	}
-	if polishUnitName == "" || verifyIns.Dispatch.ForkFrom != "ProductPolish" {
-		t.Fatalf("ProductCritiqueVerify Dispatch.ForkFrom=%q polishUnit=%q, want ForkFrom=ProductPolish",
+	if polishUnitName == "" || verifyIns.Dispatch.ForkFrom != "" {
+		t.Fatalf("ProductCritiqueVerify Dispatch.ForkFrom=%q polishUnit=%q, want empty (fresh non-author context)",
 			verifyIns.Dispatch.ForkFrom, polishUnitName)
 	}
 	if verifyIns.Dispatch.Tier != wf.TierStandard {
@@ -1042,7 +1053,7 @@ func TestSpecExploreWave1GatingAndForkedWorkers(t *testing.T) {
 			"network":          "off",
 			"toolchainCache":   "cold",
 		}
-		runID, err := x.Run(def, params, Options{Autonomous: true, SkipPlanRoast: true, SkipCodeRoast: true, SkipProductCritique: true})
+		runID, err := x.Run(def, params, Options{Autonomous: true, SkipPlanRoast: true, SkipCodeRoast: true, SkipProductCritique: true, SkipSpecOracle: true})
 		if err != nil {
 			t.Fatal(err)
 		}

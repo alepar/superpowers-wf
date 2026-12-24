@@ -287,6 +287,25 @@ func findingExcluded(p string) bool {
 	return ReviewExcluded(p)
 }
 
+func bestConfirmingRepro(votes []RoastSeatVote) *FindingRepro {
+	var fallback *FindingRepro
+	for _, sv := range votes {
+		if sv.Verdict != "CONFIRM" || sv.Repro == nil || strings.TrimSpace(sv.Repro.Command) == "" {
+			continue
+		}
+		cp := *sv.Repro
+		switch sv.Seat {
+		case "reproduce", "reproduce-or-ground":
+			return &cp
+		default:
+			if fallback == nil {
+				fallback = &cp
+			}
+		}
+	}
+	return fallback
+}
+
 // buildFallbackReport builds a deterministic RoastReportResult directly from
 // panel verdicts when the RoastReport agent fails or is skipped on empty findings.
 func buildFallbackReport(verdicts []RoastPanelVerdict, itemsByID map[string]RoastFinding, unjudged, overflowed []RoastFinding, seatAgreement string, degraded bool) RoastReportResult {
@@ -333,6 +352,7 @@ func buildFallbackReport(verdicts []RoastPanelVerdict, itemsByID map[string]Roas
 				Claim:     f.Claim,
 				Evidence:  ev,
 				LedgerID:  v.ApprovedLedgerID,
+				Repro:     bestConfirmingRepro(v.Votes),
 			})
 		case !v.NotVerified:
 			reason := "rejected by panel"
@@ -472,6 +492,30 @@ func filterMustFixFindings(confirmed []ReportFinding) []ReportFinding {
 		if f.Severity == SeverityBlocking || f.Severity == SeverityShouldFix {
 			out = append(out, f)
 		}
+	}
+	return out
+}
+
+func filterPriorConfirmed(confirmed []ReportFinding, upheldLedgerIDs []string) []ReportFinding {
+	mustFix := filterMustFixFindings(confirmed)
+	if len(upheldLedgerIDs) == 0 || len(mustFix) == 0 {
+		return mustFix
+	}
+	upheldSet := make(map[string]bool, len(upheldLedgerIDs))
+	for _, id := range upheldLedgerIDs {
+		if trimmed := strings.TrimSpace(id); trimmed != "" {
+			upheldSet[trimmed] = true
+		}
+	}
+	var out []ReportFinding
+	for _, f := range mustFix {
+		if lid := strings.TrimSpace(f.LedgerID); lid != "" && upheldSet[lid] {
+			continue
+		}
+		if fid := strings.TrimSpace(f.FindingID); fid != "" && upheldSet["id:"+fid] {
+			continue
+		}
+		out = append(out, f)
 	}
 	return out
 }

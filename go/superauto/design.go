@@ -12,9 +12,53 @@ import (
 )
 
 const (
-	MaxTaskNodes = 20
-	MaxTaskDepth = 20 // TaskGraph inserts T-land after each T, doubling chain depth to <= 2*MaxTaskDepth.
+	MaxTaskNodes                 = 20
+	MaxTaskDepth                 = 20 // TaskGraph inserts T-land after each T, doubling chain depth to <= 2*MaxTaskDepth.
+	maxRequirementChecklistItems = 40
 )
+
+func cleanRequirementChecklist(items []string) []string {
+	var out []string
+	seen := make(map[string]bool, len(items))
+	for _, raw := range items {
+		s := oneLine(raw)
+		if s == "" {
+			continue
+		}
+		key := strings.ToLower(s)
+		if !seen[key] {
+			seen[key] = true
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// diffRequirementChecklist returns items from prior whose case-insensitive,
+// whitespace-normalized text is absent from next.
+func diffRequirementChecklist(prior, next []string) []string {
+	if len(prior) == 0 {
+		return nil
+	}
+	present := make(map[string]bool, len(next))
+	for _, item := range next {
+		if s := strings.ToLower(oneLine(item)); s != "" {
+			present[s] = true
+		}
+	}
+	var dropped []string
+	seen := make(map[string]bool, len(prior))
+	for _, item := range prior {
+		cleaned := oneLine(item)
+		key := strings.ToLower(cleaned)
+		if key == "" || present[key] || seen[key] {
+			continue
+		}
+		seen[key] = true
+		dropped = append(dropped, cleaned)
+	}
+	return dropped
+}
 
 // designPlanCheck returns the inline wf.Checkf for Design and DesignRefine.
 // Validates:
@@ -160,6 +204,19 @@ func designTrimCheck[S any](prepState *wf.Compute[S, designTrimPrepOut]) wf.Chec
 			priorSpec = prep.SpecPath
 			versionedSpec = prep.TrimSpecPath
 		}
+		if dropped := diffRequirementChecklist(prior.RequirementChecklist, r.Plan.RequirementChecklist); len(dropped) > 0 {
+			hasDisagreementNote := false
+			for _, d := range r.Disagreements {
+				if strings.TrimSpace(d) != "" {
+					hasDisagreementNote = true
+					break
+				}
+			}
+			if !hasDisagreementNote {
+				return fmt.Errorf("plan.requirementChecklist dropped %d prior requirement(s) (%s) without noting why in disagreements; preserve prior requirements or record an explicit note in disagreements",
+					len(dropped), strings.Join(dropped, "; "))
+			}
+		}
 		requiresRemoval := designTrimRequiresStagedSpec(r, prior)
 		gotSpec := r.Plan.SpecPathString()
 		if priorSpec != "" {
@@ -201,6 +258,14 @@ func checkDesignPlan(p DesignPlan) error {
 	if strings.TrimSpace(p.Summary) == "" {
 		return fmt.Errorf("summary is required")
 	}
+	if len(p.RequirementChecklist) > maxRequirementChecklistItems {
+		return fmt.Errorf("requirementChecklist has %d items, max is %d", len(p.RequirementChecklist), maxRequirementChecklistItems)
+	}
+	for i, req := range p.RequirementChecklist {
+		if strings.TrimSpace(req) == "" {
+			return fmt.Errorf("requirementChecklist[%d] cannot be blank", i)
+		}
+	}
 	if len(p.Tasks) == 0 {
 		return fmt.Errorf("tasks must contain 1 to %d items unless requirementConflict is set", MaxTaskNodes)
 	}
@@ -236,6 +301,15 @@ func checkDesignPlan(p DesignPlan) error {
 		}
 		if err := checkTaskEffort(task.Effort); err != nil {
 			return fmt.Errorf("task %q: %w", task.ID, err)
+		}
+	}
+	if cid := strings.TrimSpace(p.ContractTaskID); cid != "" {
+		idx, ok := byID[cid]
+		if !ok {
+			return fmt.Errorf("contractTaskId %q does not match any declared task id", cid)
+		}
+		if len(p.Tasks[idx].After) > 0 {
+			return fmt.Errorf("contractTaskId %q must have no After dependencies (wave-0 root)", cid)
 		}
 	}
 	// Verify After edges reference declared IDs and are acyclic.
@@ -345,7 +419,16 @@ func renderDesignGateBrief(p DesignPlan, worktree string, visit int, disagreemen
 	if s := strings.TrimSpace(p.Summary); s != "" {
 		fmt.Fprintf(&b, "- Summary: %s\n", oneLine(s))
 	}
+	if cid := strings.TrimSpace(p.ContractTaskID); cid != "" {
+		fmt.Fprintf(&b, "- Contract skeleton task: `%s`\n", cid)
+	}
 	fmt.Fprintf(&b, "- Feedback file for `revise`: `design-feedback-%d.md` (in this same records directory)\n", visit)
+	if reqs := cleanRequirementChecklist(p.RequirementChecklist); len(reqs) > 0 {
+		b.WriteString("\n## Requirements\n\n")
+		for _, req := range reqs {
+			fmt.Fprintf(&b, "- %s\n", req)
+		}
+	}
 	b.WriteString("\n## Tasks\n\n")
 	if len(p.Tasks) == 0 {
 		b.WriteString("- (none)\n")
