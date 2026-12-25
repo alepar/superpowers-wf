@@ -279,12 +279,27 @@ func TestDesignRoastHonorsJudgeCapAndRoundCapIsolation(t *testing.T) {
 							t.Fatalf("submit report: %v", err)
 						}
 					default:
-						// DesignRefine: halt early to end cleanly for this assertion.
-						if in.State == "DesignRefine" {
-							_, _ = x.Submit(runID, wf.Submission{
-								Token:  in.Token,
-								Output: json.RawMessage(`{"requirementConflict":{"requirements":[{"ref":"R1","guarantee":"g1"},{"ref":"R2","guarantee":"g2"}],"conflictSummary":"stop","question":"stop?"}}`),
-							})
+						// DesignStepBack / DesignRefine: halt early after round 1 to end cleanly for this assertion.
+						if in.State == "DesignStepBack" || in.State == "DesignRefine" {
+							conflict := RequirementConflict{
+								Requirements: []ConflictGuarantee{
+									{Ref: "R1", Guarantee: "g1"},
+									{Ref: "R2", Guarantee: "g2"},
+								},
+								Condition:             "shared condition",
+								SupportedCondition:    "separate condition",
+								ExceptionalLimitation: "cannot guarantee both",
+								DirectCheck:           "direct check",
+							}
+							var out []byte
+							if in.State == "DesignStepBack" {
+								out, _ = json.Marshal(designStepBackAdvice{RequirementConflict: &conflict})
+							} else {
+								out, _ = json.Marshal(DesignPlan{RequirementConflict: &conflict})
+							}
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit %s conflict: %v", in.State, err)
+							}
 						}
 					}
 				}
@@ -301,13 +316,13 @@ func TestDesignRoastHonorsJudgeCapAndRoundCapIsolation(t *testing.T) {
 					}
 				}
 			}
-			if designRoastInput.Cap != 4 || designRoastInput.RoundCap != 1 {
+			if designRoastInput.Cap != 4 || designRoastInput.RoundCap != 2 {
 				for _, r := range recs {
 					if r.Kind == wf.JournalChildSpawned || r.Kind == wf.JournalChildSettled || r.Kind == wf.JournalRefused || r.Kind == wf.JournalRunEnded || r.Kind == wf.JournalObserved {
 						t.Logf("rec: kind=%s state=%s data=%s", r.Kind, r.State, string(r.Data))
 					}
 				}
-				t.Errorf("%s DesignRoast input Cap=%d RoundCap=%d, want Cap=4 RoundCap=1", tc.name, designRoastInput.Cap, designRoastInput.RoundCap)
+				t.Errorf("%s DesignRoast input Cap=%d RoundCap=%d, want Cap=4 RoundCap=2", tc.name, designRoastInput.Cap, designRoastInput.RoundCap)
 			}
 			if judgedCount != 4 {
 				t.Errorf("%s DesignRoast judged seats = %d, want 4 (both findings judged with 2 seats each)", tc.name, judgedCount)
@@ -443,15 +458,15 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 						case strings.HasSuffix(in.State, "RoastScoutRun"):
 							round := strings.TrimSpace(in.Inputs["ROUND"])
 							lane := strings.TrimSpace(in.Inputs["LANE_NAME"])
-							if round == "3" {
+							if round == "2" {
 								sawRound3 = true
 								if tc.failBuild {
 									_ = os.WriteFile(failFlag, []byte("trip\n"), 0o644)
 								}
 							}
 							var out json.RawMessage
-							// Rounds 1 and 2 each emit 1 finding on distinct files so FixDecision loops twice cleanly.
-							if (round == "1" || round == "2") && strings.HasPrefix(lane, "correctness") && !scoutRounds[round] {
+							// Round 1 emits 1 finding; Round 2 is clean so final FixDecision visit updates ReviewedSHA to latestTip.
+							if round == "1" && strings.HasPrefix(lane, "correctness") && !scoutRounds[round] {
 								scoutRounds[round] = true
 								loc := fmt.Sprintf("f%s.txt:1", round)
 								out = json.RawMessage(`{"findings":[{"claim":"bug in round ` + round + `","location":"` + loc + `","category":"correctness","external":false,"evidence":"ev","kind":"ISSUE"}]}`)
@@ -460,6 +475,11 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 							}
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit scout r%s: %v", round, err)
+							}
+						case in.State == "StepBack":
+							out, _ := json.Marshal(stepBackAdvice{Diagnosis: "root cause", Guidance: "fix cleanly"})
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit StepBack: %v", err)
 							}
 						case strings.HasSuffix(in.State, "RoastDedupe"):
 							out := json.RawMessage(`{"groups":[{"ids":[1],"suggestedSeverity":"Blocking","rank":1}]}`)
@@ -496,6 +516,11 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 							out, _ := json.Marshal(fb)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit report: %v", err)
+							}
+						case in.State == "StepBack":
+							out, _ := json.Marshal(stepBackAdvice{Diagnosis: "root cause", Guidance: "fix cleanly"})
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit StepBack: %v", err)
 							}
 						case in.State == "ProductCritique":
 							out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
@@ -1343,13 +1368,13 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 	isolate(t)
 
 	// ParseDepth & ParseMinSeverity unit checks.
-	if cfg, err := ParseDepth(""); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 1 || !cfg.SingleJudge || cfg.SingleScout {
+	if cfg, err := ParseDepth(""); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 1 || cfg.SkipJudging || !cfg.StepBack || !cfg.SingleJudge || cfg.SingleScout {
 		t.Errorf("ParseDepth(\"\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseDepth("quick"); err != nil || cfg.MaxRoastRounds != 1 || !cfg.SingleJudge || !cfg.SingleScout {
+	if cfg, err := ParseDepth("quick"); err != nil || cfg.MaxRoastRounds != 1 || !cfg.SkipJudging || cfg.StepBack || !cfg.SingleJudge || cfg.SingleScout {
 		t.Errorf("ParseDepth(quick) = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseDepth("deep"); err != nil || cfg.MaxRoastRounds != 3 || cfg.SingleJudge || cfg.SingleScout {
+	if cfg, err := ParseDepth("deep"); err != nil || cfg.MaxRoastRounds != 2 || cfg.SkipJudging || !cfg.StepBack || cfg.SingleJudge || cfg.SingleScout {
 		t.Errorf("ParseDepth(deep) = (%+v, %v)", cfg, err)
 	}
 	if _, err := ParseDepth("turbo"); err == nil {
@@ -1516,6 +1541,14 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 					verdicts = append(verdicts, RoastPanelVerdict{Finding: p.Finding.ID, Confirmed: p.DefaultRoute == "confirmed", NotVerified: p.DefaultRoute == "unverified", Severity: p.Severity, Votes: p.Votes})
 				}
 				out, _ = json.Marshal(buildFallbackReport(verdicts, itemsMap, nil, nil, pf.Inputs["SEAT_AGREEMENT"], false))
+			case strings.HasSuffix(in.State, "Explore"):
+				out = json.RawMessage(`{"loaded":true,"filesRead":["design.md"]}`)
+			case in.State == "DesignStepBack":
+				checkNFR("DesignStepBack")
+				out, _ = json.Marshal(designStepBackAdvice{
+					Diagnosis: "Hot-path loop allocates per request, violating NFR.",
+					Guidance:  "Pre-allocate buffer in spec section 2.",
+				})
 			case in.State == "DesignRefine":
 				checkNFR("DesignRefine")
 				out = json.RawMessage(`{"specPath":"docs/superpowers/specs/fast-svc/design.md","summary":"refined spec","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["README.md"]}]}`)
@@ -1525,7 +1558,7 @@ func TestDepthMinSeverityAndNFRParams(t *testing.T) {
 			}
 		}
 	}
-	for _, stage := range []string{"Design", "DesignTrim", "Scout", "Dedupe", "Judge", "DesignRefine"} {
+	for _, stage := range []string{"Design", "DesignTrim", "Scout", "Dedupe", "Judge", "DesignStepBack", "DesignRefine"} {
 		if !sawNFR[stage] {
 			recs, _ := wf.ReadJournal(stateDir, runID)
 			for _, r := range recs {
@@ -1575,12 +1608,12 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 			wantAddrBlocking: 1, wantAddrShouldFix: 1, wantOpenBlocking: 1, wantOpenShouldFix: 1,
 		},
 		{
-			name: "final_review_cannot_downgrade_unlanded_blocking", depth: DepthQuick, wantRounds: 1, finalReview: "repeat",
+			name: "final_review_cannot_downgrade_unlanded_blocking", depth: DepthStandard, wantRounds: 1, finalReview: "repeat",
 			repeatSeverity: SeverityShouldFix, failTaskPrefix: "fix-r1-1", wantOutcome: wf.Partial,
 			wantAddrShouldFix: 1, wantOpenBlocking: 1,
 		},
 		{
-			name: "final_review_can_upgrade_unlanded_should_fix", depth: DepthQuick, wantRounds: 1, finalReview: "repeat",
+			name: "final_review_can_upgrade_unlanded_should_fix", depth: DepthStandard, wantRounds: 1, finalReview: "repeat",
 			repeatSeverity: SeverityBlocking, failTaskPrefix: "fix-r1-2", wantOutcome: wf.Partial,
 			wantAddrBlocking: 1, wantOpenBlocking: 1,
 		},
@@ -1840,6 +1873,11 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit report: %v", err)
 							}
+						case in.State == "StepBack":
+							out, _ := json.Marshal(stepBackAdvice{Diagnosis: "root cause", Guidance: "fix cleanly"})
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit StepBack: %v", err)
+							}
 						case in.State == "ProductCritique":
 							out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
@@ -2049,7 +2087,7 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 				case strings.HasSuffix(in.State, "RoastScoutRun"):
 					rnd := strings.TrimSpace(in.Inputs["ROUND"])
 					var out json.RawMessage
-					if rnd == "4" {
+					if rnd == "3" {
 						finalScouts++
 						if in.Inputs["LANE_NAME"] != "regression" {
 							t.Fatalf("final review used unexpected lane %q", in.Inputs["LANE_NAME"])
@@ -2111,6 +2149,11 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 						t.Fatalf("submit report: %v", err)
 					}
+				case in.State == "StepBack":
+					out, _ := json.Marshal(stepBackAdvice{Diagnosis: "root cause", Guidance: "fix cleanly"})
+					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+						t.Fatalf("submit StepBack: %v", err)
+					}
 				case in.State == "ProductCritique":
 					out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
 					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
@@ -2124,14 +2167,14 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 	if !ended || endOutcome != wf.Success {
 		t.Fatalf("ended=%v outcome=%s, want Success", ended, endOutcome)
 	}
-	if len(roastRounds) != 3 || !roastRounds["1"] || !roastRounds["2"] || !roastRounds["3"] {
-		t.Errorf("ordinary roastRounds = %v, want exactly rounds 1, 2, 3", roastRounds)
+	if len(roastRounds) != 2 || !roastRounds["1"] || !roastRounds["2"] {
+		t.Errorf("ordinary roastRounds = %v, want exactly rounds 1, 2", roastRounds)
 	}
 	if finalScouts != 1 {
 		t.Errorf("final delta scouts = %d, want 1", finalScouts)
 	}
-	if len(fixRoundsSeen) != 3 || !fixRoundsSeen["r1"] || !fixRoundsSeen["r2"] || !fixRoundsSeen["r3"] {
-		t.Errorf("fixRoundsSeen = %v, want r1, r2, r3", fixRoundsSeen)
+	if len(fixRoundsSeen) != 2 || !fixRoundsSeen["r1"] || !fixRoundsSeen["r2"] {
+		t.Errorf("fixRoundsSeen = %v, want r1, r2", fixRoundsSeen)
 	}
 	if !seenSeats["ground"] || !seenSeats["reproduce"] || !seenSeats["refute"] {
 		t.Errorf("seenSeats = %v, want full 3-judge panel (ground, reproduce, refute)", seenSeats)
@@ -2161,32 +2204,32 @@ func TestPhaseRoastAndDesignModeParamsAndInheritance(t *testing.T) {
 	t.Parallel()
 
 	// Parsing & defaults.
-	if cfg, err := ParseDesignRoast(""); err != nil || cfg.Depth != DepthStandard || !cfg.SingleJudge || cfg.Off {
+	if cfg, err := ParseDesignRoast(""); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 1 || cfg.SkipJudging || !cfg.StepBack || !cfg.SingleJudge || cfg.Off {
 		t.Errorf("ParseDesignRoast(\"\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseDesignRoast("off"); err != nil || cfg.Depth != DepthOff || !cfg.Off {
+	if cfg, err := ParseDesignRoast("off"); err != nil || cfg.Depth != DepthOff || !cfg.SkipJudging || cfg.StepBack || !cfg.Off {
 		t.Errorf("ParseDesignRoast(\"off\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseDesignRoast("deep"); err != nil || cfg.Depth != DepthDeep || cfg.SingleJudge || cfg.Off {
+	if cfg, err := ParseDesignRoast("deep"); err != nil || cfg.Depth != DepthDeep || cfg.MaxRoastRounds != 2 || cfg.SkipJudging || !cfg.StepBack || cfg.SingleJudge || cfg.Off {
 		t.Errorf("ParseDesignRoast(\"deep\") = (%+v, %v)", cfg, err)
 	}
 	if _, err := ParseDesignRoast("turbo"); err == nil {
 		t.Error("ParseDesignRoast(turbo) expected error, got nil")
 	}
 
-	if cfg, err := ParseCodeRoast(""); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 1 || !cfg.SingleJudge || cfg.SingleScout || cfg.Off {
+	if cfg, err := ParseCodeRoast(""); err != nil || cfg.Depth != DepthQuick || cfg.MaxRoastRounds != 1 || !cfg.SkipJudging || cfg.StepBack || !cfg.SingleJudge || cfg.SingleScout || cfg.Off {
 		t.Errorf("ParseCodeRoast(\"\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseCodeRoast("off"); err != nil || cfg.Depth != DepthOff || !cfg.Off {
+	if cfg, err := ParseCodeRoast("off"); err != nil || cfg.Depth != DepthOff || !cfg.SkipJudging || cfg.StepBack || !cfg.Off {
 		t.Errorf("ParseCodeRoast(\"off\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseCodeRoast("quick"); err != nil || cfg.Depth != DepthQuick || cfg.MaxRoastRounds != 1 || !cfg.SingleJudge || !cfg.SingleScout {
+	if cfg, err := ParseCodeRoast("quick"); err != nil || cfg.Depth != DepthQuick || cfg.MaxRoastRounds != 1 || !cfg.SkipJudging || cfg.StepBack || !cfg.SingleJudge || cfg.SingleScout {
 		t.Errorf("ParseCodeRoast(\"quick\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseCodeRoast("standard"); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 1 || !cfg.SingleJudge || cfg.SingleScout {
+	if cfg, err := ParseCodeRoast("standard"); err != nil || cfg.Depth != DepthStandard || cfg.MaxRoastRounds != 1 || cfg.SkipJudging || !cfg.StepBack || !cfg.SingleJudge || cfg.SingleScout {
 		t.Errorf("ParseCodeRoast(\"standard\") = (%+v, %v)", cfg, err)
 	}
-	if cfg, err := ParseCodeRoast("deep"); err != nil || cfg.Depth != DepthDeep || cfg.MaxRoastRounds != 3 || cfg.SingleJudge || cfg.SingleScout {
+	if cfg, err := ParseCodeRoast("deep"); err != nil || cfg.Depth != DepthDeep || cfg.MaxRoastRounds != 2 || cfg.SkipJudging || !cfg.StepBack || cfg.SingleJudge || cfg.SingleScout {
 		t.Errorf("ParseCodeRoast(\"deep\") = (%+v, %v)", cfg, err)
 	}
 	if _, err := ParseCodeRoast("turbo"); err == nil {
@@ -2220,8 +2263,8 @@ func TestPhaseRoastAndDesignModeParamsAndInheritance(t *testing.T) {
 	if err := regs[EntrySuperAuto].ResolveRunParams(pAuto, wf.RunContext{Workspace: repo, Assets: skillsRootDir(t), Now: time.Now().UTC()}); err != nil {
 		t.Fatalf("superauto ResolveRunParams: %v", err)
 	}
-	if pAuto[DesignRoastParam] != string(DepthStandard) || pAuto[CodeRoastParam] != string(DepthStandard) {
-		t.Errorf("superauto defaults: design-roast=%q code-roast=%q, want standard/standard", pAuto[DesignRoastParam], pAuto[CodeRoastParam])
+	if pAuto[DesignRoastParam] != string(DepthStandard) || pAuto[CodeRoastParam] != string(DepthQuick) {
+		t.Errorf("superauto defaults: design-roast=%q code-roast=%q, want standard/quick", pAuto[DesignRoastParam], pAuto[CodeRoastParam])
 	}
 
 	// Depth shorthand sets unset phase(s); explicit phase param always wins.
@@ -2283,7 +2326,7 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 		wantSkipCode    bool
 	}{
 		{
-			name:            "defaults_design_standard_code_standard",
+			name:            "defaults_design_standard_code_quick",
 			params:          map[string]string{},
 			wantDesignRoast: true,
 			wantCodeRoast:   true,
@@ -2474,10 +2517,20 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit report: %v", err)
 							}
+						case in.State == "DesignStepBack":
+							out, _ := json.Marshal(designStepBackAdvice{Diagnosis: "root cause", Guidance: "revise spec"})
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit DesignStepBack: %v", err)
+							}
 						case in.State == "DesignRefine":
 							out := json.RawMessage(`{"specPath":"docs/superpowers/specs/roast-toggles/design.md","summary":"refined","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit DesignRefine: %v", err)
+							}
+						case in.State == "StepBack":
+							out, _ := json.Marshal(stepBackAdvice{Diagnosis: "root cause", Guidance: "fix cleanly"})
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+								t.Fatalf("submit StepBack: %v", err)
 							}
 						case in.State == "ProductCritique":
 							out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
@@ -2501,8 +2554,8 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 			if finalScouts != tc.wantFinalScouts {
 				t.Errorf("final regression scouts = %d, want %d", finalScouts, tc.wantFinalScouts)
 			}
-			if tc.wantCodeRoast && (len(codeRoastRounds) != 1 || !codeRoastRounds["1"] || len(codeSeats) != 1 || !codeSeats["reproduce-or-ground"]) {
-				t.Errorf("default code-roast rounds=%v seats=%v, want 1 round and single-judge reproduce-or-ground", codeRoastRounds, codeSeats)
+			if tc.wantCodeRoast && (len(codeRoastRounds) != 1 || !codeRoastRounds["1"] || len(codeSeats) != 0) {
+				t.Errorf("default code-roast rounds=%v seats=%v, want 1 round and zero judge seats (quick mode)", codeRoastRounds, codeSeats)
 			}
 
 			rawAssess, err := os.ReadFile(filepath.Join(stateDir, "runs", string(runID), "records", AssessmentPath))
@@ -2698,6 +2751,11 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
 									t.Fatalf("submit SpecOracle: %v", err)
 								}
+							case in.State == "DesignStepBack":
+								out, _ := json.Marshal(designStepBackAdvice{Diagnosis: "root cause", Guidance: "revise spec"})
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+									t.Fatalf("submit DesignStepBack: %v", err)
+								}
 							case in.State == "DesignRefine":
 								refineCount++
 								out := json.RawMessage(`{"specPath":"docs/superpowers/specs/dgate/design.md","summary":"revised","tasks":[{"id":"T1","title":"impl","goal":"g","paths":["app.txt"]}]}`)
@@ -2714,6 +2772,11 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 								out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done"})
 								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 									t.Fatalf("submit TaskWorker: %v", err)
+								}
+							case in.State == "StepBack":
+								out, _ := json.Marshal(stepBackAdvice{Diagnosis: "root cause", Guidance: "fix cleanly"})
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+									t.Fatalf("submit StepBack: %v", err)
 								}
 							case in.State == "ProductCritique":
 								out, _ := json.Marshal(ProductCritiqueOutput{
@@ -2934,6 +2997,11 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughSpecOracle(t, in)}); err != nil {
 									t.Fatalf("submit SpecOracle: %v", err)
 								}
+							case in.State == "DesignStepBack":
+								out, _ := json.Marshal(designStepBackAdvice{Diagnosis: "root cause", Guidance: "revise spec"})
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+									t.Fatalf("submit DesignStepBack: %v", err)
+								}
 							case in.State == "DesignRefine":
 								refineVisits++
 								pf, err := eng.PromptFetch(runID, in.Name, in.Claim)
@@ -2990,6 +3058,11 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 								out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done"})
 								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 									t.Fatalf("submit TaskWorker: %v", err)
+								}
+							case in.State == "StepBack":
+								out, _ := json.Marshal(stepBackAdvice{Diagnosis: "root cause", Guidance: "fix cleanly"})
+								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
+									t.Fatalf("submit StepBack: %v", err)
 								}
 							case in.State == "ProductCritique":
 								out, _ := json.Marshal(ProductCritiqueOutput{

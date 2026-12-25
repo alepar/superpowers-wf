@@ -32,6 +32,7 @@ type (
 		Base        string    `json:"base"`
 		Profile     string    `json:"profile,omitempty"`
 		Cap         int       `json:"cap"`
+		SkipJudging bool      `json:"skipJudging,omitempty"`
 		SingleJudge bool      `json:"singleJudge,omitempty"`
 		SingleScout bool      `json:"singleScout,omitempty"`
 		MinSeverity string    `json:"minSeverity,omitempty"`
@@ -57,6 +58,7 @@ func SuperDesign() *wf.Def {
 		DesignTrimRoute    struct{}
 		DesignRoast        struct{}
 		DesignRoastGate    struct{}
+		DesignStepBack     struct{}
 		DesignFeedbackPrep struct{}
 		DesignRefinePrep   struct{}
 		DesignRefine       struct{}
@@ -97,6 +99,9 @@ func SuperDesign() *wf.Def {
 	designGateCount := d.Counter("designGateCount")
 	designReviseCount := d.Counter("designReviseCount")
 	designRefineDone := d.Counter("designRefineDone")
+	designRoastRound := d.Counter("designRoastRound")
+	designStepBackCount := d.Counter("designStepBackCount")
+	designStepBackDone := d.Counter("designStepBackDone")
 	designTrimVisit := d.Counter("designTrimVisit")
 	designTrimApplied := d.Counter("designTrimApplied")
 
@@ -116,27 +121,30 @@ func SuperDesign() *wf.Def {
 		_ = c.Param(repoP)
 		designCfg := resolvePhaseRoast(DesignRoastParam, c.Param(designRoastP), c.Param(depthP), DefaultDesignRoast)
 		pf := preflightInfo{
-			BaseBranch:        c.Param(baseP),
-			BaseCommit:        strings.TrimSpace(mb),
-			BeadOrEpicID:      beadOrEpic,
-			WorktreePath:      path.Join(".worktrees/super-auto", slug),
-			IntegrationBr:     topSkillBranchPrefix + slug,
-			JudgeCap:          judgeCapValue(c.Param(judgeCapP)),
-			MaxRoastRounds:    designCfg.MaxRoastRounds,
-			SingleJudge:       designCfg.SingleJudge,
-			SingleScout:       designCfg.SingleScout,
-			DesignSingleJudge: designCfg.SingleJudge,
-			DesignSingleScout: designCfg.SingleScout,
-			SkipDesignRoast:   designCfg.Off,
-			DesignMode:        normalizeDesignMode(c.Param(designModeP)),
-			MinSeverity:       minSeverityValue(c.Param(minSevP)),
-			NFR:               strings.TrimSpace(c.Param(nfrP)),
-			SkillVersion:      c.Param(skillVerP),
-			Network:           c.Param(networkP),
-			ToolchainCache:    c.Param(cacheP),
-			Tools:             c.Param(toolsP),
-			RunTag:            c.Param(runTagP),
-			MeasurementExec:   c.Param(measP),
+			BaseBranch:           c.Param(baseP),
+			BaseCommit:           strings.TrimSpace(mb),
+			BeadOrEpicID:         beadOrEpic,
+			WorktreePath:         path.Join(".worktrees/super-auto", slug),
+			IntegrationBr:        topSkillBranchPrefix + slug,
+			JudgeCap:             judgeCapValue(c.Param(judgeCapP)),
+			MaxRoastRounds:       designCfg.MaxRoastRounds,
+			SingleJudge:          designCfg.SingleJudge,
+			SingleScout:          designCfg.SingleScout,
+			DesignMaxRoastRounds: designCfg.MaxRoastRounds,
+			DesignSkipJudging:    designCfg.SkipJudging,
+			DesignStepBack:       designCfg.StepBack,
+			DesignSingleJudge:    designCfg.SingleJudge,
+			DesignSingleScout:    designCfg.SingleScout,
+			SkipDesignRoast:      designCfg.Off,
+			DesignMode:           normalizeDesignMode(c.Param(designModeP)),
+			MinSeverity:          minSeverityValue(c.Param(minSevP)),
+			NFR:                  strings.TrimSpace(c.Param(nfrP)),
+			SkillVersion:         c.Param(skillVerP),
+			Network:              c.Param(networkP),
+			ToolchainCache:       c.Param(cacheP),
+			Tools:                c.Param(toolsP),
+			RunTag:               c.Param(runTagP),
+			MeasurementExec:      c.Param(measP),
 		}
 		applyResearch(&pf, c.Param(designResearchP), c.Param(researchCapP), c.Param(spikeCapP), slug)
 		return pf, nil
@@ -195,57 +203,77 @@ func SuperDesign() *wf.Def {
 		}
 		return nil
 	}
+	var designRoast *wf.Sub[DesignRoast, RoastInput, RoastResult]
+	var designRoastR *wf.Sub[DesignRoastResearch, RoastInput, RoastResult]
+	var dossierMerge *wf.Compute[DossierMerge, researchDossierOut]
 	designRoastInput := func(c wf.Ctx) RoastInput {
 		pf := wf.ComputedOf(c, preflight)
 		plan := activeDesignPlan(c)
-		return RoastInput{
-			SinglePass:  true,
-			SingleJudge: pf.SingleJudge,
+		round := 1 + c.Count(designRoastRound)
+		in := RoastInput{
+			SinglePass:  pf.designMaxRoastRounds() <= 1,
+			SkipJudging: pf.DesignSkipJudging,
+			SingleJudge: pf.DesignSingleJudge,
 			SingleScout: pf.DesignSingleScout,
 			Mode:        ModeDesign,
 			SpecPath:    plan.SpecPathString(),
 			Worktree:    pf.WorktreePath,
 			Base:        pf.BaseBranch,
-			Iteration:   1,
-			RoundCap:    1,
+			Iteration:   round,
+			RoundCap:    pf.designMaxRoastRounds(),
 			Cap:         pf.JudgeCap,
 			MinSeverity: pf.MinSeverity,
 			Goal:        strings.TrimSpace(c.Param(goalP)),
 			NFR:         pf.NFR,
 			Options:     wf.OptionsOf(c, opts),
 		}
+		if round >= 2 {
+			prev := wf.ChildResult(c, designRoast)
+			if pf.ResearchMode != "" {
+				prev = wf.ChildResult(c, designRoastR)
+			}
+			in.PrevSpecRecord = designSpecSnapshotRecord(round - 1)
+			in.PriorConfirmed = filterMustFixFindings(prev.Report.Confirmed)
+			in.PriorReport = prev.ReportMarkdown
+			in.PriorPath = prev.ReportPath
+			in.PriorLedger = prev.LedgerEntries
+			in.PriorFindingLanes = prev.FindingLanes
+		}
+		return in
 	}
-	designRoast := wf.NewSub[DesignRoast](d, roastChild, designRoastInput).Labels("roast", "roast-design")
-	var designRoastR *wf.Sub[DesignRoastResearch, RoastInput, RoastResult]
-	var dossierMerge *wf.Compute[DossierMerge, researchDossierOut]
+	designRoast = wf.NewSub[DesignRoast](d, roastChild, designRoastInput).Labels("roast", "roast-design")
 	designRoastGate := wf.NewCompute[DesignRoastGate](d, func(c wf.Ctx) (designRoastGateOut, error) {
+		pf := wf.ComputedOf(c, preflight)
+		round := 1 + c.Count(designRoastRound)
 		r := wf.ChildResult(c, designRoast)
-		blocking := r.Blocking > 0
-		report := r.ReportMarkdown
-		if wf.ComputedOf(c, preflight).ResearchMode != "" {
+		var hasRefuted bool
+		var refutedSummary string
+		if pf.ResearchMode != "" {
 			r = wf.ChildResult(c, designRoastR)
 			dm := wf.ComputedOf(c, dossierMerge)
-			blocking = r.Blocking > 0 || dm.HasRefuted
-			report = r.ReportMarkdown
-			if dm.RefutedSummary != "" {
-				if strings.TrimSpace(report) != "" {
-					report += "\n\n" + dm.RefutedSummary
-				} else {
-					report = dm.RefutedSummary
-				}
-			}
+			hasRefuted = dm.HasRefuted
+			refutedSummary = dm.RefutedSummary
 		}
-		return designRoastGateOut{
-			Blocking: blocking,
-			Report:   report,
-		}, nil
+		return buildDesignRoastGate(r, hasRefuted, refutedSummary, activeDesignPlan(c), round, pf.DesignStepBack, c.Count(designStepBackCount)), nil
 	})
+	designStepBack := newDesignStepBackAgent[DesignStepBack](d)
 	feedbackObs := observeDesignFeedback()
 	designFeedbackPrep := wf.NewCompute[DesignFeedbackPrep](d, func(c wf.Ctx) (designFeedbackOut, error) {
 		return readDesignFeedback(c, feedbackObs)
 	}).Observes(feedbackObs)
 	designRefinePrep := wf.NewCompute[DesignRefinePrep](d, func(c wf.Ctx) (designRefinePrepOut, error) {
-		return buildDesignRefinePrep(activeDesignPlan(c), wf.ComputedOf(c, designRoastGate).Report, c.Count(designReviseCount), wf.ComputedOf(c, designFeedbackPrep).Feedback), nil
+		pf := wf.ComputedOf(c, preflight)
+		sbValid := c.Count(designStepBackCount) > 0 && c.Count(designStepBackDone) == c.Count(designStepBackCount)
+		return buildDesignRefinePrep(
+			activeDesignPlan(c),
+			wf.ComputedOf(c, designRoastGate).Report,
+			c.Count(designReviseCount),
+			wf.ComputedOf(c, designFeedbackPrep).Feedback,
+			1+c.Count(designRoastRound),
+			pf.designMaxRoastRounds(),
+			sbValid,
+			wf.OutputOf(c, designStepBack),
+		), nil
 	})
 	designExit := wf.NewCompute[DesignExit](d, func(c wf.Ctx) (designExitOut, error) {
 		pf := wf.ComputedOf(c, preflight)
@@ -276,6 +304,9 @@ func SuperDesign() *wf.Def {
 		if rp := wf.OutputOf(c, designRefine); rp.RequirementConflict != nil {
 			return true
 		}
+		if dsb := wf.OutputOf(c, designStepBack); dsb.RequirementConflict != nil {
+			return true
+		}
 		return wf.OutputOf(c, design).RequirementConflict != nil
 	})
 	stopHard := wf.NewTerminal[StopHard](d, wf.Stopped)
@@ -295,7 +326,7 @@ func SuperDesign() *wf.Def {
 		OnClass(wf.Blocked, preflight.To(stopHard, "preflight blocked").Ends(endsEnvironment)))
 
 	research := addResearchTriage(d, preflight, goalP, nfrP, slugP, design)
-	designRoastR, dossierMerge = addResearchRoast(d, roastChild, preflight, research, designRoastInput, designExit, designRoastGate)
+	designRoastR, dossierMerge = addResearchRoast(d, roastChild, preflight, research, designRoastRound, designRoastInput, designExit, designRoastGate)
 	wsToDesign := workspace.To(design, "worktree ready").With(
 		git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
 	)
@@ -395,22 +426,63 @@ func SuperDesign() *wf.Def {
 		wf.OnExit[RoastNotConverged](designRoast.To(designRoastGate, "check blocking findings")),
 		wf.OnExit[RoastCapped](designRoast.To(designRoastGate, "check blocking findings")),
 	)
-	drToRefine := designRoastGate.To(designRefinePrep, "design roast found blocking issues")
+	drToStepBack := designRoastGate.To(designStepBack, "design roast found actionable issues: step back").With(designStepBackCount.Inc())
+	drToRefine := designRoastGate.To(designRefinePrep, "design roast found actionable issues")
 	drToExit := designRoastGate.To(designExit, "design roast advisory only")
 	designRoastGate.Route(func(g designRoastGateOut, _ wf.Ctx) wf.Edge[DesignRoastGate] {
-		if g.Blocking {
-			return drToRefine
+		if !g.Actionable {
+			return drToExit
 		}
-		return drToExit
-	}, drToRefine, drToExit)
+		if g.StepBack {
+			return drToStepBack
+		}
+		return drToRefine
+	}, drToStepBack, drToRefine, drToExit)
+
+	wf.MaxVisits(wf.Const(2), designStepBack.To(designRefinePrep, "design step-back limit reached: proceed to design refine"))
+	designStepBack.Spec(
+		tieredPromptTemplate(
+			stateOf(d, "DesignStepBack"),
+			SkillPrompt("super-design/design-step-back-prompt.tmpl.md"),
+			wf.Untrusted("GOAL", goalP),
+			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
+			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
+			wf.As("ROUND", wf.OutField(designRoastGate, "round")),
+			wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRoastGate, "report")),
+			wf.As("PRIOR_PLAN", wf.OutField(designRoastGate, "priorPlan")),
+			researchDossierInput(preflight),
+		),
+		wf.Attempts(1, designStepBack.To(designRefinePrep, "design step-back exhausted: proceed to design refine")).
+			OnClass(wf.Blocked, designStepBack.To(designRefinePrep, "design step-back blocked: proceed to design refine")).
+			OnClass(wf.Unavailable, designStepBack.To(designRefinePrep, "design step-back unavailable: proceed to design refine")),
+		designStepBackCheck(),
+	)
+	dsbToConflict := designStepBack.To(done, "requirement conflict in design step-back")
+	dsbToRefine := designStepBack.To(designRefinePrep, "design step-back advice ready").With(designStepBackDone.Inc())
+	designStepBack.Route(func(a designStepBackAdvice, _ wf.Ctx) wf.Edge[DesignStepBack] {
+		if a.RequirementConflict != nil {
+			return dsbToConflict
+		}
+		return dsbToRefine
+	}, dsbToConflict, dsbToRefine)
 
 	designFeedbackPrep.ThenTo(designRefinePrep, "design feedback read")
 	designFeedbackPrep.Retry(wf.Attempts(1, designFeedbackPrep.To(stopHard, "design feedback read failed").Ends(endsEnvironment)).
 		OnClass(wf.Unavailable, designFeedbackPrep.To(stopHard, "design feedback read unavailable").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, designFeedbackPrep.To(stopHard, "design feedback read blocked").Ends(endsEnvironment)))
 
-	designRefinePrep.ThenTo(designRefine, "design refine inputs ready")
-	wf.MaxVisits(wf.Const(3), designRefine.To(stopHard, "design revision limit reached").Ends(endsCap))
+	drpToRefineSnap := designRefinePrep.To(designRefine, "design refine inputs ready: snapshot prior spec").With(snapshotDesignSpecEffect())
+	drpToRefinePlain := designRefinePrep.To(designRefine, "design refine inputs ready")
+	designRefinePrep.Route(func(o designRefinePrepOut, _ wf.Ctx) wf.Edge[DesignRefinePrep] {
+		if o.SnapshotRecord != "" {
+			return drpToRefineSnap
+		}
+		return drpToRefinePlain
+	}, drpToRefineSnap, drpToRefinePlain)
+	drpFallback := designRefinePrep.To(designRefine, "design refine prep snapshot unavailable: proceed without snapshot")
+	designRefinePrep.Retry(wf.Attempts(1, drpFallback).OnClass(wf.Blocked, drpFallback).OnClass(wf.Unavailable, drpFallback))
+
+	wf.MaxVisits(wf.Const(5), designRefine.To(stopHard, "design revision limit reached").Ends(endsCap))
 	designRefine.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "DesignRefine"),
@@ -420,6 +492,8 @@ func SuperDesign() *wf.Def {
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
 			wf.OptionalInput(wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRefinePrep, "findings"))),
 			wf.OptionalInput(wf.Untrusted("DESIGN_FEEDBACK", wf.OutField(designRefinePrep, "feedback"))),
+			wf.OptionalInput(wf.Untrusted("STEP_BACK_DIAGNOSIS", wf.OutField(designRefinePrep, "stepBackDiagnosis"))),
+			wf.OptionalInput(wf.Untrusted("STEP_BACK_GUIDANCE", wf.OutField(designRefinePrep, "stepBackGuidance"))),
 			wf.As("PRIOR_PLAN", wf.OutField(designRefinePrep, "priorPlan")),
 			researchDossierInput(preflight),
 			wf.ModelClass(),
@@ -429,13 +503,22 @@ func SuperDesign() *wf.Def {
 		designPlanCheck(),
 	)
 	drfToConflict := designRefine.To(done, "requirement conflict in design refine")
+	drfToRoast := designRefine.To(designRoast, "re-roast refined design").With(designRefineDone.Inc(), designRoastRound.Inc())
+	drfToRoastR := designRefine.To(designRoastR, "re-roast refined design with research").With(designRefineDone.Inc(), designRoastRound.Inc())
 	drfToExit := designRefine.To(designExit, "refined design ready").With(designRefineDone.Inc())
-	designRefine.Route(func(p DesignPlan, _ wf.Ctx) wf.Edge[DesignRefine] {
+	designRefine.Route(func(p DesignPlan, c wf.Ctx) wf.Edge[DesignRefine] {
 		if p.RequirementConflict != nil {
 			return drfToConflict
 		}
+		pf := wf.ComputedOf(c, preflight)
+		if c.Count(designReviseCount) == 0 && 1+c.Count(designRoastRound) < pf.designMaxRoastRounds() {
+			if pf.ResearchMode != "" {
+				return drfToRoastR
+			}
+			return drfToRoast
+		}
 		return drfToExit
-	}, drfToConflict, drfToExit)
+	}, drfToConflict, drfToRoast, drfToRoastR, drfToExit)
 
 	deToGate := designExit.To(designGate, "interactive design: await approval").With(
 		designGateCount.Inc(),
@@ -524,6 +607,7 @@ func SuperRoast() *wf.Def {
 			Base:        c.Param(baseP),
 			Profile:     strings.TrimSpace(c.Param(profileP)),
 			Cap:         judgeCapValue(c.Param(judgeCapP)),
+			SkipJudging: dCfg.SkipJudging,
 			SingleJudge: dCfg.SingleJudge,
 			SingleScout: dCfg.SingleScout,
 			MinSeverity: minSeverityValue(c.Param(minSevP)),
@@ -535,6 +619,7 @@ func SuperRoast() *wf.Def {
 		p := wf.ComputedOf(c, pre)
 		return RoastInput{
 			SinglePass:  true,
+			SkipJudging: p.SkipJudging,
 			SingleJudge: p.SingleJudge,
 			SingleScout: p.SingleScout,
 			Mode:        p.Mode,

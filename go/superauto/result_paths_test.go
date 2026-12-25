@@ -9,18 +9,19 @@ import (
 func TestAgentResultsDoNotEchoArtifactLocations(t *testing.T) {
 	t.Parallel()
 	for name, value := range map[string]any{
-		"design plan":         DesignPlan{},
-		"step back advice":    stepBackAdvice{},
-		"task worker":         TaskWorkerOutput{},
-		"rebase fix":          RebaseFixOutput{},
-		"scout answer":        RoastScoutAnswer{},
-		"dedupe groups":       RoastDedupeGroups{},
-		"seat answer":         RoastSeatAnswer{},
-		"identity vote":       RoastIdentityVote{},
-		"roast report":        RoastReportResult{},
-		"spec oracle":         SpecOracleOutput{},
-		"oracle adjudication": SpecOracleAdjudication{},
-		"decline judge":       DeclineJudgeAnswer{},
+		"design plan":             DesignPlan{},
+		"design step back advice": designStepBackAdvice{},
+		"step back advice":        stepBackAdvice{},
+		"task worker":             TaskWorkerOutput{},
+		"rebase fix":              RebaseFixOutput{},
+		"scout answer":            RoastScoutAnswer{},
+		"dedupe groups":           RoastDedupeGroups{},
+		"seat answer":             RoastSeatAnswer{},
+		"identity vote":           RoastIdentityVote{},
+		"roast report":            RoastReportResult{},
+		"spec oracle":             SpecOracleOutput{},
+		"oracle adjudication":     SpecOracleAdjudication{},
+		"decline judge":           DeclineJudgeAnswer{},
 	} {
 		t.Run(name, func(t *testing.T) {
 			b, err := json.Marshal(value)

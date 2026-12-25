@@ -1,35 +1,35 @@
 {
  "definition": "superdesign",
- "hash": "sha256:a79146dfe92e2f14",
+ "hash": "sha256:de12f99c658214a6",
  "sources": {},
  "summary": {
-  "states": 84,
-  "edges": 198,
-  "denominator": 177,
+  "states": 86,
+  "edges": 215,
+  "denominator": 193,
   "triggers": {
-   "derived": 136,
-   "n/a": 21,
-   "unknown": 41
+   "derived": 158,
+   "n/a": 22,
+   "unknown": 35
   },
   "drivers": {
-   "budget": 1,
+   "budget": 2,
    "child-exit": 10,
-   "failure-class": 50,
-   "observation": 56,
+   "failure-class": 53,
+   "observation": 61,
    "person-gate": 3,
-   "retry-exhausted": 30,
-   "unit-result": 27
+   "retry-exhausted": 32,
+   "unit-result": 32
   },
   "covered": {},
   "tiers": {
    "engine": {
-    "edges": 112,
-    "known": 77,
+    "edges": 120,
+    "known": 89,
     "covered": 0
    },
    "model": {
-    "edges": 65,
-    "known": 59,
+    "edges": 73,
+    "known": 69,
     "covered": 0
    }
   }
@@ -61,7 +61,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:283"
+      "source": "go/superauto/entries.go:314"
      },
      "coverage": {
       "checker": false
@@ -83,7 +83,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:284"
+      "source": "go/superauto/entries.go:315"
      },
      "coverage": {
       "checker": false
@@ -206,7 +206,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:299"
+      "source": "go/superauto/entries.go:330"
      },
      "coverage": {
       "checker": false
@@ -228,7 +228,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:302"
+      "source": "go/superauto/entries.go:333"
      },
      "coverage": {
       "checker": false
@@ -436,7 +436,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:331"
+      "source": "go/superauto/entries.go:362"
      },
      "coverage": {
       "checker": false
@@ -454,7 +454,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:332"
+      "source": "go/superauto/entries.go:363"
      },
      "coverage": {
       "checker": false
@@ -485,8 +485,28 @@
    "kind": "agent",
    "output": "DesignPlan",
    "retry": "3",
-   "maxVisits": "3",
-   "defaultEdge": "superdesign/DesignRefine/edge[3]",
+   "maxVisits": "5",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/DesignRefine",
+    "output": {
+     "specPath": "spec.md",
+     "summary": "s",
+     "tasks": [
+      {
+       "id": "T1",
+       "title": "t",
+       "goal": "g",
+       "paths": [
+        "a.go"
+       ]
+      }
+     ]
+    },
+    "partial": true
+   },
+   "defaultEdge": "superdesign/DesignRefine/edge[6]",
+   "defaultSource": "derived",
    "outcomes": [
     {
      "outcome": "refused",
@@ -541,13 +561,13 @@
      "index": 0,
      "driver": "budget",
      "tier": "model",
-     "guard": "MaxVisits 3 spent",
+     "guard": "MaxVisits 5 spent",
      "trigger": {
       "status": "derived",
       "step": {
        "op": "visit",
        "state": "superdesign/DesignRefine",
-       "times": 3
+       "times": 5
       }
      },
      "coverage": {
@@ -606,11 +626,34 @@
      "index": 3,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "route closure returns this candidate",
+     "guard": "requirementConflict != nil",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:431"
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go designRefine.Route",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/DesignRefine",
+       "output": {
+        "requirementConflict": {
+         "requirements": [
+          {
+           "ref": "R1",
+           "guarantee": "g1"
+          },
+          {
+           "ref": "R2",
+           "guarantee": "g2"
+          }
+         ],
+         "condition": "c",
+         "supportedCondition": "sc",
+         "exceptionalLimitation": "el",
+         "directCheck": "dc"
+        }
+       },
+       "partial": true
+      }
      },
      "coverage": {
       "checker": false
@@ -619,19 +662,39 @@
     {
      "id": "superdesign/DesignRefine/edge[4]",
      "from": "superdesign/DesignRefine",
-     "to": "DesignExit",
-     "label": "refined design ready",
+     "to": "DesignRoast",
+     "label": "re-roast refined design",
      "index": 4,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "route closure returns this candidate",
+     "guard": "requirementConflict == nil \u0026\u0026 designReviseCount == 0 \u0026\u0026 1 + designRoastRound \u003c designMaxRoastRounds \u0026\u0026 researchMode == \"\"",
      "effects": [
-      "inc designRefineDone"
+      "inc designRefineDone",
+      "inc designRoastRound"
      ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:432"
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go designRefine.Route",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/DesignRefine",
+       "output": {
+        "specPath": "spec.md",
+        "summary": "s",
+        "tasks": [
+         {
+          "id": "T1",
+          "title": "t",
+          "goal": "g",
+          "paths": [
+           "a.go"
+          ]
+         }
+        ]
+       },
+       "partial": true
+      }
      },
      "coverage": {
       "checker": false
@@ -640,9 +703,91 @@
     {
      "id": "superdesign/DesignRefine/edge[5]",
      "from": "superdesign/DesignRefine",
+     "to": "DesignRoastResearch",
+     "label": "re-roast refined design with research",
+     "index": 5,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "requirementConflict == nil \u0026\u0026 designReviseCount == 0 \u0026\u0026 1 + designRoastRound \u003c designMaxRoastRounds \u0026\u0026 researchMode != \"\"",
+     "effects": [
+      "inc designRefineDone",
+      "inc designRoastRound"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go designRefine.Route",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/DesignRefine",
+       "output": {
+        "specPath": "spec.md",
+        "summary": "s",
+        "tasks": [
+         {
+          "id": "T1",
+          "title": "t",
+          "goal": "g",
+          "paths": [
+           "a.go"
+          ]
+         }
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/DesignRefine/edge[6]",
+     "from": "superdesign/DesignRefine",
+     "to": "DesignExit",
+     "label": "refined design ready",
+     "index": 6,
+     "driver": "unit-result",
+     "tier": "model",
+     "usual": true,
+     "guard": "requirementConflict == nil \u0026\u0026 not (designReviseCount == 0 \u0026\u0026 1 + designRoastRound \u003c designMaxRoastRounds)",
+     "effects": [
+      "inc designRefineDone"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go designRefine.Route",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/DesignRefine",
+       "output": {
+        "specPath": "spec.md",
+        "summary": "s",
+        "tasks": [
+         {
+          "id": "T1",
+          "title": "t",
+          "goal": "g",
+          "paths": [
+           "a.go"
+          ]
+         }
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/DesignRefine/edge[7]",
+     "from": "superdesign/DesignRefine",
      "to": "DesignExit",
      "label": "uncertain as blocked: design refine blocked: keep initial plan",
-     "index": 5,
+     "index": 7,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",
@@ -900,7 +1045,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:360"
+      "source": "go/superauto/entries.go:391"
      },
      "coverage": {
       "checker": false
@@ -922,7 +1067,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:365"
+      "source": "go/superauto/entries.go:396"
      },
      "coverage": {
       "checker": false
@@ -1053,7 +1198,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:378"
+      "source": "go/superauto/entries.go:409"
      },
      "coverage": {
       "checker": false
@@ -1072,7 +1217,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:379"
+      "source": "go/superauto/entries.go:410"
      },
      "coverage": {
       "checker": false
@@ -1091,7 +1236,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:380"
+      "source": "go/superauto/entries.go:411"
      },
      "coverage": {
       "checker": false
@@ -1201,22 +1346,51 @@
    "path": "superdesign/DesignRoastGate",
    "kind": "compute",
    "output": "designRoastGateOut",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/DesignRoastGate",
+    "output": {
+     "actionable": true,
+     "stepBack": true,
+     "round": 1,
+     "specPath": "spec.md",
+     "report": "# findings"
+    },
+    "partial": true
+   },
    "defaultEdge": "superdesign/DesignRoastGate/edge[0]",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/DesignRoastGate/edge[0]",
      "from": "superdesign/DesignRoastGate",
-     "to": "DesignRefinePrep",
-     "label": "design roast found blocking issues",
+     "to": "DesignStepBack",
+     "label": "design roast found actionable issues: step back",
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure returns this candidate",
+     "usual": true,
+     "guard": "actionable \u0026\u0026 stepBack",
      "world": "needs-stub",
+     "effects": [
+      "inc designStepBackCount"
+     ],
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:398"
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go designRoastGate.Route",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/DesignRoastGate",
+       "output": {
+        "actionable": true,
+        "stepBack": true,
+        "round": 1,
+        "specPath": "spec.md",
+        "report": "# findings"
+       },
+       "partial": true
+      }
      },
      "coverage": {
       "checker": false
@@ -1225,17 +1399,300 @@
     {
      "id": "superdesign/DesignRoastGate/edge[1]",
      "from": "superdesign/DesignRoastGate",
-     "to": "DesignExit",
-     "label": "design roast advisory only",
+     "to": "DesignRefinePrep",
+     "label": "design roast found actionable issues",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure returns this candidate",
+     "guard": "actionable \u0026\u0026 !stepBack",
      "world": "needs-stub",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:399"
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go designRoastGate.Route",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/DesignRoastGate",
+       "output": {
+        "actionable": true,
+        "round": 1,
+        "specPath": "spec.md",
+        "report": "# findings"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/DesignRoastGate/edge[2]",
+     "from": "superdesign/DesignRoastGate",
+     "to": "DesignExit",
+     "label": "design roast advisory only",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "!actionable",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go designRoastGate.Route",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/DesignRoastGate",
+       "output": {
+        "actionable": false,
+        "round": 1,
+        "specPath": "spec.md"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/DesignStepBack",
+   "kind": "agent",
+   "output": "designStepBackAdvice",
+   "retry": "1",
+   "maxVisits": "2",
+   "default": {
+    "op": "submit",
+    "state": "superdesign/DesignStepBack",
+    "output": {
+     "diagnosis": "root cause",
+     "guidance": "consolidate sections"
+    },
+    "partial": true
+   },
+   "defaultEdge": "superdesign/DesignStepBack/edge[5]",
+   "defaultSource": "derived",
+   "outcomes": [
+    {
+     "outcome": "refused",
+     "step": {
+      "op": "refuse",
+      "state": "superdesign/DesignStepBack",
+      "output": {
+       "diagnosis": "",
+       "guidance": ""
+      },
+      "refusal": "diagnosis is required unless requirementConflict is set"
+     },
+     "note": "check design-step-back-schema refuses it; the unit is re-offered and the attempt is spent"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/DesignStepBack",
+      "class": "transient",
+      "times": 1
+     },
+     "note": "transient: the unit is re-offered until the retry budget is spent"
+    },
+    {
+     "outcome": "exhausted",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/DesignStepBack",
+      "class": "transient",
+      "times": 1
+     },
+     "edge": "superdesign/DesignStepBack/edge[1]"
+    },
+    {
+     "outcome": "failed",
+     "step": {
+      "op": "fail",
+      "state": "superdesign/DesignStepBack",
+      "class": "blocked",
+      "times": 1
+     },
+     "edge": "superdesign/DesignStepBack/edge[2]"
+    }
+   ],
+   "edges": [
+    {
+     "id": "superdesign/DesignStepBack/edge[0]",
+     "from": "superdesign/DesignStepBack",
+     "to": "DesignRefinePrep",
+     "label": "design step-back limit reached: proceed to design refine",
+     "index": 0,
+     "driver": "budget",
+     "tier": "model",
+     "guard": "MaxVisits 2 spent",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "visit",
+       "state": "superdesign/DesignStepBack",
+       "times": 2
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/DesignStepBack/edge[1]",
+     "from": "superdesign/DesignStepBack",
+     "to": "DesignRefinePrep",
+     "label": "design step-back exhausted: proceed to design refine",
+     "index": 1,
+     "driver": "retry-exhausted",
+     "tier": "model",
+     "guard": "retry exhausted",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/DesignStepBack",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/DesignStepBack/edge[2]",
+     "from": "superdesign/DesignStepBack",
+     "to": "DesignRefinePrep",
+     "label": "design step-back blocked: proceed to design refine",
+     "index": 2,
+     "driver": "failure-class",
+     "tier": "model",
+     "guard": "attempt fails with class blocked",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/DesignStepBack",
+       "class": "blocked",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/DesignStepBack/edge[3]",
+     "from": "superdesign/DesignStepBack",
+     "to": "DesignRefinePrep",
+     "label": "design step-back unavailable: proceed to design refine",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class unavailable",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/DesignStepBack",
+       "class": "unavailable",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/DesignStepBack/edge[4]",
+     "from": "superdesign/DesignStepBack",
+     "to": "Done",
+     "label": "requirement conflict in design step-back",
+     "index": 4,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "requirementConflict != nil",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go designStepBack.Route",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/DesignStepBack",
+       "output": {
+        "requirementConflict": {
+         "requirements": [
+          {
+           "ref": "R1",
+           "guarantee": "g1"
+          },
+          {
+           "ref": "R2",
+           "guarantee": "g2"
+          }
+         ],
+         "condition": "c",
+         "supportedCondition": "sc",
+         "exceptionalLimitation": "el",
+         "directCheck": "dc"
+        }
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/DesignStepBack/edge[5]",
+     "from": "superdesign/DesignStepBack",
+     "to": "DesignRefinePrep",
+     "label": "design step-back advice ready",
+     "index": 5,
+     "driver": "unit-result",
+     "tier": "model",
+     "usual": true,
+     "guard": "requirementConflict == nil",
+     "effects": [
+      "inc designStepBackDone"
+     ],
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go designStepBack.Route",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/DesignStepBack",
+       "output": {
+        "diagnosis": "root cause",
+        "guidance": "consolidate sections"
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/DesignStepBack/edge[6]",
+     "from": "superdesign/DesignStepBack",
+     "to": "DesignRefinePrep",
+     "label": "uncertain as blocked: design step-back blocked: proceed to design refine",
+     "index": 6,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "n/a",
+      "reason": "no command or edge effect can leave an unresolved intent"
      },
      "coverage": {
       "checker": false
@@ -1371,30 +1828,121 @@
    "path": "superdesign/DesignRefinePrep",
    "kind": "compute",
    "output": "designRefinePrepOut",
+   "retry": "1",
    "default": {
     "op": "compute",
     "state": "superdesign/DesignRefinePrep",
+    "output": {
+     "specPath": "spec.md",
+     "snapshotRound": 1
+    },
     "partial": true
    },
-   "defaultEdge": "superdesign/DesignRefinePrep/edge[0]",
+   "defaultEdge": "superdesign/DesignRefinePrep/edge[1]",
    "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/DesignRefinePrep/edge[0]",
      "from": "superdesign/DesignRefinePrep",
      "to": "DesignRefine",
-     "label": "design refine inputs ready",
+     "label": "design refine inputs ready: snapshot prior spec",
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure's only candidate: any accepted result",
+     "guard": "snapshotRecord != \"\"",
      "world": "needs-stub",
+     "effects": [
+      "shell.run key=design-spec-snapshot/{slug}/{run}/{snapshotRound} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nwt=\\\"$1\\\"\\nspec_rel=\\\"$2\\\"\\ndst=\\\"$3\\\"\\nsrc=\\\"$wt/$spec_rel\\\"\\nmkdir -p \\\"$(dirname \\\"$dst\\\")\\\"\\nif [ -f \\\"$src\\\" ]; then\\n  cp \\\"$src\\\" \\\"$dst.tmp\\\" \u0026\u0026 mv \\\"$dst.tmp\\\" \\\"$dst\\\"\\nfi\", \"design-spec-snapshot\", \"{integrationWorktree}\", \"{snapshotSpecRel}\", \"{records}/design-spec-r{snapshotRound}.md\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"{snapshotSpecRel}\",\"Expand\":true}]},{\"Path\":[\"argv\",\"6\"],\"Spans\":[{\"Text\":\"{records}/design-spec-r{snapshotRound}.md\",\"Path\":true}]}] keyTemplate=[{\"Text\":\"design-spec-snapshot\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{snapshotRound}\",\"Expand\":true}]"
+     ],
      "trigger": {
       "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go designRefinePrep.Route",
       "step": {
        "op": "compute",
        "state": "superdesign/DesignRefinePrep",
+       "output": {
+        "specPath": "spec.md",
+        "snapshotRecord": "design-spec-r1.md",
+        "snapshotSpecRel": "spec.md",
+        "snapshotRound": 1
+       },
        "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/DesignRefinePrep/edge[1]",
+     "from": "superdesign/DesignRefinePrep",
+     "to": "DesignRefine",
+     "label": "design refine inputs ready",
+     "index": 1,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "snapshotRecord == \"\"",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/superauto.go designRefinePrep.Route",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/DesignRefinePrep",
+       "output": {
+        "specPath": "spec.md",
+        "snapshotRound": 1
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/DesignRefinePrep/edge[2]",
+     "from": "superdesign/DesignRefinePrep",
+     "to": "DesignRefine",
+     "label": "design refine prep snapshot unavailable: proceed without snapshot",
+     "index": 2,
+     "driver": "retry-exhausted",
+     "tier": "engine",
+     "guard": "retry exhausted",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/DesignRefinePrep",
+       "class": "transient",
+       "times": 1
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/DesignRefinePrep/edge[3]",
+     "from": "superdesign/DesignRefinePrep",
+     "to": "DesignRefine",
+     "label": "uncertain as blocked: design refine prep snapshot unavailable: proceed without snapshot",
+     "index": 3,
+     "driver": "failure-class",
+     "tier": "engine",
+     "guard": "attempt fails with class uncertain",
+     "world": "needs-fault-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "fail",
+       "state": "superdesign/DesignRefinePrep",
+       "class": "uncertain",
+       "times": 1
       }
      },
      "coverage": {
@@ -1427,7 +1975,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:440"
+      "source": "go/superauto/entries.go:523"
      },
      "coverage": {
       "checker": false
@@ -1446,7 +1994,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/entries.go:444"
+      "source": "go/superauto/entries.go:527"
      },
      "coverage": {
       "checker": false
@@ -1764,7 +2312,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/research.go:1007"
+      "source": "go/superauto/research.go:1005"
      },
      "coverage": {
       "checker": false
@@ -1782,7 +2330,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/research.go:1008"
+      "source": "go/superauto/research.go:1006"
      },
      "coverage": {
       "checker": false
@@ -1827,7 +2375,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/research.go:1016"
+      "source": "go/superauto/research.go:1014"
      },
      "coverage": {
       "checker": false
@@ -1846,7 +2394,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/research.go:1016"
+      "source": "go/superauto/research.go:1014"
      },
      "coverage": {
       "checker": false
@@ -1959,15 +2507,15 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=research-dossier-json-triage/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-json\", \"{records}/research/dossier.json\"] dir=\"\" stdin=\"{dossierJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-json-triage\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
-      "shell.run key=research-dossier-md-triage/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-md\", \"{records}/research/dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-md-triage\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-json-triage/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-json\", \"{records}/research/dossier.json\"] dir=\"\" stdin=\"{dossierJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-json-triage\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-md-triage/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-md\", \"{records}/research/dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-md-triage\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
       "shell.run key=research-dossier-spec-triage/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-spec\", \"{integrationWorktree}/docs/superpowers/specs/{slug}/research-dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}/docs/superpowers/specs/{slug}/research-dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-spec-triage\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
       "shell.run key=research-dossier-commit-triage/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ngit -C \\\"$1\\\" add -f -- \\\"$2\\\"\\nif ! git -C \\\"$1\\\" diff --cached --quiet -- \\\"$2\\\"; then\\n  git -C \\\"$1\\\" commit -m \\\"docs: research dossier\\\" -- \\\"$2\\\"\\nfi\", \"research-dossier-commit\", \"{integrationWorktree}\", \"docs/superpowers/specs/{slug}/research-dossier.md\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/research-dossier.md\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-commit-triage\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/research.go:1021"
+      "source": "go/superauto/research.go:1019"
      },
      "coverage": {
       "checker": false
@@ -1986,7 +2534,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/research.go:1022"
+      "source": "go/superauto/research.go:1020"
      },
      "coverage": {
       "checker": false
@@ -2202,15 +2750,15 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=research-dossier-json-merge/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-json\", \"{records}/research/dossier.json\"] dir=\"\" stdin=\"{dossierJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-json-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
-      "shell.run key=research-dossier-md-merge/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-md\", \"{records}/research/dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-md-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-json-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-json\", \"{records}/research/dossier.json\"] dir=\"\" stdin=\"{dossierJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-json-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-md-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-md\", \"{records}/research/dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-md-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
       "shell.run key=research-dossier-spec-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-spec\", \"{integrationWorktree}/docs/superpowers/specs/{slug}/research-dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}/docs/superpowers/specs/{slug}/research-dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-spec-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
       "shell.run key=research-dossier-commit-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ngit -C \\\"$1\\\" add -f -- \\\"$2\\\"\\nif ! git -C \\\"$1\\\" diff --cached --quiet -- \\\"$2\\\"; then\\n  git -C \\\"$1\\\" commit -m \\\"docs: research dossier\\\" -- \\\"$2\\\"\\nfi\", \"research-dossier-commit\", \"{integrationWorktree}\", \"docs/superpowers/specs/{slug}/research-dossier.md\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/research-dossier.md\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-commit-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/research.go:1075"
+      "source": "go/superauto/research.go:1082"
      },
      "coverage": {
       "checker": false
@@ -2229,7 +2777,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/research.go:1076"
+      "source": "go/superauto/research.go:1083"
      },
      "coverage": {
       "checker": false
@@ -2246,15 +2794,15 @@
      "guard": "route closure returns this candidate",
      "world": "needs-stub",
      "effects": [
-      "shell.run key=research-dossier-json-merge/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-json\", \"{records}/research/dossier.json\"] dir=\"\" stdin=\"{dossierJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-json-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
-      "shell.run key=research-dossier-md-merge/{slug}/{run} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-md\", \"{records}/research/dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-md-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-json-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-json\", \"{records}/research/dossier.json\"] dir=\"\" stdin=\"{dossierJson}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.json\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierJson}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-json-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
+      "shell.run key=research-dossier-md-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-md\", \"{records}/research/dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{records}/research/dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-md-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
       "shell.run key=research-dossier-spec-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\nmkdir -p \\\"$(dirname \\\"$1\\\")\\\"\\ncat \u003e \\\"$1.tmp\\\" \u0026\u0026 mv \\\"$1.tmp\\\" \\\"$1\\\"\", \"research-dossier-spec\", \"{integrationWorktree}/docs/superpowers/specs/{slug}/research-dossier.md\"] dir=\"\" stdin=\"{dossierMd}\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}/docs/superpowers/specs/{slug}/research-dossier.md\",\"Path\":true}]},{\"Path\":[\"stdin\"],\"Spans\":[{\"Text\":\"{dossierMd}\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-spec-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]",
       "shell.run key=research-dossier-commit-merge/{slug}/{run}/{count} argv=[\"bash\", \"-c\", \"set -euo pipefail\\ngit -C \\\"$1\\\" add -f -- \\\"$2\\\"\\nif ! git -C \\\"$1\\\" diff --cached --quiet -- \\\"$2\\\"; then\\n  git -C \\\"$1\\\" commit -m \\\"docs: research dossier\\\" -- \\\"$2\\\"\\nfi\", \"research-dossier-commit\", \"{integrationWorktree}\", \"docs/superpowers/specs/{slug}/research-dossier.md\"] dir=\"\" argTemplates=[{\"Path\":[\"argv\",\"4\"],\"Spans\":[{\"Text\":\"{integrationWorktree}\",\"Path\":true}]},{\"Path\":[\"argv\",\"5\"],\"Spans\":[{\"Text\":\"docs/superpowers/specs/{slug}/research-dossier.md\",\"Expand\":true}]}] keyTemplate=[{\"Text\":\"research-dossier-commit-merge\"},{\"Text\":\"/\"},{\"Text\":\"{slug}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{run}\",\"Expand\":true},{\"Text\":\"/\"},{\"Text\":\"{count}\",\"Expand\":true}]"
      ],
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/research.go:1077"
+      "source": "go/superauto/research.go:1084"
      },
      "coverage": {
       "checker": false
@@ -2273,7 +2821,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/research.go:1078"
+      "source": "go/superauto/research.go:1085"
      },
      "coverage": {
       "checker": false
@@ -2815,7 +3363,24 @@
    "path": "superdesign/super-roast/RoastRawPool",
    "kind": "compute",
    "output": "dedupePrepared",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-roast/RoastRawPool",
+    "output": {
+     "pool": [
+      {
+       "id": 1,
+       "claim": "c",
+       "location": "a.go:1",
+       "category": "correctness",
+       "evidence": "e"
+      }
+     ]
+    },
+    "partial": true
+   },
    "defaultEdge": "superdesign/super-roast/RoastRawPool/edge[0]",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-roast/RoastRawPool/edge[0]",
@@ -2825,12 +3390,29 @@
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure returns this candidate",
+     "usual": true,
+     "guard": "len(pool) \u003e 0",
      "world": "needs-stub",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1714"
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast rawPool.Route",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-roast/RoastRawPool",
+       "output": {
+        "pool": [
+         {
+          "id": 1,
+          "claim": "c",
+          "location": "a.go:1",
+          "category": "correctness",
+          "evidence": "e"
+         }
+        ]
+       },
+       "partial": true
+      }
      },
      "coverage": {
       "checker": false
@@ -2844,12 +3426,48 @@
      "index": 1,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure returns this candidate",
+     "guard": "len(pool) == 0 \u0026\u0026 !skipJudging",
      "world": "needs-stub",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1715"
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast rawPool.Route",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-roast/RoastRawPool",
+       "output": {
+        "pool": []
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-roast/RoastRawPool/edge[2]",
+     "from": "superdesign/super-roast/RoastRawPool",
+     "to": "RoastFinalize",
+     "label": "empty pool (quick): finalize clean report",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "len(pool) == 0 \u0026\u0026 skipJudging",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast rawPool.Route",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-roast/RoastRawPool",
+       "output": {
+        "pool": [],
+        "skipJudging": true
+       },
+       "partial": true
+      }
      },
      "coverage": {
       "checker": false
@@ -2914,7 +3532,7 @@
     },
     "partial": true
    },
-   "defaultEdge": "superdesign/super-roast/RoastDedupe/edge[3]",
+   "defaultEdge": "superdesign/super-roast/RoastDedupe/edge[4]",
    "defaultSource": "derived",
    "outcomes": [
     {
@@ -3008,12 +3626,46 @@
     {
      "id": "superdesign/super-roast/RoastDedupe/edge[2]",
      "from": "superdesign/super-roast/RoastDedupe",
-     "to": "RoastJudgeExplore",
-     "label": "load compact PR judge context",
+     "to": "RoastQuickReport",
+     "label": "quick mode: promote deduped findings without judging",
      "index": 2,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2",
+     "guard": "skipJudging",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast dedupe.Route",
+      "step": {
+       "op": "submit",
+       "state": "superdesign/super-roast/RoastDedupe",
+       "output": {
+        "groups": [
+         {
+          "ids": [
+           1
+          ],
+          "suggestedSeverity": "Blocking",
+          "rank": 1
+         }
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-roast/RoastDedupe/edge[3]",
+     "from": "superdesign/super-roast/RoastDedupe",
+     "to": "RoastJudgeExplore",
+     "label": "load compact PR judge context",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "!skipJudging \u0026\u0026 mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2",
      "trigger": {
       "status": "derived",
       "reason": "hand-read route closure",
@@ -3047,15 +3699,15 @@
      }
     },
     {
-     "id": "superdesign/super-roast/RoastDedupe/edge[3]",
+     "id": "superdesign/super-roast/RoastDedupe/edge[4]",
      "from": "superdesign/super-roast/RoastDedupe",
      "to": "RoastPanels",
      "label": "spawn per-finding judge panels",
-     "index": 3,
+     "index": 4,
      "driver": "unit-result",
      "tier": "model",
      "usual": true,
-     "guard": "not (mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2)",
+     "guard": "!skipJudging \u0026\u0026 not (mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2)",
      "trigger": {
       "status": "derived",
       "reason": "hand-read route closure",
@@ -3082,11 +3734,11 @@
      }
     },
     {
-     "id": "superdesign/super-roast/RoastDedupe/edge[4]",
+     "id": "superdesign/super-roast/RoastDedupe/edge[5]",
      "from": "superdesign/super-roast/RoastDedupe",
      "to": "RoastDedupeFallback",
      "label": "uncertain as blocked: dedupe blocked: fallback",
-     "index": 4,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",
@@ -3111,18 +3763,18 @@
     "output": {},
     "partial": true
    },
-   "defaultEdge": "superdesign/super-roast/RoastDedupeFallback/edge[1]",
+   "defaultEdge": "superdesign/super-roast/RoastDedupeFallback/edge[2]",
    "defaultSource": "derived",
    "edges": [
     {
      "id": "superdesign/super-roast/RoastDedupeFallback/edge[0]",
      "from": "superdesign/super-roast/RoastDedupeFallback",
-     "to": "RoastJudgeExplore",
-     "label": "load compact PR judge context from fallback",
+     "to": "RoastQuickReport",
+     "label": "quick mode fallback: promote raw findings without judging",
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2",
+     "guard": "skipJudging",
      "world": "needs-stub",
      "trigger": {
       "status": "derived",
@@ -3142,13 +3794,12 @@
     {
      "id": "superdesign/super-roast/RoastDedupeFallback/edge[1]",
      "from": "superdesign/super-roast/RoastDedupeFallback",
-     "to": "RoastPanels",
-     "label": "spawn panels from fallback",
+     "to": "RoastJudgeExplore",
+     "label": "load compact PR judge context from fallback",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
-     "usual": true,
-     "guard": "not (mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2)",
+     "guard": "!skipJudging \u0026\u0026 mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2",
      "world": "needs-stub",
      "trigger": {
       "status": "derived",
@@ -3158,6 +3809,68 @@
        "op": "compute",
        "state": "superdesign/super-roast/RoastDedupeFallback",
        "output": {},
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superdesign/super-roast/RoastDedupeFallback/edge[2]",
+     "from": "superdesign/super-roast/RoastDedupeFallback",
+     "to": "RoastPanels",
+     "label": "spawn panels from fallback",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "!skipJudging \u0026\u0026 not (mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast dedupeFallback.Route",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-roast/RoastDedupeFallback",
+       "output": {},
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superdesign/super-roast/RoastQuickReport",
+   "kind": "compute",
+   "output": "quickReportOut",
+   "default": {
+    "op": "compute",
+    "state": "superdesign/super-roast/RoastQuickReport",
+    "partial": true
+   },
+   "defaultEdge": "superdesign/super-roast/RoastQuickReport/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superdesign/super-roast/RoastQuickReport/edge[0]",
+     "from": "superdesign/super-roast/RoastQuickReport",
+     "to": "RoastFinalize",
+     "label": "quick report ready",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superdesign/super-roast/RoastQuickReport",
        "partial": true
       }
      },
@@ -3328,7 +4041,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1801"
+      "source": "go/superauto/roast.go:1871"
      },
      "coverage": {
       "checker": false
@@ -3347,7 +4060,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1802"
+      "source": "go/superauto/roast.go:1872"
      },
      "coverage": {
       "checker": false
@@ -3373,7 +4086,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast.go:1799"
+      "source": "go/superauto/roast.go:1869"
      },
      "coverage": {
       "checker": false
@@ -3392,7 +4105,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast.go:1799"
+      "source": "go/superauto/roast.go:1869"
      },
      "coverage": {
       "checker": false
@@ -3458,7 +4171,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:231"
+      "source": "go/superauto/contracts.go:232"
      },
      "coverage": {
       "checker": false
@@ -3480,7 +4193,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:232"
+      "source": "go/superauto/contracts.go:233"
      },
      "coverage": {
       "checker": false
@@ -3502,7 +4215,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:233"
+      "source": "go/superauto/contracts.go:234"
      },
      "coverage": {
       "checker": false
@@ -3524,7 +4237,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:234"
+      "source": "go/superauto/contracts.go:235"
      },
      "coverage": {
       "checker": false
@@ -3567,7 +4280,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:393"
+      "source": "go/superauto/roast.go:394"
      },
      "coverage": {
       "checker": false
@@ -3586,7 +4299,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:394"
+      "source": "go/superauto/roast.go:395"
      },
      "coverage": {
       "checker": false

@@ -400,11 +400,77 @@ type designFeedbackOut struct {
 	Feedback string `json:"feedback,omitempty"`
 }
 
+type designStepBackAdvice struct {
+	Diagnosis           string               `json:"diagnosis" maxlen:"4000" description:"Root architectural, scope, or structural cause behind the design roast findings."`
+	Guidance            string               `json:"guidance" maxlen:"4000" description:"Concrete structural guidance for revising the spec and task DAG without oscillating or over-engineering."`
+	RequirementConflict *RequirementConflict `json:"requirementConflict,omitempty" description:"Set only when the findings stem from an irreducible requirement contradiction."`
+}
+
+func designStepBackCheck() wf.Check[designStepBackAdvice] {
+	return wf.Checkf("design-step-back-schema", func(a designStepBackAdvice, _ wf.Ctx) error {
+		if a.RequirementConflict != nil {
+			return a.RequirementConflict.check()
+		}
+		if strings.TrimSpace(a.Diagnosis) == "" {
+			return fmt.Errorf("diagnosis is required unless requirementConflict is set")
+		}
+		if strings.TrimSpace(a.Guidance) == "" {
+			return fmt.Errorf("guidance is required unless requirementConflict is set")
+		}
+		return nil
+	}).
+		Accepts(designStepBackAdvice{
+			Diagnosis: "Two sections define incompatible config parsing contracts.",
+			Guidance:  "Consolidate config parsing in T1 and delete the duplicate adapter.",
+		}).
+		Refuses(designStepBackAdvice{}, "diagnosis is required unless requirementConflict is set")
+}
+
+func newDesignStepBackAgent[S any](d *wf.Def) *wf.Agent[S, designStepBackAdvice] {
+	return wf.NewAgent[S, designStepBackAdvice](d).
+		Dispatch(wf.ModelTier(wf.TierStrong), wf.NoMCP()).
+		Labels("roast", "roast-design")
+}
+
+type designRoastGateOut struct {
+	Actionable bool       `json:"actionable"`
+	StepBack   bool       `json:"stepBack,omitempty"`
+	Round      int        `json:"round"`
+	SpecPath   string     `json:"specPath"`
+	PriorPlan  DesignPlan `json:"priorPlan"`
+	Report     string     `json:"report"`
+}
+
+func buildDesignRoastGate(r RoastResult, hasRefuted bool, refutedSummary string, plan DesignPlan, round int, enableStepBack bool, stepBackCount int) designRoastGateOut {
+	report := r.ReportMarkdown
+	if refutedSummary != "" {
+		if strings.TrimSpace(report) != "" {
+			report += "\n\n" + refutedSummary
+		} else {
+			report = refutedSummary
+		}
+	}
+	actionable := r.Blocking > 0 || r.ShouldFix > 0 || hasRefuted
+	return designRoastGateOut{
+		Actionable: actionable,
+		StepBack:   actionable && enableStepBack && stepBackCount < round,
+		Round:      round,
+		SpecPath:   plan.SpecPathString(),
+		PriorPlan:  plan,
+		Report:     report,
+	}
+}
+
 type designRefinePrepOut struct {
-	SpecPath  string     `json:"specPath"`
-	PriorPlan DesignPlan `json:"priorPlan"`
-	Findings  string     `json:"findings,omitempty"`
-	Feedback  string     `json:"feedback,omitempty"`
+	SpecPath          string     `json:"specPath"`
+	PriorPlan         DesignPlan `json:"priorPlan"`
+	Findings          string     `json:"findings,omitempty"`
+	Feedback          string     `json:"feedback,omitempty"`
+	StepBackDiagnosis string     `json:"stepBackDiagnosis,omitempty"`
+	StepBackGuidance  string     `json:"stepBackGuidance,omitempty"`
+	SnapshotRecord    string     `json:"snapshotRecord,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]*$|^$"`
+	SnapshotSpecRel   string     `json:"snapshotSpecRel,omitempty" pattern:"^[^-\\x00\\n][^\\x00\\n]*$|^$"`
+	SnapshotRound     int        `json:"snapshotRound"`
 }
 
 func renderDesignGateBrief(p DesignPlan, worktree string, visit int, disagreements ...string) string {
@@ -710,15 +776,64 @@ func cleanupTrimSpecEffect() wf.Effect {
 	)
 }
 
-func buildDesignRefinePrep(plan DesignPlan, findings string, reviseCount int, feedback string) designRefinePrepOut {
+const snapshotDesignSpecScript = `set -euo pipefail
+wt="$1"
+spec_rel="$2"
+dst="$3"
+src="$wt/$spec_rel"
+mkdir -p "$(dirname "$dst")"
+if [ -f "$src" ]; then
+  cp "$src" "$dst.tmp" && mv "$dst.tmp" "$dst"
+fi`
+
+func snapshotDesignSpecEffect() wf.Effect {
+	return shell.Effect(
+		wf.KeyWith("design-spec-snapshot", wf.Template("{slug}"), wf.Template("{run}"), wf.Template("{snapshotRound}")),
+		shell.RunWith(
+			"bash", "-c", snapshotDesignSpecScript, "design-spec-snapshot",
+			wf.PathText("{integrationWorktree}"),
+			wf.Template("{snapshotSpecRel}"),
+			effectRecordPath(DesignSpecSnapshotPath),
+		),
+	)
+}
+
+func designSpecSnapshotRecord(round int) string {
+	return "design-spec-r" + itoa(round) + ".md"
+}
+
+func buildDesignRefinePrep(
+	plan DesignPlan,
+	findings string,
+	reviseCount int,
+	feedback string,
+	roastRound int,
+	maxRoastRounds int,
+	stepBackValid bool,
+	stepBack designStepBackAdvice,
+) designRefinePrepOut {
+	if roastRound < 1 {
+		roastRound = 1
+	}
 	out := designRefinePrepOut{
-		SpecPath:  plan.SpecPathString(),
-		PriorPlan: plan,
+		SpecPath:      plan.SpecPathString(),
+		PriorPlan:     plan,
+		SnapshotRound: roastRound,
 	}
 	if reviseCount > 0 {
 		out.Feedback = feedback
 		return out
 	}
 	out.Findings = findings
+	if stepBackValid && stepBack.RequirementConflict == nil {
+		out.StepBackDiagnosis = strings.TrimSpace(stepBack.Diagnosis)
+		out.StepBackGuidance = strings.TrimSpace(stepBack.Guidance)
+	}
+	if roastRound < maxRoastRounds {
+		if target, err := form.Parse[form.RepoPath](plan.SpecPathString()); err == nil {
+			out.SnapshotRecord = designSpecSnapshotRecord(roastRound)
+			out.SnapshotSpecRel = target.String()
+		}
+	}
 	return out
 }

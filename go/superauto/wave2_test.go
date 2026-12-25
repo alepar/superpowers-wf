@@ -712,7 +712,7 @@ func TestWave2FixReproVerifyAndDeclineJudgeEndToEnd(t *testing.T) {
 				DesignRoastParam:     string(DepthOff),
 				ProductCritiqueParam: string(DepthOff),
 				SpecOracleParam:      string(DepthOff),
-				CodeRoastParam:       string(DepthQuick),
+				CodeRoastParam:       string(DepthStandard),
 				"suite-command":      "test -f val.txt",
 			}, Options{Autonomous: true, SkipPlanRoast: true, SkipProductCritique: true, SkipSpecOracle: true, Scouts: ScoutsSame})
 			if err != nil {
@@ -813,6 +813,11 @@ func TestWave2FixReproVerifyAndDeclineJudgeEndToEnd(t *testing.T) {
 							})
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: raw}); err != nil {
 								t.Fatalf("submit RoastSeatJudge: %v", err)
+							}
+						case in.State == "StepBack":
+							raw, _ := json.Marshal(stepBackAdvice{Diagnosis: "root cause", Guidance: "write 42"})
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: raw}); err != nil {
+								t.Fatalf("submit StepBack: %v", err)
 							}
 						case strings.HasSuffix(in.State, "TaskWorker") && strings.HasPrefix(strings.TrimSpace(in.Inputs["TASK_ID"]), "fix-"):
 							if !strings.Contains(in.Inputs["FINDINGS_SUMMARY"], "[F1]") || !strings.Contains(in.Inputs["FINDINGS_SUMMARY"], "Executable repro command:") {

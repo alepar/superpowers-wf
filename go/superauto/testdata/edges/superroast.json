@@ -1,33 +1,33 @@
 {
  "definition": "superroast",
- "hash": "sha256:13faf5d4de032a59",
+ "hash": "sha256:dfd4db444ec4be1f",
  "sources": {},
  "summary": {
-  "states": 59,
-  "edges": 100,
-  "denominator": 86,
+  "states": 60,
+  "edges": 104,
+  "denominator": 90,
   "triggers": {
-   "derived": 72,
+   "derived": 78,
    "n/a": 14,
-   "unknown": 14
+   "unknown": 12
   },
   "drivers": {
    "child-exit": 6,
    "failure-class": 17,
-   "observation": 30,
+   "observation": 33,
    "retry-exhausted": 15,
-   "unit-result": 18
+   "unit-result": 19
   },
   "covered": {},
   "tiers": {
    "engine": {
-    "edges": 46,
-    "known": 32,
+    "edges": 49,
+    "known": 37,
     "covered": 0
    },
    "model": {
-    "edges": 40,
-    "known": 40,
+    "edges": 41,
+    "known": 41,
     "covered": 0
    }
   }
@@ -641,7 +641,24 @@
    "path": "superroast/super-roast/RoastRawPool",
    "kind": "compute",
    "output": "dedupePrepared",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastRawPool",
+    "output": {
+     "pool": [
+      {
+       "id": 1,
+       "claim": "c",
+       "location": "a.go:1",
+       "category": "correctness",
+       "evidence": "e"
+      }
+     ]
+    },
+    "partial": true
+   },
    "defaultEdge": "superroast/super-roast/RoastRawPool/edge[0]",
+   "defaultSource": "derived",
    "edges": [
     {
      "id": "superroast/super-roast/RoastRawPool/edge[0]",
@@ -651,12 +668,29 @@
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure returns this candidate",
+     "usual": true,
+     "guard": "len(pool) \u003e 0",
      "world": "needs-stub",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1714"
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast rawPool.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastRawPool",
+       "output": {
+        "pool": [
+         {
+          "id": 1,
+          "claim": "c",
+          "location": "a.go:1",
+          "category": "correctness",
+          "evidence": "e"
+         }
+        ]
+       },
+       "partial": true
+      }
      },
      "coverage": {
       "checker": false
@@ -670,12 +704,48 @@
      "index": 1,
      "driver": "observation",
      "tier": "engine",
-     "guard": "route closure returns this candidate",
+     "guard": "len(pool) == 0 \u0026\u0026 !skipJudging",
      "world": "needs-stub",
      "trigger": {
-      "status": "unknown",
-      "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1715"
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast rawPool.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastRawPool",
+       "output": {
+        "pool": []
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastRawPool/edge[2]",
+     "from": "superroast/super-roast/RoastRawPool",
+     "to": "RoastFinalize",
+     "label": "empty pool (quick): finalize clean report",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "len(pool) == 0 \u0026\u0026 skipJudging",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast rawPool.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastRawPool",
+       "output": {
+        "pool": [],
+        "skipJudging": true
+       },
+       "partial": true
+      }
      },
      "coverage": {
       "checker": false
@@ -740,7 +810,7 @@
     },
     "partial": true
    },
-   "defaultEdge": "superroast/super-roast/RoastDedupe/edge[3]",
+   "defaultEdge": "superroast/super-roast/RoastDedupe/edge[4]",
    "defaultSource": "derived",
    "outcomes": [
     {
@@ -834,12 +904,46 @@
     {
      "id": "superroast/super-roast/RoastDedupe/edge[2]",
      "from": "superroast/super-roast/RoastDedupe",
-     "to": "RoastJudgeExplore",
-     "label": "load compact PR judge context",
+     "to": "RoastQuickReport",
+     "label": "quick mode: promote deduped findings without judging",
      "index": 2,
      "driver": "unit-result",
      "tier": "model",
-     "guard": "mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2",
+     "guard": "skipJudging",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast dedupe.Route",
+      "step": {
+       "op": "submit",
+       "state": "superroast/super-roast/RoastDedupe",
+       "output": {
+        "groups": [
+         {
+          "ids": [
+           1
+          ],
+          "suggestedSeverity": "Blocking",
+          "rank": 1
+         }
+        ]
+       },
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastDedupe/edge[3]",
+     "from": "superroast/super-roast/RoastDedupe",
+     "to": "RoastJudgeExplore",
+     "label": "load compact PR judge context",
+     "index": 3,
+     "driver": "unit-result",
+     "tier": "model",
+     "guard": "!skipJudging \u0026\u0026 mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2",
      "trigger": {
       "status": "derived",
       "reason": "hand-read route closure",
@@ -873,15 +977,15 @@
      }
     },
     {
-     "id": "superroast/super-roast/RoastDedupe/edge[3]",
+     "id": "superroast/super-roast/RoastDedupe/edge[4]",
      "from": "superroast/super-roast/RoastDedupe",
      "to": "RoastPanels",
      "label": "spawn per-finding judge panels",
-     "index": 3,
+     "index": 4,
      "driver": "unit-result",
      "tier": "model",
      "usual": true,
-     "guard": "not (mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2)",
+     "guard": "!skipJudging \u0026\u0026 not (mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2)",
      "trigger": {
       "status": "derived",
       "reason": "hand-read route closure",
@@ -908,11 +1012,11 @@
      }
     },
     {
-     "id": "superroast/super-roast/RoastDedupe/edge[4]",
+     "id": "superroast/super-roast/RoastDedupe/edge[5]",
      "from": "superroast/super-roast/RoastDedupe",
      "to": "RoastDedupeFallback",
      "label": "uncertain as blocked: dedupe blocked: fallback",
-     "index": 4,
+     "index": 5,
      "driver": "failure-class",
      "tier": "engine",
      "guard": "attempt fails with class uncertain",
@@ -937,18 +1041,18 @@
     "output": {},
     "partial": true
    },
-   "defaultEdge": "superroast/super-roast/RoastDedupeFallback/edge[1]",
+   "defaultEdge": "superroast/super-roast/RoastDedupeFallback/edge[2]",
    "defaultSource": "derived",
    "edges": [
     {
      "id": "superroast/super-roast/RoastDedupeFallback/edge[0]",
      "from": "superroast/super-roast/RoastDedupeFallback",
-     "to": "RoastJudgeExplore",
-     "label": "load compact PR judge context from fallback",
+     "to": "RoastQuickReport",
+     "label": "quick mode fallback: promote raw findings without judging",
      "index": 0,
      "driver": "observation",
      "tier": "engine",
-     "guard": "mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2",
+     "guard": "skipJudging",
      "world": "needs-stub",
      "trigger": {
       "status": "derived",
@@ -968,13 +1072,12 @@
     {
      "id": "superroast/super-roast/RoastDedupeFallback/edge[1]",
      "from": "superroast/super-roast/RoastDedupeFallback",
-     "to": "RoastPanels",
-     "label": "spawn panels from fallback",
+     "to": "RoastJudgeExplore",
+     "label": "load compact PR judge context from fallback",
      "index": 1,
      "driver": "observation",
      "tier": "engine",
-     "usual": true,
-     "guard": "not (mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2)",
+     "guard": "!skipJudging \u0026\u0026 mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2",
      "world": "needs-stub",
      "trigger": {
       "status": "derived",
@@ -984,6 +1087,68 @@
        "op": "compute",
        "state": "superroast/super-roast/RoastDedupeFallback",
        "output": {},
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    },
+    {
+     "id": "superroast/super-roast/RoastDedupeFallback/edge[2]",
+     "from": "superroast/super-roast/RoastDedupeFallback",
+     "to": "RoastPanels",
+     "label": "spawn panels from fallback",
+     "index": 2,
+     "driver": "observation",
+     "tier": "engine",
+     "usual": true,
+     "guard": "!skipJudging \u0026\u0026 not (mode = pr \u0026\u0026 !skipExplore \u0026\u0026 countUnclusteredPRFindings(judged) \u003e= 2)",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "reason": "hand-read route closure",
+      "source": "go/superauto/roast.go Roast dedupeFallback.Route",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastDedupeFallback",
+       "output": {},
+       "partial": true
+      }
+     },
+     "coverage": {
+      "checker": false
+     }
+    }
+   ]
+  },
+  {
+   "path": "superroast/super-roast/RoastQuickReport",
+   "kind": "compute",
+   "output": "quickReportOut",
+   "default": {
+    "op": "compute",
+    "state": "superroast/super-roast/RoastQuickReport",
+    "partial": true
+   },
+   "defaultEdge": "superroast/super-roast/RoastQuickReport/edge[0]",
+   "defaultSource": "derived",
+   "edges": [
+    {
+     "id": "superroast/super-roast/RoastQuickReport/edge[0]",
+     "from": "superroast/super-roast/RoastQuickReport",
+     "to": "RoastFinalize",
+     "label": "quick report ready",
+     "index": 0,
+     "driver": "observation",
+     "tier": "engine",
+     "guard": "route closure's only candidate: any accepted result",
+     "world": "needs-stub",
+     "trigger": {
+      "status": "derived",
+      "step": {
+       "op": "compute",
+       "state": "superroast/super-roast/RoastQuickReport",
        "partial": true
       }
      },
@@ -1154,7 +1319,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1801"
+      "source": "go/superauto/roast.go:1871"
      },
      "coverage": {
       "checker": false
@@ -1173,7 +1338,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:1802"
+      "source": "go/superauto/roast.go:1872"
      },
      "coverage": {
       "checker": false
@@ -1199,7 +1364,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast.go:1799"
+      "source": "go/superauto/roast.go:1869"
      },
      "coverage": {
       "checker": false
@@ -1218,7 +1383,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "no case row, exit, predicate or route candidate names this edge",
-      "source": "go/superauto/roast.go:1799"
+      "source": "go/superauto/roast.go:1869"
      },
      "coverage": {
       "checker": false
@@ -1284,7 +1449,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:231"
+      "source": "go/superauto/contracts.go:232"
      },
      "coverage": {
       "checker": false
@@ -1306,7 +1471,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:232"
+      "source": "go/superauto/contracts.go:233"
      },
      "coverage": {
       "checker": false
@@ -1328,7 +1493,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:233"
+      "source": "go/superauto/contracts.go:234"
      },
      "coverage": {
       "checker": false
@@ -1350,7 +1515,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/contracts.go:234"
+      "source": "go/superauto/contracts.go:235"
      },
      "coverage": {
       "checker": false
@@ -1393,7 +1558,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:393"
+      "source": "go/superauto/roast.go:394"
      },
      "coverage": {
       "checker": false
@@ -1412,7 +1577,7 @@
      "trigger": {
       "status": "unknown",
       "reason": "free-form route closure; the output that selects this candidate is opaque",
-      "source": "go/superauto/roast.go:394"
+      "source": "go/superauto/roast.go:395"
      },
      "coverage": {
       "checker": false

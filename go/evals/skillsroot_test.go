@@ -474,6 +474,7 @@ var runFiles = []runFile{
 	{path: runDir + superauto.DesignGateBriefPath, producer: top + "DesignExit", via: "effect", evidence: superauto.DesignGateBriefPath},
 	{path: runDir + superauto.DesignFeedbackPath, optional: true},
 	{path: runDir + superauto.DesignTrimSpecPath, producer: top + "DesignTrim", via: "agent", evidence: "TRIM_SPEC_PATH"},
+	{path: runDir + superauto.DesignSpecSnapshotPath, producer: top + "DesignRefinePrep", via: "effect", evidence: superauto.DesignSpecSnapshotPath},
 	{path: runDir + superauto.LandInfraDiagPath, producer: top + "land-task/LandReset", via: "effect", evidence: superauto.LandInfraDiagPath},
 	{path: runDir + superauto.SpecOracleDirPath, producer: top + "SpecOracle", via: "agent", evidence: "ORACLE_DIR"},
 	{path: runDir + superauto.SpecOracleVisibleRootPath, producer: top + "SpecOracle", via: "agent", evidence: superauto.SpecOracleVisibleRootPath},

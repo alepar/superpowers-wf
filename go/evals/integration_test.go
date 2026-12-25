@@ -38,8 +38,14 @@ func TestMain(m *testing.M) {
 	for _, k := range []string{"CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CODEX_THREAD_ID", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_APP_DATA_DIR", "PI_SESSION_ID", "HERMES_SESSION_ID", "OPENCODE"} {
 		os.Unsetenv(k)
 	}
+	root, err := evalenv.IsolateProcess()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "evals tests: isolating the process environment:", err)
+		os.Exit(1)
+	}
 	code := m.Run()
 	testroot.CleanupSuperBinary()
+	evalenv.RemoveRoot(root)
 	os.Exit(code)
 }
 

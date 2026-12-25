@@ -520,6 +520,14 @@ func TestDesignTrimCountsAcrossRoastAndRefineConfigs(t *testing.T) {
 						if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
 							t.Fatalf("submit DesignTrim: err=%v refusal=%v", err, sub.Refusal)
 						}
+					case in.State == "DesignStepBack":
+						out, _ := json.Marshal(designStepBackAdvice{
+							Diagnosis: "Missing error handling stems from underspecified exit codes.",
+							Guidance:  "Specify exit codes and error reporting in spec.md.",
+						})
+						if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
+							t.Fatalf("submit DesignStepBack: err=%v refusal=%v", err, sub.Refusal)
+						}
 					case in.State == "DesignRefine":
 						refines++
 						out := trimPlanJSON(t, specRel, "refined", []TaskSpec{t1})

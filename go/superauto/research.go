@@ -814,11 +814,11 @@ func researchSpikeChild() *wf.Def {
 func writeDossierRecordsEffects(stage string) []wf.Effect {
 	return []wf.Effect{
 		shell.Effect(
-			wf.KeyWith("research-dossier-json-"+stage, wf.Template("{slug}"), wf.Template("{run}")),
+			wf.KeyWith("research-dossier-json-"+stage, wf.Template("{slug}"), wf.Template("{run}"), wf.Template("{count}")),
 			shell.RunWith("bash", "-c", atomicWriteRecordScript, "research-dossier-json", effectRecordPath(ResearchDossierJSONPath)).WithStdinTemplate(wf.Template("{dossierJson}")),
 		),
 		shell.Effect(
-			wf.KeyWith("research-dossier-md-"+stage, wf.Template("{slug}"), wf.Template("{run}")),
+			wf.KeyWith("research-dossier-md-"+stage, wf.Template("{slug}"), wf.Template("{run}"), wf.Template("{count}")),
 			shell.RunWith("bash", "-c", atomicWriteRecordScript, "research-dossier-md", effectRecordPath(ResearchDossierMDPath)).WithStdinTemplate(wf.Template("{dossierMd}")),
 		),
 	}
@@ -876,12 +876,10 @@ func researchTriageCheck[S any](preflight *wf.Compute[S, preflightInfo]) wf.Chec
 }
 
 // roastSpikeBudget is the counter-spike budget left for DesignRoast.
-func roastSpikeBudget(pf preflightInfo, triageSpikes int) int {
+func roastSpikeBudget(pf preflightInfo, usedSpikes int) int {
 	switch ResearchMode(pf.ResearchMode) {
-	case ResearchModeRoast:
-		return pf.SpikeCap
-	case ResearchModeHybrid:
-		return max(pf.SpikeCap-triageSpikes, 0)
+	case ResearchModeRoast, ResearchModeHybrid:
+		return max(pf.SpikeCap-usedSpikes, 0)
 	default:
 		return 0
 	}
@@ -1049,13 +1047,22 @@ func researchRoastInput(in RoastInput, pf preflightInfo, triage researchDossierO
 // addResearchRoast declares the research arms' design roast and DossierMerge:
 // DesignRoastResearch -> DossierMerge -> (exit | gate), writing and committing
 // the merged dossier only when the roast added findings.
-func addResearchRoast[PF any](d *wf.Def, roastChild wf.Child[RoastInput, RoastResult], preflight *wf.Compute[PF, preflightInfo], stages researchStages, base func(wf.Ctx) RoastInput, exit, gate wf.State) (*wf.Sub[DesignRoastResearch, RoastInput, RoastResult], *wf.Compute[DossierMerge, researchDossierOut]) {
+func addResearchRoast[PF any](d *wf.Def, roastChild wf.Child[RoastInput, RoastResult], preflight *wf.Compute[PF, preflightInfo], stages researchStages, designRoastRound wf.Counter, base func(wf.Ctx) RoastInput, exit, gate wf.State) (*wf.Sub[DesignRoastResearch, RoastInput, RoastResult], *wf.Compute[DossierMerge, researchDossierOut]) {
+	var merge *wf.Compute[DossierMerge, researchDossierOut]
+	priorDossier := func(c wf.Ctx) researchDossierOut {
+		if c.Count(designRoastRound) > 0 {
+			if prev := wf.ComputedOf(c, merge); prev.Dossier.Version > 0 {
+				return prev
+			}
+		}
+		return wf.ComputedOf(c, stages.compile)
+	}
 	roast := wf.NewSub[DesignRoastResearch](d, roastChild, func(c wf.Ctx) RoastInput {
-		return researchRoastInput(base(c), wf.ComputedOf(c, preflight), wf.ComputedOf(c, stages.compile))
+		return researchRoastInput(base(c), wf.ComputedOf(c, preflight), priorDossier(c))
 	}).Labels("roast", "roast-design")
-	merge := wf.NewCompute[DossierMerge](d, func(c wf.Ctx) (researchDossierOut, error) {
+	merge = wf.NewCompute[DossierMerge](d, func(c wf.Ctx) (researchDossierOut, error) {
 		r := wf.ChildResult(c, roast)
-		out := dossierOut(mergeDossier(wf.ComputedOf(c, stages.compile).Dossier, r.Research), len(r.Research))
+		out := dossierOut(mergeDossier(priorDossier(c).Dossier, r.Research), len(r.Research))
 		if len(r.Research) > 0 {
 			newItems := out.Dossier.Items[len(out.Dossier.Items)-len(r.Research):]
 			out.HasRefuted, out.RefutedSummary = summarizeRefutedResearch(newItems)

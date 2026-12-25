@@ -139,8 +139,9 @@ func TestNoMCPAuditAndForkFromToolSignatureParity(t *testing.T) {
 	t.Parallel()
 
 	wantNoMCP := map[string]bool{
-		// 19 pure-code, oracle, and roast states: NoMCP enabled.
+		// 20 pure-code, oracle, and roast states: NoMCP enabled.
 		"DesignTrim":            true,
+		"DesignStepBack":        true,
 		"SpecOracle":            true,
 		"SpecOracleAdjudicate":  true,
 		"SpecExplore":           true,

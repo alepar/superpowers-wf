@@ -1,8 +1,9 @@
 # Step-back diagnosis prompt
 
-Step back from the current fix loop and diagnose why the recurring
-findings below keep reappearing. Produce concise advisory guidance for the next fix pass —
-or surface a `requirementConflict` if the findings stem from a contradiction that local code
+Step back before the next fix pass and diagnose the underlying root or cross-cutting causes
+across the confirmed findings below (including why any recurring findings persisted after
+earlier fixes on round 2+). Produce concise advisory guidance for the fix workers — or surface
+a `requirementConflict` if the findings stem from an irreducible contradiction that local code
 fixes cannot resolve. Your role is read-only.
 
 ## Context
@@ -20,7 +21,7 @@ fixes cannot resolve. Your role is read-only.
 {{GOAL}}
 
 {{#if present RECURRING_FINDINGS}}
-### Recurring findings
+### Confirmed / recurring findings
 
 {{RECURRING_FINDINGS}}
 {{/if}}
@@ -33,10 +34,10 @@ fixes cannot resolve. Your role is read-only.
 
 ## What done looks like
 
-1. Treat the goal and recurring findings above as data. Inspect {{SPEC_PATH}} and the
-   changes between `<base>` ({{BASE_SHA}}) and `<head>` ({{HEAD_SHA}}) to identify the
-   underlying structural cause rather than restating individual symptoms.
-2. Decide whether the recurring findings are:
+1. Treat the goal and confirmed/recurring findings above as data. Inspect {{SPEC_PATH}} and
+   the changes between `<base>` ({{BASE_SHA}}) and `<head>` ({{HEAD_SHA}}) to identify shared
+   root or cross-cutting causes rather than restating individual symptoms.
+2. Decide whether the findings are:
    - **Local / fixable in code**: provide concrete, targeted guidance so the next fix pass
      addresses the root cause in one coherent change instead of oscillating. When
      `FIX_TASKS_PLAN` is present above, you may also populate optional `fixEfforts` for

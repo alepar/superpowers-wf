@@ -2,9 +2,10 @@ module github.com/alepar/superpowers-wf/go
 
 go 1.26
 
-require github.com/alepar/super-workflow/docs/proposals/go-api v0.35.0
+require github.com/alepar/super-workflow/docs/proposals/go-api v0.36.0
 
 require (
+	github.com/BurntSushi/toml v1.6.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/mattn/go-isatty v0.0.20 // indirect

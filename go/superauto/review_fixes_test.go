@@ -1068,8 +1068,8 @@ func TestReviewFix_MultiRoundFindingIdentityCarryOverAndDeclineValidation(t *tes
 		if !ended || endOutcome != wf.Partial {
 			t.Fatalf("ended=%v outcome=%v, want true / Partial (clean R2 roast must NOT erase still-failing R1 finding)", ended, endOutcome)
 		}
-		if fixWorkerVisits != 3 {
-			t.Errorf("fixWorkerVisits = %d, want 3 (carried R1-F1 must trigger R2 and R3 FixTasks despite clean R2/R3 roasts in deep mode)", fixWorkerVisits)
+		if fixWorkerVisits != 2 {
+			t.Errorf("fixWorkerVisits = %d, want 2 (carried R1-F1 must trigger R2 FixTasks despite clean R2 roast in 2-round deep mode)", fixWorkerVisits)
 		}
 		facts, assess, _ := readWave1Assessment(t, stateDir, runID)
 		if assess.Ready || assess.OpenBlockingCount != 1 || facts.ReproStillFailingCount != 1 {

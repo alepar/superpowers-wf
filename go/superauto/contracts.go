@@ -78,6 +78,7 @@ const (
 	DesignGateBriefPath           = "design-gate-{visit}.md"
 	DesignFeedbackPath            = "design-feedback-{visit}.md"
 	DesignTrimSpecPath            = "design-trim-spec-{trimVisit}.md"
+	DesignSpecSnapshotPath        = "design-spec-r{snapshotRound}.md"
 	LandInfraDiagPath             = "land-infra-{taskSlug}.txt"
 	SpecOracleDirPath             = "spec-oracle"
 	SpecOracleManifestPath        = "spec-oracle/manifest.json"
@@ -335,11 +336,13 @@ type FindingDisposition struct {
 
 type RoastInput struct {
 	SinglePass        bool               `json:"singlePass,omitempty"`
+	SkipJudging       bool               `json:"skipJudging,omitempty"`
 	SingleJudge       bool               `json:"singleJudge,omitempty"`
 	SingleScout       bool               `json:"singleScout,omitempty"`
 	RoundCap          int                `json:"roundCap,omitempty"`
 	Mode              RoastMode          `json:"mode" pattern:"^[a-z][a-z0-9-]*$"`
 	SpecPath          string             `json:"specPath"`
+	PrevSpecRecord    string             `json:"prevSpecRecord,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]*$|^$"`
 	Worktree          string             `json:"worktree"`
 	Base              string             `json:"base"`
 	Head              string             `json:"head,omitempty"`

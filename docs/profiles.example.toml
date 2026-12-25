@@ -1,0 +1,110 @@
+# Sample Run Profiles for super-workflow (v0.36.0+ profiles.toml schema)
+#
+# Copy to ~/.config/super-workflow/profiles.toml (user-wide) or .superpowers/profiles.toml (per-repo).
+# Do NOT commit machine-specific model names or local MCP paths into shared repositories.
+#
+# Inspect all @label tags, covered states, and harness model discovery commands with:
+#   .superpowers/bin/super models superauto
+#
+# List discovered profiles and launch with a named profile:
+#   .superpowers/bin/super profiles
+#   .superpowers/bin/super run superauto --profile multi-frontier \
+#     --workspace . --param goal=@idea.md --param suite-command='<test cmd>'
+#
+# Antigravity (`agy`) model naming note:
+#   - Headless cross-harness runs (`--headless` or `@<label>.harness=agy` launched headlessly):
+#     use canonical column-1 slugs from `agy models` (e.g. "gemini-4-neon-high", "gemini-4-carbon-high").
+#   - Interactive `agy` coordinator sessions (`invoke_subagent`):
+#     use column-2 display names (e.g. "Gemini Neon (High)", "Gemini Carbon (High)").
+#
+# Companion Chrome Remote Debugging MCP config (/abs/path/to/chrome-devtools-mcp.json):
+#   {
+#     "mcpServers": {
+#       "chrome-devtools": {
+#         "command": "npx",
+#         "args": ["-y", "chrome-devtools-mcp@latest", "--browserUrl=http://127.0.0.1:9222"]
+#       }
+#     }
+#   }
+#
+# Equivalent raw CLI flags (works immediately on super-workflow v0.35.0+ without profiles.toml):
+#   .superpowers/bin/super run superauto --state-dir .superpowers/state/superauto \
+#     --workspace . --headless agy --subscription-only \
+#     --param goal=@idea.md --param suite-command='<test cmd>' \
+#     --param design-roast=deep --param code-roast=quick --param product-critique=deep \
+#     --model-map '@design.harness=agy,@design=gemini-4-neon-high' \
+#     --model-map '@roast-design.harness=claude,@roast-design=claude-fable-5-2' \
+#     --model-map '@roast-code.harness=codex,@roast-code=gpt-6.2-sol' \
+#     --model-map '@critique.harness=codex,@critique=gpt-6.3-astra' \
+#     --model-map '@code.harness=agy,@code=gemini-4-carbon-high' \
+#     --headless-role-no-mcp code --headless-role-no-mcp roast-code \
+#     --headless-role-mcp-config critique=/abs/path/to/chrome-devtools-mcp.json \
+#     --headless-role-min-mcp-tools critique=chrome-devtools=1
+
+# Optional default profile applied when --profile is omitted on `run`.
+# Set default = "none" in ~/.config/super-workflow/profiles.toml to disable a repo-local default.
+default = "multi-frontier"
+
+[profiles.multi-frontier]
+description = "Neon designs, Fable deep-roasts designs (2 rounds + DesignStepBack), Carbon codes, Sol quick-roasts code, Astra critiques UX with Chrome MCP"
+
+# Ordered @label routing rules (first match wins per dimension: harness -> model -> effort).
+model_map = [
+  "@design.harness=agy",
+  "@design=gemini-4-neon-high",       # Interactive agy coordinator: "Gemini Neon (High)"
+  "@roast-design.harness=claude",
+  "@roast-design=claude-fable-5-2",   # Fallback if unavailable: "opus"
+  "@roast-code.harness=codex",
+  "@roast-code=gpt-6.2-sol",
+  "@critique.harness=codex",
+  "@critique=gpt-6.3-astra",
+  # Optional: uncomment to have Astra also perform ProductPolish (must stay BEFORE @code):
+  # "@polish.harness=codex",
+  # "@polish=gpt-6.3-astra",
+  "@code.harness=agy",
+  "@code=gemini-4-carbon-high",       # Interactive agy coordinator: "Gemini Carbon (High)"
+]
+
+[profiles.multi-frontier.params]
+design-roast = "deep"       # 2 rounds, 3-judge panel, DesignStepBack each round, round-2 delta spec diff
+code-roast = "quick"        # 1 round, full PR scouts + dedupe only (no judge panels, no StepBack)
+product-critique = "deep"   # blinded first-time user + visual/artifact captures
+
+[profiles.multi-frontier.headless]
+harness = "agy"
+sandbox = "off"
+subscription_only = true
+role_no_mcp = ["code", "roast-code"]
+# Attach Chrome Remote Debugging MCP strictly to @critique (ProductCritique & ProductCritiqueVerify):
+role_mcp_config = { critique = "/abs/path/to/chrome-devtools-mcp.json" }
+role_min_mcp_tools = { critique = { chrome-devtools = 1 } }
+# Optional: if @polish also needs live browser verification, add polish to role_mcp_config:
+# role_mcp_config = { critique = "/abs/path/to/chrome-devtools-mcp.json", polish = "/abs/path/to/chrome-devtools-mcp.json" }
+
+
+[profiles.multi-frontier-standard]
+description = "Same multi-frontier models with single-round standard design roast and product critique"
+
+model_map = [
+  "@design.harness=agy",
+  "@design=gemini-4-neon-high",
+  "@roast-design.harness=claude",
+  "@roast-design=claude-fable-5-2",
+  "@roast-code.harness=codex",
+  "@roast-code=gpt-6.2-sol",
+  "@critique.harness=codex",
+  "@critique=gpt-6.3-astra",
+  "@code.harness=agy",
+  "@code=gemini-4-carbon-high",
+]
+
+[profiles.multi-frontier-standard.params]
+design-roast = "standard"   # 1 round, full lenses, 1-judge ground + DesignStepBack
+code-roast = "quick"        # 1 round, full PR scouts + dedupe only
+product-critique = "standard"
+
+[profiles.multi-frontier-standard.headless]
+harness = "agy"
+sandbox = "off"
+subscription_only = true
+role_no_mcp = ["code", "roast-code"]

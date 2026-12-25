@@ -383,6 +383,83 @@ func buildFallbackReport(verdicts []RoastPanelVerdict, itemsByID map[string]Roas
 	return res
 }
 
+// buildQuickReport promotes deduped (or fallback) roast findings directly into
+// a RoastReportResult when SkipJudging (quick mode) is active, filtering by
+// minSeverity without spawning judge panels or recording judge-cap overflow.
+func buildQuickReport(items []RoastFinding, candidates []RoastLedgerCandidate, minSeverity string) (RoastReportResult, map[string]RoastFinding) {
+	res := RoastReportResult{
+		Verdict:       "clean",
+		Qualifiers:    []string{},
+		Confirmed:     []ReportFinding{},
+		Rejected:      []string{},
+		Nits:          []string{},
+		Escalations:   []string{},
+		SeatAgreement: "skipped (quick: scouts + dedupe only)",
+	}
+	validCand := make(map[string]bool, len(candidates))
+	for _, c := range candidates {
+		if id := strings.TrimSpace(c.ID); id != "" {
+			validCand[id] = true
+		}
+	}
+	ms := strings.ToLower(strings.TrimSpace(minSeverity))
+	if ms == "" {
+		ms = DefaultMinSeverity
+	}
+	eligible := map[string]bool{
+		string(SeverityBlocking): true,
+		"":                       true,
+	}
+	if ms == "should-fix" || ms == "nit" {
+		eligible[string(SeverityShouldFix)] = true
+	}
+	if ms == "nit" {
+		eligible[string(SeverityNit)] = true
+	}
+	itemsByID := make(map[string]RoastFinding)
+	highestRank := len(roastSeverities)
+	for _, f := range items {
+		if !eligible[f.SuggestedSeverity] {
+			sevLabel := f.SuggestedSeverity
+			if sevLabel == "" {
+				sevLabel = string(SeverityFYI)
+			}
+			res.Nits = append(res.Nits, fmt.Sprintf("[%s] %s — %s (quick: below min-severity)", sevLabel, f.Location, f.Claim))
+			continue
+		}
+		sev := RoastSeverity(f.SuggestedSeverity)
+		if sev == "" {
+			if ms == "blocking" {
+				sev = SeverityBlocking
+			} else {
+				sev = SeverityShouldFix
+			}
+		}
+		if idx := slices.Index(roastSeverities, string(sev)); idx >= 0 && idx < highestRank {
+			highestRank = idx
+		}
+		var ledgerID string
+		if lid := strings.TrimSpace(f.LedgerID); lid != "" && validCand[lid] {
+			ledgerID = lid
+		}
+		itemsByID[f.ID] = f
+		res.Confirmed = append(res.Confirmed, ReportFinding{
+			FindingID: f.ID,
+			Severity:  sev,
+			Location:  f.Location,
+			Paths:     f.Paths,
+			Lines:     f.Lines,
+			Claim:     f.Claim,
+			Evidence:  f.Evidence,
+			LedgerID:  ledgerID,
+		})
+	}
+	if highestRank < len(roastSeverities) {
+		res.Verdict = RoastHeadlineVerdict(roastSeverities[highestRank])
+	}
+	return res, itemsByID
+}
+
 func renderRoastMarkdown(mode RoastMode, round int, target, head string, r RoastReportResult) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Super-Roast Report (%s, round %d)\n\n", mode, round)

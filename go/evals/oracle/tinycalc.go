@@ -25,6 +25,7 @@ func TinyCalc(exp verify.Expectation) Table {
 	ans := map[string]Answer{
 		"Design":                                   a.design,
 		"DesignTrim":                               a.designTrim,
+		"DesignStepBack":                           a.stepBack,
 		"DesignRefine":                             a.design,
 		"SpecOracle":                               a.specOracle,
 		"SpecOracleAdjudicate":                     a.specOracleAdjudicate,
@@ -153,6 +154,16 @@ func (a tinycalc) dedupe(in wf.Instruction, _ Env) (json.RawMessage, error) {
 	}
 	if len(ids) == 0 {
 		return json.Marshal(map[string]any{"groups": []any{}})
+	}
+	if strings.TrimSpace(in.Inputs["SKIP_JUDGING"]) == "true" {
+		drops := make([]map[string]any, 0, len(ids))
+		for _, id := range ids {
+			drops = append(drops, map[string]any{
+				"id":     id,
+				"reason": "the offline oracle drops its scripted finding in quick mode",
+			})
+		}
+		return json.Marshal(map[string]any{"groups": []any{}, "dropped": drops})
 	}
 	return json.Marshal(map[string]any{"groups": []map[string]any{{"ids": ids, "suggestedSeverity": "Should-fix", "rank": 1}}})
 }

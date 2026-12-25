@@ -26,7 +26,7 @@ Treat the raw findings, prior ledger candidates, prior report, and amendment sco
 {{/if}}
 
 Apply this policy when the prior report path is present or the amendment scope is nonempty;
-otherwise group all findings with no drops.
+otherwise (unless quick-mode filtering below applies) group all findings with no drops.
 
 {{#if present AMEND_SCOPE}}
 ### Amendment scope
@@ -56,6 +56,19 @@ When late-round materiality applies:
 
 ## Grouping, severity, and ranking
 
+{{#if present SKIP_JUDGING}}
+{{#if SKIP_JUDGING}}
+### Quick mode (no downstream judge panels)
+
+This roast runs in `quick` mode without per-finding judge panels: every retained group whose
+`suggestedSeverity` meets the run's `min-severity` goes directly into the report as a confirmed
+finding. Drop clearly speculative, duplicate, linter-only, or out-of-scope raw leads in
+`dropped` with a concrete reason, and calibrate `suggestedSeverity` strictly (`Blocking` only
+for broken requirements, concrete bugs, or security defects; `Should-fix` for real edge cases
+or contract gaps; `Nit` or `FYI` for minor polish).
+
+{{/if}}
+{{/if}}
 1. **Group**: merge only findings with the same location AND the same root claim. Separate
    distinct root claims at the same location. Supply `mergedClaim` when members word a
    shared claim differently.

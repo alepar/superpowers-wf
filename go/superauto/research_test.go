@@ -53,6 +53,9 @@ func TestParseResearchModeAndCaps(t *testing.T) {
 	if got := roastSpikeBudget(on, 1); got != 1 {
 		t.Errorf("hybrid roast budget after 1 triage spike = %d, want 1", got)
 	}
+	if got := roastSpikeBudget(preflightInfo{ResearchMode: "roast", SpikeCap: 2}, 1); got != 1 {
+		t.Errorf("roast arm budget after 1 round-1 spike = %d, want 1", got)
+	}
 	if got := roastSpikeBudget(preflightInfo{ResearchMode: "triage", SpikeCap: 2}, 0); got != 0 {
 		t.Errorf("triage arm roast budget = %d, want 0", got)
 	}
@@ -325,6 +328,9 @@ func (r *researchRun) defaultAnswer(in wf.Instruction, key string, t1 TaskSpec) 
 	switch key {
 	case "Design", "DesignRefine":
 		return trimPlanJSON(t, researchSpecRel, strings.ToLower(key), []TaskSpec{t1})
+	case "DesignStepBack":
+		out, _ := json.Marshal(designStepBackAdvice{Diagnosis: "root cause", Guidance: "update spec"})
+		return out
 	case "DesignTrim":
 		return passThroughDesignTrim(t, in)
 	case "ResearchTriage":
@@ -702,10 +708,22 @@ func TestRoastRefutedResearchForcesDesignRefine(t *testing.T) {
 		}
 	}
 	r.handlers["RoastScoutRun"] = roastSpikeScout
+	r.handlers["RoastDedupe"] = func(in wf.Instruction) (json.RawMessage, bool) {
+		var pool []struct {
+			ID int `json:"id"`
+		}
+		_ = json.Unmarshal([]byte(in.Inputs["FINDINGS_JSON"]), &pool)
+		groups := []RoastDedupeGroup{}
+		for i, p := range pool {
+			groups = append(groups, RoastDedupeGroup{IDs: []int{p.ID}, SuggestedSeverity: SeverityShouldFix, Rank: i + 1})
+		}
+		out, _ := json.Marshal(RoastDedupeGroups{Groups: groups})
+		return out, true
+	}
 	r.handlers["RoastSeatJudge"] = func(in wf.Instruction) (json.RawMessage, bool) {
 		writeVoteDocs(in)
-		// Return non-Blocking (Should-fix) so only the refuted research verdict triggers DesignRefine.
-		ans := RoastSeatAnswer{Verdict: "CONFIRM", Severity: SeverityShouldFix, Evidence: "flag rejected by probe"}
+		// Reject the finding itself (0 Blocking, 0 Should-fix) so only the refuted research verdict triggers DesignStepBack -> DesignRefine.
+		ans := RoastSeatAnswer{Verdict: "REJECT", Severity: SeverityFYI, Evidence: "flag rejected by probe"}
 		if strings.Contains(in.Prompt, "counter-spike budget") {
 			ans.Research = &ResearchFinding{
 				ID:                 "R1",

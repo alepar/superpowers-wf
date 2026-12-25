@@ -79,6 +79,7 @@ func TestForkFromTopologyAndMinimalFindingPayload(t *testing.T) {
 		"SpecOracleAdjudicate",
 		"decline-judge/DeclineJudgeRun",
 		"SpecExplore",
+		"DesignStepBack",
 	} {
 		if got := forkFromByPath[noFork]; got != "" {
 			t.Errorf("state %s unexpectedly declares ForkFrom=%q", noFork, got)

@@ -38,7 +38,7 @@ const DefaultDepth = DepthStandard
 // Default phase roast/critique depths for superauto, supercode, and superdesign.
 const (
 	DefaultDesignRoast     = DepthStandard
-	DefaultCodeRoast       = DepthStandard
+	DefaultCodeRoast       = DepthQuick
 	DefaultProductCritique = DepthStandard
 	DefaultSpecOracle      = DepthStandard
 )
@@ -58,6 +58,8 @@ const DefaultDesignMode = DesignModeAutonomous
 type DepthConfig struct {
 	Depth          RoastDepth `json:"depth"`
 	MaxRoastRounds int        `json:"maxRoastRounds"`
+	SkipJudging    bool       `json:"skipJudging,omitempty"`
+	StepBack       bool       `json:"stepBack,omitempty"`
 	SingleJudge    bool       `json:"singleJudge"`
 	SingleScout    bool       `json:"singleScout,omitempty"`
 	Off            bool       `json:"off,omitempty"`
@@ -66,7 +68,7 @@ type DepthConfig struct {
 var depthParamSpec = wf.ParamSpec{
 	Name:   DepthParam,
 	Value:  string(DefaultDepth),
-	Source: "roast depth and judge panel size: quick (1 round, 1 combined scout, 1 judge), standard (1 round, full lane scouts, 1 judge), deep (3 rounds, 3-judge panel)",
+	Source: "roast depth and judge panel size: quick (1 round, full lane scouts + dedupe only, skip judging), standard (1 round, full lane scouts, 1 judge), deep (max 2 rounds, 3-judge panel)",
 }
 
 var depthShorthandParamSpec = wf.ParamSpec{
@@ -79,7 +81,7 @@ var depthShorthandParamSpec = wf.ParamSpec{
 var designRoastParamSpec = wf.ParamSpec{
 	Name:   DesignRoastParam,
 	Value:  string(DefaultDesignRoast),
-	Source: "design roast depth: off, quick (1 combined scout, 1 judge), standard (full lenses, 1-judge ground, single pass), or deep (3-judge panel); inherits --param depth when unset",
+	Source: "design roast depth: off, quick (1 round, full lenses + dedupe only, skip judging and DesignStepBack), standard (default: 1 round, full lenses, 1-judge ground + DesignStepBack), or deep (max 2 rounds, 3-judge panel, DesignStepBack each round, round-2 delta spec diff); inherits --param depth when unset",
 	Derive: func(rc wf.RunContext) (string, error) {
 		if v := strings.TrimSpace(rc.Params[DepthParam]); v != "" {
 			return v, nil
@@ -91,7 +93,7 @@ var designRoastParamSpec = wf.ParamSpec{
 var codeRoastParamSpec = wf.ParamSpec{
 	Name:   CodeRoastParam,
 	Value:  string(DefaultCodeRoast),
-	Source: "code roast depth: off, quick (1 round, 1 combined scout, 1 judge, StepBack on overlap), standard (1 round, full lane scouts, 1 judge, StepBack on overlap), or deep (max 3 rounds, 3-judge panel); inherits --param depth when unset",
+	Source: "code roast depth: off, quick (default: 1 round, full lane scouts + dedupe only, skip judging and StepBack), standard (1 round, full lane scouts, 1 judge + StepBack), or deep (max 2 rounds, 3-judge panel, StepBack each round, round-2 delta diff); inherits --param depth when unset",
 	Derive: func(rc wf.RunContext) (string, error) {
 		if v := strings.TrimSpace(rc.Params[DepthParam]); v != "" {
 			return v, nil
@@ -157,11 +159,11 @@ func ParseDepth(s string) (DepthConfig, error) {
 	}
 	switch RoastDepth(v) {
 	case DepthQuick:
-		return DepthConfig{Depth: DepthQuick, MaxRoastRounds: 1, SingleJudge: true, SingleScout: true}, nil
+		return DepthConfig{Depth: DepthQuick, MaxRoastRounds: 1, SkipJudging: true, StepBack: false, SingleJudge: true, SingleScout: false}, nil
 	case DepthStandard:
-		return DepthConfig{Depth: DepthStandard, MaxRoastRounds: 1, SingleJudge: true, SingleScout: false}, nil
+		return DepthConfig{Depth: DepthStandard, MaxRoastRounds: 1, SkipJudging: false, StepBack: true, SingleJudge: true, SingleScout: false}, nil
 	case DepthDeep:
-		return DepthConfig{Depth: DepthDeep, MaxRoastRounds: 3, SingleJudge: false, SingleScout: false}, nil
+		return DepthConfig{Depth: DepthDeep, MaxRoastRounds: 2, SkipJudging: false, StepBack: true, SingleJudge: false, SingleScout: false}, nil
 	default:
 		return DepthConfig{}, fmt.Errorf("depth %q: want quick, standard, or deep", s)
 	}
@@ -174,13 +176,13 @@ func parsePhaseRoast(name, s string, def RoastDepth) (DepthConfig, error) {
 	}
 	switch RoastDepth(v) {
 	case DepthOff:
-		return DepthConfig{Depth: DepthOff, MaxRoastRounds: 0, SingleJudge: true, Off: true}, nil
+		return DepthConfig{Depth: DepthOff, MaxRoastRounds: 0, SkipJudging: true, SingleJudge: true, Off: true}, nil
 	case DepthQuick:
-		return DepthConfig{Depth: DepthQuick, MaxRoastRounds: 1, SingleJudge: true, SingleScout: true}, nil
+		return DepthConfig{Depth: DepthQuick, MaxRoastRounds: 1, SkipJudging: true, StepBack: false, SingleJudge: true, SingleScout: false}, nil
 	case DepthStandard:
-		return DepthConfig{Depth: DepthStandard, MaxRoastRounds: 1, SingleJudge: true, SingleScout: false}, nil
+		return DepthConfig{Depth: DepthStandard, MaxRoastRounds: 1, SkipJudging: false, StepBack: true, SingleJudge: true, SingleScout: false}, nil
 	case DepthDeep:
-		return DepthConfig{Depth: DepthDeep, MaxRoastRounds: 3, SingleJudge: false, SingleScout: false}, nil
+		return DepthConfig{Depth: DepthDeep, MaxRoastRounds: 2, SkipJudging: false, StepBack: true, SingleJudge: false, SingleScout: false}, nil
 	default:
 		return DepthConfig{}, fmt.Errorf("%s %q: want off, quick, standard, or deep", name, s)
 	}
@@ -191,7 +193,7 @@ func ParseDesignRoast(s string) (DepthConfig, error) {
 	return parsePhaseRoast(DesignRoastParam, s, DefaultDesignRoast)
 }
 
-// ParseCodeRoast reads a code-roast value; "" is DefaultCodeRoast (standard).
+// ParseCodeRoast reads a code-roast value; "" is DefaultCodeRoast (quick).
 func ParseCodeRoast(s string) (DepthConfig, error) {
 	return parsePhaseRoast(CodeRoastParam, s, DefaultCodeRoast)
 }
@@ -302,7 +304,7 @@ func designRoastPreflight() wf.PreflightCheck {
 func codeRoastPreflight() wf.PreflightCheck {
 	return wf.PreflightCheck{Name: CodeRoastParam, Run: func(c wf.PreflightContext) *wf.Refusal {
 		if _, err := ParseCodeRoast(c.Params[CodeRoastParam]); err != nil {
-			return &wf.Refusal{Cause: err.Error(), Remedy: "pass code-roast=off|quick|standard|deep, for example code-roast=standard"}
+			return &wf.Refusal{Cause: err.Error(), Remedy: "pass code-roast=off|quick|standard|deep, for example code-roast=quick"}
 		}
 		return nil
 	}}

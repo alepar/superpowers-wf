@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -46,7 +48,7 @@ func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
 		"tiers supercode uses, and the steps each runs:",
 		"  light    TestDiffAudit\n",
 		"  standard DesignTrim, ProductCritiqueVerify, ProductPolish, RebaseFix, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastJudgeFileExplore, RoastSeatJudge, SpecExplore, SpecOracle, TaskWorker, VerifyRecover\n",
-		"  strong   DeclineJudgeRun, Design, DesignRefine, ProductCritique, RoastExplore, RoastScoutRun, RoastScoutRunOther, SpecOracleAdjudicate, StepBack, TaskRecover\n",
+		"  strong   DeclineJudgeRun, Design, DesignRefine, DesignStepBack, ProductCritique, RoastExplore, RoastScoutRun, RoastScoutRunOther, SpecOracleAdjudicate, StepBack, TaskRecover\n",
 		"labels supercode uses, and the agent states each covers:",
 		"@verify",
 		"Model discovery by harness:",
@@ -106,7 +108,7 @@ func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
 		}
 		for _, majorLabel := range []string{
 			"design", "research", "roast-design",
-			"code", "oracle", "critique", "roast-code", "verify",
+			"code", "oracle", "critique", "polish", "roast-code", "verify",
 		} {
 			if len(labelsByName[majorLabel]) == 0 {
 				t.Errorf("superauto missing major phase label @%s in %v", majorLabel, parsed.Labels)
@@ -169,5 +171,106 @@ func TestModelsListsEntrySpecificSteps(t *testing.T) {
 				t.Errorf("Model discovery section missing for %s:\n%s", tc.entry, out)
 			}
 		})
+	}
+}
+
+func TestProfilesVerbParsesExampleTomlAndDiscoversRepoProfilePath(t *testing.T) {
+	examplePath, err := filepath.Abs(filepath.Join("..", "..", "..", "docs", "profiles.example.toml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, args := range [][]string{
+		{"profiles", "--profile-file", examplePath, "--json"},
+		{"wf", "profiles", "--profile-file", examplePath, "--json"},
+	} {
+		code, out, errText := runSuperCLI(args...)
+		if code != 0 {
+			t.Fatalf("%v exit %d: %s", args, code, errText)
+		}
+		var cat wf.ProfileCatalog
+		if err := json.Unmarshal([]byte(out), &cat); err != nil {
+			t.Fatalf("%v invalid ProfileCatalog JSON: %v\n%s", args, err, out)
+		}
+		if cat.Default != "multi-frontier" {
+			t.Errorf("cat.Default = %q, want \"multi-frontier\"", cat.Default)
+		}
+		byName := map[string]wf.ProfileSummary{}
+		for _, p := range cat.Profiles {
+			byName[p.Name] = p
+		}
+		mf, ok := byName["multi-frontier"]
+		if !ok {
+			t.Fatalf("missing multi-frontier profile in %+v", cat.Profiles)
+		}
+		if !mf.ActiveDefault || mf.HeadlessHarness != "agy" || mf.HeadlessSandbox != "off" || mf.ModelMapCount != 10 || mf.ParamCount != 3 {
+			t.Errorf("unexpected multi-frontier summary: %+v", mf)
+		}
+		mfs, ok := byName["multi-frontier-standard"]
+		if !ok || mfs.ParamCount != 3 {
+			t.Errorf("unexpected multi-frontier-standard summary: ok=%v %+v", ok, mfs)
+		}
+	}
+
+	// Text rendering also succeeds cleanly.
+	tCode, tOut, tErr := runSuperCLI("profiles", "--profile-file", examplePath)
+	if tCode != 0 || !strings.Contains(tOut, "multi-frontier") || !strings.Contains(tOut, "multi-frontier-standard") {
+		t.Fatalf("profiles text = (%d, %q, stderr=%q)", tCode, tOut, tErr)
+	}
+
+	// Resolve both profiles against superauto to guard label names, params, and headless schema against drift.
+	autoLabels := map[string]bool{}
+	for _, row := range wf.InspectModels(defByName(t, superauto.EntrySuperAuto)).Labels {
+		autoLabels[row.Label] = true
+	}
+	for _, profName := range []string{"multi-frontier", "multi-frontier-standard"} {
+		rp, err := wf.ResolveProfile(profName, superauto.EntrySuperAuto, wf.ProfileLookupOptions{
+			ProfileFile: examplePath,
+		})
+		if err != nil {
+			t.Fatalf("ResolveProfile(%q): %v", profName, err)
+		}
+		if rp == nil || len(rp.LabelRules) == 0 {
+			t.Fatalf("ResolveProfile(%q) returned empty rules: %+v", profName, rp)
+		}
+		for _, rule := range rp.LabelRules {
+			if !autoLabels[rule.Label] {
+				t.Errorf("profile %q references unknown superauto label @%s", profName, rule.Label)
+			}
+		}
+	}
+
+	// Verify MainConfig.RepoProfilePath = ".superpowers/profiles.toml" is discovered in workspaces.
+	ws := t.TempDir()
+	repoProfile := filepath.Join(ws, ".superpowers", "profiles.toml")
+	if err := os.MkdirAll(filepath.Dir(repoProfile), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	rawExample, err := os.ReadFile(examplePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(repoProfile, rawExample, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	wsCode, wsOut, wsErr := runSuperCLI("profiles", "--workspace", ws, "--json")
+	if wsCode != 0 {
+		t.Fatalf("profiles --workspace exit %d: %s", wsCode, wsErr)
+	}
+	var wsCat wf.ProfileCatalog
+	if err := json.Unmarshal([]byte(wsOut), &wsCat); err != nil {
+		t.Fatalf("unmarshal workspace ProfileCatalog: %v\n%s", err, wsOut)
+	}
+	foundRepoSource := false
+	for _, src := range wsCat.Searched {
+		if src.Kind == "repo" {
+			foundRepoSource = src.Exists && strings.HasSuffix(filepath.ToSlash(src.Path), "/.superpowers/profiles.toml")
+		}
+		if src.Kind == "user" && src.Exists {
+			t.Errorf("expected isolated XDG_CONFIG_HOME in tests (no user profiles.toml loaded), got %+v", src)
+		}
+	}
+	if !foundRepoSource {
+		t.Errorf("expected repo source at .superpowers/profiles.toml to exist, searched=%+v", wsCat.Searched)
 	}
 }

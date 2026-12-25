@@ -24,6 +24,8 @@ type roastPrebundleReq struct {
 	CapturedHead        string    `json:"capturedHead,omitempty"`
 	DeltaMode           bool      `json:"deltaMode,omitempty"`
 	SpecPath            string    `json:"specPath,omitempty"`
+	PrevSpecRecord      string    `json:"prevSpecRecord,omitempty"`
+	PrevSpecPath        string    `json:"prevSpecPath,omitempty"`
 	ResearchDossierPath string    `json:"researchDossierPath,omitempty"`
 	PriorFindingPaths   []string  `json:"priorFindingPaths,omitempty"`
 	ReviewExcludes      []string  `json:"reviewExcludes,omitempty"`
@@ -35,12 +37,15 @@ type roastPrebundleRaw struct {
 	ChangedFiles  []string `json:"changedFiles,omitempty"`
 	OmittedFiles  string   `json:"omittedFiles,omitempty"`
 	Truncated     bool     `json:"truncated,omitempty"`
+	DeltaActive   bool     `json:"deltaActive,omitempty"`
 	JudgeBundle   string   `json:"judgeBundle,omitempty"`
 	JudgeFiles    []string `json:"judgeFiles,omitempty"`
 }
 
 type roastExplorePrepOut struct {
 	SkipExplore   bool             `json:"skipExplore,omitempty"`
+	DeltaMode     bool             `json:"deltaMode,omitempty"`
+	PriorReport   string           `json:"priorReport,omitempty"`
 	Bundle        string           `json:"bundle,omitempty"`
 	FilesIncluded []string         `json:"filesIncluded,omitempty"`
 	OmittedFiles  string           `json:"omittedFiles,omitempty"`
@@ -83,7 +88,7 @@ type specExplorePrepOut struct {
 // workflow template placeholders. All Python bundlers below intentionally avoid
 // brace characters altogether (using dict(), set(), list(), and % formatting).
 
-const roastPrebundlePy = `import fnmatch, json, os, subprocess, sys
+const roastPrebundlePy = `import difflib, fnmatch, json, os, subprocess, sys
 
 LOCKFILES = set([
     "go.sum", "package-lock.json", "pnpm-lock.yaml", "yarn.lock",
@@ -94,6 +99,7 @@ def emit(d):
     sys.stdout.write(json.dumps(d))
     sys.exit(0)
 
+records_dir = sys.argv[2].strip() if len(sys.argv) >= 3 else ""
 raw_in = sys.stdin.read().strip()
 if not raw_in:
     emit(dict())
@@ -236,6 +242,77 @@ if mode == "design":
 
     spec_p = (req.get("specPath") or "").strip()
     dossier_p = (req.get("researchDossierPath") or "").strip()
+    if req.get("deltaMode"):
+        prev_direct = (req.get("prevSpecPath") or "").strip()
+        prev_rec = (req.get("prevSpecRecord") or "").strip()
+        prev_cand = ""
+        if prev_direct:
+            prev_cand = prev_direct
+        elif records_dir and prev_rec and "/" not in prev_rec and "\\" not in prev_rec and prev_rec not in (".", "..") and ".." not in prev_rec:
+            prev_cand = os.path.join(records_dir, prev_rec)
+        prev_raw, _ = read_disk_file(prev_cand) if prev_cand else (None, "")
+        curr_raw, curr_label = read_disk_file(spec_p)
+        if prev_raw is not None and curr_raw is not None and b"\x00" not in prev_raw[:8192] and b"\x00" not in curr_raw[:8192]:
+            label_rel = strip_workdir_prefix(curr_label or spec_p)
+            if prev_raw == curr_raw:
+                notice = "=== spec diff (previous -> current: %s) ===\n(spec file is byte-identical to previous round; no spec amendments detected)\n" % label_rel
+                sections.append(notice)
+                total += len(notice.encode("utf-8"))
+                included.append(label_rel)
+            else:
+                prev_lines = prev_raw.decode("utf-8", errors="replace").splitlines(True)
+                curr_lines = curr_raw.decode("utf-8", errors="replace").splitlines(True)
+                diff_iter = difflib.unified_diff(
+                    prev_lines,
+                    curr_lines,
+                    fromfile="round-prev:" + label_rel,
+                    tofile="round-curr:" + label_rel,
+                    n=5,
+                )
+                diff_txt = "".join(list(diff_iter))
+                if not diff_txt.endswith("\n"):
+                    diff_txt += "\n"
+                diff_hdr = "=== spec diff (previous -> current: %s) ===\n" % label_rel
+                diff_body, diff_cut = cut_lines(diff_txt, 48 * 1024)
+                if diff_body:
+                    diff_block = diff_hdr + diff_body
+                    sections.append(diff_block)
+                    total += len(diff_block.encode("utf-8"))
+                    included.append(label_rel)
+                if diff_cut or len(prev_raw) >= 256 * 1024 or len(curr_raw) >= 256 * 1024:
+                    truncated = True
+                    omitted.append("%s (spec diff truncated)" % label_rel)
+            curr_text_lines = curr_raw.decode("utf-8", errors="replace").splitlines()
+            heading_rows = []
+            in_fence = False
+            fence_bt = chr(96) * 3
+            for idx, ln in enumerate(curr_text_lines):
+                stripped = ln.lstrip()
+                if stripped.startswith(fence_bt) or stripped.startswith("~~~"):
+                    in_fence = not in_fence
+                    continue
+                if not in_fence and stripped.startswith("#"):
+                    heading_rows.append("%6d\t%s\n" % (idx + 1, ln))
+            if heading_rows:
+                h_hdr = "=== current spec headings (1-based lines: %s) ===\n" % label_rel
+                h_avail = min(8 * 1024, total_cap - total - len(h_hdr.encode("utf-8")))
+                if h_avail > 128:
+                    h_body, h_cut = cut_lines("".join(heading_rows), h_avail)
+                    if h_body:
+                        h_block = h_hdr + h_body
+                        sections.append(h_block)
+                        total += len(h_block.encode("utf-8"))
+                    if h_cut:
+                        truncated = True
+            if dossier_p and dossier_p != spec_p:
+                add_design_doc(dossier_p, 24 * 1024)
+            emit(dict(
+                bundle="\n".join(sections).strip(),
+                filesIncluded=included,
+                omittedFiles="\n".join(omitted),
+                truncated=truncated,
+                deltaActive=True,
+            ))
     add_design_doc(spec_p, 64 * 1024)
     if dossier_p and dossier_p != spec_p:
         add_design_doc(dossier_p, 32 * 1024)
@@ -749,7 +826,7 @@ emit(dict(
 
 func observeRoastPrebundle() wf.Observation[shell.Result] {
 	return shell.Observe(
-		shell.Run("python3", "-c", roastPrebundlePy, "roast-prebundle").
+		shell.Run("python3", "-c", roastPrebundlePy, "roast-prebundle", wf.PathTemplate("{records}")).
 			WithStdin("{bundleReqJson}").
 			In("."),
 	)

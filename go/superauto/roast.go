@@ -246,6 +246,7 @@ type RoastPlan struct {
 	Round             int              `json:"round"`
 	LateRound         bool             `json:"lateRound"`
 	SkipExplore       bool             `json:"skipExplore,omitempty"`
+	SkipJudging       bool             `json:"skipJudging,omitempty"`
 	Cap               int              `json:"cap"`
 	SingleJudge       bool             `json:"singleJudge,omitempty"`
 	SingleScout       bool             `json:"singleScout,omitempty"`
@@ -838,6 +839,7 @@ type (
 		Pool        []RoastRawFinding      `json:"pool"`
 		Candidates  []RoastLedgerCandidate `json:"candidates,omitempty"`
 		Mode        string                 `json:"mode"`
+		SkipJudging bool                   `json:"skipJudging,omitempty"`
 		PriorPath   string                 `json:"priorPath,omitempty"`
 		AmendScope  string                 `json:"amendScope,omitempty"`
 		PriorReport string                 `json:"priorReport,omitempty"`
@@ -848,6 +850,10 @@ type (
 		Judged     []RoastFinding `json:"judged"`
 		Unjudged   []RoastFinding `json:"unjudged"`
 		Overflowed []RoastFinding `json:"overflowed"`
+	}
+	quickReportOut struct {
+		Report    RoastReportResult       `json:"report"`
+		ItemsByID map[string]RoastFinding `json:"itemsById"`
 	}
 	roastFinalOut struct {
 		Result     RoastResult `json:"result"`
@@ -870,6 +876,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		RoastDedupePrep     struct{}
 		RoastDedupe         struct{}
 		RoastDedupeFallback struct{}
+		RoastQuickReport    struct{}
 		RoastJudgeExplore   struct{}
 		RoastPanels         struct{}
 		RoastPanelCollect   struct{}
@@ -966,6 +973,9 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			reviewBase = in.PrevRoastHead
 			priorFindings = formatPriorConfirmedManifest(in.PriorConfirmed)
 			priorFindingPaths = collectPriorConfirmedPaths(in.PriorConfirmed)
+		} else if in.Mode == ModeDesign && round >= 2 && strings.TrimSpace(in.PrevSpecRecord) != "" {
+			deltaMode = true
+			priorFindings = formatPriorConfirmedManifest(in.PriorConfirmed)
 		}
 		target := in.Target
 		if in.Mode == ModePR && (target == "" || in.RegressionOnly || deltaMode) {
@@ -1043,6 +1053,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			CapturedHead:        headSHA,
 			DeltaMode:           deltaMode,
 			SpecPath:            specPath,
+			PrevSpecRecord:      strings.TrimSpace(in.PrevSpecRecord),
 			ResearchDossierPath: researchPath,
 			PriorFindingPaths:   priorFindingPaths,
 			ReviewExcludes:      ReviewExcludes,
@@ -1052,6 +1063,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			Round:             round,
 			LateRound:         round >= 2,
 			SkipExplore:       in.RegressionOnly,
+			SkipJudging:       in.SkipJudging,
 			Cap:               capN,
 			SingleJudge:       in.SingleJudge,
 			SingleScout:       in.SingleScout,
@@ -1088,13 +1100,24 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	prebundleObs := observeRoastPrebundle()
 	detAuditObs := observeDeterministicAudit()
 	explorePrep := wf.NewCompute[RoastExplorePrep](d, func(c wf.Ctx) (roastExplorePrepOut, error) {
+		in := wf.InputOf[RoastInput](c)
 		plan := wf.ComputedOf(c, pre)
 		res, err := wf.Observed(c, prebundleObs)
 		raw := decodeRoastPrebundle(res, err)
 		detRes, detErr := wf.Observed(c, detAuditObs)
 		detFull, detJudge := formatDeterministicAudit(decodeDeterministicAudit(detRes, detErr))
 
+		deltaActive := plan.DeltaMode
+		priorReport := plan.PriorReport
 		lanes := slices.Clone(plan.Lanes)
+		if plan.Mode == ModeDesign && plan.DeltaMode && !raw.DeltaActive {
+			deltaActive = false
+			priorReport = in.PriorReport
+			for i := range lanes {
+				lanes[i].DeltaMode = false
+				lanes[i].PriorReport = in.PriorReport
+			}
+		}
 		if plan.Mode == ModePR && !plan.RegressionOnly && len(raw.ChangedFiles) > 0 {
 			specs := selectPRLanes(plan.Round, plan.PriorFindingLanes, raw.ChangedFiles)
 			if plan.SingleScout && len(specs) > 1 {
@@ -1176,6 +1199,8 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		}
 		return roastExplorePrepOut{
 			SkipExplore:   plan.SkipExplore,
+			DeltaMode:     deltaActive,
+			PriorReport:   priorReport,
 			Bundle:        bundle,
 			FilesIncluded: raw.FilesIncluded,
 			OmittedFiles:  raw.OmittedFiles,
@@ -1201,11 +1226,17 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		plan := wf.ComputedOf(c, pre)
 		pool := pooledFindings(nil, wf.Joined(c, scouts))
 		cands := roastDedupeCandidates(pool, in.PriorLedger)
+		var amendScope string
+		if plan.Mode == ModeDesign && wf.ComputedOf(c, explorePrep).DeltaMode {
+			amendScope = fmt.Sprintf("Round %d delta review of amended specification sections and prior confirmed findings", plan.Round)
+		}
 		return dedupePrepared{
 			Pool:        pool,
 			Candidates:  cands,
 			Mode:        string(plan.Mode),
+			SkipJudging: plan.SkipJudging,
 			PriorPath:   in.PriorPath,
+			AmendScope:  amendScope,
 			PriorReport: in.PriorReport,
 			NFR:         plan.NFR,
 		}, nil
@@ -1221,6 +1252,18 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		items := fallbackDedupeFindings(prep.Pool)
 		judged, unjudged, overflowed := judgeSelect(items, plan.Cap, plan.MinSeverity)
 		return dedupedOut{Items: items, Judged: judged, Unjudged: unjudged, Overflowed: overflowed}, nil
+	})
+	quickReport := wf.NewCompute[RoastQuickReport](d, func(c wf.Ctx) (quickReportOut, error) {
+		plan := wf.ComputedOf(c, pre)
+		prep := wf.ComputedOf(c, rawPool)
+		var items []RoastFinding
+		if g := wf.OutputOf(c, dedupe); g.Groups != nil {
+			items = mergeDedupeGroups(prep.Pool, g.Groups)
+		} else {
+			items = wf.ComputedOf(c, dedupeFallback).Items
+		}
+		rr, byID := buildQuickReport(items, prep.Candidates, plan.MinSeverity)
+		return quickReportOut{Report: rr, ItemsByID: byID}, nil
 	})
 	judgeExplore := wf.NewAgent[RoastJudgeExplore, RoastExploreOut](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.NoMCP()).Labels("explore")
 
@@ -1534,13 +1577,26 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 	finalize := wf.NewCompute[RoastFinalize](d, func(c wf.Ctx) (roastFinalOut, error) {
 		in := wf.InputOf[RoastInput](c)
 		plan := wf.ComputedOf(c, pre)
-		pc := wf.ComputedOf(c, panelCollect)
-		var rr RoastReportResult
-		var degradedReason string
-		if len(wf.ComputedOf(c, rawPool).Pool) == 0 {
+		var (
+			rr             RoastReportResult
+			itemsByID      map[string]RoastFinding
+			verdicts       []RoastPanelVerdict
+			panelGaps      []string
+			degradedReason string
+		)
+		switch {
+		case len(wf.ComputedOf(c, rawPool).Pool) == 0:
 			rr = buildFallbackReport(nil, nil, nil, nil, "not available", false)
-		} else {
+		case plan.SkipJudging:
+			qr := wf.ComputedOf(c, quickReport)
+			rr = qr.Report
+			itemsByID = qr.ItemsByID
+		default:
+			pc := wf.ComputedOf(c, panelCollect)
 			rr = wf.ComputedOf(c, reportBuild)
+			itemsByID = pc.ItemsByID
+			verdicts = pc.Verdicts
+			panelGaps = pc.PanelGaps
 		}
 		if in.RegressionOnly {
 			scout := wf.Joined(c, scouts).Items["regression"]
@@ -1555,16 +1611,16 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			rr.ProfileSource = ProfileInferred
 		}
 
-		// Attach canonical Paths/Lines/LedgerID from judged findings onto Confirmed entries.
-		verdictByID := make(map[string]RoastPanelVerdict, len(pc.Verdicts))
-		for _, v := range pc.Verdicts {
+		// Attach canonical Paths/Lines/LedgerID from findings onto Confirmed entries.
+		verdictByID := make(map[string]RoastPanelVerdict, len(verdicts))
+		for _, v := range verdicts {
 			verdictByID[v.Finding] = v
 		}
 		var blockingN, shouldFixN int
 		var ledgerEntries []RoastLedgerEntry
 		for i := range rr.Confirmed {
 			cf := &rr.Confirmed[i]
-			if f, ok := pc.ItemsByID[cf.FindingID]; ok {
+			if f, ok := itemsByID[cf.FindingID]; ok {
 				if len(cf.Paths) == 0 {
 					cf.Paths = f.Paths
 				}
@@ -1603,7 +1659,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 		switch {
 		case degradedReason != "" || slices.Contains(rr.Qualifiers, RoastDegradedQualifier):
 			verdict = Degraded
-		case blockingN > 0 || shouldFixN > 0 || len(pc.PanelGaps) > 0:
+		case blockingN > 0 || shouldFixN > 0 || len(panelGaps) > 0:
 			if in.RoundCap > 0 && plan.Round >= in.RoundCap {
 				verdict = Capped
 			} else {
@@ -1631,11 +1687,11 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			ReportPath:     plan.ReportPath,
 			ReportMarkdown: md,
 			Report:         rr,
-			PanelGaps:      pc.PanelGaps,
+			PanelGaps:      panelGaps,
 			LedgerEntries:  ledgerEntries,
 			FindingLanes:   findingLanes,
 			DegradedReason: degradedReason,
-			Research:       collectSeatResearch(pc.Verdicts, pc.ItemsByID),
+			Research:       collectSeatResearch(verdicts, itemsByID),
 		}
 		rawJSON, _ := json.MarshalIndent(res, "", "  ")
 		return roastFinalOut{
@@ -1684,13 +1740,13 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			wf.OptionalInput(wf.Untrusted("HEAD_SHA", wf.OutField(pre, "capturedHead"))),
 			wf.OptionalInput(wf.Untrusted("DIFF_EXCLUDES", wf.OutField(pre, "diffExcludes"))),
 			wf.OptionalInput(wf.Untrusted("SPEC_PATH", wf.OutField(pre, "specPath"))),
-			wf.OptionalInput(wf.Untrusted("PRIOR_REPORT", wf.OutField(pre, "priorReport"))),
+			wf.OptionalInput(wf.Untrusted("PRIOR_REPORT", wf.OutField(explorePrep, "priorReport"))),
 			wf.OptionalInput(wf.Untrusted("GOAL", wf.OutField(pre, "goal"))),
 			wf.OptionalInput(wf.Untrusted("NFR", wf.OutField(pre, "nfr"))),
 			wf.OptionalInput(wf.Label("RESEARCH_MODE", wf.OutField(pre, "researchMode"))),
 			wf.OptionalInput(wf.Untrusted("RESEARCH_DOSSIER_PATH", wf.OutField(pre, "researchDossierPath"))),
 			wf.OptionalInput(wf.Untrusted("RESEARCH_INDEX", wf.OutField(pre, "researchIndex"))),
-			wf.OptionalInput(wf.As("DELTA_MODE", wf.OutField(pre, "deltaMode"))),
+			wf.OptionalInput(wf.As("DELTA_MODE", wf.OutField(explorePrep, "deltaMode"))),
 			wf.OptionalInput(wf.Untrusted("PRIOR_FINDINGS", wf.OutField(pre, "priorFindings"))),
 			wf.OptionalInput(wf.Untrusted("PREBUNDLE", wf.OutField(explorePrep, "bundle"))),
 			wf.OptionalInput(wf.As("PREBUNDLE_TRUNCATED", wf.OutField(explorePrep, "truncated"))),
@@ -1713,12 +1769,16 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 
 	rawPoolToDedupe := rawPool.To(dedupePrep, "prepare compact dedupe payload")
 	rawPoolToPanels := rawPool.To(panels, "empty pool: skip dedupe and panels")
+	rawPoolToFinalize := rawPool.To(finalize, "empty pool (quick): finalize clean report")
 	rawPool.Route(func(p dedupePrepared, _ wf.Ctx) wf.Edge[RoastRawPool] {
 		if len(p.Pool) == 0 {
+			if p.SkipJudging {
+				return rawPoolToFinalize
+			}
 			return rawPoolToPanels
 		}
 		return rawPoolToDedupe
-	}, rawPoolToDedupe, rawPoolToPanels)
+	}, rawPoolToDedupe, rawPoolToPanels, rawPoolToFinalize)
 	dedupePrep.ThenTo(dedupe, "dedupe pooled findings")
 
 	dedupe.Spec(
@@ -1728,6 +1788,7 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			wf.As("FINDINGS_JSON", wf.Out(dedupePrep)),
 			wf.OptionalInput(wf.As("LEDGER_CANDIDATES_JSON", wf.OutField(rawPool, "candidates"))),
 			wf.AuthorText("MODE", wf.OutField(rawPool, "mode")),
+			wf.OptionalInput(wf.As("SKIP_JUDGING", wf.OutField(rawPool, "skipJudging"))),
 			wf.OptionalInput(wf.AuthorText("PRIOR_PATH", wf.OutField(rawPool, "priorPath"))),
 			wf.OptionalInput(wf.Untrusted("AMEND_SCOPE", wf.OutField(rawPool, "amendScope"))),
 			wf.OptionalInput(wf.Untrusted("PRIOR_REPORT", wf.OutField(rawPool, "priorReport"))),
@@ -1741,10 +1802,14 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			Accepts(RoastDedupeGroups{Groups: []RoastDedupeGroup{}}).
 			Refuses(RoastDedupeGroups{}, "groups is required (use [] for none)"),
 	)
+	dedupeToQuick := dedupe.To(quickReport, "quick mode: promote deduped findings without judging")
 	dedupeToJudgeExplore := dedupe.To(judgeExplore, "load compact PR judge context")
 	dedupeToPanels := dedupe.To(panels, "spawn per-finding judge panels")
 	dedupe.Route(func(g RoastDedupeGroups, c wf.Ctx) wf.Edge[RoastDedupe] {
 		plan := wf.ComputedOf(c, pre)
+		if plan.SkipJudging {
+			return dedupeToQuick
+		}
 		if plan.Mode == ModePR && !plan.SkipExplore {
 			items := mergeDedupeGroups(wf.ComputedOf(c, rawPool).Pool, g.Groups)
 			judged, _, _ := judgeSelect(items, plan.Cap, plan.MinSeverity)
@@ -1753,17 +1818,22 @@ func Roast() wf.Child[RoastInput, RoastResult] {
 			}
 		}
 		return dedupeToPanels
-	}, dedupeToJudgeExplore, dedupeToPanels)
+	}, dedupeToQuick, dedupeToJudgeExplore, dedupeToPanels)
 
+	dedupeFallbackToQuick := dedupeFallback.To(quickReport, "quick mode fallback: promote raw findings without judging")
 	dedupeFallbackToJudgeExplore := dedupeFallback.To(judgeExplore, "load compact PR judge context from fallback")
 	dedupeFallbackToPanels := dedupeFallback.To(panels, "spawn panels from fallback")
 	dedupeFallback.Route(func(out dedupedOut, c wf.Ctx) wf.Edge[RoastDedupeFallback] {
 		plan := wf.ComputedOf(c, pre)
+		if plan.SkipJudging {
+			return dedupeFallbackToQuick
+		}
 		if plan.Mode == ModePR && !plan.SkipExplore && countUnclusteredPRFindings(out.Judged) >= 2 {
 			return dedupeFallbackToJudgeExplore
 		}
 		return dedupeFallbackToPanels
-	}, dedupeFallbackToJudgeExplore, dedupeFallbackToPanels)
+	}, dedupeFallbackToQuick, dedupeFallbackToJudgeExplore, dedupeFallbackToPanels)
+	quickReport.ThenTo(finalize, "quick report ready")
 
 	judgeExplore.Spec(
 		tieredPromptTemplate(

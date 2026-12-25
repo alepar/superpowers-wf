@@ -1,10 +1,10 @@
 {
  "definition": "superdesign",
- "hash": "sha256:a79146dfe92e2f14",
+ "hash": "sha256:de12f99c658214a6",
  "agents": {
-  "total": 17,
+  "total": 18,
   "noStub": 0,
-  "withStubs": 9,
+  "withStubs": 10,
   "unreachable": [
    "superdesign/super-roast/super-roast-identity/RoastIdentityJudge",
    "superdesign/super-roast/super-roast-judge-cluster/RoastJudgeFileExplore",
@@ -24,10 +24,11 @@
    "label": "no bead-id provided",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 9,
+   "unblocks": 10,
    "agents": [
     "superdesign/Design",
     "superdesign/DesignRefine",
+    "superdesign/DesignStepBack",
     "superdesign/DesignTrim",
     "superdesign/ResearchTriage",
     "superdesign/super-roast/RoastDedupe",
@@ -44,10 +45,11 @@
    "label": "worktree ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 8,
+   "unblocks": 9,
    "agents": [
     "superdesign/Design",
     "superdesign/DesignRefine",
+    "superdesign/DesignStepBack",
     "superdesign/DesignTrim",
     "superdesign/super-roast/RoastDedupe",
     "superdesign/super-roast/RoastExplore",
@@ -63,9 +65,10 @@
    "label": "design trim inputs ready",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 7,
+   "unblocks": 8,
    "agents": [
     "superdesign/DesignRefine",
+    "superdesign/DesignStepBack",
     "superdesign/DesignTrim",
     "superdesign/super-roast/RoastDedupe",
     "superdesign/super-roast/RoastExplore",
@@ -75,14 +78,15 @@
    ]
   },
   {
-   "edge": "superdesign/DesignTrimRoute/edge[0]",
+   "edge": "superdesign/DesignTrimRoute/edge[1]",
    "from": "superdesign/DesignTrimRoute",
-   "to": "DesignRoast",
-   "label": "design roast",
+   "to": "DesignRoastResearch",
+   "label": "design roast with research",
    "driver": "observation",
    "world": "needs-stub",
-   "unblocks": 5,
+   "unblocks": 6,
    "agents": [
+    "superdesign/DesignStepBack",
     "superdesign/super-roast/RoastDedupe",
     "superdesign/super-roast/RoastExplore",
     "superdesign/super-roast/RoastJudgeExplore",
@@ -189,12 +193,24 @@
    "edge": "superdesign/DesignRefinePrep/edge[0]",
    "from": "superdesign/DesignRefinePrep",
    "to": "DesignRefine",
-   "label": "design refine inputs ready",
+   "label": "design refine inputs ready: snapshot prior spec",
    "driver": "observation",
    "world": "needs-stub",
    "unblocks": 1,
    "agents": [
     "superdesign/DesignRefine"
+   ]
+  },
+  {
+   "edge": "superdesign/DesignRoastGate/edge[0]",
+   "from": "superdesign/DesignRoastGate",
+   "to": "DesignStepBack",
+   "label": "design roast found actionable issues: step back",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/DesignStepBack"
    ]
   },
   {
@@ -207,6 +223,18 @@
    "unblocks": 1,
    "agents": [
     "superdesign/DesignRefine"
+   ]
+  },
+  {
+   "edge": "superdesign/DossierMerge/edge[2]",
+   "from": "superdesign/DossierMerge",
+   "to": "DesignRoastGate",
+   "label": "roast research merged: check blocking findings",
+   "driver": "observation",
+   "world": "needs-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/DesignStepBack"
    ]
   },
   {
@@ -231,6 +259,18 @@
    "unblocks": 1,
    "agents": [
     "superdesign/super-roast/RoastExplore"
+   ]
+  },
+  {
+   "edge": "superdesign/super-roast/RoastPreFlight/edge[0]",
+   "from": "superdesign/super-roast/RoastPreFlight",
+   "to": "RoastDegraded",
+   "label": "preflight failed",
+   "driver": "retry-exhausted",
+   "world": "needs-fault-stub",
+   "unblocks": 1,
+   "agents": [
+    "superdesign/DesignStepBack"
    ]
   },
   {

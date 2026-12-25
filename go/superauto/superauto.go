@@ -42,8 +42,13 @@ type preflightInfo struct {
 	JudgeCap                 int    `json:"judgeCap"`
 	Parallel                 int    `json:"parallel"`
 	MaxRoastRounds           int    `json:"maxRoastRounds"`
+	CodeSkipJudging          bool   `json:"codeSkipJudging,omitempty"`
+	CodeStepBack             bool   `json:"codeStepBack,omitempty"`
 	SingleJudge              bool   `json:"singleJudge"`
 	SingleScout              bool   `json:"singleScout,omitempty"`
+	DesignMaxRoastRounds     int    `json:"designMaxRoastRounds,omitempty"`
+	DesignSkipJudging        bool   `json:"designSkipJudging,omitempty"`
+	DesignStepBack           bool   `json:"designStepBack,omitempty"`
 	DesignSingleJudge        bool   `json:"designSingleJudge,omitempty"`
 	DesignSingleScout        bool   `json:"designSingleScout,omitempty"`
 	SkipDesignRoast          bool   `json:"skipDesignRoast,omitempty"`
@@ -80,6 +85,13 @@ func (pf preflightInfo) maxRoastRounds() int {
 	return 1
 }
 
+func (pf preflightInfo) designMaxRoastRounds() int {
+	if pf.DesignMaxRoastRounds > 0 {
+		return pf.DesignMaxRoastRounds
+	}
+	return 1
+}
+
 type fixDecisionOut struct {
 	Route        string `json:"route"`
 	Round        int    `json:"round"`
@@ -88,11 +100,6 @@ type fixDecisionOut struct {
 	HeadSHA      string `json:"headSha" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$"`
 	Recurring    string `json:"recurring,omitempty"`
 	FixTasksPlan string `json:"fixTasksPlan,omitempty"`
-}
-
-type designRoastGateOut struct {
-	Blocking bool   `json:"blocking"`
-	Report   string `json:"report"`
 }
 
 type verifyPrepOut struct {
@@ -207,6 +214,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		DesignTrimRoute            struct{}
 		DesignRoast                struct{}
 		DesignRoastGate            struct{}
+		DesignStepBack             struct{}
 		DesignFeedbackPrep         struct{}
 		DesignRefinePrep           struct{}
 		DesignRefine               struct{}
@@ -309,9 +317,13 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	productCritiqueFailed := d.Counter("productCritiqueFailed")
 	productPolishFailed := d.Counter("productPolishFailed")
 	stepBackCount := d.Counter("stepBackCount")
+	stepBackDone := d.Counter("stepBackDone")
 	designGateCount := d.Counter("designGateCount")
 	designReviseCount := d.Counter("designReviseCount")
 	designRefineDone := d.Counter("designRefineDone")
+	designRoastRound := d.Counter("designRoastRound")
+	designStepBackCount := d.Counter("designStepBackCount")
+	designStepBackDone := d.Counter("designStepBackDone")
 	designTrimVisit := d.Counter("designTrimVisit")
 	designTrimApplied := d.Counter("designTrimApplied")
 	verifyRan := d.Counter("verifyRan")
@@ -360,8 +372,13 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			JudgeCap:                 judgeCapValue(c.Param(judgeCapP)),
 			Parallel:                 parallelValue(c.Param(parallelP)),
 			MaxRoastRounds:           codeCfg.MaxRoastRounds,
+			CodeSkipJudging:          codeCfg.SkipJudging,
+			CodeStepBack:             codeCfg.StepBack,
 			SingleJudge:              codeCfg.SingleJudge,
 			SingleScout:              codeCfg.SingleScout,
+			DesignMaxRoastRounds:     designCfg.MaxRoastRounds,
+			DesignSkipJudging:        designCfg.SkipJudging,
+			DesignStepBack:           designCfg.StepBack,
 			DesignSingleJudge:        designCfg.SingleJudge,
 			DesignSingleScout:        designCfg.SingleScout,
 			SkipDesignRoast:          designCfg.Off,
@@ -449,52 +466,61 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return nil
 	}
 
-	// 4. DesignRoast (optional 1 pass, Sub(Roast))
+	// 4. DesignRoast (optional multi-round Sub(Roast)) + conditional DesignStepBack
+	var designRoast *wf.Sub[DesignRoast, RoastInput, RoastResult]
+	var designRoastR *wf.Sub[DesignRoastResearch, RoastInput, RoastResult]
+	var dossierMerge *wf.Compute[DossierMerge, researchDossierOut]
 	designRoastInput := func(c wf.Ctx) RoastInput {
 		pf := wf.ComputedOf(c, preflight)
 		plan := activeDesignPlan(c)
-		return RoastInput{
-			SinglePass:  true,
+		round := 1 + c.Count(designRoastRound)
+		in := RoastInput{
+			SinglePass:  pf.designMaxRoastRounds() <= 1,
+			SkipJudging: pf.DesignSkipJudging,
 			SingleJudge: pf.DesignSingleJudge,
 			SingleScout: pf.DesignSingleScout,
 			Mode:        ModeDesign,
 			SpecPath:    plan.SpecPathString(),
 			Worktree:    pf.WorktreePath,
 			Base:        pf.BaseBranch,
-			Iteration:   1,
-			RoundCap:    1,
+			Iteration:   round,
+			RoundCap:    pf.designMaxRoastRounds(),
 			Cap:         pf.JudgeCap,
 			MinSeverity: pf.MinSeverity,
 			Goal:        strings.TrimSpace(c.Param(goalP)),
 			NFR:         pf.NFR,
 			Options:     wf.OptionsOf(c, opts),
 		}
+		if round >= 2 {
+			prev := wf.ChildResult(c, designRoast)
+			if !epicRequired && pf.ResearchMode != "" {
+				prev = wf.ChildResult(c, designRoastR)
+			}
+			in.PrevSpecRecord = designSpecSnapshotRecord(round - 1)
+			in.PriorConfirmed = filterMustFixFindings(prev.Report.Confirmed)
+			in.PriorReport = prev.ReportMarkdown
+			in.PriorPath = prev.ReportPath
+			in.PriorLedger = prev.LedgerEntries
+			in.PriorFindingLanes = prev.FindingLanes
+		}
+		return in
 	}
-	designRoast := wf.NewSub[DesignRoast](d, roastChild, designRoastInput).Labels("roast", "roast-design")
-	var designRoastR *wf.Sub[DesignRoastResearch, RoastInput, RoastResult]
-	var dossierMerge *wf.Compute[DossierMerge, researchDossierOut]
+	designRoast = wf.NewSub[DesignRoast](d, roastChild, designRoastInput).Labels("roast", "roast-design")
 	designRoastGate := wf.NewCompute[DesignRoastGate](d, func(c wf.Ctx) (designRoastGateOut, error) {
+		pf := wf.ComputedOf(c, preflight)
+		round := 1 + c.Count(designRoastRound)
 		r := wf.ChildResult(c, designRoast)
-		blocking := r.Blocking > 0
-		report := r.ReportMarkdown
-		if wf.ComputedOf(c, preflight).ResearchMode != "" {
+		var hasRefuted bool
+		var refutedSummary string
+		if !epicRequired && pf.ResearchMode != "" {
 			r = wf.ChildResult(c, designRoastR)
 			dm := wf.ComputedOf(c, dossierMerge)
-			blocking = r.Blocking > 0 || dm.HasRefuted
-			report = r.ReportMarkdown
-			if dm.RefutedSummary != "" {
-				if strings.TrimSpace(report) != "" {
-					report += "\n\n" + dm.RefutedSummary
-				} else {
-					report = dm.RefutedSummary
-				}
-			}
+			hasRefuted = dm.HasRefuted
+			refutedSummary = dm.RefutedSummary
 		}
-		return designRoastGateOut{
-			Blocking: blocking,
-			Report:   report,
-		}, nil
+		return buildDesignRoastGate(r, hasRefuted, refutedSummary, activeDesignPlan(c), round, pf.DesignStepBack, c.Count(designStepBackCount)), nil
 	})
+	designStepBack := newDesignStepBackAgent[DesignStepBack](d)
 
 	// 5. DesignRefine (conditional, Agent, TierStrong) and interactive DesignGate
 	feedbackObs := observeDesignFeedback()
@@ -502,7 +528,18 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return readDesignFeedback(c, feedbackObs)
 	}).Observes(feedbackObs)
 	designRefinePrep := wf.NewCompute[DesignRefinePrep](d, func(c wf.Ctx) (designRefinePrepOut, error) {
-		return buildDesignRefinePrep(activeDesignPlan(c), wf.ComputedOf(c, designRoastGate).Report, c.Count(designReviseCount), wf.ComputedOf(c, designFeedbackPrep).Feedback), nil
+		pf := wf.ComputedOf(c, preflight)
+		sbValid := c.Count(designStepBackCount) > 0 && c.Count(designStepBackDone) == c.Count(designStepBackCount)
+		return buildDesignRefinePrep(
+			activeDesignPlan(c),
+			wf.ComputedOf(c, designRoastGate).Report,
+			c.Count(designReviseCount),
+			wf.ComputedOf(c, designFeedbackPrep).Feedback,
+			1+c.Count(designRoastRound),
+			pf.designMaxRoastRounds(),
+			sbValid,
+			wf.OutputOf(c, designStepBack),
+		), nil
 	})
 
 	designExit := wf.NewCompute[DesignExit](d, func(c wf.Ctx) (designExitOut, error) {
@@ -797,9 +834,9 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 		return out, nil
 	}).Observes(critiqueReplayObs)
-	productCritique = wf.NewAgent[ProductCritique, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell()).Labels("code", "critique")
-	productPolish = wf.NewAgent[ProductPolish, ProductPolishOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell()).GitAuthority(GitAuthorityFor()).Labels("code", "critique")
-	productCritiqueVerify := wf.NewAgent[ProductCritiqueVerify, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Shell()).Labels("code", "critique")
+	productCritique = wf.NewAgent[ProductCritique, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell()).Labels("critique")
+	productPolish = wf.NewAgent[ProductPolish, ProductPolishOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell()).GitAuthority(GitAuthorityFor()).Labels("code", "polish")
+	productCritiqueVerify := wf.NewAgent[ProductCritiqueVerify, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Shell()).Labels("critique")
 	polishBaseObs := git.RevParse("{integrationWorktree}", "refs/heads/{integrationBr}")
 	productPolishPrep := wf.NewCompute[ProductPolishPrep](d, func(c wf.Ctx) (productPolishPrepOut, error) {
 		pf := wf.ComputedOf(c, preflight)
@@ -905,6 +942,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			}
 		}
 		return RoastInput{
+			SkipJudging:       pf.CodeSkipJudging,
 			SingleJudge:       pf.SingleJudge,
 			SingleScout:       pf.SingleScout,
 			Mode:              ModePR,
@@ -976,43 +1014,29 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			return out, nil
 		}
 
-		if c.Count(stepBackCount) == 0 {
-			var recurring []string
+		if pf.CodeStepBack && c.Count(stepBackCount) < 1+fixesDone {
 			priorIDs := map[string]bool{}
 			for _, e := range rr.LedgerEntries {
 				if e.Round < round {
 					priorIDs[e.ID] = true
 				}
 			}
-			pathCount := map[string]int{}
+			var recurring, remaining []string
 			for _, f := range combined {
 				if f.Severity != SeverityBlocking && f.Severity != SeverityShouldFix {
 					continue
 				}
+				line := fmt.Sprintf("[%s] %s — %s", f.Severity, f.Location, f.Claim)
 				if round >= 2 && f.LedgerID != "" && priorIDs[f.LedgerID] {
-					recurring = append(recurring, fmt.Sprintf("[%s] %s — %s", f.Severity, f.Location, f.Claim))
-				}
-				for _, p := range f.Paths {
-					pathCount[p.String()]++
-				}
-			}
-			conflictingEdits := false
-			for _, cnt := range pathCount {
-				if cnt >= 2 {
-					conflictingEdits = true
-					break
+					recurring = append(recurring, line)
+				} else {
+					remaining = append(remaining, line)
 				}
 			}
-			if (round >= 2 && len(recurring) > 0) || conflictingEdits {
-				if len(recurring) == 0 {
-					for _, f := range combined {
-						if f.Severity == SeverityBlocking || f.Severity == SeverityShouldFix {
-							recurring = append(recurring, fmt.Sprintf("[%s] %s — %s", f.Severity, f.Location, f.Claim))
-						}
-					}
-				}
+			allFindings := append(recurring, remaining...)
+			if len(allFindings) > 0 {
 				out.Route = "step-back"
-				out.Recurring = strings.Join(recurring, "\n")
+				out.Recurring = strings.Join(allFindings, "\n")
 				groups, _ := assignFixGroups(combined, 1+fixesDone)
 				out.FixTasksPlan = formatFixTasksPlan(groups)
 				return out, nil
@@ -1023,14 +1047,17 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return out, nil
 	}).Observes(fixHeadObs)
 
-	// 9. StepBack (conditional max 1/run, Agent, TierStrong)
+	// 9. StepBack (conditional max 2/run, Agent, TierStrong)
 	stepBack := wf.NewAgent[StepBack, stepBackAdvice](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.NoMCP()).Labels("code")
 
 	// 10. FixTasks (wf.SpawnGraph) -> FixTasksExit -> FixReproVerify -> DeclineJudge -> FixPostRoute
 	fixTasks := wf.NewSpawnGraph[FixTasks](d, func(c wf.Ctx) (wf.GraphSpec, error) {
 		pf := wf.ComputedOf(c, preflight)
 		plan := activeDesignPlan(c)
-		sb := wf.OutputOf(c, stepBack)
+		var sb stepBackAdvice
+		if c.Count(stepBackCount) > 0 && c.Count(stepBackDone) == c.Count(stepBackCount) {
+			sb = wf.OutputOf(c, stepBack)
+		}
 		fixesDone := c.Count(fixRound)
 		var visDir, visManifest string
 		if sof := wf.ComputedOf(c, specOracleFreeze); sof.OracleActive {
@@ -1148,6 +1175,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		o.Scouts = ScoutsSame // the final delta gets one regression scout
 		return RoastInput{
 			RegressionOnly: true,
+			SkipJudging:    pf.CodeSkipJudging,
 			SingleJudge:    pf.SingleJudge,
 			Mode:           ModePR,
 			SpecPath:       activeDesignPlan(c).SpecPathString(),
@@ -1622,6 +1650,9 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		if p := wf.OutputOf(c, design); p.RequirementConflict != nil {
 			conflicts = append(conflicts, ReportedConflict{Source: "Design", Conflict: *p.RequirementConflict})
 		}
+		if dsb := wf.OutputOf(c, designStepBack); dsb.RequirementConflict != nil {
+			conflicts = append(conflicts, ReportedConflict{Source: "DesignStepBack", Conflict: *dsb.RequirementConflict})
+		}
 		if p := wf.OutputOf(c, designRefine); p.RequirementConflict != nil {
 			conflicts = append(conflicts, ReportedConflict{Source: "DesignRefine", Conflict: *p.RequirementConflict})
 		}
@@ -1838,7 +1869,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		baselineSuite.Retry(wf.Attempts(1, bsToDesign).OnClass(wf.Blocked, bsToDesign).OnClass(wf.Unavailable, bsToDesign))
 	} else {
 		research := addResearchTriage(d, preflight, goalP, nfrP, slugP, design)
-		designRoastR, dossierMerge = addResearchRoast(d, roastChild, preflight, research, designRoastInput, designExit, designRoastGate)
+		designRoastR, dossierMerge = addResearchRoast(d, roastChild, preflight, research, designRoastRound, designRoastInput, designExit, designRoastGate)
 		wsToDesign := workspace.To(design, "worktree ready").With(
 			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
 		)
@@ -1979,21 +2010,52 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}, dtToRoast, dtToRoastR, dtToExit)
 	}
 
-	// DesignRoast -> DesignRefine if confirmed Blocking, else DesignExit
+	// DesignRoast -> (DesignStepBack -> DesignRefinePrep -> DesignRefine | DesignRefinePrep -> DesignRefine | DesignExit)
 	designRoast.Exits(
 		wf.OnExit[RoastConverged](designRoast.To(designExit, "design roast converged")),
 		wf.OnExit[RoastDegraded](designRoast.To(designExit, "design roast degraded: advisory")),
 		wf.OnExit[RoastNotConverged](designRoast.To(designRoastGate, "check blocking findings")),
 		wf.OnExit[RoastCapped](designRoast.To(designRoastGate, "check blocking findings")),
 	)
-	drToRefine := designRoastGate.To(designRefinePrep, "design roast found blocking issues")
+	drToStepBack := designRoastGate.To(designStepBack, "design roast found actionable issues: step back").With(designStepBackCount.Inc())
+	drToRefine := designRoastGate.To(designRefinePrep, "design roast found actionable issues")
 	drToExit := designRoastGate.To(designExit, "design roast advisory only")
 	designRoastGate.Route(func(g designRoastGateOut, _ wf.Ctx) wf.Edge[DesignRoastGate] {
-		if g.Blocking {
-			return drToRefine
+		if !g.Actionable {
+			return drToExit
 		}
-		return drToExit
-	}, drToRefine, drToExit)
+		if g.StepBack {
+			return drToStepBack
+		}
+		return drToRefine
+	}, drToStepBack, drToRefine, drToExit)
+
+	wf.MaxVisits(wf.Const(2), designStepBack.To(designRefinePrep, "design step-back limit reached: proceed to design refine"))
+	designStepBack.Spec(
+		tieredPromptTemplate(
+			stateOf(d, "DesignStepBack"),
+			SkillPrompt("super-design/design-step-back-prompt.tmpl.md"),
+			wf.Untrusted("GOAL", goalP),
+			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
+			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
+			wf.As("ROUND", wf.OutField(designRoastGate, "round")),
+			wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRoastGate, "report")),
+			wf.As("PRIOR_PLAN", wf.OutField(designRoastGate, "priorPlan")),
+			researchDossierInput(preflight),
+		),
+		wf.Attempts(1, designStepBack.To(designRefinePrep, "design step-back exhausted: proceed to design refine")).
+			OnClass(wf.Blocked, designStepBack.To(designRefinePrep, "design step-back blocked: proceed to design refine")).
+			OnClass(wf.Unavailable, designStepBack.To(designRefinePrep, "design step-back unavailable: proceed to design refine")),
+		designStepBackCheck(),
+	)
+	dsbToConflict := designStepBack.To(assess, "requirement conflict in design step-back").Optional().With(statusSnapEff())
+	dsbToRefine := designStepBack.To(designRefinePrep, "design step-back advice ready").With(designStepBackDone.Inc())
+	designStepBack.Route(func(a designStepBackAdvice, _ wf.Ctx) wf.Edge[DesignStepBack] {
+		if a.RequirementConflict != nil {
+			return dsbToConflict
+		}
+		return dsbToRefine
+	}, dsbToConflict, dsbToRefine)
 
 	// DesignFeedbackPrep -> DesignRefinePrep -> DesignRefine
 	designFeedbackPrep.ThenTo(designRefinePrep, "design feedback read")
@@ -2001,8 +2063,18 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		OnClass(wf.Unavailable, designFeedbackPrep.To(stopHard, "design feedback read unavailable").Ends(endsEnvironment)).
 		OnClass(wf.Blocked, designFeedbackPrep.To(stopHard, "design feedback read blocked").Ends(endsEnvironment)))
 
-	designRefinePrep.ThenTo(designRefine, "design refine inputs ready")
-	wf.MaxVisits(wf.Const(3), designRefine.To(stopHard, "design revision limit reached").Ends(endsCap))
+	drpToRefineSnap := designRefinePrep.To(designRefine, "design refine inputs ready: snapshot prior spec").With(snapshotDesignSpecEffect())
+	drpToRefinePlain := designRefinePrep.To(designRefine, "design refine inputs ready")
+	designRefinePrep.Route(func(o designRefinePrepOut, _ wf.Ctx) wf.Edge[DesignRefinePrep] {
+		if o.SnapshotRecord != "" {
+			return drpToRefineSnap
+		}
+		return drpToRefinePlain
+	}, drpToRefineSnap, drpToRefinePlain)
+	drpFallback := designRefinePrep.To(designRefine, "design refine prep snapshot unavailable: proceed without snapshot")
+	designRefinePrep.Retry(wf.Attempts(1, drpFallback).OnClass(wf.Blocked, drpFallback).OnClass(wf.Unavailable, drpFallback))
+
+	wf.MaxVisits(wf.Const(5), designRefine.To(stopHard, "design revision limit reached").Ends(endsCap))
 	designRefine.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "DesignRefine"),
@@ -2012,6 +2084,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
 			wf.OptionalInput(wf.Untrusted("DESIGN_FINDINGS", wf.OutField(designRefinePrep, "findings"))),
 			wf.OptionalInput(wf.Untrusted("DESIGN_FEEDBACK", wf.OutField(designRefinePrep, "feedback"))),
+			wf.OptionalInput(wf.Untrusted("STEP_BACK_DIAGNOSIS", wf.OutField(designRefinePrep, "stepBackDiagnosis"))),
+			wf.OptionalInput(wf.Untrusted("STEP_BACK_GUIDANCE", wf.OutField(designRefinePrep, "stepBackGuidance"))),
 			wf.As("PRIOR_PLAN", wf.OutField(designRefinePrep, "priorPlan")),
 			researchDossierInput(preflight),
 			wf.ModelClass(),
@@ -2021,13 +2095,34 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		designPlanCheck(),
 	)
 	drfToConflict := designRefine.To(assess, "requirement conflict in design refine").Optional().With(statusSnapEff())
+	drfToRoast := designRefine.To(designRoast, "re-roast refined design").With(designRefineDone.Inc(), designRoastRound.Inc())
 	drfToExit := designRefine.To(designExit, "refined design ready").With(designRefineDone.Inc())
-	designRefine.Route(func(p DesignPlan, _ wf.Ctx) wf.Edge[DesignRefine] {
-		if p.RequirementConflict != nil {
-			return drfToConflict
-		}
-		return drfToExit
-	}, drfToConflict, drfToExit)
+	if epicRequired {
+		designRefine.Route(func(p DesignPlan, c wf.Ctx) wf.Edge[DesignRefine] {
+			if p.RequirementConflict != nil {
+				return drfToConflict
+			}
+			if c.Count(designReviseCount) == 0 && 1+c.Count(designRoastRound) < wf.ComputedOf(c, preflight).designMaxRoastRounds() {
+				return drfToRoast
+			}
+			return drfToExit
+		}, drfToConflict, drfToRoast, drfToExit)
+	} else {
+		drfToRoastR := designRefine.To(designRoastR, "re-roast refined design with research").With(designRefineDone.Inc(), designRoastRound.Inc())
+		designRefine.Route(func(p DesignPlan, c wf.Ctx) wf.Edge[DesignRefine] {
+			if p.RequirementConflict != nil {
+				return drfToConflict
+			}
+			pf := wf.ComputedOf(c, preflight)
+			if c.Count(designReviseCount) == 0 && 1+c.Count(designRoastRound) < pf.designMaxRoastRounds() {
+				if pf.ResearchMode != "" {
+					return drfToRoastR
+				}
+				return drfToRoast
+			}
+			return drfToExit
+		}, drfToConflict, drfToRoast, drfToRoastR, drfToExit)
+	}
 
 	// DesignExit -> (DesignGate | ContractWavePrep)
 	deToGate := designExit.To(designGate, "interactive design: await approval").With(
@@ -2469,8 +2564,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		OnClass(wf.Blocked, fdToVerify).
 		OnClass(wf.Unavailable, fdToVerify))
 
-	// StepBack (max 1/run)
-	wf.MaxVisits(wf.Const(1), stepBack.To(fixTasks, "step-back limit reached: proceed to fix tasks"))
+	// StepBack (max 2/run)
+	wf.MaxVisits(wf.Const(2), stepBack.To(fixTasks, "step-back limit reached: proceed to fix tasks"))
 	stepBack.Spec(
 		tieredPromptTemplate(
 			stateOf(d, "StepBack"),
@@ -2484,10 +2579,11 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.BoundCommit("HEAD_SHA", "{headSha}"),
 		),
 		wf.Attempts(1, stepBack.To(fixTasks, "step-back exhausted: proceed to fix tasks")).
-			OnClass(wf.Blocked, stepBack.To(fixTasks, "step-back blocked: proceed to fix tasks")),
+			OnClass(wf.Blocked, stepBack.To(fixTasks, "step-back blocked: proceed to fix tasks")).
+			OnClass(wf.Unavailable, stepBack.To(fixTasks, "step-back unavailable: proceed to fix tasks")),
 	)
 	sbToConflict := stepBack.To(assess, "requirement conflict in step-back").Optional().With(statusSnapEff())
-	sbToFix := stepBack.To(fixTasks, "step-back advice ready")
+	sbToFix := stepBack.To(fixTasks, "step-back advice ready").With(stepBackDone.Inc())
 	stepBack.Route(func(a stepBackAdvice, _ wf.Ctx) wf.Edge[StepBack] {
 		if a.RequirementConflict != nil {
 			return sbToConflict
