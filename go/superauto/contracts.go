@@ -187,12 +187,19 @@ func checkTaskEffort(s string) error {
 	}
 }
 
+// RequirementItem is one stable ID-keyed requirement carried across design,
+// oracle, critique, and final assessment.
+type RequirementItem struct {
+	ID   string `json:"id" pattern:"^R[1-9][0-9]*$" maxlen:"16" description:"Stable unique requirement ID (R1, R2, ...)."`
+	Text string `json:"text" maxlen:"400" description:"Concise plain-text requirement extracted from GOAL and NFRs."`
+}
+
 // DesignPlan is the typed output of Design and DesignRefine.
 type DesignPlan struct {
 	SpecPath             *form.Of[form.RepoPath] `json:"specPath,omitempty" description:"Repository-relative path to the committed design spec file."`
 	Summary              string                  `json:"summary" maxlen:"4000" description:"Concise summary of the design and task breakdown."`
 	ContractTaskID       string                  `json:"contractTaskId,omitempty" pattern:"^([A-Za-z][A-Za-z0-9_-]*)?$" maxlen:"64" description:"Optional wave-0 foundation task ID (for example T0) holding shared interfaces, types, and package boundaries that compiles cleanly before wave-1 fan-out."`
-	RequirementChecklist []string                `json:"requirementChecklist,omitempty" maxlen:"400" description:"Concise plain-text list of user requirements extracted from GOAL and NFRs that the finished software must satisfy."`
+	RequirementChecklist []RequirementItem       `json:"requirementChecklist,omitempty" description:"Concise ID-keyed list of user requirements (R1, R2, ...) extracted from GOAL and NFRs that the finished software must satisfy."`
 	Tasks                []TaskSpec              `json:"tasks" description:"1 to 20 coarse implementation tasks; empty only when requirementConflict is set."`
 	RequirementConflict  *RequirementConflict    `json:"requirementConflict,omitempty" description:"Set only when the requirements contain an irreducible contradiction."`
 }
@@ -272,7 +279,7 @@ func (o *Obligation) complete() bool {
 
 // FindingRepro is an optional executable reproduction proving a PR finding dynamically.
 type FindingRepro struct {
-	Command        string `json:"command" maxlen:"1000" description:"Self-contained shell command run at the worktree root that exits non-zero when the defect is present and exits 0 once fixed."`
+	Command        string `json:"command" maxlen:"2000" description:"Self-contained shell command run at the worktree root that exits non-zero when the defect is present and exits 0 once fixed."`
 	TestPath       string `json:"testPath,omitempty" maxlen:"260" description:"Optional repo-relative path for a transient reproduction test file (placed only in a disposable verification worktree when absent at HEAD)."`
 	TestCode       string `json:"testCode,omitempty" maxlen:"6000" description:"Optional self-contained test file content written to testPath during verification; omitted when command runs without extra files."`
 	ObservedExit   int    `json:"observedExit" description:"Non-zero exit code observed by the judge when running command against the reviewed commit."`
@@ -456,8 +463,9 @@ type ProductDefect struct {
 type CritiqueScenario struct {
 	ID             string   `json:"id" pattern:"^(R[1-9][0-9]*-)?S[1-9][0-9]*(-[1-9][0-9]*)?$" maxlen:"24" description:"Short unique scenario ID (S1, S2, ..., or round-namespaced R1-S1, R2-S1)."`
 	Title          string   `json:"title" maxlen:"200" description:"Short description of the end-to-end user workflow exercised."`
-	RequirementIDs []string `json:"requirementIds,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"64" description:"Optional requirement IDs or short labels exercised by this scenario."`
-	Command        string   `json:"command" maxlen:"1000" description:"Self-contained shell command run in the worktree root to replay this scenario deterministically (must leave worktree clean and stop any spawned processes)."`
+	RequirementIDs []string `json:"requirementIds,omitempty" pattern:"^[A-Za-z0-9][A-Za-z0-9._:-]*$" maxlen:"64" description:"Optional requirement IDs (R1, R2, ...) exercised by this scenario."`
+	Supersedes     []string `json:"supersedes,omitempty" pattern:"^(R[1-9][0-9]*-)?S[1-9][0-9]*(-[1-9][0-9]*)?$" maxlen:"24" description:"Optional Round-1 scenario IDs (e.g. R1-S1 or S1) that this passing scenario replaces when the prior scenario timed out."`
+	Command        string   `json:"command" maxlen:"2000" description:"Self-contained shell command run in the worktree root to replay this scenario deterministically (must leave worktree clean and stop any spawned processes)."`
 	ExpectedExit   int      `json:"expectedExit" description:"Expected process exit code (0 for happy path, or a specific non-zero code for error cases)."`
 	ExpectedOutput string   `json:"expectedOutput,omitempty" maxlen:"500" description:"Optional exact substring expected in stdout or stderr when passing."`
 	Status         string   `json:"status" pattern:"^(pass|fail)$" maxlen:"16" description:"Observed status when executed: 'pass' or 'fail'."`
@@ -469,15 +477,8 @@ type ProductCritiqueOutput struct {
 	Verdict                string             `json:"verdict" pattern:"^(pass|revise)$" description:"'pass' when the built artifact meets GOAL and its quality bar with no Blocking or Should-fix defects; 'revise' otherwise."`
 	Summary                string             `json:"summary" maxlen:"4000" description:"Concrete summary of the end-to-end checks actually executed against the built artifact and overall assessment."`
 	Defects                []ProductDefect    `json:"defects" description:"Concrete observable end-product defects found; must be non-empty when verdict is 'revise'."`
-	Scenarios              []CritiqueScenario `json:"scenarios,omitempty" description:"Replayable end-to-end scenarios actually executed against the built artifact; persisted and replayed deterministically after polish and at branch tip."`
-	UnverifiedRequirements []string           `json:"unverifiedRequirements,omitempty" maxlen:"400" description:"Optional plain-text list of items from REQUIREMENT_CHECKLIST that could not be directly verified end-to-end or remain unmet; omit or leave empty when all requirements were verified."`
-}
-
-// ProductPolishOutput is the typed output of ProductPolish.
-type ProductPolishOutput struct {
-	Head        string `json:"head" pattern:"^[a-f0-9]{40}([a-f0-9]{24})?$" description:"Full lowercase commit SHA on your polish branch."`
-	TestsPassed bool   `json:"testsPassed" description:"True only when the build (if configured), test suite, and end-to-end verification passed at head."`
-	Summary     string `json:"summary" maxlen:"4000" description:"Concise summary of defects fixed, tests updated, and end-to-end verification."`
+	Scenarios              []CritiqueScenario `json:"scenarios,omitempty" description:"Replayable end-to-end scenarios actually executed against the built artifact; persisted and replayed deterministically at branch tip."`
+	UnverifiedRequirements []string           `json:"unverifiedRequirements,omitempty" maxlen:"400" description:"Optional list of requirement IDs (R1, R2, ...) from REQUIREMENT_CHECKLIST that could not be directly verified end-to-end or remain unmet; omit or leave empty when all requirements were verified."`
 }
 
 // VerifyRecoverOutput is the typed output of VerifyRecover on a final-red suite.

@@ -160,14 +160,13 @@ func TestNoMCPAuditAndForkFromToolSignatureParity(t *testing.T) {
 		"RoastJudgeFileExplore": true,
 		"RoastSeatJudge":        true,
 		"RoastIdentityJudge":    true,
-		// 8 design, research, and UX critique states: MCP retained.
+		// 7 design, research, and UX critique states: MCP retained.
 		"ResearchTriage":        false,
 		"ResearchDocWorker":     false,
 		"SpikeWorker":           false,
 		"Design":                false,
 		"DesignRefine":          false,
 		"ProductCritique":       false,
-		"ProductPolish":         false,
 		"ProductCritiqueVerify": false,
 	}
 
@@ -239,15 +238,16 @@ func TestDeterministicPrebundlersCapsAndSiblingTests(t *testing.T) {
 	// Inline Python scripts passed to shell.Observe must contain zero '{' or '}' characters
 	// so wf's template/exec lints never treat Python syntax as workflow placeholders.
 	for name, script := range map[string]string{
-		"roastPrebundlePy":     roastPrebundlePy,
-		"clusterFileBundlePy":  clusterFileBundlePy,
-		"specExploreBundlePy":  specExploreBundlePy,
-		"testDiffAuditPy":      testDiffAuditPy,
-		"deterministicAuditPy": deterministicAuditPy,
-		"specOracleFreezePy":   specOracleFreezePy,
-		"specOracleEvalPy":     specOracleEvalPy,
-		"fixReproVerifyPy":     fixReproVerifyPy,
-		"critiqueReplayPy":     critiqueReplayPy,
+		"roastPrebundlePy":          roastPrebundlePy,
+		"clusterFileBundlePy":       clusterFileBundlePy,
+		"specExploreBundlePy":       specExploreBundlePy,
+		"testDiffAuditPy":           testDiffAuditPy,
+		"deterministicAuditPy":      deterministicAuditPy,
+		"specOracleFreezePy":        specOracleFreezePy,
+		"specOracleEvalPy":          specOracleEvalPy,
+		"fixReproVerifyPy":          fixReproVerifyPy,
+		"critiqueSingleReplayPy":    critiqueSingleReplayPy,
+		"linkWorktreeNodeModulesPy": linkWorktreeNodeModulesPy,
 	} {
 		if strings.ContainsAny(script, "{}") {
 			t.Fatalf("%s contains '{' or '}' brace character", name)
@@ -887,7 +887,7 @@ func TestPerNodeEffortWiringAndTaskRecoverTierPreservation(t *testing.T) {
 	}
 }
 
-func TestProductCritiqueVerifyForksFromProductPolishWithPriorDefects(t *testing.T) {
+func TestProductCritiqueVerifyRunsFreshAtTipWithPriorDefectsAndFixSummary(t *testing.T) {
 	t.Parallel()
 	isolate(t)
 
@@ -929,8 +929,8 @@ func TestProductCritiqueVerifyForksFromProductPolishWithPriorDefects(t *testing.
 	}
 
 	var (
-		polishUnitName string
-		verifyIns      *wf.Instruction
+		fixUnitName string
+		verifyIns   *wf.Instruction
 	)
 	for range 120 {
 		ins, err := x.Next(runID, "")
@@ -960,7 +960,7 @@ func TestProductCritiqueVerifyForksFromProductPolishWithPriorDefects(t *testing.
 				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: out})
 			case in.State == "DesignTrim":
 				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)})
-			case strings.HasSuffix(in.State, "TaskWorker"):
+			case strings.HasSuffix(in.State, "TaskWorker") && !strings.HasPrefix(strings.TrimSpace(in.Inputs["TASK_ID"]), "fix-"):
 				wt := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
 				_ = os.WriteFile(filepath.Join(wt, "app.txt"), []byte("v1\n"), 0o644)
 				testGitCmd(t, wt, "add", "app.txt")
@@ -968,20 +968,20 @@ func TestProductCritiqueVerifyForksFromProductPolishWithPriorDefects(t *testing.
 				sha := testGitCmd(t, wt, "rev-parse", "HEAD")
 				out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "t1"})
 				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: out})
-			case in.State == "ProductCritique":
+			case strings.HasSuffix(in.State, "TaskWorker") && strings.HasPrefix(strings.TrimSpace(in.Inputs["TASK_ID"]), "fix-"):
+				fixUnitName = in.Name
+				wt := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
+				_ = os.WriteFile(filepath.Join(wt, "app.txt"), []byte("v2-fixed\n"), 0o644)
+				testGitCmd(t, wt, "add", "app.txt")
+				testGitCmd(t, wt, "commit", "-q", "-m", "fix critique defect")
+				sha := testGitCmd(t, wt, "rev-parse", "HEAD")
+				out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "Added --help handler"})
+				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: out})
+			case strings.HasSuffix(in.State, "ProductCritique") && in.State != "ProductCritiqueVerify":
 				out := json.RawMessage(`{"verdict":"revise","summary":"Round 1 UX issue","defects":[{"severity":"Blocking","area":"CLI --help","observed":"bad help flag","expected":"clean usage","fixGuidance":"add --help handler","paths":["app.txt"]}]}`)
 				if sub, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(sub.Refusal) > 0 {
 					t.Fatalf("submit ProductCritique: err=%v refusal=%v", err, sub.Refusal)
 				}
-			case in.State == "ProductPolish":
-				polishUnitName = in.Name
-				wt := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
-				_ = os.WriteFile(filepath.Join(wt, "app.txt"), []byte("v2-polished\n"), 0o644)
-				testGitCmd(t, wt, "add", "app.txt")
-				testGitCmd(t, wt, "commit", "-q", "-m", "polish")
-				sha := testGitCmd(t, wt, "rev-parse", "HEAD")
-				out, _ := json.Marshal(ProductPolishOutput{Head: sha, TestsPassed: true, Summary: "Added --help handler"})
-				_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: out})
 			case in.State == "ProductCritiqueVerify":
 				cp := in
 				verifyIns = &cp
@@ -996,18 +996,18 @@ func TestProductCritiqueVerifyForksFromProductPolishWithPriorDefects(t *testing.
 	if verifyIns == nil {
 		t.Fatal("ProductCritiqueVerify never ran")
 	}
-	if polishUnitName == "" || verifyIns.Dispatch.ForkFrom != "" {
-		t.Fatalf("ProductCritiqueVerify Dispatch.ForkFrom=%q polishUnit=%q, want empty (fresh non-author context)",
-			verifyIns.Dispatch.ForkFrom, polishUnitName)
+	if fixUnitName == "" || verifyIns.Dispatch.ForkFrom != "" {
+		t.Fatalf("ProductCritiqueVerify Dispatch.ForkFrom=%q fixUnit=%q, want empty (fresh non-author context)",
+			verifyIns.Dispatch.ForkFrom, fixUnitName)
 	}
 	if verifyIns.Dispatch.Tier != wf.TierStandard {
-		t.Errorf("ProductCritiqueVerify Dispatch.Tier = %q, want %q (matching ProductPolish for same-effort Call-1 KV-cache hit)", verifyIns.Dispatch.Tier, wf.TierStandard)
+		t.Errorf("ProductCritiqueVerify Dispatch.Tier = %q, want %q", verifyIns.Dispatch.Tier, wf.TierStandard)
 	}
 	if verifyIns.Tools != nil && verifyIns.Tools.NoMCP {
 		t.Errorf("ProductCritiqueVerify unexpectedly set NoMCP=true")
 	}
 	if !strings.Contains(verifyIns.Inputs["PRIOR_DEFECTS"], "bad help flag") ||
-		!strings.Contains(verifyIns.Inputs["PRIOR_POLISH_SUMMARY"], "Added --help handler") ||
+		!strings.Contains(verifyIns.Inputs["PRIOR_FIX_SUMMARY"], "Added --help handler") ||
 		!strings.Contains(verifyIns.Inputs["PRIOR_SUMMARY"], "Round 1 UX issue") {
 		t.Errorf("ProductCritiqueVerify missing prior context: inputs=%v", verifyIns.Inputs)
 	}

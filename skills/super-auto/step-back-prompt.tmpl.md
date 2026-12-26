@@ -38,8 +38,11 @@ fixes cannot resolve. Your role is read-only.
    the changes between `<base>` ({{BASE_SHA}}) and `<head>` ({{HEAD_SHA}}) to identify shared
    root or cross-cutting causes rather than restating individual symptoms.
 2. Decide whether the findings are:
-   - **Local / fixable in code**: provide concrete, targeted guidance so the next fix pass
-     addresses the root cause in one coherent change instead of oscillating. When
+   - **Local / fixable in code**: provide concrete, invariant-focused guidance so the next fix
+     pass addresses the root cause in one coherent change instead of oscillating. State
+     **root-cause invariants, file/module ownership boundaries, and cross-task coordination
+     seams** rather than line-level pseudocode or full patches — each fix worker reads the code
+     directly and owns exact edits within its connected file component. When
      `FIX_TASKS_PLAN` is present above, you may also populate optional `fixEfforts` for
      downward right-sizing only: omit `effort` (default `"medium"`) for standard or complex
      fix tasks, or set `"low"` on mechanical scaffolding, wiring, or simple-fix tasks

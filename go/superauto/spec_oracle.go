@@ -161,23 +161,30 @@ type specOracleEvalReq struct {
 }
 
 type specOracleEvalOut struct {
-	Ran               bool               `json:"ran"`
-	EvalUnavailable   bool               `json:"evalUnavailable,omitempty"`
-	UnavailableReason string             `json:"unavailableReason,omitempty"`
-	EvaluatedSHA      string             `json:"evaluatedSha,omitempty"`
-	IntegrityOK       bool               `json:"integrityOk"`
-	TamperedFiles     []string           `json:"tamperedFiles,omitempty"`
-	VisiblePassed     int                `json:"visiblePassed"`
-	VisibleFailed     int                `json:"visibleFailed"`
-	HeldOutPassed     int                `json:"heldOutPassed"`
-	HeldOutFailed     int                `json:"heldOutFailed"`
-	Results           []OracleCaseResult `json:"results,omitempty"`
-	FailingCaseIDs    []string           `json:"failingCaseIds,omitempty"`
-	FailingCasesJSON  string             `json:"failingCasesJson,omitempty"`
-	EvalJSON          string             `json:"evalJson"`
+	Ran                 bool               `json:"ran"`
+	EvalUnavailable     bool               `json:"evalUnavailable,omitempty"`
+	UnavailableReason   string             `json:"unavailableReason,omitempty"`
+	EvaluatedSHA        string             `json:"evaluatedSha,omitempty"`
+	IntegrityOK         bool               `json:"integrityOk"`
+	TamperedFiles       []string           `json:"tamperedFiles,omitempty"`
+	VisiblePassed       int                `json:"visiblePassed"`
+	VisibleFailed       int                `json:"visibleFailed"`
+	HeldOutPassed       int                `json:"heldOutPassed"`
+	HeldOutFailed       int                `json:"heldOutFailed"`
+	Results             []OracleCaseResult `json:"results,omitempty"`
+	FailingCaseIDs      []string           `json:"failingCaseIds,omitempty"`
+	FailingCasesJSON    string             `json:"failingCasesJson,omitempty"`
+	EvalJSON            string             `json:"evalJson"`
+	Slug                string             `json:"slug,omitempty"`
+	Goal                string             `json:"goal"`
+	NFR                 string             `json:"nfr,omitempty"`
+	IntegrationWorktree string             `json:"integrationWorktree,omitempty" pattern:"^[^-\\x00\\n][^\\x00\\n]*$"`
+	FullSpecPath        string             `json:"fullSpecPath,omitempty"`
+	ResearchDossierPath string             `json:"researchDossierPath,omitempty"`
 }
 
 type specOracleAdjudicateRecordOut struct {
+	Slug              string          `json:"slug,omitempty"`
 	AdjudicationJSON  string          `json:"adjudicationJson"`
 	CodeWrongCount    int             `json:"codeWrongCount"`
 	WaivedCaseIDs     []string        `json:"waivedCaseIds,omitempty"`
@@ -186,25 +193,6 @@ type specOracleAdjudicateRecordOut struct {
 }
 
 var leadingReqIDRE = regexp.MustCompile(`^(?i)r([1-9][0-9]*)\s*[:.-]\s*(.+)$`)
-
-func formatOracleRequirementChecklist(items []string) string {
-	cleaned := cleanRequirementChecklist(items)
-	if len(cleaned) == 0 {
-		return ""
-	}
-	var b strings.Builder
-	for i, item := range cleaned {
-		if i > 0 {
-			b.WriteByte('\n')
-		}
-		text := item
-		if m := leadingReqIDRE.FindStringSubmatch(item); m != nil && m[1] == fmt.Sprintf("%d", i+1) {
-			text = strings.TrimSpace(m[2])
-		}
-		fmt.Fprintf(&b, "R%d: %s", i+1, text)
-	}
-	return b.String()
-}
 
 func observeSpecOraclePorcelain() wf.Observation[shell.Result] {
 	return shell.Observe(
@@ -691,7 +679,7 @@ func lockSpecOracleReadOnlyEffect() wf.Effect {
 // ZERO '{' or '}' characters so wf's placeholder binder and LintExec never
 // treat script text as workflow placeholders.
 const specOracleEvalPy = `import hashlib, json, os, shutil, signal, subprocess, sys, tempfile, time
-
+` + pyLinkNodeModulesHelper + `
 def emit(d):
     sys.stdout.write(json.dumps(d))
     sys.exit(0)
@@ -989,6 +977,7 @@ try:
             integrityOk=True,
             unavailableReason="spec oracle disposable worktree setup failed",
         ))
+    link_node_modules(wt, replay_wt)
 
     for c in cases:
         cid = str(c.get("id") or "")

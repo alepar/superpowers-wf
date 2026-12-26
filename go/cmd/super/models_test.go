@@ -47,7 +47,7 @@ func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
 		"@<label>.harness=<harness>",
 		"tiers supercode uses, and the steps each runs:",
 		"  light    TestDiffAudit\n",
-		"  standard DesignTrim, ProductCritiqueVerify, ProductPolish, RebaseFix, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastJudgeFileExplore, RoastSeatJudge, SpecExplore, SpecOracle, TaskWorker, VerifyRecover\n",
+		"  standard DesignTrim, ProductCritiqueVerify, RebaseFix, RoastDedupe, RoastIdentityJudge, RoastJudgeExplore, RoastJudgeFileExplore, RoastSeatJudge, SpecExplore, SpecOracle, TaskWorker, VerifyRecover\n",
 		"  strong   DeclineJudgeRun, Design, DesignRefine, DesignStepBack, ProductCritique, RoastExplore, RoastScoutRun, RoastScoutRunOther, SpecOracleAdjudicate, StepBack, TaskRecover\n",
 		"labels supercode uses, and the agent states each covers:",
 		"@verify",
@@ -108,7 +108,7 @@ func TestModelsVerbListsTiersLabelsAndDiscovery(t *testing.T) {
 		}
 		for _, majorLabel := range []string{
 			"design", "research", "roast-design",
-			"code", "oracle", "critique", "polish", "roast-code", "verify",
+			"code", "oracle", "critique", "roast-code", "verify",
 		} {
 			if len(labelsByName[majorLabel]) == 0 {
 				t.Errorf("superauto missing major phase label @%s in %v", majorLabel, parsed.Labels)

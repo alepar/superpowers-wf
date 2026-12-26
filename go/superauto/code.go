@@ -278,6 +278,7 @@ func taskWorkerChild(opts ...taskWorkerOption) wf.Child[TaskWorkerInput, TaskWor
 	prepare.Retry(wf.Attempts(1, prepare.To(failed, "task prepare failed")))
 	prepare.Then(prepare.To(worker, "cut task worktree").With(
 		git.WorktreeAdd(wf.KeyOf("task-wt", "{slug}", "{taskId}"), "{worktree}", "{branch}", "{baseSha}"),
+		linkWorktreeNodeModulesEffect(wf.KeyWith("task-wt-node-modules", wf.Template("{slug}"), wf.Template("{taskId}")), "{worktree}"),
 	))
 
 	exampleSHA := "0123456789abcdef0123456789abcdef01234567"
@@ -970,12 +971,9 @@ func buildInitialTaskGraph(plan DesignPlan, slug, integrationTree, integrationBr
 
 type fixGroup struct {
 	TaskID   string
-	After    string
 	Findings []ReportFinding
 	Paths    []string
 }
-
-const maxFixGroupSize = 5
 
 func normalizeFixPath(p string) string {
 	cleaned := path.Clean(strings.TrimPrefix(strings.TrimSpace(p), "./"))
@@ -987,10 +985,9 @@ func normalizeFixPath(p string) string {
 
 // assignFixGroups clusters confirmed Blocking and Should-fix findings that
 // share any overlapping repo-relative file path (connected components on
-// normalized paths, capped at maxFixGroupSize findings per bundle) into
-// file-disjoint fix tasks, assigning deterministic fix-r{round}-{i} task IDs.
-// It returns both the ordered groups and a map from original findings slice
-// index to assigned task ID.
+// normalized paths) into cohesive file-disjoint parallel fix tasks, assigning
+// deterministic fix-r{round}-{i} task IDs. It returns both the ordered groups
+// and a map from original findings slice index to assigned task ID.
 func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]string) {
 	type eligible struct {
 		origIdx int
@@ -1071,29 +1068,24 @@ func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]s
 		findings []ReportFinding
 		indices  []int
 		paths    map[string]bool
-		afterIdx int
 	}
-	var groups []group
+	groups := make([]group, 0, len(compOrder))
 	for _, r := range compOrder {
 		members := compMembers[r]
-		prevIdx := -1
-		for start := 0; start < len(members); start += maxFixGroupSize {
-			end := start + maxFixGroupSize
-			if end > len(members) {
-				end = len(members)
-			}
-			g := group{paths: make(map[string]bool), afterIdx: prevIdx}
-			for _, mIdx := range members[start:end] {
-				it := items[mIdx]
-				g.findings = append(g.findings, it.finding)
-				g.indices = append(g.indices, it.origIdx)
-				for _, p := range it.paths {
-					g.paths[p] = true
-				}
-			}
-			prevIdx = len(groups)
-			groups = append(groups, g)
+		g := group{
+			findings: make([]ReportFinding, 0, len(members)),
+			indices:  make([]int, 0, len(members)),
+			paths:    make(map[string]bool),
 		}
+		for _, mIdx := range members {
+			it := items[mIdx]
+			g.findings = append(g.findings, it.finding)
+			g.indices = append(g.indices, it.origIdx)
+			for _, p := range it.paths {
+				g.paths[p] = true
+			}
+		}
+		groups = append(groups, g)
 	}
 
 	// Deterministically fold overflow groups beyond MaxJudgeCap so FixTasks never exceeds MaxNodes/2.
@@ -1113,10 +1105,6 @@ func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]s
 	taskByIndex := make(map[int]string, len(findings))
 	for i, g := range groups {
 		taskID := fmt.Sprintf("fix-r%d-%d", round, i+1)
-		var afterID string
-		if g.afterIdx >= 0 && g.afterIdx < i {
-			afterID = fmt.Sprintf("fix-r%d-%d", round, g.afterIdx+1)
-		}
 		var pathList []string
 		for p := range g.paths {
 			pathList = append(pathList, p)
@@ -1124,7 +1112,6 @@ func assignFixGroups(findings []ReportFinding, round int) ([]fixGroup, map[int]s
 		slices.Sort(pathList)
 		out = append(out, fixGroup{
 			TaskID:   taskID,
-			After:    afterID,
 			Findings: g.findings,
 			Paths:    pathList,
 		})
@@ -1158,11 +1145,8 @@ func formatFixTasksPlan(groups []fixGroup) string {
 }
 
 // groupFindingsIntoFixTasks clusters confirmed Blocking and Should-fix findings
-// with overlapping file paths into file-disjoint fix tasks (capped at
-// maxFixGroupSize findings per worker). Consecutive chunks split from the same
-// overlapping component are chained with After edges so onTaskNodeSettled
-// serializes them through each predecessor's land-task while disjoint
-// components fan out in parallel.
+// with overlapping file paths into cohesive file-disjoint parallel fix tasks
+// (one worker per connected file component).
 func groupFindingsIntoFixTasks(findings []ReportFinding, round int, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd string, efforts ...FixEffortHint) wf.GraphSpec {
 	return groupFindingsIntoFixTasksWithOracle(findings, round, stepBackGuidance, slug, specPath, integrationTree, integrationBranch, baseSHA, suiteCmd, buildCmd, "", "", efforts...)
 }
@@ -1176,7 +1160,6 @@ func groupFindingsIntoFixTasksWithOracle(findings []ReportFinding, round int, st
 		}
 	}
 	nodes := make([]wf.NodeSpec, 0, len(groups))
-	var edges []wf.EdgeSpec
 	for _, g := range groups {
 		var sum strings.Builder
 		var assignedIDs []string
@@ -1245,21 +1228,19 @@ func groupFindingsIntoFixTasksWithOracle(findings []ReportFinding, round int, st
 				AssignedFindingIDs:    assignedIDs,
 			},
 		})
-		if g.After != "" {
-			edges = append(edges, wf.EdgeSpec{After: g.After, Node: g.TaskID})
-		}
 	}
-	return wf.GraphSpec{Nodes: nodes, Edges: edges}
+	return wf.GraphSpec{Nodes: nodes}
 }
 
 type taskGraphSummary struct {
-	Conflicts     []ReportedConflict      `json:"conflicts,omitempty"`
-	Failed        []string                `json:"failed,omitempty"`
-	Dropped       []string                `json:"dropped,omitempty"`
-	Landed        int                     `json:"landed"`
-	LandedTaskIDs []string                `json:"landedTaskIds,omitempty"`
-	Declined      []DeclinedFindingRecord `json:"declined,omitempty"`
-	ReproReqJSON  string                  `json:"reproReqJson"`
+	Conflicts       []ReportedConflict      `json:"conflicts,omitempty"`
+	Failed          []string                `json:"failed,omitempty"`
+	Dropped         []string                `json:"dropped,omitempty"`
+	Landed          int                     `json:"landed"`
+	LandedTaskIDs   []string                `json:"landedTaskIds,omitempty"`
+	WorkerSummaries []string                `json:"workerSummaries,omitempty"`
+	Declined        []DeclinedFindingRecord `json:"declined,omitempty"`
+	ReproReqJSON    string                  `json:"reproReqJson"`
 }
 
 func summarizeTaskGraph(res wf.GraphResult) taskGraphSummary {
@@ -1272,6 +1253,9 @@ func summarizeTaskGraph(res wf.GraphResult) taskGraphSummary {
 		case "task-worker", "task-worker-forked":
 			out, err := wf.DecodeNodeResult[TaskWorkerResult](n)
 			if err == nil {
+				if sum := strings.TrimSpace(out.Summary); sum != "" {
+					s.WorkerSummaries = append(s.WorkerSummaries, fmt.Sprintf("- %s: %s", n.ID, oneLine(sum)))
+				}
 				if out.RequirementConflict != nil {
 					s.Conflicts = append(s.Conflicts, ReportedConflict{Source: n.ID, Conflict: *out.RequirementConflict})
 				}

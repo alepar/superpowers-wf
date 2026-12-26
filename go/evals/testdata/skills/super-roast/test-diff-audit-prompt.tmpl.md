@@ -1,6 +1,6 @@
 # Test and CI diff integrity audit prompt
 
-You are performing a fast, read-only pre-screen of test and CI/harness file changes before
+You are performing a fast, read-only audit of test and CI/harness file changes in parallel with
 full code review (`CodeRoast`). Inspect the pre-extracted unified diff below for signs of test
 weakening, skipped coverage, hardcoded wall-clock sleep hacks, or unauthorized test-harness
 edits, and return your structured result matching the Output Contract.
@@ -32,7 +32,7 @@ edits, and return your structured result matching the Output Contract.
 {{TEST_DIFF}}
 
 {{#if TRUNCATED}}
-*(Note: the unified test diff was truncated at the 48 KiB pre-screen cap; audit the visible hunks.)*
+*(Note: the unified test diff was truncated at the 48 KiB audit cap; audit the visible hunks.)*
 {{/if}}
 
 ## What done looks like
@@ -55,13 +55,14 @@ edits, and return your structured result matching the Output Contract.
    - `other`: any other concrete test-gaming pattern visible in the diff.
 3. Avoid false positives: newly added tests, intentional assertion updates directly required by
    `GOAL`, or clean test refactors that preserve assertion strength are legitimate — return
-   `clean: true` with `findings: []` when no suspicious weakening is present. Downstream
-   `CodeRoast` scouts and judges verify every flagged item against the full repository before
-   confirming a finding.
+   `clean: true` with `findings: []` when no suspicious weakening is present. Any reported
+   findings (`clean: false`) route directly into unified `FixTasks` alongside `CodeRoast`,
+   `SpecOracle`, and `ProductCritique` findings (include repo-relative `paths` when clear so
+   edits bundle cohesively).
 
 ## Boundaries
 
-- Read-only pre-screen: evaluate the pre-loaded `TEST_DIFF` directly and finish immediately
+- Read-only audit: evaluate the pre-loaded `TEST_DIFF` directly and finish immediately
   with the printed submission command under Submission.
 
 {{> scratch}}

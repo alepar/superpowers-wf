@@ -53,6 +53,66 @@ func TestLocateCheckout(t *testing.T) {
 	}
 }
 
+func TestResolveCheckoutPrefersExecutableAssets(t *testing.T) {
+	t.Parallel()
+	callerRoot := fakeCheckout(t, true, "1.0.0-caller")
+	callerFile := filepath.Join(callerRoot, "go", "superauto", "skills.go")
+
+	repo := t.TempDir()
+	binPath := filepath.Join(repo, ".superpowers", "bin", "super")
+	assetsDir := filepath.Join(repo, ".superpowers", "assets")
+	for _, d := range []string{
+		filepath.Dir(binPath),
+		filepath.Join(assetsDir, "skills", "super-code", "scripts"),
+		filepath.Join(assetsDir, "skills", "super-design"),
+		filepath.Join(assetsDir, ".claude-plugin"),
+	} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(binPath, []byte("exe"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(assetsDir, ".claude-plugin", "plugin.json"), []byte(`{"version":"2.3.4-installed"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. Executable with sibling ../assets/skills wins over callerFile.
+	bc, ok := resolveCheckout(binPath, callerFile)
+	if !ok || bc.Dir != assetsDir || bc.SkillsDir != filepath.Join(assetsDir, "skills") {
+		t.Fatalf("resolveCheckout(installed exe) = %+v, %v; want %s", bc, ok, assetsDir)
+	}
+	if v, err := checkoutVersion(bc.SkillsDir); err != nil || v != "2.3.4-installed" {
+		t.Fatalf("checkoutVersion(installed assets) = %q, %v; want 2.3.4-installed", v, err)
+	}
+
+	// 2. Symlinked executable resolves through EvalSymlinks to installed assets.
+	linkPath := filepath.Join(t.TempDir(), "super-link")
+	if err := os.Symlink(binPath, linkPath); err != nil {
+		t.Fatal(err)
+	}
+	if bcLink, okLink := resolveCheckout(linkPath, callerFile); !okLink || bcLink.Dir != assetsDir {
+		t.Fatalf("resolveCheckout(symlinked exe) = %+v, %v; want %s", bcLink, okLink, assetsDir)
+	}
+
+	// 3. Even after deleting callerRoot, installed exe continues resolving its own assets.
+	if err := os.RemoveAll(callerRoot); err != nil {
+		t.Fatal(err)
+	}
+	if bcGone, okGone := resolveCheckout(binPath, callerFile); !okGone || bcGone.Dir != assetsDir {
+		t.Fatalf("resolveCheckout after deleting build checkout = %+v, %v; want %s", bcGone, okGone, assetsDir)
+	}
+
+	// 4. Executable without sibling ../assets/skills falls back to callerFile.
+	freshCaller := fakeCheckout(t, true, "3.0.0-dev")
+	freshFile := filepath.Join(freshCaller, "go", "superauto", "skills.go")
+	cacheExe := filepath.Join(t.TempDir(), "go-build", "superauto.test")
+	if bcFallback, okFallback := resolveCheckout(cacheExe, freshFile); !okFallback || bcFallback.Dir != freshCaller {
+		t.Fatalf("resolveCheckout(cache exe) = %+v, %v; want fallback %s", bcFallback, okFallback, freshCaller)
+	}
+}
+
 func TestBuildCheckoutIsThisFork(t *testing.T) {
 	t.Parallel()
 	bc, ok := Build()

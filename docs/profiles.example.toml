@@ -58,9 +58,6 @@ model_map = [
   "@roast-code=gpt-6.2-sol",
   "@critique.harness=codex",
   "@critique=gpt-6.3-astra",
-  # Optional: uncomment to have Astra also perform ProductPolish (must stay BEFORE @code):
-  # "@polish.harness=codex",
-  # "@polish=gpt-6.3-astra",
   "@code.harness=agy",
   "@code=gemini-4-carbon-high",       # Interactive agy coordinator: "Gemini Carbon (High)"
 ]
@@ -78,8 +75,6 @@ role_no_mcp = ["code", "roast-code"]
 # Attach Chrome Remote Debugging MCP strictly to @critique (ProductCritique & ProductCritiqueVerify):
 role_mcp_config = { critique = "/abs/path/to/chrome-devtools-mcp.json" }
 role_min_mcp_tools = { critique = { chrome-devtools = 1 } }
-# Optional: if @polish also needs live browser verification, add polish to role_mcp_config:
-# role_mcp_config = { critique = "/abs/path/to/chrome-devtools-mcp.json", polish = "/abs/path/to/chrome-devtools-mcp.json" }
 
 
 [profiles.multi-frontier-standard]

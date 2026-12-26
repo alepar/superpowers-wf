@@ -27,6 +27,12 @@ var uncappedExempt = map[string]bool{
 	"graphProposal $.baseline.prints.*":                      true,
 	"graphProposal $.baseline.protected.*":                   true,
 	"graphProposal $.baseline.tasks.*[]":                     true,
+	// StepBack and DesignStepBack synthesize cross-cutting architectural invariants across
+	// multi-finding batches; arbitrary maxLength caps cause hard schema truncation retries (spw-mu4s.8).
+	"stepBackAdvice $.diagnosis":       true,
+	"stepBackAdvice $.guidance":        true,
+	"designStepBackAdvice $.diagnosis": true,
+	"designStepBackAdvice $.guidance":  true,
 }
 
 // TestAgentStringsAreCapped: model output is untrusted input, and prose
@@ -130,4 +136,35 @@ func isStringType(t any) bool {
 		}
 	}
 	return false
+}
+
+func TestStepBackAndDesignStepBackSchemasHaveNoMaxLengthOnDiagnosisOrGuidance(t *testing.T) {
+	t.Parallel()
+	view := wf.Inspect(Definition())
+	for _, stateName := range []string{"StepBack", "DesignStepBack"} {
+		var found bool
+		for _, s := range view.States {
+			if s.Name != stateName {
+				continue
+			}
+			found = true
+			var schema map[string]any
+			if err := json.Unmarshal(s.OutputSchema(), &schema); err != nil {
+				t.Fatalf("%s schema: %v", stateName, err)
+			}
+			props, _ := schema["properties"].(map[string]any)
+			for _, field := range []string{"diagnosis", "guidance"} {
+				fp, ok := props[field].(map[string]any)
+				if !ok {
+					t.Fatalf("%s missing property %s", stateName, field)
+				}
+				if maxLen, hasCap := fp["maxLength"]; hasCap {
+					t.Errorf("%s.%s still has maxLength=%v, want uncapped", stateName, field, maxLen)
+				}
+			}
+		}
+		if !found {
+			t.Fatalf("state %s not found in Definition()", stateName)
+		}
+	}
 }

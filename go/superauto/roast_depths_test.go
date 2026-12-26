@@ -449,7 +449,7 @@ func TestQuickModeSkipJudgingEndToEnd(t *testing.T) {
 								Evidence: "No token specified in v1.",
 								Kind:     "ISSUE",
 							}}
-						case strings.HasPrefix(in.Child, "RoastCode") && !codeScoutFired:
+						case strings.Contains(in.Child, "RoastCode") && !codeScoutFired:
 							codeScoutFired = true
 							ap := form.MustParse[form.RepoPath]("app.txt")
 							findings = []RoastScoutFinding{{
@@ -483,7 +483,7 @@ func TestQuickModeSkipJudgingEndToEnd(t *testing.T) {
 						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: raw}); err != nil {
 							t.Fatalf("submit RoastDedupe: %v", err)
 						}
-					case in.State == "TestDiffAudit":
+					case key == "TestDiffAudit":
 						raw, _ := json.Marshal(TestDiffAuditOutput{Clean: true, Summary: "clean", Findings: []TestAuditFinding{}})
 						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: raw}); err != nil {
 							t.Fatalf("submit TestDiffAudit: %v", err)
@@ -1385,18 +1385,18 @@ func TestCodeRoastStandardAndDeepStepBackTwoRoundCapEndToEnd(t *testing.T) {
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
 					case in.State == "DesignTrim":
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)})
-					case in.State == "TestDiffAudit":
+					case key == "TestDiffAudit":
 						raw, _ := json.Marshal(TestDiffAuditOutput{Clean: true, Summary: "clean", Findings: []TestAuditFinding{}})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
 					case key == "RoastExplore":
-						if strings.HasPrefix(in.Child, "RoastCode") {
+						if strings.Contains(in.Child, "RoastCode") {
 							roastCodeExploreCount++
 						}
 						raw, _ := json.Marshal(RoastExploreOut{Loaded: true, FilesRead: []string{"app.txt"}})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
 					case key == "RoastScoutRun":
 						findings := []RoastScoutFinding{}
-						if strings.HasPrefix(in.Child, "RoastCode") && !scoutFiredForRound[roastCodeExploreCount] {
+						if strings.Contains(in.Child, "RoastCode") && !scoutFiredForRound[roastCodeExploreCount] {
 							scoutFiredForRound[roastCodeExploreCount] = true
 							ap := form.MustParse[form.RepoPath]("app.txt")
 							findings = []RoastScoutFinding{{
@@ -1692,16 +1692,19 @@ func TestCritiqueVsPolishLabelSplitAndModelRouting(t *testing.T) {
 		for _, row := range models.Labels {
 			byLabel[row.Label] = row.States
 		}
-		if !slices.Equal(byLabel["critique"], []string{"ProductCritique", "ProductCritiqueVerify"}) {
-			t.Errorf("%s @critique = %v, want [ProductCritique ProductCritiqueVerify]", entry.Name(), byLabel["critique"])
+		wantCritique := []string{"PostTaskEval/product-critique/ProductCritique", "ProductCritiqueVerify"}
+		if !slices.Equal(byLabel["critique"], wantCritique) {
+			t.Errorf("%s @critique = %v, want %v", entry.Name(), byLabel["critique"], wantCritique)
 		}
-		if !slices.Equal(byLabel["polish"], []string{"ProductPolish"}) {
-			t.Errorf("%s @polish = %v, want [ProductPolish]", entry.Name(), byLabel["polish"])
+		if _, hasPolish := byLabel["polish"]; hasPolish {
+			t.Errorf("%s @polish = %v, expected retired @polish label to be absent", entry.Name(), byLabel["polish"])
 		}
-		if !slices.Contains(byLabel["code"], "ProductPolish") {
-			t.Errorf("%s @code = %v, expected to include ProductPolish", entry.Name(), byLabel["code"])
+		for _, wantCode := range []string{"TaskGraph/task-worker/TaskWorker", "FixTasks/task-worker/TaskWorker"} {
+			if !slices.Contains(byLabel["code"], wantCode) {
+				t.Errorf("%s @code = %v, expected to include %s", entry.Name(), byLabel["code"], wantCode)
+			}
 		}
-		for _, excluded := range []string{"ProductCritique", "ProductCritiqueVerify"} {
+		for _, excluded := range []string{"PostTaskEval/product-critique/ProductCritique", "ProductCritique", "ProductCritiqueVerify", "ProductPolish"} {
 			if slices.Contains(byLabel["code"], excluded) {
 				t.Errorf("%s @code = %v, must NOT include %s", entry.Name(), byLabel["code"], excluded)
 			}
@@ -1769,10 +1772,16 @@ func TestCritiqueVsPolishLabelSplitAndModelRouting(t *testing.T) {
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)})
 					case key == "TaskWorker":
 						tw := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
-						head := commitInWorktree(t, tw, "app.sh", "#!/bin/sh\necho v1\n", "v1")
-						raw, _ := json.Marshal(TaskWorkerOutput{Head: head, TestsPassed: true, Summary: "v1"})
+						script := "#!/bin/sh\necho v1\n"
+						msg := "v1"
+						if strings.HasPrefix(strings.TrimSpace(in.Inputs["TASK_ID"]), "fix-") {
+							script = "#!/bin/sh\necho v2\n"
+							msg = "v2"
+						}
+						head := commitInWorktree(t, tw, "app.sh", script, msg)
+						raw, _ := json.Marshal(TaskWorkerOutput{Head: head, TestsPassed: true, Summary: msg})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
-					case in.State == "ProductCritique":
+					case key == "ProductCritique":
 						ap := form.MustParse[form.RepoPath]("app.sh")
 						raw, _ := json.Marshal(ProductCritiqueOutput{
 							Verdict: "revise",
@@ -1780,13 +1789,11 @@ func TestCritiqueVsPolishLabelSplitAndModelRouting(t *testing.T) {
 							Defects: []ProductDefect{{Severity: SeverityBlocking, Area: "cli", Observed: "v1", Expected: "v2", FixGuidance: "echo v2", Paths: []form.Of[form.RepoPath]{ap}}},
 						})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
-					case in.State == "ProductPolish":
-						pw := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
-						head := commitInWorktree(t, pw, "app.sh", "#!/bin/sh\necho v2\n", "v2")
-						raw, _ := json.Marshal(ProductPolishOutput{Head: head, TestsPassed: true, Summary: "v2"})
-						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
 					case in.State == "ProductCritiqueVerify":
-						raw, _ := json.Marshal(ProductCritiqueOutput{Verdict: "pass", Summary: "v2 verified", Defects: []ProductDefect{}})
+						raw, _ := json.Marshal(ProductCritiqueOutput{Verdict: "pass", Summary: "v2 verified end-to-end against GOAL", Defects: []ProductDefect{}})
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+					case key == "TestDiffAudit":
+						raw, _ := json.Marshal(TestDiffAuditOutput{Clean: true, Summary: "no test diff issues"})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
 					default:
 						t.Fatalf("unexpected state %s", in.State)
@@ -1797,31 +1804,16 @@ func TestCritiqueVsPolishLabelSplitAndModelRouting(t *testing.T) {
 		return gotModels
 	}
 
-	// Default @code routes ProductPolish with code workers, while @critique stays isolated on Astra.
+	// @critique stays isolated on Astra inside PostTaskEval and at tip ProductCritiqueVerify, while @code drives TaskWorker and FixTasks.
 	defaultModels := driveCritiquePolishModels(t, "@design=neon-design,@critique=astra-critique,@code=carbon-code")
 	for state, want := range map[string]string{
 		"Design":                "neon-design",
 		"TaskWorker":            "carbon-code",
 		"ProductCritique":       "astra-critique",
-		"ProductPolish":         "carbon-code",
 		"ProductCritiqueVerify": "astra-critique",
 	} {
 		if defaultModels[state] != want {
 			t.Errorf("default routing %s model = %q, want %q (all=%v)", state, defaultModels[state], want, defaultModels)
-		}
-	}
-
-	// Placing @polish BEFORE @code routes ProductPolish independently while TaskWorker stays on @code.
-	splitModels := driveCritiquePolishModels(t, "@design=neon-design,@critique=astra-critique,@polish=astra-polish,@code=carbon-code")
-	for state, want := range map[string]string{
-		"Design":                "neon-design",
-		"TaskWorker":            "carbon-code",
-		"ProductCritique":       "astra-critique",
-		"ProductPolish":         "astra-polish",
-		"ProductCritiqueVerify": "astra-critique",
-	} {
-		if splitModels[state] != want {
-			t.Errorf("split @polish-before-@code routing %s model = %q, want %q (all=%v)", state, splitModels[state], want, splitModels)
 		}
 	}
 }

@@ -5,8 +5,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -92,11 +94,68 @@ func uninstall(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// uninstallFrom removes the Codex project rule install wrote and the
-// installed binary from repo, and returns what it removed, relative to repo.
-// A rules file install did not write is kept.
+type uninstallAssetsPlan struct {
+	present    bool
+	assetsPath string
+	removes    []string
+}
+
+func planUninstallAssets(repo string) (uninstallAssetsPlan, error) {
+	if err := confined(repo, installAssetsDir); err != nil {
+		return uninstallAssetsPlan{}, err
+	}
+	assetsPath := filepath.Join(repo, installAssetsDir)
+	st, err := os.Lstat(assetsPath)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		return uninstallAssetsPlan{}, nil
+	case err != nil:
+		return uninstallAssetsPlan{}, err
+	case !st.IsDir():
+		return uninstallAssetsPlan{}, fmt.Errorf("%s: was not written by install; uninstall changed nothing", installAssetsDir)
+	}
+	old, haveManifest, err := readAssetsManifest(repo, installAssetsDir)
+	if err != nil {
+		return uninstallAssetsPlan{}, err
+	}
+	if !haveManifest {
+		return uninstallAssetsPlan{}, fmt.Errorf("%s: was not written by install; uninstall changed nothing", installAssetsDir)
+	}
+	var removes []string
+	for _, rel := range slices.Sorted(maps.Keys(old.Files)) {
+		if err := confined(repo, installAssetsDir+"/"+rel); err != nil {
+			return uninstallAssetsPlan{}, err
+		}
+		e := old.Files[rel]
+		p := filepath.Join(assetsPath, filepath.FromSlash(rel))
+		info, err := os.Lstat(p)
+		switch {
+		case errors.Is(err, os.ErrNotExist):
+		case err != nil:
+			return uninstallAssetsPlan{}, err
+		case info.Mode().IsRegular():
+			have, err := os.ReadFile(p)
+			if err != nil {
+				return uninstallAssetsPlan{}, err
+			}
+			if e == (manifestEntry{SHA256: digest(have), Exec: isExec(info.Mode())}) {
+				removes = append(removes, rel)
+			}
+		}
+	}
+	return uninstallAssetsPlan{
+		present:    true,
+		assetsPath: assetsPath,
+		removes:    removes,
+	}, nil
+}
+
+// uninstallFrom removes the Codex project rule install wrote, the installed
+// binary, and the managed runtime assets from repo, and returns what it
+// removed, relative to repo. Any unowned rules file or assets directory is
+// refused before changing anything, and user-added or locally modified files
+// inside a previously installed assets tree are preserved.
 func uninstallFrom(repo string) ([]string, error) {
-	var removed []string
 	if err := confined(repo, codexRuleRel); err != nil {
 		return nil, err
 	}
@@ -108,10 +167,19 @@ func uninstallFrom(repo string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	if have != "" && !ownedCodexRule(have, rule) {
+		return nil, fmt.Errorf("%s: was not written by install; uninstall changed nothing", codexRuleRel)
+	}
+	if err := confined(repo, installBinPath); err != nil {
+		return nil, err
+	}
+	assetsPlan, err := planUninstallAssets(repo)
+	if err != nil {
+		return nil, err
+	}
+
+	var removed []string
 	if have != "" {
-		if !ownedCodexRule(have, rule) {
-			return nil, fmt.Errorf("%s: was not written by install; uninstall changed nothing", codexRuleRel)
-		}
 		if err := os.Remove(file); err != nil {
 			return nil, err
 		}
@@ -122,14 +190,24 @@ func uninstallFrom(repo string) ([]string, error) {
 			}
 		}
 	}
-	if err := confined(repo, installBinPath); err != nil {
-		return removed, err
-	}
 	switch err := os.Remove(filepath.Join(repo, installBinPath)); {
 	case err == nil:
 		removed = append(removed, installBinPath)
 	case !errors.Is(err, os.ErrNotExist):
 		return removed, err
+	}
+	if assetsPlan.present {
+		for _, rel := range assetsPlan.removes {
+			if err := os.Remove(filepath.Join(assetsPlan.assetsPath, filepath.FromSlash(rel))); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return removed, err
+			}
+			pruneEmptyAssetDirs(assetsPlan.assetsPath, rel)
+		}
+		if err := os.Remove(filepath.Join(assetsPlan.assetsPath, installAssetsManifestName)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return removed, err
+		}
+		_ = os.Remove(assetsPlan.assetsPath)
+		removed = append(removed, installAssetsDir+"/")
 	}
 	return removed, nil
 }

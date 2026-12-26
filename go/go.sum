@@ -1,7 +1,7 @@
 github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
 github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
-github.com/alepar/super-workflow/docs/proposals/go-api v0.36.0 h1:7Y3izxNlC4yX/jngZwVXL0IGpTBFGfw+ZmL6X88GzmU=
-github.com/alepar/super-workflow/docs/proposals/go-api v0.36.0/go.mod h1:+dEL5Y8ZLA9oSXArJo0PVj3rNy9I7GNWvlmHFKPtGW4=
+github.com/alepar/super-workflow/docs/proposals/go-api v0.38.0 h1:5tjQ/wg2JJszznOgKsi4eS5xc196dqRSnZhL9VQ7YIQ=
+github.com/alepar/super-workflow/docs/proposals/go-api v0.38.0/go.mod h1:+dEL5Y8ZLA9oSXArJo0PVj3rNy9I7GNWvlmHFKPtGW4=
 github.com/dustin/go-humanize v1.0.1 h1:GzkhY7T5VNhEkwH0PVJgjz+fX1rhBrR7pRT3mDkpeCY=
 github.com/dustin/go-humanize v1.0.1/go.mod h1:Mu1zIs6XwVuF/gI1OepvI0qD18qycQx+mFykh5fBlto=
 github.com/google/pprof v0.0.0-20250317173921-a4b03ec1a45e h1:ijClszYn+mADRFY17kjQEVQ1XRhq2/JR1M3sGqeJoxs=

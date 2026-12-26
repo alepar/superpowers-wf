@@ -3,6 +3,7 @@ package superauto
 import (
 	"fmt"
 	"path"
+	"regexp"
 	"strings"
 
 	"github.com/alepar/super-workflow/docs/proposals/go-api/form"
@@ -17,7 +18,26 @@ const (
 	maxRequirementChecklistItems = 40
 )
 
-func cleanRequirementChecklist(items []string) []string {
+var reqIDRE = regexp.MustCompile(`^R[1-9][0-9]*$`)
+
+func cleanRequirementChecklist(items []RequirementItem) []RequirementItem {
+	var out []RequirementItem
+	seen := make(map[string]bool, len(items))
+	for _, item := range items {
+		id := strings.ToUpper(strings.TrimSpace(item.ID))
+		text := oneLine(item.Text)
+		if id == "" || text == "" {
+			continue
+		}
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, RequirementItem{ID: id, Text: text})
+		}
+	}
+	return out
+}
+
+func cleanStringList(items []string) []string {
 	var out []string
 	seen := make(map[string]bool, len(items))
 	for _, raw := range items {
@@ -34,28 +54,43 @@ func cleanRequirementChecklist(items []string) []string {
 	return out
 }
 
-// diffRequirementChecklist returns items from prior whose case-insensitive,
-// whitespace-normalized text is absent from next.
-func diffRequirementChecklist(prior, next []string) []string {
+func formatRequirementChecklist(items []RequirementItem) string {
+	cleaned := cleanRequirementChecklist(items)
+	if len(cleaned) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	for i, item := range cleaned {
+		if i > 0 {
+			b.WriteByte('\n')
+		}
+		fmt.Fprintf(&b, "%s: %s", item.ID, item.Text)
+	}
+	return b.String()
+}
+
+// diffRequirementChecklist returns items from prior whose ID is absent from next.
+// Clarifying or rewording Text while preserving ID is not a dropped requirement.
+func diffRequirementChecklist(prior, next []RequirementItem) []RequirementItem {
 	if len(prior) == 0 {
 		return nil
 	}
 	present := make(map[string]bool, len(next))
 	for _, item := range next {
-		if s := strings.ToLower(oneLine(item)); s != "" {
-			present[s] = true
+		if id := strings.ToUpper(strings.TrimSpace(item.ID)); id != "" {
+			present[id] = true
 		}
 	}
-	var dropped []string
+	var dropped []RequirementItem
 	seen := make(map[string]bool, len(prior))
 	for _, item := range prior {
-		cleaned := oneLine(item)
-		key := strings.ToLower(cleaned)
-		if key == "" || present[key] || seen[key] {
+		id := strings.ToUpper(strings.TrimSpace(item.ID))
+		text := oneLine(item.Text)
+		if id == "" || present[id] || seen[id] {
 			continue
 		}
-		seen[key] = true
-		dropped = append(dropped, cleaned)
+		seen[id] = true
+		dropped = append(dropped, RequirementItem{ID: id, Text: text})
 	}
 	return dropped
 }
@@ -213,8 +248,12 @@ func designTrimCheck[S any](prepState *wf.Compute[S, designTrimPrepOut]) wf.Chec
 				}
 			}
 			if !hasDisagreementNote {
-				return fmt.Errorf("plan.requirementChecklist dropped %d prior requirement(s) (%s) without noting why in disagreements; preserve prior requirements or record an explicit note in disagreements",
-					len(dropped), strings.Join(dropped, "; "))
+				labels := make([]string, len(dropped))
+				for i, d := range dropped {
+					labels[i] = d.ID + ": " + d.Text
+				}
+				return fmt.Errorf("plan.requirementChecklist dropped %d prior requirement(s) (%s) without noting why in disagreements; preserve prior requirement IDs or record an explicit note in disagreements",
+					len(dropped), strings.Join(labels, "; "))
 			}
 		}
 		requiresRemoval := designTrimRequiresStagedSpec(r, prior)
@@ -261,9 +300,18 @@ func checkDesignPlan(p DesignPlan) error {
 	if len(p.RequirementChecklist) > maxRequirementChecklistItems {
 		return fmt.Errorf("requirementChecklist has %d items, max is %d", len(p.RequirementChecklist), maxRequirementChecklistItems)
 	}
+	seenReqID := make(map[string]bool, len(p.RequirementChecklist))
 	for i, req := range p.RequirementChecklist {
-		if strings.TrimSpace(req) == "" {
-			return fmt.Errorf("requirementChecklist[%d] cannot be blank", i)
+		id := strings.TrimSpace(req.ID)
+		if !reqIDRE.MatchString(id) {
+			return fmt.Errorf("requirementChecklist[%d]: id %q must match R1, R2, ...", i, req.ID)
+		}
+		if seenReqID[id] {
+			return fmt.Errorf("requirementChecklist[%d]: duplicate requirement id %q", i, id)
+		}
+		seenReqID[id] = true
+		if strings.TrimSpace(req.Text) == "" {
+			return fmt.Errorf("requirementChecklist[%d] (%s): text cannot be blank", i, id)
 		}
 	}
 	if len(p.Tasks) == 0 {
@@ -401,8 +449,8 @@ type designFeedbackOut struct {
 }
 
 type designStepBackAdvice struct {
-	Diagnosis           string               `json:"diagnosis" maxlen:"4000" description:"Root architectural, scope, or structural cause behind the design roast findings."`
-	Guidance            string               `json:"guidance" maxlen:"4000" description:"Concrete structural guidance for revising the spec and task DAG without oscillating or over-engineering."`
+	Diagnosis           string               `json:"diagnosis" description:"Root architectural, scope, or structural cause behind the design roast findings."`
+	Guidance            string               `json:"guidance" description:"Concrete structural guidance for revising the spec and task DAG without oscillating or over-engineering."`
 	RequirementConflict *RequirementConflict `json:"requirementConflict,omitempty" description:"Set only when the findings stem from an irreducible requirement contradiction."`
 }
 
@@ -492,7 +540,7 @@ func renderDesignGateBrief(p DesignPlan, worktree string, visit int, disagreemen
 	if reqs := cleanRequirementChecklist(p.RequirementChecklist); len(reqs) > 0 {
 		b.WriteString("\n## Requirements\n\n")
 		for _, req := range reqs {
-			fmt.Fprintf(&b, "- %s\n", req)
+			fmt.Fprintf(&b, "- %s: %s\n", req.ID, req.Text)
 		}
 	}
 	b.WriteString("\n## Tasks\n\n")

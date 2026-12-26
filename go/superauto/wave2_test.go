@@ -374,9 +374,12 @@ func TestWave2SpecOracleVisibleHeldOutAdjudicationAndTamper(t *testing.T) {
 						specRel := "docs/superpowers/specs/" + slug + "/design.md"
 						_ = commitInWorktree(t, intWT, specRel, "# Greeting Spec\ngreeting.txt=HELLO, farewell.txt=BYE\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
-							"specPath":             specRel,
-							"summary":              "Write greeting and farewell files",
-							"requirementChecklist": []string{"greeting.txt contains HELLO", "farewell.txt contains BYE"},
+							"specPath": specRel,
+							"summary":  "Write greeting and farewell files",
+							"requirementChecklist": []map[string]string{
+								{"id": "R1", "text": "greeting.txt contains HELLO"},
+								{"id": "R2", "text": "farewell.txt contains BYE"},
+							},
 							"tasks": []map[string]any{
 								{"id": "T1", "title": "Write files", "goal": "Write greeting.txt and farewell.txt", "paths": []string{"greeting.txt", "farewell.txt"}},
 							},
@@ -435,7 +438,7 @@ func TestWave2SpecOracleVisibleHeldOutAdjudicationAndTamper(t *testing.T) {
 						if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: raw}); err != nil {
 							t.Fatalf("submit TaskWorker: %v", err)
 						}
-					case in.State == "SpecOracleAdjudicate":
+					case strings.HasSuffix(in.State, "SpecOracleAdjudicate"):
 						sawAdjudicate = true
 						fp := form.MustParse[form.RepoPath]("farewell.txt")
 						raw, _ := json.Marshal(SpecOracleAdjudication{
@@ -761,7 +764,7 @@ func TestWave2FixReproVerifyAndDeclineJudgeEndToEnd(t *testing.T) {
 							head := commitInWorktree(t, tw, "val.txt", "0\n", "buggy val.txt")
 							raw, _ := json.Marshal(TaskWorkerOutput{Head: head, TestsPassed: true, Summary: "wrote 0"})
 							_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
-						case in.State == "TestDiffAudit":
+						case strings.HasSuffix(in.State, "TestDiffAudit"):
 							raw, _ := json.Marshal(TestDiffAuditOutput{Clean: true, Summary: "clean", Findings: []TestAuditFinding{}})
 							_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
 						case strings.HasSuffix(in.State, "Explore"):
@@ -973,22 +976,33 @@ func TestWave2NonAuthorCritiqueVerifyAndScenarioReplay(t *testing.T) {
 							specRel := "docs/superpowers/specs/" + slug + "/design.md"
 							_ = commitInWorktree(t, intWT, specRel, "# App Spec\n", "add spec")
 							raw, _ := json.Marshal(map[string]any{
-								"specPath":             specRel,
-								"summary":              "Ship app.sh",
-								"requirementChecklist": []string{"--hello prints OK", "--status prints READY"},
-								"tasks":                []map[string]any{{"id": "T1", "title": "app.sh", "goal": "write app.sh", "paths": []string{"app.sh"}}},
+								"specPath": specRel,
+								"summary":  "Ship app.sh",
+								"requirementChecklist": []map[string]string{
+									{"id": "R1", "text": "--hello prints OK"},
+									{"id": "R2", "text": "--status prints READY"},
+								},
+								"tasks": []map[string]any{{"id": "T1", "title": "app.sh", "goal": "write app.sh", "paths": []string{"app.sh"}}},
 							})
 							_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
 						case in.State == "DesignTrim":
 							_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)})
-						case strings.HasSuffix(in.State, "TaskWorker"):
+						case strings.HasSuffix(in.State, "TaskWorker") && !strings.HasPrefix(strings.TrimSpace(in.Inputs["TASK_ID"]), "fix-"):
 							tw := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
 							// Initial app.sh handles --hello=OK, but --status prints TODO.
 							script := "#!/bin/sh\nif [ \"$1\" = \"--hello\" ]; then echo OK; exit 0; fi\necho TODO; exit 1\n"
 							head := commitInWorktree(t, tw, "app.sh", script, "initial app.sh")
 							raw, _ := json.Marshal(TaskWorkerOutput{Head: head, TestsPassed: true, Summary: "initial app.sh"})
 							_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
-						case in.State == "ProductCritique":
+						case strings.HasSuffix(in.State, "TaskWorker") && strings.HasPrefix(strings.TrimSpace(in.Inputs["TASK_ID"]), "fix-"):
+							pw := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
+							script := "#!/bin/sh\nif [ \"$1\" = \"--hello\" ]; then echo OK; exit 0; fi\nif [ \"$1\" = \"--status\" ]; then echo READY; exit 0; fi\nexit 2\n"
+							head := commitInWorktree(t, pw, "app.sh", script, "fix --status flag")
+							raw, _ := json.Marshal(TaskWorkerOutput{Head: head, TestsPassed: true, Summary: "Fixed --status flag"})
+							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: raw}); err != nil {
+								t.Fatalf("submit fix worker: %v", err)
+							}
+						case strings.HasSuffix(in.State, "ProductCritique") && in.State != "ProductCritiqueVerify":
 							ap := form.MustParse[form.RepoPath]("app.sh")
 							raw, _ := json.Marshal(ProductCritiqueOutput{
 								Verdict: "revise",
@@ -1009,27 +1023,40 @@ func TestWave2NonAuthorCritiqueVerifyAndScenarioReplay(t *testing.T) {
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: raw}); err != nil {
 								t.Fatalf("submit ProductCritique: %v", err)
 							}
-						case in.State == "ProductPolish":
-							pw := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
-							script := "#!/bin/sh\nif [ \"$1\" = \"--hello\" ]; then echo OK; exit 0; fi\nif [ \"$1\" = \"--status\" ]; then echo READY; exit 0; fi\nexit 2\n"
-							head := commitInWorktree(t, pw, "app.sh", script, "polish --status flag")
-							raw, _ := json.Marshal(ProductPolishOutput{Head: head, TestsPassed: true, Summary: "Fixed --status flag"})
-							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: raw}); err != nil {
-								t.Fatalf("submit ProductPolish: %v", err)
-							}
 						case in.State == "ProductCritiqueVerify":
 							sawVerify = true
 							verifyForkFrom = in.Dispatch.ForkFrom
 							verifyReplayText = in.Inputs["SCENARIO_REPLAY_RESULTS"]
-							raw, _ := json.Marshal(ProductCritiqueOutput{
-								Verdict: "pass",
-								Summary: "Verified deterministic replay of S1 and S2 passing at post-polish HEAD.",
-								Defects: []ProductDefect{},
-								Scenarios: []CritiqueScenario{
-									{ID: "S1", Title: "hello flag", RequirementIDs: []string{"R1"}, Command: "sh app.sh --hello", ExpectedExit: 0, ExpectedOutput: "OK", Status: "pass", Observed: "exit 0, OK"},
-									{ID: "S2", Title: "status flag", RequirementIDs: []string{"R2"}, Command: "sh app.sh --status", ExpectedExit: 0, ExpectedOutput: "READY", Status: "pass", Observed: "exit 0, READY"},
-								},
-							})
+							var raw []byte
+							if breakAtTip {
+								// VerifyRecover regressed S1 (--hello) before TipAcceptPrep, so CritiqueVerifyReplay sees [S1] FAIL and refuses "pass"!
+								ap := form.MustParse[form.RepoPath]("app.sh")
+								raw, _ = json.Marshal(ProductCritiqueOutput{
+									Verdict: "revise",
+									Summary: "Deterministic replay caught regression on S1 (--hello exited 1 after recovery).",
+									Defects: []ProductDefect{{
+										Severity:    SeverityBlocking,
+										Area:        "--hello CLI flag",
+										Observed:    "Printed BROKEN_HELLO and exited 1.",
+										Expected:    "Prints OK and exits 0.",
+										FixGuidance: "Restore --hello handler alongside --status.",
+										Paths:       []form.Of[form.RepoPath]{ap},
+									}},
+									Scenarios: []CritiqueScenario{
+										{ID: "S2", Title: "status flag", RequirementIDs: []string{"R2"}, Command: "sh app.sh --status", ExpectedExit: 0, ExpectedOutput: "READY", Status: "pass", Observed: "exit 0, READY"},
+									},
+								})
+							} else {
+								raw, _ = json.Marshal(ProductCritiqueOutput{
+									Verdict: "pass",
+									Summary: "Verified deterministic replay of S1 and S2 passing at post-fix HEAD.",
+									Defects: []ProductDefect{},
+									Scenarios: []CritiqueScenario{
+										{ID: "S1", Title: "hello flag", RequirementIDs: []string{"R1"}, Command: "sh app.sh --hello", ExpectedExit: 0, ExpectedOutput: "OK", Status: "pass", Observed: "exit 0, OK"},
+										{ID: "S2", Title: "status flag", RequirementIDs: []string{"R2"}, Command: "sh app.sh --status", ExpectedExit: 0, ExpectedOutput: "READY", Status: "pass", Observed: "exit 0, READY"},
+									},
+								})
+							}
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: raw}); err != nil {
 								t.Fatalf("submit ProductCritiqueVerify: %v", err)
 							}
@@ -1053,8 +1080,12 @@ func TestWave2NonAuthorCritiqueVerifyAndScenarioReplay(t *testing.T) {
 			if verifyForkFrom != "" {
 				t.Errorf("ProductCritiqueVerify Dispatch.ForkFrom = %q, want empty (fresh non-author context)", verifyForkFrom)
 			}
-			if !strings.Contains(verifyReplayText, "[S1] PASS") || !strings.Contains(verifyReplayText, "[S2] PASS") {
-				t.Errorf("ProductCritiqueVerify missing deterministic replay PASS summary:\n%s", verifyReplayText)
+			wantS1Marker := "[S1] PASS"
+			if breakAtTip {
+				wantS1Marker = "[S1] FAIL"
+			}
+			if !strings.Contains(verifyReplayText, wantS1Marker) || !strings.Contains(verifyReplayText, "[S2] PASS") {
+				t.Errorf("ProductCritiqueVerify missing deterministic replay summary (%s / [S2] PASS):\n%s", wantS1Marker, verifyReplayText)
 			}
 
 			recPath := filepath.Join(stateDir, "runs", string(runID), "records", CritiqueScenariosPath)

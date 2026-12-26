@@ -658,11 +658,11 @@ func TestAssignFixGroupsFileOverlapBundling(t *testing.T) {
 	}
 }
 
-func TestAssignFixGroupsMaxFivePerGroupAndTaskByIndex(t *testing.T) {
+func TestAssignFixGroupsCohesiveFileComponentsAndOverflow(t *testing.T) {
 	t.Parallel()
 	pHub := form.MustParse[form.RepoPath]("hub.go")
 
-	// 11 findings on hub.go (plus 1 Nit that should be skipped) -> groups of 5, 5, 1.
+	// 11 findings on hub.go (plus 1 Nit that should be skipped) stay bundled in 1 cohesive fix task with 0 After edges.
 	var findings []ReportFinding
 	for i := range 11 {
 		findings = append(findings, ReportFinding{
@@ -683,38 +683,23 @@ func TestAssignFixGroupsMaxFivePerGroupAndTaskByIndex(t *testing.T) {
 		}
 	}
 	groups, byIdx := assignFixGroups(findings, 3)
-	if len(groups) != 3 {
-		t.Fatalf("groups = %d, want 3 (sizes 5, 5, 1)", len(groups))
+	if len(groups) != 1 {
+		t.Fatalf("groups = %d, want 1 cohesive group for hub.go", len(groups))
 	}
-	wantSizes := []int{5, 5, 1}
-	for i, want := range wantSizes {
-		if len(groups[i].Findings) != want {
-			t.Errorf("groups[%d] has %d findings, want %d", i, len(groups[i].Findings), want)
-		}
-		wantID := fmt.Sprintf("fix-r3-%d", i+1)
-		if groups[i].TaskID != wantID {
-			t.Errorf("groups[%d].TaskID = %q, want %q", i, groups[i].TaskID, wantID)
-		}
+	if groups[0].TaskID != "fix-r3-1" || len(groups[0].Findings) != 11 {
+		t.Fatalf("groups[0] = %+v, want fix-r3-1 with all 11 findings", groups[0])
 	}
-	wantMap := map[int]string{
-		0:  "fix-r3-1",
-		1:  "fix-r3-1",
-		2:  "fix-r3-1",
-		4:  "fix-r3-1",
-		5:  "fix-r3-1",
-		6:  "fix-r3-2",
-		7:  "fix-r3-2",
-		8:  "fix-r3-2",
-		9:  "fix-r3-2",
-		10: "fix-r3-2",
-		11: "fix-r3-3",
+	fgs := groupFindingsIntoFixTasks(findings, 3, "", "demo", "spec.md", "wt", "br", strings.Repeat("a", 40), "true", "")
+	if len(fgs.Nodes) != 1 || len(fgs.Edges) != 0 {
+		t.Fatalf("GraphSpec = %d nodes / %d edges, want 1 node / 0 edges", len(fgs.Nodes), len(fgs.Edges))
 	}
-	if len(byIdx) != len(wantMap) {
-		t.Fatalf("len(byIdx) = %d, want %d (%v)", len(byIdx), len(wantMap), byIdx)
+	wantIndices := []int{0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11}
+	if len(byIdx) != len(wantIndices) {
+		t.Fatalf("len(byIdx) = %d, want %d (%v)", len(byIdx), len(wantIndices), byIdx)
 	}
-	for idx, wantID := range wantMap {
-		if byIdx[idx] != wantID {
-			t.Errorf("byIdx[%d] = %q, want %q", idx, byIdx[idx], wantID)
+	for _, idx := range wantIndices {
+		if byIdx[idx] != "fix-r3-1" {
+			t.Errorf("byIdx[%d] = %q, want fix-r3-1", idx, byIdx[idx])
 		}
 	}
 	if _, hasNit := byIdx[3]; hasNit {
@@ -930,7 +915,7 @@ func TestTaskGraphEnforcesParallelParam(t *testing.T) {
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit %s: %v", taskID, err)
 							}
-						case in.State == "ProductCritique":
+						case strings.HasSuffix(in.State, "ProductCritique") || in.State == "ProductCritiqueVerify":
 							out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit ProductCritique: %v", err)

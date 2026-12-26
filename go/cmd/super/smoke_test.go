@@ -85,7 +85,7 @@ func TestConfigurationSmoke(t *testing.T) {
 		t.Fatal(err)
 	}
 	lines := strings.Split(string(ignore), "\n")
-	for _, entry := range []string{".superpowers/bin/", ".superpowers/state/", ".worktrees/"} {
+	for _, entry := range []string{".superpowers/bin/", ".superpowers/assets/", ".superpowers/state/", ".worktrees/"} {
 		if !slices.Contains(lines, entry) {
 			t.Errorf(".gitignore lacks %q:\n%s", entry, ignore)
 		}

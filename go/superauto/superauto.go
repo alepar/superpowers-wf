@@ -103,11 +103,25 @@ type fixDecisionOut struct {
 }
 
 type verifyPrepOut struct {
-	VerifyAttempt        int    `json:"verifyAttempt"`
-	VerifyHead           string `json:"verifyHead" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]*$"`
-	PreRecoverHead       string `json:"preRecoverHead"`
-	FinalOracleReqJSON   string `json:"finalOracleReqJson"`
-	FinalCritiqueReqJSON string `json:"finalCritiqueReqJson"`
+	VerifyAttempt  int    `json:"verifyAttempt"`
+	VerifyHead     string `json:"verifyHead" pattern:"^[A-Za-z0-9][A-Za-z0-9._-]*$"`
+	PreRecoverHead string `json:"preRecoverHead"`
+}
+
+type tipAcceptPrepOut struct {
+	TipSHA             string                       `json:"tipSha"`
+	NeedCritiqueVerify bool                         `json:"needCritiqueVerify,omitempty"`
+	PriorFixSummary    string                       `json:"priorFixSummary,omitempty"`
+	R1ReplayItems      []CritiqueScenarioReplayItem `json:"r1ReplayItems,omitempty"`
+	FinalOracleReqJSON string                       `json:"finalOracleReqJson"`
+}
+
+type finalCritiqueReplayPrepOut struct {
+	TipSHA               string                       `json:"tipSha"`
+	HasExpectedScenarios bool                         `json:"hasExpectedScenarios,omitempty"`
+	ScenariosJSON        string                       `json:"scenariosJson,omitempty"`
+	CachedResults        []CritiqueScenarioReplay     `json:"cachedResults,omitempty"`
+	ReplayItems          []CritiqueScenarioReplayItem `json:"replayItems,omitempty"`
 }
 
 type verifyRecoverPrepOut struct {
@@ -168,8 +182,8 @@ type FixEffortHint struct {
 }
 
 type stepBackAdvice struct {
-	Diagnosis           string               `json:"diagnosis" maxlen:"4000" description:"Root architectural or cross-cutting cause behind the recurring findings."`
-	Guidance            string               `json:"guidance" maxlen:"4000" description:"Concrete guidance for the fix workers."`
+	Diagnosis           string               `json:"diagnosis" description:"Root architectural or cross-cutting cause behind the recurring findings."`
+	Guidance            string               `json:"guidance" description:"Concrete guidance for the fix workers."`
 	FixEfforts          []FixEffortHint      `json:"fixEfforts,omitempty" description:"Optional downward per-fix-task reasoning effort hints (low or medium; omit for default medium) keyed by planned fix task ID."`
 	RequirementConflict *RequirementConflict `json:"requirementConflict,omitempty" description:"Set only if the recurring findings stem from an irreducible requirement conflict."`
 }
@@ -201,70 +215,69 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	landTaskTyped := landTaskChild()
 	landTaskDef := landTaskTyped.Def()
 	declineJudgeDef := declineJudgeChild()
+	postOracleDef := postOracleEvalChild()
+	postCritiqueDef := postProductCritiqueChild()
+	postTestAuditDef := postTestDiffAuditChild()
+	postRoastCodeDef := postRoastCodeChild(roastChild)
+	critiqueReplayDef := critiqueScenarioReplayChild()
 
 	type (
-		Preflight                  struct{}
-		Workspace                  struct{}
-		BaselineSuite              struct{}
-		BaselineSuiteRoute         struct{}
-		Design                     struct{}
-		DesignTrimPrep             struct{}
-		DesignTrim                 struct{}
-		DesignTrimPromote          struct{}
-		DesignTrimRoute            struct{}
-		DesignRoast                struct{}
-		DesignRoastGate            struct{}
-		DesignStepBack             struct{}
-		DesignFeedbackPrep         struct{}
-		DesignRefinePrep           struct{}
-		DesignRefine               struct{}
-		DesignExit                 struct{}
-		DesignGate                 struct{}
-		ContractWavePrep           struct{}
-		ContractTask               struct{}
-		ContractLand               struct{}
-		ContractWaveExit           struct{}
-		SpecOraclePrep             struct{}
-		SpecOracle                 struct{}
-		SpecOracleFreeze           struct{}
-		SpecExplorePrep            struct{}
-		SpecExplore                struct{}
-		TaskGraph                  struct{}
-		TaskGraphExit              struct{}
-		SpecOracleEval             struct{}
-		SpecOracleAdjudicate       struct{}
-		SpecOracleAdjudicateRecord struct{}
-		PostOracleRoute            struct{}
-		ProductCritiquePrep        struct{}
-		ProductCritique            struct{}
-		ProductCritiqueVerify      struct{}
-		ProductPolishPrep          struct{}
-		ProductPolish              struct{}
-		ProductPolishLand          struct{}
-		ProductPolishRemoveWT      struct{}
-		ProductCritiqueExit        struct{}
-		TestDiffAuditPrep          struct{}
-		TestDiffAudit              struct{}
-		RoastCode                  struct{}
-		FixDecision                struct{}
-		StepBack                   struct{}
-		FixTasks                   struct{}
-		FixTasksExit               struct{}
-		FixReproVerify             struct{}
-		DeclineJudgePrep           struct{}
-		DeclineJudge               struct{}
-		FixPostRoute               struct{}
-		FinalFixRoast              struct{}
-		VerifyPrep                 struct{}
-		VerifySuite                struct{}
-		VerifyRecoverPrep          struct{}
-		VerifyRecover              struct{}
-		VerifyBuild                struct{}
-		FinalAcceptanceReplay      struct{}
-		Assess                     struct{}
-		Finish                     struct{}
-		Done                       struct{}
-		StopHard                   struct{}
+		Preflight                 struct{}
+		Workspace                 struct{}
+		BaselineSuite             struct{}
+		BaselineSuiteRoute        struct{}
+		Design                    struct{}
+		DesignTrimPrep            struct{}
+		DesignTrim                struct{}
+		DesignTrimPromote         struct{}
+		DesignTrimRoute           struct{}
+		DesignRoast               struct{}
+		DesignRoastGate           struct{}
+		DesignStepBack            struct{}
+		DesignFeedbackPrep        struct{}
+		DesignRefinePrep          struct{}
+		DesignRefine              struct{}
+		DesignExit                struct{}
+		DesignGate                struct{}
+		ContractWavePrep          struct{}
+		ContractTask              struct{}
+		ContractLand              struct{}
+		ContractWaveExit          struct{}
+		SpecOraclePrep            struct{}
+		SpecOracle                struct{}
+		SpecOracleFreeze          struct{}
+		SpecExplorePrep           struct{}
+		SpecExplore               struct{}
+		TaskGraph                 struct{}
+		TaskGraphExit             struct{}
+		PostTaskEval              struct{}
+		PostTaskEvalMerge         struct{}
+		RoastCode                 struct{}
+		FixDecision               struct{}
+		StepBack                  struct{}
+		FixTasks                  struct{}
+		FixTasksExit              struct{}
+		FixReproVerify            struct{}
+		DeclineJudgePrep          struct{}
+		DeclineJudge              struct{}
+		FixPostRoute              struct{}
+		FinalFixRoast             struct{}
+		VerifyPrep                struct{}
+		VerifySuite               struct{}
+		VerifyRecoverPrep         struct{}
+		VerifyRecover             struct{}
+		VerifyBuild               struct{}
+		TipAcceptPrep             struct{}
+		CritiqueVerifyReplay      struct{}
+		ProductCritiqueVerifyPrep struct{}
+		ProductCritiqueVerify     struct{}
+		FinalCritiqueReplayPrep   struct{}
+		FinalCritiqueReplay       struct{}
+		FinalAcceptanceReplay     struct{}
+		Assess                    struct{}
+		Finish                    struct{}
+		Done                      struct{}
+		StopHard                  struct{}
 	)
 
 	d := wf.New(entryName).Version(2).Assets(buildAssets()).Describe(desc)
@@ -311,11 +324,9 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 
 	fixRound := d.Counter("fixRound")
 	roastRound := d.Counter("roastRound")
-	productCritiqueRound := d.Counter("productCritiqueRound")
 	productCritiquePassed := d.Counter("productCritiquePassed")
 	productCritiqueCapped := d.Counter("productCritiqueCapped")
 	productCritiqueFailed := d.Counter("productCritiqueFailed")
-	productPolishFailed := d.Counter("productPolishFailed")
 	stepBackCount := d.Counter("stepBackCount")
 	stepBackDone := d.Counter("stepBackDone")
 	designGateCount := d.Counter("designGateCount")
@@ -688,7 +699,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			SpecPath:              plan.SpecPathString(),
 			ContractTaskID:        cid,
 			ContractBuildVerified: buildVerified,
-			RequirementChecklist:  formatOracleRequirementChecklist(plan.RequirementChecklist),
+			RequirementChecklist:  formatRequirementChecklist(plan.RequirementChecklist),
 			SuiteCommand:          pf.SuiteCommand,
 			BuildCommand:          pf.BuildCommand,
 			PrePorcelainLines:     prePorcelain,
@@ -761,185 +772,254 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return s, nil
 	})
 
-	// 6a. SpecOracleEval -> [SpecOracleAdjudicate -> SpecOracleAdjudicateRecord] -> PostOracleRoute
-	specOracleEvalObs := observeSpecOracleEval("oracleEvalReqJson")
-	specOracleEval := wf.NewCompute[SpecOracleEval](d, func(c wf.Ctx) (specOracleEvalOut, error) {
-		res, err := wf.Observed(c, specOracleEvalObs)
-		return decodeSpecOracleEval(res, err), nil
-	}).Observes(specOracleEvalObs)
-	specOracleAdjudicate := wf.NewAgent[SpecOracleAdjudicate, SpecOracleAdjudication](d).
-		Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell(), wf.NoMCP()).
-		Labels("code", "oracle")
-	specOracleAdjudicateRecord := wf.NewCompute[SpecOracleAdjudicateRecord](d, func(c wf.Ctx) (specOracleAdjudicateRecordOut, error) {
-		return buildSpecOracleAdjudicateRecord(
-			wf.OutputOf(c, specOracleAdjudicate),
-			wf.ComputedOf(c, specOracleFreeze),
-			wf.ComputedOf(c, specOracleEval),
-		), nil
-	})
-	postOracleRoute := wf.NewCompute[PostOracleRoute](d, func(c wf.Ctx) (string, error) {
-		o := wf.OptionsOf(c, opts)
-		pf := wf.ComputedOf(c, preflight)
-		if !o.SkipProductCritique && !pf.SkipProductCritique {
-			return "critique", nil
-		}
-		if !o.SkipCodeRoast && !pf.SkipCodeRoast {
-			return "test-audit", nil
-		}
-		if len(wf.ComputedOf(c, specOracleAdjudicateRecord).Findings) > 0 {
-			return "fix-decision", nil
-		}
-		return "verify", nil
-	})
-
-	// 6b. Generic End-Product Quality Critique Loop (max 2 rounds):
-	// ProductCritiquePrep -> ProductCritique (TierStrong, read-only on worktree) ->
-	// ProductPolishPrep (cuts disposable polish worktree) -> ProductPolish (TierStandard, Writable, GitAuthority) ->
-	// ProductPolishLand (merges verified commit into integration branch) ->
-	// ProductPolishRemoveWT (removes clean polish worktree) -> ProductCritiquePrep.
+	// 6a. Parallel read-only post-TaskGraph evaluation fan-out:
+	// PostTaskEval (wf.SpawnGraph: spec-oracle-eval, product-critique, test-diff-audit, roast-code) -> PostTaskEvalMerge.
+	// IMPORTANT: Attach NO .Labels(...) to postTaskEval itself so each template isolates its own phase labels.
 	wf.NewEnum(d, "product-critique-mode", DepthQuick, DepthStandard, DepthDeep)
-	var productCritique *wf.Agent[ProductCritique, ProductCritiqueOutput]
-	var productPolish *wf.Agent[ProductPolish, ProductPolishOutput]
-	critiqueReplayObs := observeCritiqueScenarioReplay("critiqueReplayReq")
-	productCritiquePrep := wf.NewCompute[ProductCritiquePrep](d, func(c wf.Ctx) (productCritiquePrepOut, error) {
+	buildRound1RoastInput := func(c wf.Ctx) RoastInput {
 		pf := wf.ComputedOf(c, preflight)
 		plan := activeDesignPlan(c)
-		mode := RoastDepth(pf.ProductCritiqueMode)
-		if mode != DepthQuick && mode != DepthStandard && mode != DepthDeep {
-			mode = DefaultProductCritique
+		return RoastInput{
+			SkipJudging: pf.CodeSkipJudging,
+			SingleJudge: pf.SingleJudge,
+			SingleScout: pf.SingleScout,
+			Mode:        ModePR,
+			SpecPath:    plan.SpecPathString(),
+			Worktree:    pf.WorktreePath,
+			Base:        pf.BaseBranch,
+			Iteration:   1,
+			RoundCap:    pf.maxRoastRounds(),
+			Cap:         pf.JudgeCap,
+			MinSeverity: pf.MinSeverity,
+			NFR:         pf.NFR,
+			Options:     wf.OptionsOf(c, opts),
 		}
-		out := productCritiquePrepOut{
-			Round:                fmt.Sprintf("%d", 1+c.Count(productCritiqueRound)),
-			CritiqueMode:         mode,
-			SpecPath:             plan.SpecPathString(),
-			SuiteCommand:         pf.SuiteCommand,
-			BuildCommand:         pf.BuildCommand,
-			RequirementChecklist: formatRequirementChecklist(plan.RequirementChecklist),
+	}
+	postTaskEval := wf.NewSpawnGraph[PostTaskEval](d, func(c wf.Ctx) (wf.GraphSpec, error) {
+		pf := wf.ComputedOf(c, preflight)
+		o := wf.OptionsOf(c, opts)
+		plan := activeDesignPlan(c)
+		sof := wf.ComputedOf(c, specOracleFreeze)
+		goal := strings.TrimSpace(c.Param(goalP))
+		specRel := strings.TrimPrefix(plan.SpecPathString(), "./")
+		fullSpec := pf.WorktreePath
+		var optFullSpec string
+		if specRel != "" {
+			fullSpec = path.Join(pf.WorktreePath, specRel)
+			optFullSpec = fullSpec
 		}
-		if c.Count(productCritiqueRound) > 0 {
-			priorCrit := wf.OutputOf(c, productCritique)
-			out.PriorSummary = strings.TrimSpace(priorCrit.Summary)
-			out.PriorDefects = formatProductDefects(priorCrit.Defects)
-			out.PriorPolishSummary = strings.TrimSpace(wf.OutputOf(c, productPolish).Summary)
-			if len(priorCrit.Scenarios) > 0 {
-				rep := decodeCritiqueScenarioReplay(wf.Observed(c, critiqueReplayObs))
-				out.ScenarioReplayReport = rep
-				out.ScenarioReplaySummary = formatCritiqueReplaySummary(rep)
-				if rep.ReplayUnavailable || !rep.Ran {
-					out.ScenarioReplayFailed = len(priorCrit.Scenarios)
+		var nodes []wf.NodeSpec
+		if sof.OracleActive {
+			nodes = append(nodes, wf.NodeSpec{
+				ID:       postEvalNodeOracle,
+				Template: postEvalNodeOracle,
+				Input: PostOracleEvalInput{
+					Slug:                c.Param(slugP),
+					OracleEvalReqJSON:   sof.OracleEvalReqJSON,
+					Freeze:              sof,
+					Goal:                goal,
+					NFR:                 pf.NFR,
+					IntegrationWorktree: pf.WorktreePath,
+					FullSpecPath:        fullSpec,
+					ResearchDossierPath: pf.ResearchDossierPath,
+				},
+			})
+		}
+		if !o.SkipProductCritique && !pf.SkipProductCritique {
+			mode := RoastDepth(pf.ProductCritiqueMode)
+			if mode != DepthQuick && mode != DepthStandard && mode != DepthDeep {
+				mode = DefaultProductCritique
+			}
+			nodes = append(nodes, wf.NodeSpec{
+				ID:       postEvalNodeCritique,
+				Template: postEvalNodeCritique,
+				Input: PostProductCritiqueInput{
+					CritiqueMode:         mode,
+					Goal:                 goal,
+					NFR:                  pf.NFR,
+					RequirementChecklist: formatRequirementChecklist(plan.RequirementChecklist),
+					IntegrationWorktree:  pf.WorktreePath,
+					IntegrationBranch:    pf.IntegrationBr,
+					SpecPath:             plan.SpecPathString(),
+					FullSpecPath:         fullSpec,
+					SuiteCommand:         pf.SuiteCommand,
+					BuildCommand:         pf.BuildCommand,
+				},
+			})
+		}
+		if !o.SkipCodeRoast && !pf.SkipCodeRoast {
+			nodes = append(nodes,
+				wf.NodeSpec{
+					ID:       postEvalNodeTestAudit,
+					Template: postEvalNodeTestAudit,
+					Input: PostTestDiffAuditInput{
+						IntegrationWorktree: pf.WorktreePath,
+						BaseCommit:          pf.BaseCommit,
+						FullSpecPath:        optFullSpec,
+						Goal:                goal,
+						NFR:                 pf.NFR,
+					},
+				},
+				wf.NodeSpec{
+					ID:       postEvalNodeRoastCode,
+					Template: postEvalNodeRoastCode,
+					Input:    buildRound1RoastInput(c),
+				},
+			)
+		}
+		return wf.GraphSpec{Nodes: nodes, Parallel: 4}, nil
+	}).
+		Template(postEvalNodeOracle, postOracleDef).
+		Template(postEvalNodeCritique, postCritiqueDef).
+		Template(postEvalNodeTestAudit, postTestAuditDef).
+		Template(postEvalNodeRoastCode, postRoastCodeDef).
+		Bounds(wf.GraphBounds{MaxNodes: 4, MaxDepth: 2, MaxExpandRounds: 2}).
+		Parallel(4).
+		OnSiblingFailure(wf.ContinueSiblings)
+
+	postEvalHeadObs := git.RevParse("{integrationWorktree}", "HEAD")
+	postTaskEvalMerge := wf.NewCompute[PostTaskEvalMerge](d, func(c wf.Ctx) (postTaskEvalMergeOut, error) {
+		var out postTaskEvalMergeOut
+		if h, err := wf.Observed(c, postEvalHeadObs); err == nil && isCommitID(strings.TrimSpace(h)) {
+			out.PostTaskTipSHA = strings.TrimSpace(h)
+		}
+		var (
+			roastConfirmed  []ReportFinding
+			oracleFindings  []ReportFinding
+			critiqueDefects []ProductDefect
+			testAuditOut    TestDiffAuditOutput
+		)
+		joined := wf.GraphJoined(c, postTaskEval)
+		for _, n := range slices.Concat(joined.Completed, joined.Failed) {
+			switch n.ID {
+			case postEvalNodeOracle:
+				res, err := wf.DecodeNodeResult[PostOracleEvalResult](n)
+				if err != nil {
+					ev := specOracleEvalOut{
+						Ran:               false,
+						EvalUnavailable:   true,
+						UnavailableReason: "spec oracle evaluation node did not complete",
+						IntegrityOK:       true,
+					}
+					out.OracleEval = &ev
 				} else {
-					out.ScenarioReplayFailed = rep.Failed
+					ev := res.Eval
+					out.OracleEval = &ev
+					out.OracleAdjudication = res.Adjudication
+					out.OracleRecord = res.Record
+					if res.Record != nil {
+						oracleFindings = res.Record.Findings
+					}
+				}
+			case postEvalNodeCritique:
+				res, err := wf.DecodeNodeResult[PostProductCritiqueResult](n)
+				out.CritiqueRan = true
+				if err != nil {
+					out.CritiqueFailed = true
+				} else {
+					out.CritiqueFailed = res.Failed
+					out.CritiqueOut = res.Output
+					if res.Output != nil {
+						critiqueDefects = res.Output.Defects
+					}
+				}
+			case postEvalNodeTestAudit:
+				if res, err := wf.DecodeNodeResult[PostTestDiffAuditResult](n); err == nil {
+					out.TestAuditRan = res.Ran
+					ta := res.Output
+					out.TestAuditOut = &ta
+					testAuditOut = ta
+				}
+			case postEvalNodeRoastCode:
+				out.RoastRan = true
+				res, err := wf.DecodeNodeResult[RoastResult](n)
+				if err != nil || res.Verdict == "" || !isCommitID(strings.TrimSpace(res.ReviewedHead)) {
+					fallbackSHA := out.PostTaskTipSHA
+					if !isCommitID(fallbackSHA) {
+						fallbackSHA = wf.ComputedOf(c, preflight).BaseCommit
+					}
+					rr := RoastResult{
+						Verdict:        Degraded,
+						ReviewedHead:   fallbackSHA,
+						DegradedReason: "roast-code node did not complete",
+					}
+					out.RoastRes = &rr
+				} else {
+					out.RoastRes = &res
+					roastConfirmed = res.Report.Confirmed
 				}
 			}
 		}
-		return out, nil
-	}).Observes(critiqueReplayObs)
-	productCritique = wf.NewAgent[ProductCritique, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStrong), wf.Shell()).Labels("critique")
-	productPolish = wf.NewAgent[ProductPolish, ProductPolishOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Writable(), wf.Shell()).GitAuthority(GitAuthorityFor()).Labels("code", "polish")
-	productCritiqueVerify := wf.NewAgent[ProductCritiqueVerify, ProductCritiqueOutput](d).Dispatch(wf.ModelTier(wf.TierStandard), wf.Shell()).Labels("critique")
-	polishBaseObs := git.RevParse("{integrationWorktree}", "refs/heads/{integrationBr}")
-	productPolishPrep := wf.NewCompute[ProductPolishPrep](d, func(c wf.Ctx) (productPolishPrepOut, error) {
-		pf := wf.ComputedOf(c, preflight)
-		plan := activeDesignPlan(c)
-		crit := wf.OutputOf(c, productCritique)
-		if v := wf.OutputOf(c, productCritiqueVerify); v.Verdict != "" {
-			crit = v
-		}
-		baseSHA, err := wf.Observed(c, polishBaseObs)
-		if err != nil {
-			return productPolishPrepOut{}, err
-		}
-		baseSHA = strings.TrimSpace(baseSHA)
-		if !isCommitID(baseSHA) {
-			return productPolishPrepOut{}, fmt.Errorf("product polish base sha invalid: %q", baseSHA)
-		}
-		roundN := 1 + c.Count(productCritiqueRound)
-		round := fmt.Sprintf("%d", roundN)
-		slug := c.Param(slugP)
-		polishWT := path.Join(".worktrees/super-auto", slug+"-polish-r"+round)
-		polishBranch := topSkillBranchPrefix + slug + "-polish-r" + round
-		namespaced := mergeCritiqueScenarios(crit.Scenarios, nil, CritiqueReplayReport{})
-		scenariosJSON, hasPassing := serializeCritiqueScenarios(roundN, namespaced)
-		return productPolishPrepOut{
-			Round:               round,
-			PolishWorktree:      polishWT,
-			Workdir:             polishWT,
-			PolishBranch:        polishBranch,
-			BaseSHA:             baseSHA,
-			SpecPath:            path.Join(polishWT, strings.TrimPrefix(plan.SpecPathString(), "./")),
-			SuiteCommand:        pf.SuiteCommand,
-			BuildCommand:        pf.BuildCommand,
-			CritiqueSummary:     strings.TrimSpace(crit.Summary),
-			DefectsSummary:      formatProductDefects(crit.Defects),
-			Scenarios:           namespaced,
-			ScenariosJSON:       scenariosJSON,
-			CritiqueReplayReq:   buildCritiqueReplayReqJSON(pf.WorktreePath, crit.Scenarios),
-			HasPassingScenarios: hasPassing,
-		}, nil
-	}).Observes(polishBaseObs)
-	productPolishLand := wf.NewCompute[ProductPolishLand](d, func(c wf.Ctx) (productPolishLandOut, error) {
-		pf := wf.ComputedOf(c, preflight)
-		prep := wf.ComputedOf(c, productPolishPrep)
-		out := wf.OutputOf(c, productPolish)
-		return productPolishLandOut{
-			Round:          prep.Round,
-			Head:           out.Head,
-			PolishWorktree: prep.PolishWorktree,
-			Workdir:        pf.WorktreePath,
-		}, nil
-	})
-	productPolishRemoveWT := wf.NewCompute[ProductPolishRemoveWT](d, func(wf.Ctx) (bool, error) { return true, nil })
-	productCritiqueExit := wf.NewCompute[ProductCritiqueExit](d, func(c wf.Ctx) (productCritiqueExitOut, error) {
-		pf := wf.ComputedOf(c, preflight)
-		merged := mergeCritiqueScenarios(
-			wf.OutputOf(c, productCritique).Scenarios,
-			wf.OutputOf(c, productCritiqueVerify).Scenarios,
-			wf.ComputedOf(c, productCritiquePrep).ScenarioReplayReport,
+		out.MergedFindings = mergePostTaskFindings(
+			roastConfirmed,
+			oracleFindings,
+			critiqueDefects,
+			testAuditOut,
 		)
-		scenariosJSON, hasPassing := serializeCritiqueScenarios(1+c.Count(productCritiqueRound), merged)
-		return productCritiqueExitOut{
-			SkipCodeRoast:       wf.OptionsOf(c, opts).SkipCodeRoast || pf.SkipCodeRoast,
-			HasOracleFindings:   len(wf.ComputedOf(c, specOracleAdjudicateRecord).Findings) > 0,
-			Workdir:             pf.WorktreePath,
-			Scenarios:           merged,
-			ScenariosJSON:       scenariosJSON,
-			HasPassingScenarios: hasPassing,
-		}, nil
-	})
-
-	// 6c. Cheap-model (TierLight) test/CI diff integrity pre-screen before RoastCode.
-	testDiffAuditObs := observeTestDiffAudit()
-	testDiffAuditPrep := wf.NewCompute[TestDiffAuditPrep](d, func(c wf.Ctx) (testDiffAuditPrepOut, error) {
-		pf := wf.ComputedOf(c, preflight)
-		plan := activeDesignPlan(c)
-		specPath := strings.TrimPrefix(plan.SpecPathString(), "./")
-		if specPath != "" {
-			specPath = path.Join(pf.WorktreePath, specPath)
+		if out.CritiqueOut != nil && len(out.CritiqueOut.Scenarios) > 0 {
+			namespaced := mergeCritiqueScenarios(out.CritiqueOut.Scenarios, nil, CritiqueReplayReport{})
+			out.InitialScenariosJSON, _ = serializeCritiqueScenarios(1, namespaced)
 		}
-		res, err := wf.Observed(c, testDiffAuditObs)
-		return decodeTestDiffAudit(specPath, res, err), nil
-	}).Observes(testDiffAuditObs)
-	testDiffAudit := wf.NewAgent[TestDiffAudit, TestDiffAuditOutput](d).Dispatch(wf.ModelTier(wf.TierLight), wf.NoMCP()).Labels("roast", "roast-code")
+		return out, nil
+	}).Observes(postEvalHeadObs)
 
-	// 7. RoastCode (Sub(Roast)) — state name "RoastCode" preserved for eval.py.
+	ptemCritiqueOut := func(ptem postTaskEvalMergeOut) ProductCritiqueOutput {
+		if ptem.CritiqueOut != nil {
+			return *ptem.CritiqueOut
+		}
+		return ProductCritiqueOutput{}
+	}
+	ptemRoastRes := func(ptem postTaskEvalMergeOut) RoastResult {
+		if ptem.RoastRes != nil {
+			return *ptem.RoastRes
+		}
+		return RoastResult{}
+	}
+	ptemOracleEval := func(ptem postTaskEvalMergeOut) specOracleEvalOut {
+		if ptem.OracleEval != nil {
+			return *ptem.OracleEval
+		}
+		return specOracleEvalOut{}
+	}
+	ptemOracleAdj := func(ptem postTaskEvalMergeOut) SpecOracleAdjudication {
+		if ptem.OracleAdjudication != nil {
+			return *ptem.OracleAdjudication
+		}
+		return SpecOracleAdjudication{}
+	}
+	ptemOracleRec := func(ptem postTaskEvalMergeOut) specOracleAdjudicateRecordOut {
+		if ptem.OracleRecord != nil {
+			return *ptem.OracleRecord
+		}
+		return specOracleAdjudicateRecordOut{}
+	}
+
+	// 7. RoastCode (Sub(Roast), Round 2+ delta roast for code-roast=deep; Round 1 runs inside PostTaskEval).
 	var roastCode *wf.Sub[RoastCode, RoastInput, RoastResult]
 	var fixPostRoute *wf.Compute[FixPostRoute, fixPostRouteOut]
+	latestRoastResult := func(c wf.Ctx) RoastResult {
+		if c.Count(roastRound) > 0 {
+			if top := wf.ChildResult(c, roastCode); top.Verdict != "" {
+				return top
+			}
+		}
+		return ptemRoastRes(wf.ComputedOf(c, postTaskEvalMerge))
+	}
 	roastCode = wf.NewSub[RoastCode](d, roastChild, func(c wf.Ctx) RoastInput {
 		pf := wf.ComputedOf(c, preflight)
 		plan := activeDesignPlan(c)
 		round := 1 + c.Count(roastRound)
-		prev := wf.ChildResult(c, roastCode)
+		prev := ptemRoastRes(wf.ComputedOf(c, postTaskEvalMerge))
+		if c.Count(roastRound) > 1 {
+			if top := wf.ChildResult(c, roastCode); top.Verdict != "" {
+				prev = top
+			}
+		}
 		var prevHead string
 		var priorConfirmed []ReportFinding
 		if round >= 2 && isCommitID(prev.ReviewedHead) {
 			prevHead = prev.ReviewedHead
 			priorConfirmed = filterPriorConfirmed(prev.Report.Confirmed, wf.ComputedOf(c, fixPostRoute).UpheldLedgerIDs)
-		}
-		var testAuditSummary string
-		if round == 1 {
-			if ta := wf.OutputOf(c, testDiffAudit); !ta.Clean && len(ta.Findings) > 0 {
-				testAuditSummary = formatTestAuditFindings(ta.Findings)
-			}
 		}
 		return RoastInput{
 			SkipJudging:       pf.CodeSkipJudging,
@@ -952,7 +1032,6 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			Iteration:         round,
 			PrevRoastHead:     prevHead,
 			PriorConfirmed:    priorConfirmed,
-			TestAuditSummary:  testAuditSummary,
 			PriorReport:       prev.ReportMarkdown,
 			PriorPath:         prev.ReportPath,
 			PriorLedger:       prev.LedgerEntries,
@@ -967,17 +1046,18 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 
 	// 8. FixDecision (Compute)
 	activeConfirmedFindings := func(c wf.Ctx, fixRoundIdx int) []ReportFinding {
-		rr := wf.ChildResult(c, roastCode)
 		if fixRoundIdx == 0 {
-			return mergeConfirmedAndOracleFindings(rr.Report.Confirmed, wf.ComputedOf(c, specOracleAdjudicateRecord).Findings)
+			return wf.ComputedOf(c, postTaskEvalMerge).MergedFindings
 		}
+		rr := latestRoastResult(c)
 		prevPost := wf.ComputedOf(c, fixPostRoute)
 		return mergeRoastAndCarryOverFindings(rr.Report.Confirmed, prevPost.CarryOverFindings, prevPost.UpheldLedgerIDs)
 	}
 	fixHeadObs := git.RevParse("{integrationWorktree}", "HEAD")
 	fixDecision := wf.NewCompute[FixDecision](d, func(c wf.Ctx) (fixDecisionOut, error) {
 		pf := wf.ComputedOf(c, preflight)
-		rr := wf.ChildResult(c, roastCode)
+		rr := latestRoastResult(c)
+		ptem := wf.ComputedOf(c, postTaskEvalMerge)
 		round := 1 + c.Count(roastRound)
 		fixesDone := c.Count(fixRound)
 		combined := activeConfirmedFindings(c, fixesDone)
@@ -986,6 +1066,9 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			baseSHA = pf.BaseCommit
 		}
 		reviewedHead := rr.ReviewedHead
+		if reviewedHead == "" && isCommitID(ptem.PostTaskTipSHA) {
+			reviewedHead = ptem.PostTaskTipSHA
+		}
 		if reviewedHead == "" {
 			if h, err := wf.Observed(c, fixHeadObs); err == nil && isCommitID(strings.TrimSpace(h)) {
 				reviewedHead = strings.TrimSpace(h)
@@ -1151,7 +1234,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			wf.ComputedOf(c, fixPostRoute),
 		)
 		if 1+fixesDone >= pf.maxRoastRounds() {
-			revHead := wf.ChildResult(c, roastCode).ReviewedHead
+			revHead := latestRoastResult(c).ReviewedHead
 			postTip := ""
 			if h, err := wf.Observed(c, postFixTipObs); err == nil {
 				postTip = strings.TrimSpace(h)
@@ -1170,7 +1253,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 
 	finalFixRoast := wf.NewSub[FinalFixRoast](d, roastChild, func(c wf.Ctx) RoastInput {
 		pf := wf.ComputedOf(c, preflight)
-		prior := wf.ChildResult(c, roastCode)
+		prior := latestRoastResult(c)
 		o := wf.OptionsOf(c, opts)
 		o.Scouts = ScoutsSame // the final delta gets one regression scout
 		return RoastInput{
@@ -1196,25 +1279,10 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		}
 	}).Labels("roast", "roast-code")
 
-	expectedPassingCritiqueScenarios := func(c wf.Ctx) []CritiqueScenario {
-		src := wf.ComputedOf(c, productCritiqueExit).Scenarios
-		if len(src) == 0 {
-			src = wf.ComputedOf(c, productPolishPrep).Scenarios
-		}
-		var out []CritiqueScenario
-		for _, sc := range src {
-			if sc.Status == "pass" {
-				out = append(out, sc)
-			}
-		}
-		return out
-	}
-
 	// 11. VerifyPrep -> VerifySuite (Detached Command) -> bounded VerifyRecover -> optional VerifyBuild at tip.
 	var verifyPrep *wf.Compute[VerifyPrep, verifyPrepOut]
 	verifyHeadObs := git.RevParse("{integrationWorktree}", "HEAD")
 	verifyPrep = wf.NewCompute[VerifyPrep](d, func(c wf.Ctx) (verifyPrepOut, error) {
-		pf := wf.ComputedOf(c, preflight)
 		head := "unknown"
 		if h, err := wf.Observed(c, verifyHeadObs); err == nil {
 			if trimmed := strings.TrimSpace(h); isCommitID(trimmed) {
@@ -1231,29 +1299,15 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			if preRecover == "" {
 				if finalHead := wf.ChildResult(c, finalFixRoast).ReviewedHead; isCommitID(finalHead) {
 					preRecover = finalHead
-				} else if rrHead := wf.ChildResult(c, roastCode).ReviewedHead; isCommitID(rrHead) {
+				} else if rrHead := latestRoastResult(c).ReviewedHead; isCommitID(rrHead) {
 					preRecover = rrHead
 				}
 			}
 		}
-		var finalOracleReq string
-		if sof := wf.ComputedOf(c, specOracleFreeze); sof.OracleActive {
-			waived := append(
-				slices.Clone(wf.ComputedOf(c, specOracleAdjudicateRecord).WaivedCaseIDs),
-				wf.ComputedOf(c, fixPostRoute).UpheldOracleCaseIDs...,
-			)
-			finalOracleReq = buildSpecOracleEvalReqJSON(sof, pf.WorktreePath, waived)
-		}
-		var finalCritiqueReq string
-		if passing := expectedPassingCritiqueScenarios(c); len(passing) > 0 {
-			finalCritiqueReq = buildCritiqueReplayReqJSON(pf.WorktreePath, passing)
-		}
 		return verifyPrepOut{
-			VerifyAttempt:        1 + c.Count(verifyRecoverCount),
-			VerifyHead:           head,
-			PreRecoverHead:       preRecover,
-			FinalOracleReqJSON:   finalOracleReq,
-			FinalCritiqueReqJSON: finalCritiqueReq,
+			VerifyAttempt:  1 + c.Count(verifyRecoverCount),
+			VerifyHead:     head,
+			PreRecoverHead: preRecover,
 		}, nil
 	}).Observes(verifyHeadObs)
 
@@ -1328,7 +1382,190 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	const verifyBuildScript = `cmd=$(cat); if [ -n "$cmd" ]; then bash -c "$cmd"; fi`
 	verifyBuild := shell.Command[VerifyBuild](d, shell.Run("bash", "-c", verifyBuildScript, "verify-build").WithStdin("{buildCmd}").In("{integrationWorktree}"))
 
-	// 11b. FinalAcceptanceReplay (0-token deterministic tip replay of non-waived SpecOracle cases + passing CritiqueScenarios)
+	// 11b. Post-VerifySuite tip verification:
+	// TipAcceptPrep -> [CritiqueVerifyReplay (wf.Map) ->] [ProductCritiqueVerifyPrep -> ProductCritiqueVerify ->]
+	// FinalCritiqueReplayPrep -> [FinalCritiqueReplay (wf.Map) ->] FinalAcceptanceReplay.
+	tipAcceptHeadObs := git.RevParse("{integrationWorktree}", "HEAD")
+	tipAcceptPrep := wf.NewCompute[TipAcceptPrep](d, func(c wf.Ctx) (tipAcceptPrepOut, error) {
+		pf := wf.ComputedOf(c, preflight)
+		o := wf.OptionsOf(c, opts)
+		ptem := wf.ComputedOf(c, postTaskEvalMerge)
+		r1Crit := ptemCritiqueOut(ptem)
+		r1OrcRec := ptemOracleRec(ptem)
+		tipSHA := wf.ComputedOf(c, verifyPrep).VerifyHead
+		if h, err := wf.Observed(c, tipAcceptHeadObs); err == nil && isCommitID(strings.TrimSpace(h)) {
+			tipSHA = strings.TrimSpace(h)
+		}
+		critiqueEnabled := !o.SkipProductCritique && !pf.SkipProductCritique && ptem.CritiqueRan
+		tipMoved := isCommitID(ptem.PostTaskTipSHA) && isCommitID(tipSHA) && tipSHA != ptem.PostTaskTipSHA
+		needVerify := critiqueEnabled && pf.ProductCritiqueMaxRounds >= 2 &&
+			(r1Crit.Verdict == "revise" || ptem.CritiqueFailed || tipMoved)
+
+		var fixLines []string
+		ftSum := wf.ComputedOf(c, fixTasksExit)
+		if len(ftSum.WorkerSummaries) > 0 {
+			fixLines = append(fixLines, ftSum.WorkerSummaries...)
+		} else if len(ftSum.LandedTaskIDs) > 0 {
+			fixLines = append(fixLines, "Landed fix tasks: "+strings.Join(ftSum.LandedTaskIDs, ", "))
+		}
+		if c.Count(verifyRecoverCount) > 0 {
+			if vrSum := strings.TrimSpace(wf.OutputOf(c, verifyRecover).Summary); vrSum != "" {
+				fixLines = append(fixLines, "- verify-recover: "+oneLine(vrSum))
+			}
+		}
+		priorFixSummary := strings.Join(fixLines, "\n")
+		if priorFixSummary == "" {
+			if tipMoved {
+				priorFixSummary = fmt.Sprintf("Branch tip moved from %s to %s during post-task fixes.", shortSHA(ptem.PostTaskTipSHA), shortSHA(tipSHA))
+			} else {
+				priorFixSummary = "No fix commits landed after initial critique; verifying branch tip directly."
+			}
+		}
+
+		var r1Items []CritiqueScenarioReplayItem
+		if needVerify && len(r1Crit.Scenarios) > 0 {
+			r1Items = buildCritiqueScenarioReplayItems(pf.WorktreePath, r1Crit.Scenarios)
+		}
+
+		var finalOracleReq string
+		if sof := wf.ComputedOf(c, specOracleFreeze); sof.OracleActive {
+			waived := append(
+				slices.Clone(r1OrcRec.WaivedCaseIDs),
+				wf.ComputedOf(c, fixPostRoute).UpheldOracleCaseIDs...,
+			)
+			finalOracleReq = buildSpecOracleEvalReqJSON(sof, pf.WorktreePath, waived)
+		}
+
+		return tipAcceptPrepOut{
+			TipSHA:             tipSHA,
+			NeedCritiqueVerify: needVerify,
+			PriorFixSummary:    priorFixSummary,
+			R1ReplayItems:      r1Items,
+			FinalOracleReqJSON: finalOracleReq,
+		}, nil
+	}).Observes(tipAcceptHeadObs)
+
+	critiqueVerifyReplay := wf.NewMap[CritiqueVerifyReplay, CritiqueScenarioReplayItem, string, CritiqueScenarioReplay](
+		d,
+		wf.FromCompute(tipAcceptPrep, func(p tipAcceptPrepOut) []CritiqueScenarioReplayItem { return p.R1ReplayItems }),
+		critiqueScenarioReplayItemKey,
+		critiqueReplayDef,
+	).Parallel(4)
+	critiqueVerifyReplay.OnSiblingFailure(wf.ContinueSiblings)
+
+	productCritiqueVerifyPrep := wf.NewCompute[ProductCritiqueVerifyPrep](d, func(c wf.Ctx) (productCritiquePrepOut, error) {
+		pf := wf.ComputedOf(c, preflight)
+		plan := activeDesignPlan(c)
+		ptem := wf.ComputedOf(c, postTaskEvalMerge)
+		r1Crit := ptemCritiqueOut(ptem)
+		tap := wf.ComputedOf(c, tipAcceptPrep)
+		mode := RoastDepth(pf.ProductCritiqueMode)
+		if mode != DepthQuick && mode != DepthStandard && mode != DepthDeep {
+			mode = DefaultProductCritique
+		}
+		fullSpec := pf.WorktreePath
+		if sp := strings.TrimPrefix(plan.SpecPathString(), "./"); sp != "" {
+			fullSpec = path.Join(pf.WorktreePath, sp)
+		}
+		out := productCritiquePrepOut{
+			Round:                "2",
+			CritiqueMode:         mode,
+			Goal:                 strings.TrimSpace(c.Param(goalP)),
+			NFR:                  pf.NFR,
+			Worktree:             pf.WorktreePath,
+			Branch:               pf.IntegrationBr,
+			SpecPath:             plan.SpecPathString(),
+			FullSpecPath:         fullSpec,
+			SuiteCommand:         pf.SuiteCommand,
+			BuildCommand:         pf.BuildCommand,
+			RequirementChecklist: formatRequirementChecklist(plan.RequirementChecklist),
+			PriorSummary:         strings.TrimSpace(r1Crit.Summary),
+			PriorDefects:         formatProductDefects(r1Crit.Defects),
+			PriorFixSummary:      tap.PriorFixSummary,
+		}
+		if len(tap.R1ReplayItems) > 0 {
+			rep := aggregateCritiqueScenarioReplays(tap.R1ReplayItems, nil, wf.Joined(c, critiqueVerifyReplay))
+			out.ScenarioReplayReport = rep
+			out.ScenarioReplaySummary = formatCritiqueReplaySummary(rep)
+			if rep.ReplayUnavailable || !rep.Ran {
+				out.ScenarioReplayFailed = len(tap.R1ReplayItems)
+			} else {
+				out.ScenarioReplayFailed = rep.Failed
+			}
+		}
+		return out, nil
+	})
+
+	productCritiqueVerify := wf.NewAgent[ProductCritiqueVerify, ProductCritiqueOutput](d).
+		Dispatch(wf.ModelTier(wf.TierStandard), wf.Shell()).
+		Labels("critique")
+
+	finalCritiqueReplayPrep := wf.NewCompute[FinalCritiqueReplayPrep](d, func(c wf.Ctx) (finalCritiqueReplayPrepOut, error) {
+		pf := wf.ComputedOf(c, preflight)
+		ptem := wf.ComputedOf(c, postTaskEvalMerge)
+		r1Crit := ptemCritiqueOut(ptem)
+		tap := wf.ComputedOf(c, tipAcceptPrep)
+		verifyOut := wf.OutputOf(c, productCritiqueVerify)
+		r1Replay := wf.ComputedOf(c, productCritiqueVerifyPrep).ScenarioReplayReport
+
+		merged := mergeCritiqueScenarios(r1Crit.Scenarios, verifyOut.Scenarios, r1Replay)
+		round := 1
+		if tap.NeedCritiqueVerify {
+			round = 2
+		}
+		var scenariosJSON string
+		if len(merged) > 0 {
+			scenariosJSON, _ = serializeCritiqueScenarios(round, merged)
+		}
+
+		verifiedAtTipBySig := make(map[string]CritiqueScenarioReplay)
+		if r1Replay.Ran && !r1Replay.ReplayUnavailable && isCommitID(tap.TipSHA) && r1Replay.EvaluatedSHA == tap.TipSHA {
+			for _, r := range r1Replay.Results {
+				if r.ReplayUnavailable {
+					continue
+				}
+				sig := fmt.Sprintf("%s\x00%d\x00%s", strings.TrimSpace(r.Command), r.ExpectedExit, r.ExpectedOutput)
+				verifiedAtTipBySig[sig] = r
+			}
+		}
+
+		var cached []CritiqueScenarioReplay
+		var toRun []CritiqueScenario
+		hasExpected := false
+		for _, sc := range merged {
+			if sc.Status != "pass" {
+				continue
+			}
+			hasExpected = true
+			if prev, ok := verifiedAtTipBySig[scenarioCommandSignature(sc)]; ok {
+				cp := prev
+				cp.ID = sc.ID
+				cp.Title = sc.Title
+				cp.PriorStatus = "pass"
+				cp.RequirementIDs = slices.Clone(sc.RequirementIDs)
+				cached = append(cached, cp)
+			} else {
+				toRun = append(toRun, sc)
+			}
+		}
+
+		return finalCritiqueReplayPrepOut{
+			TipSHA:               tap.TipSHA,
+			HasExpectedScenarios: hasExpected,
+			ScenariosJSON:        scenariosJSON,
+			CachedResults:        cached,
+			ReplayItems:          buildCritiqueScenarioReplayItems(pf.WorktreePath, toRun),
+		}, nil
+	})
+
+	finalCritiqueReplay := wf.NewMap[FinalCritiqueReplay, CritiqueScenarioReplayItem, string, CritiqueScenarioReplay](
+		d,
+		wf.FromCompute(finalCritiqueReplayPrep, func(p finalCritiqueReplayPrepOut) []CritiqueScenarioReplayItem { return p.ReplayItems }),
+		critiqueScenarioReplayItemKey,
+		critiqueReplayDef,
+	).Parallel(4)
+	finalCritiqueReplay.OnSiblingFailure(wf.ContinueSiblings)
+
 	summarizeOracleEval := func(eval specOracleEvalOut, adj SpecOracleAdjudication, upheldReasons map[string]string) (passed int, passedIDs, failedIDs, failed, waived, envBlocked, verifiedReqs []string) {
 		judgmentByID := make(map[string]OracleCaseJudgment, len(adj.Judgments))
 		for _, j := range adj.Judgments {
@@ -1370,9 +1607,9 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return passed, passedIDs, failedIDs, failed, waived, envBlocked, verifiedReqs
 	}
 	finalOracleEvalObs := observeSpecOracleEval("finalOracleReqJson")
-	finalCritiqueReplayObs := observeCritiqueScenarioReplay("finalCritiqueReqJson")
 	finalAcceptanceReplay := wf.NewCompute[FinalAcceptanceReplay](d, func(c wf.Ctx) (finalAcceptanceReplayOut, error) {
 		var out finalAcceptanceReplayOut
+		ptem := wf.ComputedOf(c, postTaskEvalMerge)
 		if sof := wf.ComputedOf(c, specOracleFreeze); sof.OracleActive {
 			eval := decodeSpecOracleEval(wf.Observed(c, finalOracleEvalObs))
 			out.OracleRan = eval.Ran
@@ -1382,10 +1619,11 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			out.OracleIntegrityOK = eval.IntegrityOK
 			out.OracleFinalEvalJSON = eval.EvalJSON
 			out.OraclePassed, out.OraclePassedCaseIDs, out.OracleFailedCaseIDs, out.OracleFailed, out.OracleWaived, out.OracleEnvBlocked, out.OracleVerifiedReqs =
-				summarizeOracleEval(eval, wf.OutputOf(c, specOracleAdjudicate), wf.ComputedOf(c, fixPostRoute).UpheldOracleReasons)
+				summarizeOracleEval(eval, ptemOracleAdj(ptem), wf.ComputedOf(c, fixPostRoute).UpheldOracleReasons)
 		}
-		if len(expectedPassingCritiqueScenarios(c)) > 0 {
-			rep := decodeCritiqueScenarioReplay(wf.Observed(c, finalCritiqueReplayObs))
+		fcrp := wf.ComputedOf(c, finalCritiqueReplayPrep)
+		if fcrp.HasExpectedScenarios {
+			rep := aggregateCritiqueScenarioReplays(fcrp.ReplayItems, fcrp.CachedResults, wf.Joined(c, finalCritiqueReplay))
 			if rep.ReplayUnavailable || !rep.Ran {
 				out.CritiqueReplayUnavailable = true
 				out.CritiqueUnavailableReason = rep.UnavailableReason
@@ -1410,7 +1648,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			}
 		}
 		return out, nil
-	}).Observes(finalOracleEvalObs, finalCritiqueReplayObs)
+	}).Observes(finalOracleEvalObs)
 
 	// 12. Assess (Compute — sw-tr6z.9)
 	tipHeadObs := git.RevParse("{integrationWorktree}", "HEAD")
@@ -1489,7 +1727,8 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			}
 		}
 
-		rr := wf.ChildResult(c, roastCode)
+		ptem := wf.ComputedOf(c, postTaskEvalMerge)
+		rr := latestRoastResult(c)
 		final := wf.ChildResult(c, finalFixRoast)
 		roastRan := rr.Verdict != ""
 		roastDegraded := rr.Verdict == Degraded
@@ -1537,7 +1776,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 
 		switch {
 		case totalFixes == 0:
-			candidateOpen = mergeConfirmedAndOracleFindings(rr.Report.Confirmed, wf.ComputedOf(c, specOracleAdjudicateRecord).Findings)
+			candidateOpen = ptem.MergedFindings
 		case fixRanAfterLastRoast:
 			candidateOpen = slices.Concat(fpr.CarryOverFindings, final.Report.Confirmed)
 		default:
@@ -1550,7 +1789,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		far := wf.ComputedOf(c, finalAcceptanceReplay)
 		sof := wf.ComputedOf(c, specOracleFreeze)
 		sop := wf.ComputedOf(c, specOraclePrep)
-		postEval := wf.ComputedOf(c, specOracleEval)
+		postEval := ptemOracleEval(ptem)
 
 		var oracleRan, oracleIntegrityOK, oracleUnavailable bool
 		var oracleDisableReason, oracleUnavailableWhy string
@@ -1587,7 +1826,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 						oracleUnavailableWhy = "final acceptance replay did not run at branch tip"
 					}
 					if postEval.Ran {
-						_, _, _, _, _, oracleEnvBlocked, _ = summarizeOracleEval(postEval, wf.OutputOf(c, specOracleAdjudicate), fpr.UpheldOracleReasons)
+						_, _, _, _, _, oracleEnvBlocked, _ = summarizeOracleEval(postEval, ptemOracleAdj(ptem), fpr.UpheldOracleReasons)
 					}
 				}
 			}
@@ -1684,30 +1923,90 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			suiteErr = "skipped due to requirement conflict"
 		}
 
-		productCritiqueRan := c.Count(productCritiquePassed) > 0 || c.Count(productCritiqueCapped) > 0 || c.Count(productCritiqueFailed) > 0 || c.Count(productPolishFailed) > 0
-		productCritiquePassedOK := c.Count(productCritiquePassed) > 0
+		verifyRanCritique := c.Count(productCritiquePassed) > 0 || c.Count(productCritiqueCapped) > 0 || c.Count(productCritiqueFailed) > 0
+		productCritiqueRan := ptem.CritiqueRan || verifyRanCritique
+		hasOpenCritiqueDefect := false
+		for _, cf := range open {
+			fid := strings.TrimSpace(cf.FindingID)
+			for strings.HasPrefix(fid, "R1-") || strings.HasPrefix(fid, "R2-") {
+				fid = fid[3:]
+			}
+			if strings.HasPrefix(fid, "PC") {
+				hasOpenCritiqueDefect = true
+				break
+			}
+		}
+		r1Crit := ptemCritiqueOut(ptem)
+		var productCritiquePassedOK bool
+		if verifyRanCritique {
+			productCritiquePassedOK = c.Count(productCritiquePassed) > 0 && !hasOpenCritiqueDefect
+		} else if ptem.CritiqueRan {
+			switch {
+			case ptem.CritiqueFailed:
+				productCritiquePassedOK = false
+			case r1Crit.Verdict == "pass":
+				productCritiquePassedOK = true
+			case pf.ProductCritiqueMaxRounds == 1 && r1Crit.Verdict == "revise":
+				productCritiquePassedOK = suiteGreen && buildGreen && !hasOpenCritiqueDefect && len(fixFailed) == 0 && len(fixDropped) == 0
+			default:
+				productCritiquePassedOK = false
+			}
+		}
+
 		productCritiqueReason := ""
-		latestCrit := wf.OutputOf(c, productCritique)
-		if v := wf.OutputOf(c, productCritiqueVerify); v.Verdict != "" {
-			latestCrit = v
+		latestCrit := r1Crit
+		verifyOut := wf.OutputOf(c, productCritiqueVerify)
+		if verifyOut.Verdict != "" {
+			latestCrit = verifyOut
 		}
 		if productCritiqueRan && !productCritiquePassedOK {
 			switch {
 			case c.Count(productCritiqueCapped) > 0:
-				productCritiqueReason = "product critique reached round cap (2) without an independent confirming pass after polish"
-			case c.Count(productPolishFailed) > 0:
-				productCritiqueReason = "product polish failed or was blocked before completing revisions"
-			default:
+				productCritiqueReason = "product critique reached round cap (2) without an independent confirming pass at branch tip"
+			case ptem.CritiqueFailed || c.Count(productCritiqueFailed) > 0:
 				productCritiqueReason = "product critique failed or was blocked without confirming product readiness"
+			case len(fixFailed) > 0 || len(fixDropped) > 0 || hasOpenCritiqueDefect:
+				productCritiqueReason = "fix worker failed or left product critique defects unresolved"
+			default:
+				productCritiqueReason = "product critique verification did not run because suite or build failed before tip verification"
 			}
-			critBlocking, critShouldFix := productDefectsToFindings(latestCrit.Defects)
-			openBlocking = append(openBlocking, critBlocking...)
-			openShouldFix = append(openShouldFix, critShouldFix...)
+			if verifyOut.Verdict == "revise" {
+				// Replace carried-over Round-1 PC* defects with ProductCritiqueVerify's authoritative tip defects.
+				filteredBlocking := openBlocking[:0]
+				for _, f := range openBlocking {
+					fid := strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(f.FindingID), "R1-"), "R2-")
+					if !strings.HasPrefix(fid, "PC") {
+						filteredBlocking = append(filteredBlocking, f)
+					}
+				}
+				openBlocking = filteredBlocking
+				filteredShouldFix := openShouldFix[:0]
+				for _, f := range openShouldFix {
+					fid := strings.TrimPrefix(strings.TrimPrefix(strings.TrimSpace(f.FindingID), "R1-"), "R2-")
+					if !strings.HasPrefix(fid, "PC") {
+						filteredShouldFix = append(filteredShouldFix, f)
+					}
+				}
+				openShouldFix = filteredShouldFix
+				critBlocking, critShouldFix := productDefectsToFindings(verifyOut.Defects)
+				openBlocking = append(openBlocking, critBlocking...)
+				openShouldFix = append(openShouldFix, critShouldFix...)
+			}
 		}
 
+		fcrp := wf.ComputedOf(c, finalCritiqueReplayPrep)
+		hasExpectedPassingScenarios := fcrp.HasExpectedScenarios
+		if !hasExpectedPassingScenarios {
+			for _, sc := range r1Crit.Scenarios {
+				if sc.Status == "pass" {
+					hasExpectedPassingScenarios = true
+					break
+				}
+			}
+		}
 		var critiqueReplayUnavailable bool
 		var critiqueReplayUnavailableWhy string
-		if len(expectedPassingCritiqueScenarios(c)) > 0 {
+		if hasExpectedPassingScenarios {
 			if !far.CritiqueReplayRan || far.CritiqueReplayUnavailable || far.CritiqueEvaluatedSHA != tipSHA {
 				critiqueReplayUnavailable = true
 				switch {
@@ -1727,7 +2026,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		droppedReqs := diffRequirementChecklist(wf.OutputOf(c, design).RequirementChecklist, activeReqs)
 		var unverifiedReqs []string
 		if productCritiqueRan {
-			unverifiedReqs = cleanRequirementChecklist(latestCrit.UnverifiedRequirements)
+			unverifiedReqs = cleanStringList(latestCrit.UnverifiedRequirements)
 		}
 
 		reportRef := wf.RefOf(c, reportArt)
@@ -1851,9 +2150,11 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	if epicRequired {
 		wsToDesign := workspace.To(design, "worktree ready").With(
 			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
+			linkWorktreeNodeModulesEffect(wf.KeyWith("wt-node-modules", wf.Template("{slug}")), topWorktreePath),
 		)
 		wsToBaseline := workspace.To(baselineSuite, "worktree ready: capture baseline suite").With(
 			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
+			linkWorktreeNodeModulesEffect(wf.KeyWith("wt-node-modules", wf.Template("{slug}")), topWorktreePath),
 		)
 		workspace.Route(func(_ BaseRecord, c wf.Ctx) wf.Edge[Workspace] {
 			pf := wf.ComputedOf(c, preflight)
@@ -1872,12 +2173,15 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		designRoastR, dossierMerge = addResearchRoast(d, roastChild, preflight, research, designRoastRound, designRoastInput, designExit, designRoastGate)
 		wsToDesign := workspace.To(design, "worktree ready").With(
 			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
+			linkWorktreeNodeModulesEffect(wf.KeyWith("wt-node-modules", wf.Template("{slug}")), topWorktreePath),
 		)
 		wsToTriage := workspace.To(research.triage, "worktree ready: research triage").With(
 			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
+			linkWorktreeNodeModulesEffect(wf.KeyWith("wt-node-modules", wf.Template("{slug}")), topWorktreePath),
 		)
 		wsToBaseline := workspace.To(baselineSuite, "worktree ready: capture baseline suite").With(
 			git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
+			linkWorktreeNodeModulesEffect(wf.KeyWith("wt-node-modules", wf.Template("{slug}")), topWorktreePath),
 		)
 		workspace.Route(func(_ BaseRecord, c wf.Ctx) wf.Edge[Workspace] {
 			pf := wf.ComputedOf(c, preflight)
@@ -1914,12 +2218,6 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 
 	statusSnapEff := func() wf.Effect {
 		return wf.StatusSnapshot(wf.KeyWith("status-snapshot", wf.Template("{slug}"), wf.Template("{run}")), "{records}/"+StatusSnapshotPath, true)
-	}
-	writeRecordEffect := func(keyName, recPath, tmplField string) wf.Effect {
-		return shell.Effect(
-			wf.KeyWith(keyName, wf.Template("{slug}"), wf.Template("{run}")),
-			shell.RunWith("bash", "-c", atomicWriteRecordScript, keyName, effectRecordPath(recPath)).WithStdinTemplate(wf.Template("{"+tmplField+"}")),
-		)
 	}
 
 	// Design
@@ -2270,274 +2568,42 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	)
 	specExplore.ThenTo(taskGraph, "spec context loaded")
 
-	// TaskGraph -> TaskGraphExit -> (Assess | SpecOracleEval | ProductCritiquePrep | VerifyPrep | TestDiffAuditPrep)
+	// TaskGraph -> TaskGraphExit -> (Assess | VerifyPrep | PostTaskEval -> PostTaskEvalMerge -> FixDecision)
 	taskGraph.Join(wf.AllSettled(), taskGraph.To(taskGraphExit, "task graph settled"), taskGraph.To(taskGraphExit, "task graph partial"))
 	tgToConflict := taskGraphExit.To(assess, "requirement conflict in task graph").Optional().With(statusSnapEff())
-	tgToOracleEval := taskGraphExit.To(specOracleEval, "evaluate frozen spec oracle")
-	tgToCritique := taskGraphExit.To(productCritiquePrep, "product critique")
-	tgToVerify := taskGraphExit.To(verifyPrep, "skip product critique and code roast: verify suite")
-	tgToTestAudit := taskGraphExit.To(testDiffAuditPrep, "skip product critique: audit test diff before code roast")
+	tgToPostEval := taskGraphExit.To(postTaskEval, "run parallel read-only post-task evaluators")
+	tgToVerify := taskGraphExit.To(verifyPrep, "all post-task evaluators disabled: verify suite")
 	taskGraphExit.Route(func(s taskGraphSummary, c wf.Ctx) wf.Edge[TaskGraphExit] {
 		if len(s.Conflicts) > 0 {
 			return tgToConflict
 		}
-		if wf.ComputedOf(c, specOracleFreeze).OracleActive {
-			return tgToOracleEval
-		}
 		o := wf.OptionsOf(c, opts)
 		pf := wf.ComputedOf(c, preflight)
-		if !o.SkipProductCritique && !pf.SkipProductCritique {
-			return tgToCritique
-		}
-		if o.SkipCodeRoast || pf.SkipCodeRoast {
+		oracleActive := wf.ComputedOf(c, specOracleFreeze).OracleActive
+		critiqueEnabled := !o.SkipProductCritique && !pf.SkipProductCritique
+		codeRoastEnabled := !o.SkipCodeRoast && !pf.SkipCodeRoast
+		if !oracleActive && !critiqueEnabled && !codeRoastEnabled {
 			return tgToVerify
 		}
-		return tgToTestAudit
-	}, tgToConflict, tgToOracleEval, tgToCritique, tgToVerify, tgToTestAudit)
+		return tgToPostEval
+	}, tgToConflict, tgToPostEval, tgToVerify)
 
-	// SpecOracleEval -> (SpecOracleAdjudicate -> SpecOracleAdjudicateRecord -> PostOracleRoute | PostOracleRoute)
-	soeToAdjudicate := specOracleEval.To(specOracleAdjudicate, "adjudicate failing spec oracle cases").With(
-		writeRecordEffect("write-spec-oracle-eval", SpecOracleEvalPath, "evalJson"),
+	postTaskEval.Join(wf.AllSettled(), postTaskEval.To(postTaskEvalMerge, "post-task evaluators settled"), postTaskEval.To(postTaskEvalMerge, "post-task evaluators partial"))
+
+	ptemToFixWithScenarios := postTaskEvalMerge.To(fixDecision, "post-task evaluations merged: persist round-1 scenarios").With(
+		writeRecordEffect("write-critique-scenarios-r1", CritiqueScenariosPath, "initialScenariosJson"),
 	)
-	soeToPost := specOracleEval.To(postOracleRoute, "spec oracle green").With(
-		writeRecordEffect("write-spec-oracle-eval", SpecOracleEvalPath, "evalJson"),
-	)
-	specOracleEval.Route(func(o specOracleEvalOut, _ wf.Ctx) wf.Edge[SpecOracleEval] {
-		if len(o.FailingCaseIDs) > 0 {
-			return soeToAdjudicate
+	ptemToFixPlain := postTaskEvalMerge.To(fixDecision, "post-task evaluations merged")
+	postTaskEvalMerge.Route(func(out postTaskEvalMergeOut, _ wf.Ctx) wf.Edge[PostTaskEvalMerge] {
+		if out.InitialScenariosJSON != "" {
+			return ptemToFixWithScenarios
 		}
-		return soeToPost
-	}, soeToAdjudicate, soeToPost)
-	soeFallback := specOracleEval.To(postOracleRoute, "spec oracle eval failed: proceed")
-	specOracleEval.Retry(wf.Attempts(1, soeFallback).OnClass(wf.Blocked, soeFallback).OnClass(wf.Unavailable, soeFallback))
+		return ptemToFixPlain
+	}, ptemToFixWithScenarios, ptemToFixPlain)
+	ptemFallback := postTaskEvalMerge.To(fixDecision, "post-task evaluation merge failed: proceed to fix decision")
+	postTaskEvalMerge.Retry(wf.Attempts(1, ptemFallback).OnClass(wf.Blocked, ptemFallback).OnClass(wf.Unavailable, ptemFallback))
 
-	wf.MaxVisits(wf.Const(1), specOracleAdjudicate.To(postOracleRoute, "spec oracle adjudication limit reached"))
-	specOracleAdjudicate.Spec(
-		tieredPromptTemplate(
-			stateOf(d, "SpecOracleAdjudicate"),
-			SkillPrompt("super-code/spec-oracle-adjudicate-prompt.tmpl.md"),
-			wf.Untrusted("GOAL", goalP),
-			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
-			wf.BoundPath("WORKTREE", "{integrationWorktree}"),
-			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
-			wf.BoundPath("ORACLE_DIR", inRecords(SpecOracleDirPath)),
-			wf.Untrusted("FAILING_CASES_JSON", wf.OutField(specOracleEval, "failingCasesJson")),
-			researchDossierInput(preflight),
-			wf.LastRefusal(),
-			wf.ModelClass(),
-		),
-		wf.Attempts(2, specOracleAdjudicate.To(postOracleRoute, "spec oracle adjudicate exhausted: proceed")).
-			OnClass(wf.Blocked, specOracleAdjudicate.To(postOracleRoute, "spec oracle adjudicate blocked: proceed")).
-			OnClass(wf.Unavailable, specOracleAdjudicate.To(postOracleRoute, "spec oracle adjudicate unavailable: proceed")),
-		specOracleAdjudicationCheck(specOracleEval),
-	)
-	specOracleAdjudicate.ThenTo(specOracleAdjudicateRecord, "record spec oracle adjudication")
-
-	specOracleAdjudicateRecord.Then(specOracleAdjudicateRecord.To(postOracleRoute, "spec oracle adjudication persisted").With(
-		writeRecordEffect("write-spec-oracle-adjudication", SpecOracleAdjudicatePath, "adjudicationJson"),
-	))
-	soarFallback := specOracleAdjudicateRecord.To(postOracleRoute, "spec oracle adjudication write failed: proceed")
-	specOracleAdjudicateRecord.Retry(wf.Attempts(1, soarFallback).OnClass(wf.Blocked, soarFallback).OnClass(wf.Unavailable, soarFallback))
-
-	porToCritique := postOracleRoute.To(productCritiquePrep, "proceed to product critique")
-	porToTestAudit := postOracleRoute.To(testDiffAuditPrep, "skip product critique: audit test diff before code roast")
-	porToFixDecision := postOracleRoute.To(fixDecision, "skip critique and code roast: fix adjudicated spec oracle findings")
-	porToVerify := postOracleRoute.To(verifyPrep, "skip product critique and code roast: verify suite")
-	postOracleRoute.Route(func(route string, _ wf.Ctx) wf.Edge[PostOracleRoute] {
-		switch route {
-		case "critique":
-			return porToCritique
-		case "test-audit":
-			return porToTestAudit
-		case "fix-decision":
-			return porToFixDecision
-		default:
-			return porToVerify
-		}
-	}, porToCritique, porToTestAudit, porToFixDecision, porToVerify)
-
-	// ProductCritiquePrep -> (ProductCritique [round 1] | ProductCritiqueVerify [round 2]) -> (ProductPolish... | ProductCritiqueExit)
-	pcpToCritique := productCritiquePrep.To(productCritique, "product critique inputs ready")
-	pcpToVerify := productCritiquePrep.To(productCritiqueVerify, "post-polish product critique inputs ready")
-	productCritiquePrep.Route(func(_ productCritiquePrepOut, c wf.Ctx) wf.Edge[ProductCritiquePrep] {
-		if c.Count(productCritiqueRound) > 0 {
-			return pcpToVerify
-		}
-		return pcpToCritique
-	}, pcpToCritique, pcpToVerify)
-	pcpFallback := productCritiquePrep.To(productCritiqueExit, "product critique prep unavailable: proceed").With(productCritiqueFailed.Inc())
-	productCritiquePrep.Retry(wf.Attempts(1, pcpFallback).
-		OnClass(wf.Blocked, pcpFallback).
-		OnClass(wf.Unavailable, pcpFallback))
-	wf.MaxVisits(wf.Const(1), productCritique.To(productCritiqueExit, "product critique round limit reached").With(productCritiqueCapped.Inc()))
-
-	critiquePrompt := func(stateName string) wf.Prompt {
-		return tieredPromptTemplate(
-			stateOf(d, stateName),
-			SkillPrompt("super-code/product-critique-prompt.tmpl.md"),
-			wf.Label("ROUND", wf.OutField(productCritiquePrep, "round")),
-			wf.As("CRITIQUE_MODE", wf.OutField(productCritiquePrep, "critiqueMode")),
-			wf.Untrusted("GOAL", goalP),
-			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
-			wf.OptionalInput(wf.Untrusted("REQUIREMENT_CHECKLIST", wf.OutField(productCritiquePrep, "requirementChecklist"))),
-			wf.BoundPath("WORKTREE", "{integrationWorktree}"),
-			wf.BoundBranch("BRANCH", "{integrationBr}"),
-			wf.BoundPath("SPEC_PATH", "{integrationWorktree}/{specPath}"),
-			wf.Untrusted("SUITE_COMMAND", wf.OutField(productCritiquePrep, "suiteCommand")),
-			wf.OptionalInput(wf.Untrusted("BUILD_COMMAND", wf.OutField(productCritiquePrep, "buildCommand"))),
-			wf.OptionalInput(wf.Untrusted("PRIOR_SUMMARY", wf.OutField(productCritiquePrep, "priorSummary"))),
-			wf.OptionalInput(wf.Untrusted("PRIOR_DEFECTS", wf.OutField(productCritiquePrep, "priorDefects"))),
-			wf.OptionalInput(wf.Untrusted("PRIOR_POLISH_SUMMARY", wf.OutField(productCritiquePrep, "priorPolishSummary"))),
-			wf.OptionalInput(wf.Untrusted("SCENARIO_REPLAY_RESULTS", wf.OutField(productCritiquePrep, "scenarioReplaySummary"))),
-			wf.LastRefusal(),
-			wf.ModelClass(),
-		)
-	}
-	productCritique.Spec(
-		critiquePrompt("ProductCritique"),
-		wf.Attempts(2, productCritique.To(productCritiqueExit, "product critique exhausted: proceed").With(productCritiqueFailed.Inc())).
-			OnClass(wf.Blocked, productCritique.To(productCritiqueExit, "product critique blocked: proceed").With(productCritiqueFailed.Inc())),
-		productCritiqueCheck(),
-	)
-	pcToExit := productCritique.To(productCritiqueExit, "product critique passed").With(productCritiquePassed.Inc())
-	pcToPolish := productCritique.To(productPolishPrep, "product critique requested revisions")
-	productCritique.Route(func(o ProductCritiqueOutput, _ wf.Ctx) wf.Edge[ProductCritique] {
-		if o.Verdict == "revise" {
-			return pcToPolish
-		}
-		return pcToExit
-	}, pcToExit, pcToPolish)
-
-	wf.MaxVisits(wf.Const(1), productCritiqueVerify.To(productCritiqueExit, "product critique round limit reached").With(productCritiqueCapped.Inc()))
-	productCritiqueVerify.Spec(
-		critiquePrompt("ProductCritiqueVerify"),
-		wf.Attempts(2, productCritiqueVerify.To(productCritiqueExit, "product critique verify exhausted: proceed").With(productCritiqueFailed.Inc())).
-			OnClass(wf.Blocked, productCritiqueVerify.To(productCritiqueExit, "product critique verify blocked: proceed").With(productCritiqueFailed.Inc())),
-		productCritiqueVerifyCheck(productCritiquePrep),
-	)
-	pcvToExit := productCritiqueVerify.To(productCritiqueExit, "product critique passed").With(productCritiquePassed.Inc())
-	pcvToPolish := productCritiqueVerify.To(productPolishPrep, "product critique requested revisions")
-	productCritiqueVerify.Route(func(o ProductCritiqueOutput, _ wf.Ctx) wf.Edge[ProductCritiqueVerify] {
-		if o.Verdict == "revise" {
-			return pcvToPolish
-		}
-		return pcvToExit
-	}, pcvToExit, pcvToPolish)
-
-	productPolishPrep.Retry(wf.Attempts(1, productPolishPrep.To(productCritiqueExit, "product polish prep failed").With(productPolishFailed.Inc())).
-		OnClass(wf.Blocked, productPolishPrep.To(productCritiqueExit, "product polish prep blocked").With(productPolishFailed.Inc())))
-	productPolishPrep.Then(productPolishPrep.To(productPolish, "cut product polish worktree").With(
-		git.WorktreeAdd(wf.KeyOf("polish-wt", "{slug}", "{round}"), "{polishWorktree}", "{polishBranch}", "{baseSha}"),
-		shell.Effect(
-			wf.KeyWith("write-critique-scenarios-polish", wf.Template("{slug}"), wf.Template("{run}"), wf.Template("{round}")),
-			shell.RunWith("bash", "-c", atomicWriteRecordScript, "write-critique-scenarios-polish", effectRecordPath(CritiqueScenariosPath)).WithStdinTemplate(wf.Template("{scenariosJson}")),
-		),
-	))
-	polishExampleSHA := "0123456789abcdef0123456789abcdef01234567"
-	polishCommitCheck := commitSubmissionCheck("head", "{polishWorktree}",
-		commitAt("refs/heads/{polishBranch}", func(o ProductPolishOutput) string { return o.Head }),
-		ProductPolishOutput{Head: polishExampleSHA, TestsPassed: true, Summary: "polished"},
-		ProductPolishOutput{Head: "short", TestsPassed: true, Summary: "polished"},
-	)
-	productPolish.Spec(
-		tieredPromptTemplate(
-			stateOf(d, "ProductPolish"),
-			SkillPrompt("super-code/product-polish-prompt.tmpl.md"),
-			wf.Label("ROUND", wf.OutField(productPolishPrep, "round")),
-			wf.Untrusted("GOAL", goalP),
-			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
-			wf.BoundPath("WORKTREE", "{polishWorktree}"),
-			wf.BoundBranch("BRANCH", "{polishBranch}"),
-			wf.BoundPath("SPEC_PATH", "{specPath}"),
-			wf.Untrusted("SUITE_COMMAND", wf.OutField(productPolishPrep, "suiteCommand")),
-			wf.OptionalInput(wf.Untrusted("BUILD_COMMAND", wf.OutField(productPolishPrep, "buildCommand"))),
-			wf.Untrusted("CRITIQUE_SUMMARY", wf.OutField(productPolishPrep, "critiqueSummary")),
-			wf.Untrusted("DEFECTS_SUMMARY", wf.OutField(productPolishPrep, "defectsSummary")),
-			wf.LastRefusal(),
-			wf.ModelClass(),
-		),
-		wf.Attempts(2, productPolish.To(productCritiqueExit, "product polish exhausted: proceed").With(productPolishFailed.Inc())).
-			OnClass(wf.Blocked, productPolish.To(productCritiqueExit, "product polish blocked: proceed").With(productPolishFailed.Inc())),
-		productPolishCheck(), polishCommitCheck,
-	)
-	productPolish.ThenTo(productPolishLand, "product polish committed: land")
-
-	productPolishLand.Then(productPolishLand.To(productPolishRemoveWT, "merge product polish into integration branch").With(
-		productCritiqueRound.Inc(),
-		git.Merge(wf.KeyOf("polish-merge", "{slug}", "{round}"), "{integrationWorktree}", "{head}", "", true),
-	))
-	productPolishLand.Retry(wf.Attempts(1, productPolishLand.To(productCritiqueExit, "product polish land failed").With(productPolishFailed.Inc())).
-		OnClass(wf.Blocked, productPolishLand.To(productCritiqueExit, "product polish land blocked").With(productPolishFailed.Inc())))
-
-	pprToPrep := productPolishRemoveWT.To(productCritiquePrep, "polish worktree removed: re-critique").Optional().With(
-		git.WorktreeRemove(wf.KeyOf("rm-polish-wt", "{slug}", "{round}"), "{polishWorktree}"),
-	)
-	pprToExit := productPolishRemoveWT.To(productCritiqueExit, "polish worktree removed: single-pass critique complete").Optional().With(
-		productCritiquePassed.Inc(),
-		git.WorktreeRemove(wf.KeyOf("rm-polish-wt", "{slug}", "{round}"), "{polishWorktree}"),
-	)
-	pprToCapped := productPolishRemoveWT.To(productCritiqueExit, "polish worktree removed: round cap reached").Optional().With(
-		productCritiqueCapped.Inc(),
-		git.WorktreeRemove(wf.KeyOf("rm-polish-wt", "{slug}", "{round}"), "{polishWorktree}"),
-	)
-	productPolishRemoveWT.Route(func(_ bool, c wf.Ctx) wf.Edge[ProductPolishRemoveWT] {
-		if wf.ComputedOf(c, preflight).ProductCritiqueMaxRounds == 1 && c.Count(productCritiqueRound) >= 1 {
-			return pprToExit
-		}
-		if c.Count(productCritiqueRound) >= 2 {
-			return pprToCapped
-		}
-		return pprToPrep
-	}, pprToPrep, pprToExit, pprToCapped)
-
-	writeCritiqueScenariosEff := writeRecordEffect("write-critique-scenarios-exit", CritiqueScenariosPath, "scenariosJson")
-	pceToVerify := productCritiqueExit.To(verifyPrep, "skip code roast: verify suite").Optional().With(writeCritiqueScenariosEff)
-	pceToFixOracle := productCritiqueExit.To(fixDecision, "skip code roast: fix adjudicated spec oracle findings").Optional().With(writeCritiqueScenariosEff)
-	pceToTestAudit := productCritiqueExit.To(testDiffAuditPrep, "audit test diff before code roast").Optional().With(writeCritiqueScenariosEff)
-	productCritiqueExit.Route(func(out productCritiqueExitOut, _ wf.Ctx) wf.Edge[ProductCritiqueExit] {
-		if out.SkipCodeRoast {
-			if out.HasOracleFindings {
-				return pceToFixOracle
-			}
-			return pceToVerify
-		}
-		return pceToTestAudit
-	}, pceToVerify, pceToFixOracle, pceToTestAudit)
-
-	// TestDiffAuditPrep -> (TestDiffAudit [hasTestDiff] | RoastCode [!hasTestDiff])
-	tdapToAudit := testDiffAuditPrep.To(testDiffAudit, "test or harness diff detected: run TierLight audit")
-	tdapToRoast := testDiffAuditPrep.To(roastCode, "no test or harness diff: skip audit")
-	testDiffAuditPrep.Route(func(o testDiffAuditPrepOut, _ wf.Ctx) wf.Edge[TestDiffAuditPrep] {
-		if o.HasTestDiff {
-			return tdapToAudit
-		}
-		return tdapToRoast
-	}, tdapToAudit, tdapToRoast)
-	tdapFallback := testDiffAuditPrep.To(roastCode, "test diff audit prep unavailable: proceed to code roast")
-	testDiffAuditPrep.Retry(wf.Attempts(1, tdapFallback).
-		OnClass(wf.Blocked, tdapFallback).
-		OnClass(wf.Unavailable, tdapFallback))
-
-	tdaFallback := testDiffAudit.To(roastCode, "test diff audit degraded: proceed to code roast")
-	testDiffAudit.Spec(
-		tieredPromptTemplate(
-			stateOf(d, "TestDiffAudit"),
-			SkillPrompt("super-roast/test-diff-audit-prompt.tmpl.md"),
-			wf.Untrusted("GOAL", goalP),
-			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
-			wf.OptionalInput(wf.Untrusted("SPEC_PATH", wf.OutField(testDiffAuditPrep, "specPath"))),
-			wf.Untrusted("FILES_TEXT", wf.OutField(testDiffAuditPrep, "filesText")),
-			wf.Untrusted("TEST_DIFF", wf.OutField(testDiffAuditPrep, "testDiff")),
-			wf.As("TRUNCATED", wf.OutField(testDiffAuditPrep, "truncated")),
-		),
-		wf.Attempts(1, tdaFallback).
-			OnClass(wf.Blocked, tdaFallback).
-			OnClass(wf.Unavailable, tdaFallback),
-		testDiffAuditCheck(),
-	)
-	testDiffAudit.ThenTo(roastCode, "test diff audit complete")
-
-	// RoastCode -> FixDecision
+	// RoastCode (Round 2+ delta roast) -> FixDecision
 	roastCode.Exits(
 		wf.OnExit[RoastConverged](roastCode.To(fixDecision, "roast converged")),
 		wf.OnExit[RoastNotConverged](roastCode.To(fixDecision, "roast found findings")),
@@ -2663,7 +2729,7 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 	verifyPrep.Retry(wf.Attempts(1, vpFallback).OnClass(wf.Blocked, vpFallback).OnClass(wf.Unavailable, vpFallback))
 
 	vsToBuildGreen := verifySuite.To(verifyBuild, "verify suite passed: run build check").With(verifyRan.Inc(), verifyPassed.Inc())
-	vsToReplayGreen := verifySuite.To(finalAcceptanceReplay, "verify suite passed: final acceptance replay").With(verifyRan.Inc(), verifyPassed.Inc())
+	vsToTipAcceptGreen := verifySuite.To(tipAcceptPrep, "verify suite passed: tip acceptance verification").With(verifyRan.Inc(), verifyPassed.Inc())
 	vsToAssessInvalid := verifySuite.To(assess, "verify suite measurement invalid").Optional().With(statusSnapEff(), verifyRan.Inc(), verifyInvalid.Inc())
 	vsToRecover := verifySuite.To(verifyRecoverPrep, "verify suite failed: attempt bounded recovery").With(verifyRan.Inc())
 	vsToAssessRed := verifySuite.To(assess, "verify suite failed").Optional().With(statusSnapEff(), verifyRan.Inc(), verifyFailed.Inc())
@@ -2675,13 +2741,13 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 			if wf.ComputedOf(c, preflight).BuildCommand != "" {
 				return vsToBuildGreen
 			}
-			return vsToReplayGreen
+			return vsToTipAcceptGreen
 		}
 		if isSuiteUnavailable(r) || c.Count(verifyRecoverCount) >= maxVerifyRecoverVisits {
 			return vsToAssessRed
 		}
 		return vsToRecover
-	}, vsToBuildGreen, vsToReplayGreen, vsToAssessInvalid, vsToRecover, vsToAssessRed)
+	}, vsToBuildGreen, vsToTipAcceptGreen, vsToAssessInvalid, vsToRecover, vsToAssessRed)
 	verifySuite.Retry(wf.Attempts(1, vsToAssessRed).OnClass(wf.Blocked, vsToAssessRed).OnClass(wf.Unavailable, vsToAssessRed))
 
 	vrpFallback := verifyRecoverPrep.To(assess, "verify recover prep failed").Optional().With(statusSnapEff(), verifyFailed.Inc())
@@ -2735,15 +2801,98 @@ func buildDevelopmentDef(entryName, desc string, epicRequired bool) *wf.Def {
 		return vrToReverify
 	}, vrToReverify, vrToPreExisting)
 
-	vbToReplayGreen := verifyBuild.To(finalAcceptanceReplay, "verify build passed: final acceptance replay")
+	vbToTipAcceptGreen := verifyBuild.To(tipAcceptPrep, "verify build passed: tip acceptance verification")
 	vbToAssessRed := verifyBuild.To(assess, "verify build failed").Optional().With(statusSnapEff(), buildFailed.Inc())
 	verifyBuild.Route(func(r wf.RunResult, _ wf.Ctx) wf.Edge[VerifyBuild] {
 		if r.Exit == 0 {
-			return vbToReplayGreen
+			return vbToTipAcceptGreen
 		}
 		return vbToAssessRed
-	}, vbToReplayGreen, vbToAssessRed)
+	}, vbToTipAcceptGreen, vbToAssessRed)
 	verifyBuild.Retry(wf.Attempts(1, vbToAssessRed).OnClass(wf.Blocked, vbToAssessRed).OnClass(wf.Unavailable, vbToAssessRed))
+
+	// TipAcceptPrep -> [CritiqueVerifyReplay ->] [ProductCritiqueVerifyPrep -> ProductCritiqueVerify ->]
+	// FinalCritiqueReplayPrep -> [FinalCritiqueReplay ->] FinalAcceptanceReplay -> Assess
+	tapToReplay := tipAcceptPrep.To(critiqueVerifyReplay, "replay round-1 critique scenarios at tip")
+	tapToVerifyPrep := tipAcceptPrep.To(productCritiqueVerifyPrep, "prepare post-fix product critique verification")
+	tapToFinalReplayPrep := tipAcceptPrep.To(finalCritiqueReplayPrep, "skip post-fix product critique verification")
+	tipAcceptPrep.Route(func(out tipAcceptPrepOut, _ wf.Ctx) wf.Edge[TipAcceptPrep] {
+		if out.NeedCritiqueVerify {
+			if len(out.R1ReplayItems) > 0 {
+				return tapToReplay
+			}
+			return tapToVerifyPrep
+		}
+		return tapToFinalReplayPrep
+	}, tapToReplay, tapToVerifyPrep, tapToFinalReplayPrep)
+	tapFallback := tipAcceptPrep.To(finalCritiqueReplayPrep, "tip acceptance prep failed: proceed to final replay")
+	tipAcceptPrep.Retry(wf.Attempts(1, tapFallback).OnClass(wf.Blocked, tapFallback).OnClass(wf.Unavailable, tapFallback))
+
+	critiqueVerifyReplay.Join(wf.AllSettled(),
+		critiqueVerifyReplay.To(productCritiqueVerifyPrep, "critique verify replays settled"),
+		critiqueVerifyReplay.To(productCritiqueVerifyPrep, "critique verify replays partial"),
+	)
+
+	productCritiqueVerifyPrep.ThenTo(productCritiqueVerify, "post-fix product critique inputs ready")
+	pcvpFallback := productCritiqueVerifyPrep.To(finalCritiqueReplayPrep, "product critique verify prep unavailable: proceed").With(productCritiqueFailed.Inc())
+	productCritiqueVerifyPrep.Retry(wf.Attempts(1, pcvpFallback).OnClass(wf.Blocked, pcvpFallback).OnClass(wf.Unavailable, pcvpFallback))
+
+	wf.MaxVisits(wf.Const(1), productCritiqueVerify.To(finalCritiqueReplayPrep, "product critique verify round limit reached").With(productCritiqueCapped.Inc()))
+	productCritiqueVerify.Spec(
+		tieredPromptTemplate(
+			stateOf(d, "ProductCritiqueVerify"),
+			SkillPrompt("super-code/product-critique-prompt.tmpl.md"),
+			wf.Label("ROUND", wf.OutField(productCritiqueVerifyPrep, "round")),
+			wf.As("CRITIQUE_MODE", wf.OutField(productCritiqueVerifyPrep, "critiqueMode")),
+			wf.Untrusted("GOAL", goalP),
+			wf.OptionalInput(wf.Untrusted("NFR", nfrP)),
+			wf.OptionalInput(wf.Untrusted("REQUIREMENT_CHECKLIST", wf.OutField(productCritiqueVerifyPrep, "requirementChecklist"))),
+			wf.BoundPath("WORKTREE", "{integrationWorktree}"),
+			wf.BoundBranch("BRANCH", "{integrationBr}"),
+			wf.BoundPath("SPEC_PATH", "{fullSpecPath}"),
+			wf.Untrusted("SUITE_COMMAND", wf.OutField(productCritiqueVerifyPrep, "suiteCommand")),
+			wf.OptionalInput(wf.Untrusted("BUILD_COMMAND", wf.OutField(productCritiqueVerifyPrep, "buildCommand"))),
+			wf.OptionalInput(wf.Untrusted("PRIOR_SUMMARY", wf.OutField(productCritiqueVerifyPrep, "priorSummary"))),
+			wf.OptionalInput(wf.Untrusted("PRIOR_DEFECTS", wf.OutField(productCritiqueVerifyPrep, "priorDefects"))),
+			wf.OptionalInput(wf.Untrusted("PRIOR_FIX_SUMMARY", wf.OutField(productCritiqueVerifyPrep, "priorFixSummary"))),
+			wf.OptionalInput(wf.Untrusted("SCENARIO_REPLAY_RESULTS", wf.OutField(productCritiqueVerifyPrep, "scenarioReplaySummary"))),
+			wf.LastRefusal(),
+			wf.ModelClass(),
+		),
+		wf.Attempts(2, productCritiqueVerify.To(finalCritiqueReplayPrep, "product critique verify exhausted: proceed").With(productCritiqueFailed.Inc())).
+			OnClass(wf.Blocked, productCritiqueVerify.To(finalCritiqueReplayPrep, "product critique verify blocked: proceed").With(productCritiqueFailed.Inc())).
+			OnClass(wf.Unavailable, productCritiqueVerify.To(finalCritiqueReplayPrep, "product critique verify unavailable: proceed").With(productCritiqueFailed.Inc())),
+		productCritiqueVerifyCheck(productCritiqueVerifyPrep),
+	)
+	pcvToPass := productCritiqueVerify.To(finalCritiqueReplayPrep, "product critique passed").With(productCritiquePassed.Inc())
+	pcvToReviseCap := productCritiqueVerify.To(finalCritiqueReplayPrep, "product critique requested revisions: round cap reached").With(productCritiqueCapped.Inc())
+	productCritiqueVerify.Route(func(o ProductCritiqueOutput, _ wf.Ctx) wf.Edge[ProductCritiqueVerify] {
+		if o.Verdict == "revise" {
+			return pcvToReviseCap
+		}
+		return pcvToPass
+	}, pcvToPass, pcvToReviseCap)
+
+	writeFinalScenariosEff := writeRecordEffect("write-critique-scenarios-final", CritiqueScenariosPath, "scenariosJson")
+	fcrpToMap := finalCritiqueReplayPrep.To(finalCritiqueReplay, "replay final critique scenarios").With(writeFinalScenariosEff)
+	fcrpToAcceptWithRecord := finalCritiqueReplayPrep.To(finalAcceptanceReplay, "no uncached final critique scenarios to replay").With(writeFinalScenariosEff)
+	fcrpToAcceptPlain := finalCritiqueReplayPrep.To(finalAcceptanceReplay, "no critique scenarios to replay")
+	finalCritiqueReplayPrep.Route(func(out finalCritiqueReplayPrepOut, _ wf.Ctx) wf.Edge[FinalCritiqueReplayPrep] {
+		if len(out.ReplayItems) > 0 {
+			return fcrpToMap
+		}
+		if out.ScenariosJSON != "" {
+			return fcrpToAcceptWithRecord
+		}
+		return fcrpToAcceptPlain
+	}, fcrpToMap, fcrpToAcceptWithRecord, fcrpToAcceptPlain)
+	fcrpFallback := finalCritiqueReplayPrep.To(finalAcceptanceReplay, "final critique replay prep failed: proceed to acceptance replay")
+	finalCritiqueReplayPrep.Retry(wf.Attempts(1, fcrpFallback).OnClass(wf.Blocked, fcrpFallback).OnClass(wf.Unavailable, fcrpFallback))
+
+	finalCritiqueReplay.Join(wf.AllSettled(),
+		finalCritiqueReplay.To(finalAcceptanceReplay, "final critique replays settled"),
+		finalCritiqueReplay.To(finalAcceptanceReplay, "final critique replays partial"),
+	)
 
 	farToAssessWithOracle := finalAcceptanceReplay.To(assess, "final acceptance replay complete").Optional().With(
 		statusSnapEff(),

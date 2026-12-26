@@ -329,9 +329,11 @@ func SuperDesign() *wf.Def {
 	designRoastR, dossierMerge = addResearchRoast(d, roastChild, preflight, research, designRoastRound, designRoastInput, designExit, designRoastGate)
 	wsToDesign := workspace.To(design, "worktree ready").With(
 		git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
+		linkWorktreeNodeModulesEffect(wf.KeyWith("wt-node-modules", wf.Template("{slug}")), topWorktreePath),
 	)
 	wsToTriage := workspace.To(research.triage, "worktree ready: research triage").With(
 		git.WorktreeAdd(wf.KeyOf("worktree", "{slug}"), topWorktreePath, topSkillBranchPrefix+"{slug}", "{base}"),
+		linkWorktreeNodeModulesEffect(wf.KeyWith("wt-node-modules", wf.Template("{slug}")), topWorktreePath),
 	)
 	workspace.Route(func(_ BaseRecord, c wf.Ctx) wf.Edge[Workspace] {
 		if ResearchMode(wf.ComputedOf(c, preflight).ResearchMode).triages() {

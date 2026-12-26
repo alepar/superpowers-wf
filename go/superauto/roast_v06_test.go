@@ -256,7 +256,7 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		"BUILD_COMMAND":           {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"PRIOR_SUMMARY":           {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"PRIOR_DEFECTS":           {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
-		"PRIOR_POLISH_SUMMARY":    {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
+		"PRIOR_FIX_SUMMARY":       {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"SCENARIO_REPLAY_RESULTS": {Type: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}, Optional: true},
 		"lastRefusal":             {Type: &prompttmpl.Type{Kind: prompttmpl.List, Elem: &prompttmpl.Type{Kind: prompttmpl.UntrustedText}}, Optional: true},
 		"MODEL_CLASS":             {Type: &prompttmpl.Type{Kind: prompttmpl.Enum, Values: []string{"compact", "standard"}}},
@@ -341,14 +341,14 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 		"SUITE_COMMAND":           json.RawMessage(`"go test ./..."`),
 		"PRIOR_SUMMARY":           json.RawMessage(`"Round 1 found bad exit code"`),
 		"PRIOR_DEFECTS":           json.RawMessage(`"1. [Blocking] exit code 0 on invalid flag"`),
-		"PRIOR_POLISH_SUMMARY":    json.RawMessage(`"Fixed CLI exit code on invalid flag"`),
+		"PRIOR_FIX_SUMMARY":       json.RawMessage(`"Fixed CLI exit code on invalid flag"`),
 		"SCENARIO_REPLAY_RESULTS": json.RawMessage(`"- [S1] PASS (exit 0)"`),
 		"MODEL_CLASS":             json.RawMessage(`"standard"`),
 		"FORKED":                  json.RawMessage(`false`),
 		"SCRATCH":                 json.RawMessage(`"/tmp/scratch"`),
 	}, prompttmpl.Target{})
 	if err != nil {
-		t.Fatalf("render Round-2 post-polish verification: %v", err)
+		t.Fatalf("render Round-2 post-fix verification: %v", err)
 	}
 	var r2Delta strings.Builder
 	for _, p := range r2DeltaRes.Parts {
@@ -356,25 +356,25 @@ func TestProductCritiqueParamAndPromptModes(t *testing.T) {
 	}
 	r2Text := r2Delta.String()
 	for _, want := range []string{
-		"## Independent post-polish verification",
+		"## Independent post-fix verification at branch tip",
 		"fresh, independent verifier context",
 		"1. [Blocking] exit code 0 on invalid flag",
 		"Fixed CLI exit code on invalid flag",
 		"- [S1] PASS (exit 0)",
 	} {
 		if !strings.Contains(r2Text, want) {
-			t.Errorf("Round-2 post-polish verification missing %q", want)
+			t.Errorf("Round-2 post-fix verification missing %q", want)
 		}
 	}
 }
 
-func TestFixTasksChainsSplitComponentChunksAndKeepsDisjointParallel(t *testing.T) {
+func TestFixTasksBundlesCohesiveComponentsAndKeepsDisjointParallel(t *testing.T) {
 	t.Parallel()
 
 	pHub := form.MustParse[form.RepoPath]("hub.go")
 	pOther := form.MustParse[form.RepoPath]("other.go")
 
-	// 11 findings on hub.go (3 chained chunks: 5, 5, 1) + 1 disjoint finding on other.go (parallel).
+	// 11 findings on hub.go (1 cohesive component worker) + 1 disjoint finding on other.go (parallel).
 	var findings []ReportFinding
 	for i := range 11 {
 		findings = append(findings, ReportFinding{
@@ -396,18 +396,14 @@ func TestFixTasksChainsSplitComponentChunksAndKeepsDisjointParallel(t *testing.T
 	const baseSHA = "1111111111111111111111111111111111111111"
 	spec := groupFindingsIntoFixTasks(findings, 1, "", "demo", "docs/spec.md", ".worktrees/super-auto/demo", "super-auto/demo", baseSHA, "true", "")
 
-	if len(spec.Nodes) != 4 {
-		t.Fatalf("nodes = %d, want 4 (3 chained hub chunks + 1 disjoint)", len(spec.Nodes))
+	if len(spec.Nodes) != 2 {
+		t.Fatalf("nodes = %d, want 2 (1 cohesive hub component + 1 disjoint parallel component)", len(spec.Nodes))
 	}
-	wantEdges := []wf.EdgeSpec{
-		{After: "fix-r1-1", Node: "fix-r1-2"},
-		{After: "fix-r1-2", Node: "fix-r1-3"},
-	}
-	if !slices.Equal(spec.Edges, wantEdges) {
-		t.Fatalf("spec.Edges = %+v, want %+v", spec.Edges, wantEdges)
+	if len(spec.Edges) != 0 {
+		t.Fatalf("spec.Edges = %+v, want empty (full parallel disjoint components)", spec.Edges)
 	}
 
-	// Verify onTaskNodeSettled rewires fix-r1-2 behind fix-r1-1-land while leaving disjoint fix-r1-4 independent.
+	// Verify onTaskNodeSettled expands fix-r1-1-land while leaving disjoint fix-r1-2 independent.
 	rawRes, err := json.Marshal(TaskWorkerResult{
 		TaskID:            "fix-r1-1",
 		Status:            TaskWorkerCompletedStatus,
@@ -425,8 +421,6 @@ func TestFixTasksChainsSplitComponentChunksAndKeepsDisjointParallel(t *testing.T
 		Nodes: map[string]wf.GraphNodeView{
 			"fix-r1-1": {ID: "fix-r1-1", Template: "task-worker", Status: wf.GraphNodeCompleted},
 			"fix-r1-2": {ID: "fix-r1-2", Template: "task-worker", Status: wf.GraphNodePending},
-			"fix-r1-3": {ID: "fix-r1-3", Template: "task-worker", Status: wf.GraphNodePending},
-			"fix-r1-4": {ID: "fix-r1-4", Template: "task-worker", Status: wf.GraphNodePending},
 		},
 		Edges: spec.Edges,
 	}
@@ -441,7 +435,6 @@ func TestFixTasksChainsSplitComponentChunksAndKeepsDisjointParallel(t *testing.T
 	}
 	wantDeltaEdges := []wf.EdgeSpec{
 		{After: "fix-r1-1", Node: "fix-r1-1-land"},
-		{After: "fix-r1-1-land", Node: "fix-r1-2"},
 	}
 	if !slices.Equal(delta.Edges, wantDeltaEdges) {
 		t.Fatalf("onTaskNodeSettled delta.Edges = %+v, want %+v", delta.Edges, wantDeltaEdges)

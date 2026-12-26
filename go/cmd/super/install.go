@@ -1,12 +1,17 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -25,12 +30,23 @@ var skillDirs = []string{".claude/skills", ".agents/skills"}
 // files name it.
 const installBinPath = ".superpowers/bin/super"
 
-// ignored are the .gitignore lines install ensures: the binary is never
-// committed, nor the run state the skills put under .superpowers/state, nor
-// the Codex rule for the binary.
+// installAssetsDir is where install copies the workflow prompt/script assets
+// and plugin version metadata so the installed binary runs self-contained
+// inside repo-confined sandboxes and survives deleting the build checkout.
+const installAssetsDir = ".superpowers/assets"
+
+// installAssetsManifestName records the runtime asset files install owns inside
+// installAssetsDir so upgrades and uninstalls only touch managed files and
+// never destroy user-added or unowned files.
+const installAssetsManifestName = ".super-assets-manifest.json"
+const installAssetsManifest = installAssetsDir + "/" + installAssetsManifestName
+
+// ignored are the .gitignore lines install ensures: the binary and its runtime
+// assets are never committed, nor the run state the skills put under
+// .superpowers/state, nor the Codex rule for the binary.
 // The Codex rule names the binary's absolute path, so it is this checkout's
 // alone.
-var ignored = []string{".superpowers/bin/", ".superpowers/state/", ".worktrees/", codexRuleRel}
+var ignored = []string{".superpowers/bin/", ".superpowers/assets/", ".superpowers/state/", ".worktrees/", codexRuleRel}
 
 // usageErr is bad input to install: no skills root, or a root lacking a driver
 // skill. install maps it to exit 2 and every other error to exit 6; that
@@ -114,6 +130,13 @@ func installInto(repo, exe, root string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	assetsPlan, err := planAssets(repo, root, filepath.Join(repo, installAssetsDir))
+	if err != nil {
+		return nil, err
+	}
+	if err := preflightGitAuthority(repo); err != nil {
+		return nil, err
+	}
 	written, err := installSkills(repo, files)
 	if err != nil {
 		return written, err
@@ -122,6 +145,13 @@ func installInto(repo, exe, root string) ([]string, error) {
 		return written, err
 	}
 	written = append(written, installBinPath)
+	assetsChanged, err := applyAssets(assetsPlan)
+	if err != nil {
+		return written, err
+	}
+	if assetsChanged {
+		written = append(written, installAssetsDir+"/")
+	}
 	if codex.change {
 		if err := writeFile(codex.file, []byte(codex.rule), 0o644); err != nil {
 			return written, err
@@ -139,6 +169,23 @@ func installInto(repo, exe, root string) ([]string, error) {
 	}
 	written = append(written, ".gitignore")
 	return writeGitAuthority(repo, written)
+}
+
+func preflightGitAuthority(repo string) error {
+	claude, err := readOptional(filepath.Join(repo, "CLAUDE.md"))
+	if err != nil {
+		return err
+	}
+	for _, name := range superauto.GitAuthorityFiles(claude) {
+		old, err := readOptional(filepath.Join(repo, name))
+		if err != nil {
+			return err
+		}
+		if err := superauto.CheckGitAuthorityMarkers(old); err != nil {
+			return fmt.Errorf("%s: malformed git-authority markers: %w; fix or remove them and re-run install", name, err)
+		}
+	}
+	return nil
 }
 
 // writeGitAuthority puts the managed git-authority section into each instruction file
@@ -217,6 +264,366 @@ func copyBinary(src, dst string) error {
 		return err
 	}
 	return writeFile(dst, raw, 0o755)
+}
+
+func evalSymlinksOrClean(p string) string {
+	if abs, err := filepath.Abs(p); err == nil {
+		p = abs
+	}
+	if r, err := filepath.EvalSymlinks(p); err == nil {
+		return r
+	}
+	return filepath.Clean(p)
+}
+
+type assetsPlan struct {
+	noop          bool
+	fresh         bool
+	relAssetsDir  string
+	dstAssetsDir  string
+	writes        []skillFile
+	removes       []string
+	next          manifest
+	writeManifest bool
+}
+
+func assetsRelDir(repo, dstAssetsDir string) (string, error) {
+	rel, err := filepath.Rel(repo, dstAssetsDir)
+	if err != nil {
+		return "", err
+	}
+	relSlash := filepath.ToSlash(filepath.Clean(rel))
+	if relSlash == "." || relSlash == ".." || strings.HasPrefix(relSlash, "../") || path.IsAbs(relSlash) {
+		return "", fmt.Errorf("%s: lies outside repository %s", dstAssetsDir, repo)
+	}
+	return relSlash, nil
+}
+
+func validAssetManifestRel(rel string) bool {
+	if rel == "" || path.IsAbs(rel) || path.Clean(rel) != rel || strings.Contains(rel, "\\") {
+		return false
+	}
+	parts := strings.Split(rel, "/")
+	if slices.Contains(parts, "..") {
+		return false
+	}
+	if rel == ".claude-plugin/plugin.json" {
+		return true
+	}
+	return strings.HasPrefix(rel, "skills/") && len(parts) >= 2
+}
+
+func readAssetsManifest(repo, relAssetsDir string) (m manifest, ok bool, err error) {
+	manifestRel := relAssetsDir + "/" + installAssetsManifestName
+	if err := confined(repo, manifestRel); err != nil {
+		return m, false, err
+	}
+	p := filepath.Join(repo, filepath.FromSlash(manifestRel))
+	st, err := os.Lstat(p)
+	if errors.Is(err, os.ErrNotExist) {
+		return manifest{Version: manifestVersion, Files: map[string]manifestEntry{}}, false, nil
+	}
+	if err != nil {
+		return m, false, err
+	}
+	bad := func(why string) (manifest, bool, error) {
+		return m, false, fmt.Errorf("%s is not install's assets manifest: %s; fix or remove it and re-run", manifestRel, why)
+	}
+	if !st.Mode().IsRegular() {
+		return bad("not a regular file")
+	}
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		return m, false, err
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&m); err != nil {
+		return bad(err.Error())
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return bad("data after the manifest object")
+	}
+	if m.Version != manifestVersion {
+		return bad(fmt.Sprintf("version %d, want %d", m.Version, manifestVersion))
+	}
+	if m.Files == nil {
+		return bad("no files")
+	}
+	for rel, e := range m.Files {
+		if !sha256Re.MatchString(e.SHA256) {
+			return bad(fmt.Sprintf("%q has no sha256", rel))
+		}
+		if !validAssetManifestRel(rel) {
+			return bad(fmt.Sprintf("%q is not a managed runtime asset path", rel))
+		}
+	}
+	return m, true, nil
+}
+
+func readAssetSources(srcSkillsRoot string) ([]skillFile, error) {
+	srcReal := evalSymlinksOrClean(srcSkillsRoot)
+	var out []skillFile
+	err := filepath.WalkDir(srcSkillsRoot, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		if d.Type()&os.ModeSymlink != 0 {
+			targetReal, err := filepath.EvalSymlinks(p)
+			if err != nil {
+				return err
+			}
+			relCheck, err := filepath.Rel(srcReal, targetReal)
+			if err != nil || relCheck == ".." || strings.HasPrefix(relCheck, ".."+string(filepath.Separator)) {
+				return fmt.Errorf("%s: symlink escapes skills root", p)
+			}
+		}
+		info, err := os.Stat(p)
+		if err != nil || !info.Mode().IsRegular() {
+			return err
+		}
+		data, err := os.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(srcSkillsRoot, p)
+		if err != nil {
+			return err
+		}
+		mode := os.FileMode(0o644)
+		if isExec(info.Mode()) {
+			mode = 0o755
+		}
+		out = append(out, skillFile{
+			rel:  "skills/" + filepath.ToSlash(rel),
+			data: data,
+			mode: mode,
+		})
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if filepath.Base(filepath.Clean(srcSkillsRoot)) == "skills" {
+		srcPlugin := filepath.Join(srcSkillsRoot, "..", ".claude-plugin", "plugin.json")
+		if pluginRaw, err := os.ReadFile(srcPlugin); err == nil {
+			out = append(out, skillFile{
+				rel:  ".claude-plugin/plugin.json",
+				data: pluginRaw,
+				mode: 0o644,
+			})
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
+	}
+
+	slices.SortFunc(out, func(a, b skillFile) int { return strings.Compare(a.rel, b.rel) })
+	return out, nil
+}
+
+func planAssets(repo, srcSkillsRoot, dstAssetsDir string) (assetsPlan, error) {
+	relAssetsDir, err := assetsRelDir(repo, dstAssetsDir)
+	if err != nil {
+		return assetsPlan{}, err
+	}
+	if err := confined(repo, relAssetsDir); err != nil {
+		return assetsPlan{}, err
+	}
+
+	old := manifest{Version: manifestVersion, Files: map[string]manifestEntry{}}
+	var haveManifest bool
+	st, err := os.Lstat(dstAssetsDir)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+	case err != nil:
+		return assetsPlan{}, err
+	case !st.IsDir():
+		return assetsPlan{}, fmt.Errorf("install changed nothing: %s exists and was not written by install; move or remove it and re-run install", relAssetsDir)
+	default:
+		old, haveManifest, err = readAssetsManifest(repo, relAssetsDir)
+		if err != nil {
+			return assetsPlan{}, err
+		}
+		if !haveManifest {
+			return assetsPlan{}, fmt.Errorf("install changed nothing: %s exists and was not written by install; move or remove it and re-run install", relAssetsDir)
+		}
+	}
+
+	srcReal := evalSymlinksOrClean(srcSkillsRoot)
+	dstSkillsReal := evalSymlinksOrClean(filepath.Join(dstAssetsDir, "skills"))
+	if haveManifest && srcReal == dstSkillsReal {
+		return assetsPlan{noop: true}, nil
+	}
+
+	srcFiles, err := readAssetSources(srcSkillsRoot)
+	if err != nil {
+		return assetsPlan{}, err
+	}
+
+	next := manifest{Version: manifestVersion, Files: map[string]manifestEntry{}}
+	var conflicts []string
+	var writes []skillFile
+	for _, f := range srcFiles {
+		next.Files[f.rel] = manifestEntry{SHA256: digest(f.data), Exec: isExec(f.mode)}
+		fullRel := relAssetsDir + "/" + f.rel
+		if err := confined(repo, fullRel); err != nil {
+			conflicts = append(conflicts, err.Error())
+			continue
+		}
+		dstPath := filepath.Join(dstAssetsDir, filepath.FromSlash(f.rel))
+		info, err := os.Lstat(dstPath)
+		if errors.Is(err, os.ErrNotExist) {
+			writes = append(writes, f)
+			continue
+		}
+		if err != nil {
+			return assetsPlan{}, err
+		}
+		if !info.Mode().IsRegular() {
+			conflicts = append(conflicts, fullRel+": exists and was not written by install, or its content or executable bit was changed since")
+			continue
+		}
+		have, err := os.ReadFile(dstPath)
+		if err != nil {
+			return assetsPlan{}, err
+		}
+		exec := isExec(info.Mode())
+		onDisk := manifestEntry{SHA256: digest(have), Exec: exec}
+		switch e, listed := old.Files[f.rel]; {
+		case !listed || e != onDisk:
+			conflicts = append(conflicts, fullRel+": exists and was not written by install, or its content or executable bit was changed since")
+		case !bytes.Equal(have, f.data) || exec != isExec(f.mode):
+			writes = append(writes, f)
+		}
+	}
+
+	var removes []string
+	for _, rel := range slices.Sorted(maps.Keys(old.Files)) {
+		if _, ok := next.Files[rel]; ok {
+			continue
+		}
+		e := old.Files[rel]
+		fullRel := relAssetsDir + "/" + rel
+		if err := confined(repo, fullRel); err != nil {
+			conflicts = append(conflicts, err.Error())
+			continue
+		}
+		dstPath := filepath.Join(dstAssetsDir, filepath.FromSlash(rel))
+		info, err := os.Lstat(dstPath)
+		switch {
+		case errors.Is(err, os.ErrNotExist):
+		case err != nil:
+			return assetsPlan{}, err
+		case info.Mode().IsRegular():
+			have, err := os.ReadFile(dstPath)
+			if err != nil {
+				return assetsPlan{}, err
+			}
+			if e == (manifestEntry{SHA256: digest(have), Exec: isExec(info.Mode())}) {
+				removes = append(removes, rel)
+			}
+		}
+	}
+
+	if len(conflicts) > 0 {
+		slices.Sort(conflicts)
+		return assetsPlan{}, fmt.Errorf("install changed nothing; move or remove these and re-run it:\n  %s", strings.Join(conflicts, "\n  "))
+	}
+
+	writeManifest := !haveManifest || !maps.Equal(old.Files, next.Files)
+	return assetsPlan{
+		fresh:         !haveManifest,
+		relAssetsDir:  relAssetsDir,
+		dstAssetsDir:  dstAssetsDir,
+		writes:        writes,
+		removes:       removes,
+		next:          next,
+		writeManifest: writeManifest,
+	}, nil
+}
+
+func pruneEmptyAssetDirs(assetsDir, rel string) {
+	for dir := path.Dir(rel); dir != "." && dir != "/"; dir = path.Dir(dir) {
+		if os.Remove(filepath.Join(assetsDir, filepath.FromSlash(dir))) != nil {
+			return
+		}
+	}
+}
+
+func applyAssets(plan assetsPlan) (bool, error) {
+	if plan.noop || (len(plan.writes) == 0 && len(plan.removes) == 0 && !plan.writeManifest) {
+		return false, nil
+	}
+	if plan.fresh {
+		parent := filepath.Dir(plan.dstAssetsDir)
+		if err := os.MkdirAll(parent, 0o755); err != nil {
+			return false, err
+		}
+		stageDir, err := os.MkdirTemp(parent, ".assets-stage-*")
+		if err != nil {
+			return false, err
+		}
+		defer os.RemoveAll(stageDir)
+		if err := os.Chmod(stageDir, 0o755); err != nil {
+			return false, err
+		}
+		for _, f := range plan.writes {
+			if err := writeFile(filepath.Join(stageDir, filepath.FromSlash(f.rel)), f.data, f.mode); err != nil {
+				return false, err
+			}
+		}
+		out, err := json.MarshalIndent(plan.next, "", "  ")
+		if err != nil {
+			return false, err
+		}
+		if err := writeFile(filepath.Join(stageDir, installAssetsManifestName), append(out, '\n'), 0o644); err != nil {
+			return false, err
+		}
+		if _, err := os.Lstat(plan.dstAssetsDir); err == nil {
+			return false, fmt.Errorf("install changed nothing: %s exists and was not written by install; move or remove it and re-run install", plan.relAssetsDir)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return false, err
+		}
+		if err := os.Rename(stageDir, plan.dstAssetsDir); err != nil {
+			return false, err
+		}
+		return true, nil
+	}
+	for _, f := range plan.writes {
+		if err := writeFile(filepath.Join(plan.dstAssetsDir, filepath.FromSlash(f.rel)), f.data, f.mode); err != nil {
+			return false, err
+		}
+	}
+	for _, rel := range plan.removes {
+		if err := os.Remove(filepath.Join(plan.dstAssetsDir, filepath.FromSlash(rel))); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return false, err
+		}
+		pruneEmptyAssetDirs(plan.dstAssetsDir, rel)
+	}
+	if plan.writeManifest {
+		out, err := json.MarshalIndent(plan.next, "", "  ")
+		if err != nil {
+			return false, err
+		}
+		if err := writeFile(filepath.Join(plan.dstAssetsDir, installAssetsManifestName), append(out, '\n'), 0o644); err != nil {
+			return false, err
+		}
+	}
+	return true, nil
+}
+
+// copyAssets stages the workflow runtime assets (skills/ and optional sibling
+// .claude-plugin/plugin.json) into dstAssetsDir with manifest-backed ownership
+// checks, preserving user-added files in mixed trees and refusing unowned trees.
+// When an installed binary re-installs itself into the same repo using its own
+// .superpowers/assets/skills, it leaves dstAssetsDir untouched.
+func copyAssets(repo, srcSkillsRoot, dstAssetsDir string) (bool, error) {
+	plan, err := planAssets(repo, srcSkillsRoot, dstAssetsDir)
+	if err != nil {
+		return false, err
+	}
+	return applyAssets(plan)
 }
 
 // ensureIgnored updates the .gitignore at path (creating it when absent): it

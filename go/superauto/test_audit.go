@@ -26,6 +26,8 @@ type testDiffAuditPrepOut struct {
 	TestDiff    string `json:"testDiff"`
 	Truncated   bool   `json:"truncated"`
 	SpecPath    string `json:"specPath,omitempty"`
+	Goal        string `json:"goal"`
+	NFR         string `json:"nfr,omitempty"`
 }
 
 type recoverTestDiffAuditOut struct {

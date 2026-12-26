@@ -26,27 +26,52 @@ func inRecords(p string) string { return wf.PathTemplate("{records}/" + p) }
 
 func effectRecordPath(p string) wf.Text { return wf.PathText("{records}/" + p) }
 
-// BuildCheckout is the fork checkout this binary was compiled from.
+// BuildCheckout is the asset root (installed `.superpowers/assets` beside the
+// binary, or the fork checkout this binary was compiled from).
 type BuildCheckout struct {
 	Dir       string
 	SkillsDir string
 }
 
 var buildCheckout = sync.OnceValues(func() (BuildCheckout, bool) {
-	_, file, _, ok := runtime.Caller(0)
-	if !ok {
-		return BuildCheckout{}, false
-	}
-	return locateCheckout(file)
+	exe, _ := os.Executable()
+	_, file, _, _ := runtime.Caller(0)
+	return resolveCheckout(exe, file)
 })
 
 func Build() (BuildCheckout, bool) { return buildCheckout() }
+
+func resolveCheckout(exePath, callerFile string) (BuildCheckout, bool) {
+	if exePath != "" {
+		if bc, ok := locateExecutableAssets(exePath); ok {
+			return bc, true
+		}
+		if resolved, err := filepath.EvalSymlinks(exePath); err == nil && resolved != exePath {
+			if bc, ok := locateExecutableAssets(resolved); ok {
+				return bc, true
+			}
+		}
+	}
+	return locateCheckout(callerFile)
+}
+
+func locateExecutableAssets(exePath string) (BuildCheckout, bool) {
+	if !filepath.IsAbs(exePath) {
+		return BuildCheckout{}, false
+	}
+	dir := filepath.Clean(filepath.Join(filepath.Dir(exePath), "..", "assets"))
+	return validateCheckoutDir(dir)
+}
 
 func locateCheckout(file string) (BuildCheckout, bool) {
 	if !filepath.IsAbs(file) {
 		return BuildCheckout{}, false
 	}
 	dir := filepath.Clean(filepath.Join(filepath.Dir(file), "..", ".."))
+	return validateCheckoutDir(dir)
+}
+
+func validateCheckoutDir(dir string) (BuildCheckout, bool) {
 	skills := filepath.Join(dir, "skills")
 	for _, rel := range []string{filepath.Join("super-code", "scripts"), "super-design"} {
 		if fi, err := os.Stat(filepath.Join(skills, rel)); err != nil || !fi.IsDir() {

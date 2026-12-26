@@ -625,7 +625,7 @@ for ap in added_files:
                 if ref_p.startswith(prefix):
                     ref_p = ref_p[len(prefix):]
                 ref_p = clean_rel(ref_p)
-                if not ref_p or ref_p == ap or is_excluded(ref_p) or is_test_file(ref_p):
+                if not ref_p or ref_p == ap or is_excluded(ref_p):
                     continue
                 ext_refs += 1
         if ext_refs == 0:
@@ -743,7 +743,7 @@ func formatDeterministicAudit(raw deterministicAuditRaw) (fullBlock, judgeExcerp
 	}
 
 	if len(raw.UnwiredExports) > 0 {
-		b.WriteString("- Advisory: newly added exported symbols with 0 external production references (verify wiring):\n")
+		b.WriteString("- Advisory: newly added exported symbols with 0 external references (verify wiring):\n")
 		for _, uw := range raw.UnwiredExports {
 			fmt.Fprintf(&b, "    * %s: %s\n", uw.File, uw.Symbol)
 		}

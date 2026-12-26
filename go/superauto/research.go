@@ -647,7 +647,8 @@ if git worktree list --porcelain | grep -qx "worktree $(pwd)/$wt"; then
 fi
 rm -rf -- "$wt"
 mkdir -p "$(dirname "$wt")"
-git worktree add --detach -- "$wt" "$base"`
+git worktree add --detach -- "$wt" "$base"
+python3 -c '` + linkWorktreeNodeModulesPy + `' "$wt"`
 
 // spikeWorktreeRemoveScript always exits 0: cleanup is best effort and must
 // never strand the run; run-arm hygiene checks verify the result.

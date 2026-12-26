@@ -29,8 +29,11 @@ func TestInstallWritesCodexRuleAndUninstallRemovesIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{codexRuleRel, installBinPath}; !slices.Equal(removed, want) {
+	if want := []string{codexRuleRel, installBinPath, installAssetsDir + "/"}; !slices.Equal(removed, want) {
 		t.Errorf("uninstall removed %q, want %q", removed, want)
+	}
+	if _, err := os.Stat(filepath.Join(repo, installAssetsDir)); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("installed assets directory left behind: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(repo, ".codex")); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the emptied .codex directory is left: %v", err)

@@ -1,27 +1,32 @@
 # End-product quality critique prompt
 
 You are performing an independent end-product quality critique (round {{ROUND}}) of the
-built software artifact in {{WORKTREE}} before code review. Your job is to **act as a
-first-time human user exercising the real built product end-to-end through its public
-interface** against every requirement and the stated quality bar in GOAL, evaluate **human
-user experience and observable polish** (leaving internal code quality, concurrency, and
-architecture review to `CodeRoast` next), identify concrete observable end-product defects,
-and return your structured verdict matching the Output Contract.
+built software artifact in {{WORKTREE}}. Your job is to **act as a first-time human user
+exercising the real built product end-to-end through its public interface** against every
+requirement and the stated quality bar in GOAL, evaluate **human user experience and
+observable polish** (leaving internal code structure, concurrency, and architecture review
+to `CodeRoast`, which runs in parallel), identify concrete observable end-product defects
+for unified `FixTasks` resolution, and return your structured verdict matching the Output
+Contract.
 
-{{#if present PRIOR_POLISH_SUMMARY}}
-## Independent post-polish verification
+{{#if present PRIOR_FIX_SUMMARY}}
+## Independent post-fix verification at branch tip
 
-You are running in a **fresh, independent verifier context** (separate from the `ProductPolish`
-author) to verify that every Round 1 defect was genuinely resolved on {{BRANCH}} in {{WORKTREE}}
-and that no end-to-end user workflow regressed.
+You are running in a **fresh, independent verifier context** at branch tip (after unified
+`FixTasks` and `VerifySuite` completed) to verify that every Round 1 defect was genuinely
+resolved on {{BRANCH}} in {{WORKTREE}} and that no end-to-end user workflow regressed.
 
-- Do **not** trust `PRIOR_POLISH_SUMMARY` on faith: verify the merged product directly in
+- Do **not** trust `PRIOR_FIX_SUMMARY` on faith: verify the merged product directly in
   {{WORKTREE}} (putting all temporary build binaries and runtime captures in {{SCRATCH}}).
 - When `SCENARIO_REPLAY_RESULTS` is present below, treat its exit codes and output matches as
-  deterministic machine facts already executed against current `HEAD` in {{WORKTREE}}: treat any
-  `FAIL` replay as an unfixed defect or regression, and focus your interactive checks on
-  verifying the Round 1 defects, UX/visual polish, and any flows not covered by deterministic
-  replay.
+  deterministic machine facts already executed against current `HEAD` in {{WORKTREE}}:
+  - Treat any non-timeout `FAIL` replay as an unfixed defect or regression (`verdict: "revise"`).
+  - If a Round 1 scenario timed out (`TIMEOUT`, exit `124`), you may replace that overly slow or
+    coarse scenario with one or more focused passing scenarios in `scenarios` declaring
+    `supersedes: ["R1-S<n>"]` (naming the timed-out Round 1 scenario ID) and submit
+    `verdict: "pass"` once all non-timeout replays and Round 1 defect checks pass.
+  - Focus your interactive checks on verifying the Round 1 defects, UX/visual polish, real-user
+    runtime play, and any flows not covered by deterministic replay.
 
 ## Context
 
@@ -69,9 +74,9 @@ and that no end-to-end user workflow regressed.
 {{PRIOR_DEFECTS}}
 {{/if}}
 
-### Latest polish summary
+### Landed post-task fix summary
 
-{{PRIOR_POLISH_SUMMARY}}
+{{PRIOR_FIX_SUMMARY}}
 
 {{#if present SCENARIO_REPLAY_RESULTS}}
 ### Deterministic scenario replay at current HEAD
@@ -178,8 +183,12 @@ human-visible artifacts into {{SCRATCH}} and critique those captured artifacts d
 
 1. **Build and exercise the real artifact end-to-end** (use {{SCRATCH}} for any build outputs,
    temp files, fixtures, or runtime captures so {{WORKTREE}} stays clean). Run the build and
-   test commands directly with the available toolchain.
+   targeted verification commands directly with the available toolchain.
    - Never rely solely on reading source code or trusting existing unit tests.
+   - **Real-user runtime play:** Exercise at least one end-to-end flow in normal user mode —
+     using the real live runtime, real clock/timers, and real UI/CLI/audio/network presentation
+     — rather than relying exclusively on internal test-only flags, synthetic harnesses, or
+     mocked clocks.
    - Exercise the software the way a real user or caller uses it:
      - For a CLI or data tool: invoke the compiled binary with realistic inputs, flags,
        subcommands, edge cases, invalid arguments, empty/malformed inputs, and exit codes.
@@ -201,30 +210,46 @@ human-visible artifacts into {{SCRATCH}} and critique those captured artifacts d
      integration seams between components, plus regressions or unresolved defects from any
      prior round.
    - Do NOT spend this step auditing internal code structure, concurrency, or unit tests —
-     code review (`CodeRoast`) handles internal code quality next.
-   - Walk every item in `REQUIREMENT_CHECKLIST` (when provided, alongside `GOAL` and `NFR`)
-     and directly exercise the built artifact end-to-end against each item. Report any
-     missing, broken, or stubbed requirement as a `Blocking` defect (`verdict: "revise"`). If
-     a requirement genuinely cannot be directly verified end-to-end in this workspace (for
-     example an unavailable external service or hardware dependency), record that requirement
-     in `unverifiedRequirements` rather than assuming it passed.
+     `CodeRoast` handles internal code quality in parallel.
+   - Walk every item in `REQUIREMENT_CHECKLIST` (when provided, formatted as `R1: ...`,
+     `R2: ...` alongside `GOAL` and `NFR`) and directly exercise the built artifact end-to-end
+     against each item. Cite covered requirement IDs (`R1`, `R2`, ...) in
+     `scenarios[].requirementIds`. Report any missing, broken, or stubbed requirement as a
+     `Blocking` defect (`verdict: "revise"`). If a requirement genuinely cannot be directly
+     verified end-to-end in this workspace (for example an unavailable external service or
+     hardware dependency), record its ID (`R1`, `R2`, ...) in `unverifiedRequirements` rather
+     than assuming it passed.
 3. **Classify findings honestly and concretely:**
    - `Blocking`: broken core requirement, crash, wrong result, placeholder/stub behavior,
      or unusable workflow.
    - `Should-fix`: material shortfall against GOAL's quality bar, confusing UX/output,
      missing edge-case handling, or weak error reporting.
-   - `Nit`: minor polish item that does not warrant another revision round on its own.
+   - `Nit`: minor polish item that does not warrant a fix round on its own.
    - For every defect, report what you concretely `observed`, what is `expected`, and
-     actionable `fixGuidance` (plus repo-relative `paths` when known).
+     actionable `fixGuidance` (plus repo-relative `paths` when known so `FixTasks` groups
+     cohesive file edits together).
 4. **Record replayable `scenarios` and decide your verdict:**
-   - For every scriptable CLI, API, or library end-to-end check you executed (both passing
+   - For every scriptable CLI, API, UI, or library end-to-end check you executed (both passing
      workflows to guard against later regression and failing commands reproducing reported
      defects), record an entry in `scenarios` (`S1`, `S2`, ...) with a self-contained `command`
-     runnable from {{WORKTREE}} root (using `CRITIQUE_SCRATCH` for temporary files so
-     {{WORKTREE}} stays clean and stopping any spawned processes), `expectedExit`, optional
-     `expectedOutput` substring, observed `status` (`"pass"` or `"fail"`), and `observed`
-     summary. The workflow persists and deterministically replays these scenarios after polish
-     and at final branch tip.
+     runnable from {{WORKTREE}} root (using the `CRITIQUE_SCRATCH` environment directory for
+     temporary files so {{WORKTREE}} stays clean and stopping any spawned processes),
+     `expectedExit`, optional `expectedOutput` substring, observed `status` (`"pass"` or
+     `"fail"`), and `observed` summary.
+   - **Per-scenario replay budget and parallel execution:** Each entry in `scenarios` replays
+     independently in parallel in its own workflow observation step, whose engine inline timeout
+     is 10 minutes (600 seconds; the replay harness enforces a 9m30s safety margin for clean
+     process teardown and worktree cleanup). Keep each individual scenario comfortably under
+     10 minutes with generous headroom; split heavy multi-step end-to-end flows into separate
+     independent scenarios so each scenario gets its own under-10-minute budget and replays in
+     parallel.
+   - **Scenario exclusions (enforced at submission):**
+     - Do **not** put `SUITE_COMMAND` in `scenarios[].command` (`VerifySuite` already runs the
+       full test suite separately under a detached 60-minute budget); author focused end-to-end
+       user workflow checks instead.
+     - Do **not** put brittle exact test-runner pass counts (such as `"67 passed"` or
+       `"42 tests passed"`) in `scenarios[].expectedOutput`, because adding regression tests in
+       `FixTasks` changes total test counts; assert domain-specific observable output instead.
    - Return `"revise"` with a non-empty `defects` list whenever any `Blocking` or
      `Should-fix` defect exists.
    - Return `"pass"` only when you have directly exercised the built artifact end-to-end
@@ -235,11 +260,11 @@ human-visible artifacts into {{SCRATCH}} and critique those captured artifacts d
 
 ### Compact-model critique checklist
 
-- Write out every single requirement and quality-bar item from `GOAL` as an explicit
+- Write out every single requirement (`R1..RN`) and quality-bar item from `GOAL` as an explicit
   checklist before testing so nothing is skipped.
-- Exercise the real built artifact end-to-end to directly observe each checklist item
-  (actual commands, requests, sessions, outputs, and exit codes — never infer from source
-  code or unit tests alone).
+- Exercise the real built artifact end-to-end in normal user mode to directly observe each
+  checklist item (actual commands, requests, sessions, outputs, and exit codes — never infer
+  from source code or unit tests alone).
 - Mark any shallow/placeholder output, stubbed behavior, or missed requirement as
   `Blocking` (never downgrade a missing or placeholder requirement to `Nit` or `pass`).
 {{/if}}

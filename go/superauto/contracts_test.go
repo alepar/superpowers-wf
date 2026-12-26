@@ -142,12 +142,14 @@ var wireTypes = []reflect.Type{
 	reflect.TypeFor[Options](), reflect.TypeFor[Spec](), reflect.TypeFor[BaseRecord](), reflect.TypeFor[WorktreeRecord](),
 	reflect.TypeFor[RequirementConflict](), reflect.TypeFor[ConflictGuarantee](), reflect.TypeFor[ReportedConflict](),
 	reflect.TypeFor[FindingLines](), reflect.TypeFor[Obligation](), reflect.TypeFor[FindingRepro](),
-	reflect.TypeFor[DesignPlan](), reflect.TypeFor[TaskSpec](), reflect.TypeFor[DesignTrimDecision](), reflect.TypeFor[DesignTrimResult](),
+	reflect.TypeFor[DesignPlan](), reflect.TypeFor[RequirementItem](), reflect.TypeFor[TaskSpec](), reflect.TypeFor[DesignTrimDecision](), reflect.TypeFor[DesignTrimResult](),
 	reflect.TypeFor[ResearchItem](), reflect.TypeFor[ResearchTriageOut](), reflect.TypeFor[ResearchCitation](), reflect.TypeFor[ResearchFinding](),
 	reflect.TypeFor[ResearchDossier](), reflect.TypeFor[researchDossierOut](), reflect.TypeFor[ResearchWorkerInput](), reflect.TypeFor[researchWorkerPrep](),
 	reflect.TypeFor[TaskWorkerInput](), reflect.TypeFor[TaskPrepareOut](), reflect.TypeFor[taskRecoverPrepOut](), reflect.TypeFor[DeclinedFinding](), reflect.TypeFor[DeclinedFindingRecord](), reflect.TypeFor[TaskWorkerOutput](), reflect.TypeFor[TaskWorkerStatus](), reflect.TypeFor[TaskWorkerResult](),
-	reflect.TypeFor[CritiqueScenario](), reflect.TypeFor[CritiqueScenariosRecord](), reflect.TypeFor[CritiqueScenarioReplay](), reflect.TypeFor[CritiqueReplayReport](),
-	reflect.TypeFor[productCritiquePrepOut](), reflect.TypeFor[ProductCritiqueOutput](), reflect.TypeFor[productPolishPrepOut](), reflect.TypeFor[ProductPolishOutput](), reflect.TypeFor[productPolishLandOut](), reflect.TypeFor[productCritiqueExitOut](),
+	reflect.TypeFor[CritiqueScenario](), reflect.TypeFor[CritiqueScenariosRecord](), reflect.TypeFor[CritiqueScenarioReplay](), reflect.TypeFor[CritiqueReplayReport](), reflect.TypeFor[CritiqueScenarioReplayItem](),
+	reflect.TypeFor[productCritiquePrepOut](), reflect.TypeFor[ProductCritiqueOutput](),
+	reflect.TypeFor[PostOracleEvalInput](), reflect.TypeFor[PostOracleEvalResult](), reflect.TypeFor[PostProductCritiqueInput](), reflect.TypeFor[PostProductCritiqueResult](), reflect.TypeFor[PostTestDiffAuditInput](), reflect.TypeFor[PostTestDiffAuditResult](), reflect.TypeFor[postTaskEvalMergeOut](),
+	reflect.TypeFor[tipAcceptPrepOut](), reflect.TypeFor[finalCritiqueReplayPrepOut](),
 	reflect.TypeFor[OracleTier](), reflect.TypeFor[OracleCase](), reflect.TypeFor[SpecOracleOutput](), reflect.TypeFor[OracleAdjudicationVerdict](), reflect.TypeFor[OracleCaseJudgment](), reflect.TypeFor[SpecOracleAdjudication](),
 	reflect.TypeFor[OracleFileHash](), reflect.TypeFor[SpecOracleManifest](), reflect.TypeFor[SpecOracleVisibleManifest](), reflect.TypeFor[OracleCaseResult](),
 	reflect.TypeFor[specOraclePrepOut](), reflect.TypeFor[specOracleFreezeObsRaw](), reflect.TypeFor[specOracleFreezeOut](), reflect.TypeFor[specOracleEvalOut](), reflect.TypeFor[specOracleAdjudicateRecordOut](),
@@ -285,6 +287,7 @@ func TestEveryWireTypeRoundTripsWithTags(t *testing.T) {
 		reflect.TypeFor[RoastInput](), reflect.TypeFor[FinishInput](),
 		reflect.TypeFor[TaskWorkerInput](), reflect.TypeFor[LandTaskInput](),
 		reflect.TypeFor[RoastScoutItem](), reflect.TypeFor[RoastSeat](), reflect.TypeFor[RoastFinding](),
+		reflect.TypeFor[CritiqueScenarioReplayItem](),
 	} {
 		if byName[ty.Name()] == nil {
 			t.Errorf("input type %s is not in wireTypes", ty.Name())

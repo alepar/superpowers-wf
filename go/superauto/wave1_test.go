@@ -616,7 +616,7 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 						sha := commitInWorktree(t, wt, "prod.go", "package app\nfunc Val() int { return 1 }\n", "prod")
 						out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "prod"})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: out})
-					case in.State == "TestDiffAudit":
+					case strings.HasSuffix(in.State, "TestDiffAudit"):
 						sawAudit = true
 					case strings.HasSuffix(in.State, "RoastExplore"):
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)})
@@ -634,7 +634,7 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 		}
 	})
 
-	t.Run("runs_tier_light_audit_on_test_diff_and_injects_into_roast_prebundle", func(t *testing.T) {
+	t.Run("runs_tier_light_audit_in_parallel_and_routes_findings_to_fix_tasks", func(t *testing.T) {
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
 		def := Definition()
@@ -657,11 +657,11 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 
 		intWT := filepath.Join(repo, ".worktrees/super-auto", slug)
 		var (
-			auditTier        wf.Tier
-			auditFiles       string
-			auditDiff        string
-			explorePrebundle string
-			ended            bool
+			auditTier  wf.Tier
+			auditFiles string
+			auditDiff  string
+			fixSummary string
+			ended      bool
 		)
 		for range 200 {
 			ins, err := x.Next(runID, "")
@@ -691,7 +691,7 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: out})
 					case in.State == "DesignTrim":
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)})
-					case strings.HasSuffix(in.State, "TaskWorker"):
+					case strings.HasSuffix(in.State, "TaskWorker") && !strings.HasPrefix(strings.TrimSpace(in.Inputs["TASK_ID"]), "fix-"):
 						wt := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
 						_ = os.WriteFile(filepath.Join(wt, "prod.go"), []byte("package app\nfunc SECRET_PROD_BODY() {}\n"), 0o644)
 						_ = os.WriteFile(filepath.Join(wt, "prod_test.go"), []byte("package app\nimport \"testing\"\nfunc TestProd(t *testing.T) { t.Skip(\"flaky\") }\n"), 0o644)
@@ -702,16 +702,27 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 						sha := testGitCmd(t, wt, "rev-parse", "HEAD")
 						out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done"})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: out})
-					case in.State == "TestDiffAudit":
+					case strings.HasSuffix(in.State, "TaskWorker") && strings.HasPrefix(strings.TrimSpace(in.Inputs["TASK_ID"]), "fix-"):
+						fixSummary = in.Inputs["FINDINGS_SUMMARY"]
+						wt := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
+						_ = os.WriteFile(filepath.Join(wt, "prod_test.go"), []byte("package app\nimport \"testing\"\nfunc TestProd(t *testing.T) { SECRET_PROD_BODY() }\n"), 0o644)
+						testGitCmd(t, wt, "add", "prod_test.go")
+						testGitCmd(t, wt, "commit", "-q", "-m", "unskip TestProd")
+						sha := testGitCmd(t, wt, "rev-parse", "HEAD")
+						out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "removed t.Skip"})
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: out})
+					case strings.HasSuffix(in.State, "TestDiffAudit"):
 						auditTier = in.Dispatch.Tier
 						auditFiles = in.Inputs["FILES_TEXT"]
 						auditDiff = in.Inputs["TEST_DIFF"]
+						tp := form.MustParse[form.RepoPath]("prod_test.go")
 						out, _ := json.Marshal(TestDiffAuditOutput{
 							Clean:   false,
 							Summary: "TestProd added unconditional t.Skip.",
 							Findings: []TestAuditFinding{{
 								Kind:     "skipped-test",
 								Location: "prod_test.go:3",
+								Paths:    []form.Of[form.RepoPath]{tp},
 								Summary:  "TestProd calls t.Skip(\"flaky\") without testing behavior.",
 							}},
 						})
@@ -719,7 +730,6 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 							t.Fatalf("submit TestDiffAudit: err=%v refusal=%v", err, sub.Refusal)
 						}
 					case strings.HasSuffix(in.State, "RoastExplore"):
-						explorePrebundle = in.Inputs["PREBUNDLE"]
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"loaded":true}`)})
 					case strings.HasSuffix(in.State, "RoastScoutRun"):
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: json.RawMessage(`{"findings":[]}`)})
@@ -740,11 +750,12 @@ func TestWave1TestDiffAuditZeroTokenSkipAndRoastForwarding(t *testing.T) {
 			t.Errorf("TestDiffAudit TEST_DIFF must include test hunk and exclude prod.go:\n%s", auditDiff)
 		}
 		for _, want := range []string{
-			"=== Test-Diff Integrity Audit (TierLight pre-screen) ===",
-			"[skipped-test] prod_test.go:3",
+			"[TA1]",
+			"[TestDiffAudit skipped-test]",
+			"prod_test.go:3",
 		} {
-			if !strings.Contains(explorePrebundle, want) {
-				t.Errorf("RoastExplore PREBUNDLE missing %q:\n%s", want, explorePrebundle)
+			if !strings.Contains(fixSummary, want) {
+				t.Errorf("FixTasks FINDINGS_SUMMARY missing %q:\n%s", want, fixSummary)
 			}
 		}
 	})
@@ -901,18 +912,26 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 	pA := form.MustParse[form.RepoPath]("app.go")
 	baseTask := []TaskSpec{{ID: "T1", Title: "core", Goal: "g", Paths: []form.Of[form.RepoPath]{pA}}}
 
-	// 1. checkDesignPlan rejects blank item and >40 items.
-	if err := checkDesignPlan(DesignPlan{
-		SpecPath:             &sp,
-		Summary:              "s",
-		RequirementChecklist: []string{"Valid item", "   "},
-		Tasks:                baseTask,
-	}); err == nil {
-		t.Error("expected checkDesignPlan to reject blank requirementChecklist entry")
+	// 1. checkDesignPlan rejects blank text, bad/duplicate IDs, and >40 items.
+	for _, badReqs := range [][]RequirementItem{
+		{{ID: "R1", Text: "Valid item"}, {ID: "R2", Text: "   "}},
+		{{ID: "R1", Text: "First"}, {ID: "R1", Text: "Duplicate ID"}},
+		{{ID: "REQ-1", Text: "Malformed ID"}},
+		{{ID: "R0", Text: "Zero ID"}},
+		{{ID: "", Text: "Missing ID"}},
+	} {
+		if err := checkDesignPlan(DesignPlan{
+			SpecPath:             &sp,
+			Summary:              "s",
+			RequirementChecklist: badReqs,
+			Tasks:                baseTask,
+		}); err == nil {
+			t.Errorf("expected checkDesignPlan to reject bad requirementChecklist %+v", badReqs)
+		}
 	}
-	tooMany := make([]string, 41)
+	tooMany := make([]RequirementItem, 41)
 	for i := range tooMany {
-		tooMany[i] = fmt.Sprintf("Req %d", i+1)
+		tooMany[i] = RequirementItem{ID: fmt.Sprintf("R%d", i+1), Text: fmt.Sprintf("Req %d", i+1)}
 	}
 	if err := checkDesignPlan(DesignPlan{
 		SpecPath:             &sp,
@@ -923,18 +942,43 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 		t.Error("expected checkDesignPlan to reject >40 requirementChecklist entries")
 	}
 
-	// 2. renderDesignGateBrief includes ## Requirements.
+	// 2. renderDesignGateBrief includes ## Requirements with R1..RN IDs.
 	brief := renderDesignGateBrief(DesignPlan{
-		SpecPath:             &sp,
-		Summary:              "summary",
-		RequirementChecklist: []string{"Support JSON output", "Exit 2 on bad args"},
-		Tasks:                baseTask,
+		SpecPath: &sp,
+		Summary:  "summary",
+		RequirementChecklist: []RequirementItem{
+			{ID: "R1", Text: "Support JSON output"},
+			{ID: "R2", Text: "Exit 2 on bad args"},
+		},
+		Tasks: baseTask,
 	}, ".worktrees/super-auto/demo", 1)
-	if !strings.Contains(brief, "## Requirements\n\n- Support JSON output\n- Exit 2 on bad args\n") {
+	if !strings.Contains(brief, "## Requirements\n\n- R1: Support JSON output\n- R2: Exit 2 on bad args\n") {
 		t.Errorf("renderDesignGateBrief missing ## Requirements:\n%s", brief)
 	}
 
-	// 3. designTrimCheck rejects silent requirement drop and accepts drop noted in Disagreements.
+	// 2b. Dropping R1 does NOT shift R2's verification badges in RenderReport.
+	nonShiftFacts := baseGreenFacts()
+	nonShiftFacts.ProductCritiqueRan = true
+	nonShiftFacts.ProductCritiquePassed = true
+	nonShiftFacts.RequirementChecklist = []RequirementItem{
+		{ID: "R2", Text: "Clarified second requirement"},
+		{ID: "R3", Text: "Third requirement"},
+	}
+	nonShiftFacts.DroppedRequirements = []RequirementItem{{ID: "R1", Text: "Removed first requirement"}}
+	nonShiftFacts.OracleVerifiedRequirements = []string{"R2"}
+	nonShiftFacts.ScenarioVerifiedRequirements = []string{"R3"}
+	nonShiftDoc := RenderReport(nonShiftFacts, ComputeAssessment(nonShiftFacts))
+	for _, wantLine := range []string{
+		"- [critique-checked, oracle-verified] R2: Clarified second requirement",
+		"- [critique-checked, scenario-verified] R3: Third requirement",
+		"- R1: Removed first requirement",
+	} {
+		if !strings.Contains(nonShiftDoc.ReportMarkdown, wantLine) {
+			t.Errorf("RenderReport shifted or missed ID-keyed requirement badge %q:\n%s", wantLine, nonShiftDoc.ReportMarkdown)
+		}
+	}
+
+	// 3. designTrimCheck rejects silent requirement ID drop, accepts rewording Text with same ID (0 disagreements!), and accepts drop noted in Disagreements.
 	type (
 		Prep struct{}
 		Trim struct{}
@@ -942,10 +986,14 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 	)
 	d := wf.New("trim-req-test")
 	priorPlan := DesignPlan{
-		SpecPath:             &sp,
-		Summary:              "prior",
-		RequirementChecklist: []string{"Support JSON output", "Support YAML output", "Speculative XML output"},
-		Tasks:                baseTask,
+		SpecPath: &sp,
+		Summary:  "prior",
+		RequirementChecklist: []RequirementItem{
+			{ID: "R1", Text: "Support JSON output"},
+			{ID: "R2", Text: "Support YAML output"},
+			{ID: "R3", Text: "Speculative XML output"},
+		},
+		Tasks: baseTask,
 	}
 	prep := wf.NewCompute[Prep](d, func(wf.Ctx) (designTrimPrepOut, error) {
 		return buildDesignTrimPrep(priorPlan, false, 0, 1), nil
@@ -982,8 +1030,21 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 		t.Fatalf("Next: %v %+v", err, ins)
 	}
 
+	// Rewording R2.Text while keeping R1, R2, R3 produces 0 dropped items!
+	reworded := []RequirementItem{
+		{ID: "R1", Text: "Support JSON output"},
+		{ID: "R2", Text: "Support strict YAML 1.2 output on --format=yaml"},
+		{ID: "R3", Text: "Speculative XML output"},
+	}
+	if diff := diffRequirementChecklist(priorPlan.RequirementChecklist, reworded); len(diff) != 0 {
+		t.Fatalf("rewording R2.Text produced non-empty diff: %+v", diff)
+	}
+
 	droppedPlan := priorPlan
-	droppedPlan.RequirementChecklist = []string{"Support JSON output", "Support YAML output"}
+	droppedPlan.RequirementChecklist = []RequirementItem{
+		{ID: "R1", Text: "Support JSON output"},
+		{ID: "R2", Text: "Support strict YAML 1.2 output"},
+	}
 	decs := []DesignTrimDecision{{Item: "T1", Requirement: "Goal", Action: "kept", Reason: "needed"}}
 
 	// Silent drop without Disagreements -> MUST refuse!
@@ -992,11 +1053,11 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(sub.Refusal) == 0 || !strings.Contains(strings.Join(sub.Refusal, " "), "Speculative XML output") {
+	if len(sub.Refusal) == 0 || !strings.Contains(strings.Join(sub.Refusal, " "), "R3: Speculative XML output") {
 		t.Fatalf("expected silent requirement drop refusal naming dropped item, got %v", sub.Refusal)
 	}
 
-	// Re-fetch retry prompt and submit with explicit Disagreements note -> MUST accept!
+	// Re-fetch retry prompt and submit with explicit Disagreements note (plus reworded R2!) -> MUST accept!
 	ins2, err := eng.Next(runID, "")
 	if err != nil || len(ins2) != 1 {
 		t.Fatalf("Next retry: %v %+v", err, ins2)
@@ -1004,11 +1065,28 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 	notedRaw, _ := json.Marshal(DesignTrimResult{
 		Plan:          droppedPlan,
 		Decisions:     decs,
-		Disagreements: []string{"Dropped 'Speculative XML output': not requested in GOAL or NFRs."},
+		Disagreements: []string{"Dropped R3 'Speculative XML output': not requested in GOAL or NFRs."},
 	})
 	sub2, err := eng.Submit(runID, wf.Submission{Token: ins2[0].Token, Output: notedRaw})
 	if err != nil || len(sub2.Refusal) > 0 {
 		t.Fatalf("expected noted requirement drop to be accepted, err=%v refusal=%v", err, sub2.Refusal)
+	}
+
+	// Also verify a fresh run where DesignTrim ONLY rewords R2.Text with zero Disagreements -> accepted immediately!
+	runIDReword, err := eng.Run(d, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	insReword, err := eng.Next(runIDReword, "")
+	if err != nil || len(insReword) != 1 {
+		t.Fatalf("Next reword run: %v %+v", err, insReword)
+	}
+	rewordPlan := priorPlan
+	rewordPlan.RequirementChecklist = reworded
+	rewordRaw, _ := json.Marshal(DesignTrimResult{Plan: rewordPlan, Decisions: decs})
+	subReword, err := eng.Submit(runIDReword, wf.Submission{Token: insReword[0].Token, Output: rewordRaw})
+	if err != nil || len(subReword.Refusal) > 0 {
+		t.Fatalf("expected reworded requirement Text with preserved ID and zero disagreements to be accepted, err=%v refusal=%v", err, subReword.Refusal)
 	}
 
 	// 4. Full offline Definition() run verifying forwarding to ProductCritique (TierStrong) and Assess report rendering.
@@ -1067,9 +1145,9 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 						"specPath":"` + specRel + `",
 						"summary":"CLI with JSON and webhook sync",
 						"requirementChecklist":[
-							"CLI prints valid JSON output on --format=json",
-							"Webhook sync posts payload to external HTTPS endpoint",
-							"Speculative CSV export"
+							{"id":"R1","text":"CLI prints JSON output"},
+							{"id":"R2","text":"Webhook sync posts payload to external HTTPS endpoint"},
+							{"id":"R3","text":"Speculative CSV export"}
 						],
 						"tasks":[{"id":"T1","title":"cli","goal":"g1","paths":["app.txt"]}]
 					}`)
@@ -1081,13 +1159,13 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 							"specPath":"` + specRel + `",
 							"summary":"CLI with JSON and webhook sync",
 							"requirementChecklist":[
-								"CLI prints valid JSON output on --format=json",
-								"Webhook sync posts payload to external HTTPS endpoint"
+								{"id":"R1","text":"CLI prints valid JSON output on --format=json"},
+								{"id":"R2","text":"Webhook sync posts payload to external HTTPS endpoint"}
 							],
 							"tasks":[{"id":"T1","title":"cli","goal":"g1","paths":["app.txt"]}]
 						},
 						"decisions":[{"item":"T1","requirement":"Goal","action":"kept","reason":"core CLI"}],
-						"disagreements":["Excluded 'Speculative CSV export': unrequested in GOAL."]
+						"disagreements":["Excluded R3 'Speculative CSV export': unrequested in GOAL."]
 					}`)
 					if s, err := x.Submit(fRunID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(s.Refusal) > 0 {
 						t.Fatalf("submit DesignTrim: err=%v refusal=%v", err, s.Refusal)
@@ -1097,7 +1175,7 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 					sha := commitInWorktree(t, wt, "app.txt", "json-ok\n", "task T1")
 					out, _ := json.Marshal(TaskWorkerOutput{Head: sha, TestsPassed: true, Summary: "done"})
 					_, _ = x.Submit(fRunID, wf.Submission{Token: in.Token, Output: out})
-				case in.State == "ProductCritique":
+				case strings.HasSuffix(in.State, "ProductCritique"):
 					critChecklistInput = in.Inputs["REQUIREMENT_CHECKLIST"]
 					critPrompt = in.Prompt
 					out, _ := json.Marshal(ProductCritiqueOutput{
@@ -1105,7 +1183,7 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 						Summary: "Exercised CLI --format=json end-to-end and verified output; external HTTPS webhook unreachable in offline sandbox.",
 						Defects: []ProductDefect{},
 						UnverifiedRequirements: []string{
-							"Webhook sync posts payload to external HTTPS endpoint",
+							"R2",
 						},
 					})
 					if s, err := x.Submit(fRunID, wf.Submission{Token: in.Token, Output: out}); err != nil || len(s.Refusal) > 0 {
@@ -1121,7 +1199,7 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 	if !ended || endOutcome != wf.Success {
 		t.Fatalf("ended=%v outcome=%s, want Success", ended, endOutcome)
 	}
-	wantChecklist := "1. CLI prints valid JSON output on --format=json\n2. Webhook sync posts payload to external HTTPS endpoint"
+	wantChecklist := "R1: CLI prints valid JSON output on --format=json\nR2: Webhook sync posts payload to external HTTPS endpoint"
 	if critChecklistInput != wantChecklist || !strings.Contains(critPrompt, "### Requirement checklist") || !strings.Contains(critPrompt, wantChecklist) {
 		t.Errorf("ProductCritique (TierStrong) did not receive expected REQUIREMENT_CHECKLIST:\ninput=%q\nprompt=%s", critChecklistInput, critPrompt)
 	}
@@ -1130,15 +1208,16 @@ func TestWave1RequirementChecklistValidationTrimForwardingAndReport(t *testing.T
 	if !assess.Ready || assess.DroppedRequirementCount != 1 || assess.UnverifiedRequirementCount != 1 {
 		t.Errorf("Assessment = %+v, want Ready=true Dropped=1 Unverified=1", assess)
 	}
-	if !slices.Equal(facts.DroppedRequirements, []string{"Speculative CSV export"}) {
-		t.Errorf("DroppedRequirements = %v", facts.DroppedRequirements)
+	wantDropped := []RequirementItem{{ID: "R3", Text: "Speculative CSV export"}}
+	if !slices.Equal(facts.DroppedRequirements, wantDropped) {
+		t.Errorf("DroppedRequirements = %+v, want %+v", facts.DroppedRequirements, wantDropped)
 	}
 	for _, want := range []string{
 		"## Requirements",
-		"- [critique-checked] CLI prints valid JSON output on --format=json",
-		"- [unverified] Webhook sync posts payload to external HTTPS endpoint",
+		"- [critique-checked] R1: CLI prints valid JSON output on --format=json",
+		"- [unverified] R2: Webhook sync posts payload to external HTTPS endpoint",
 		"### Dropped during design trim/refinement",
-		"- Speculative CSV export",
+		"- R3: Speculative CSV export",
 		"### Unverified requirements",
 	} {
 		if !strings.Contains(reportMD, want) {

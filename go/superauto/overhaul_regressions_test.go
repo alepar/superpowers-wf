@@ -522,7 +522,7 @@ func TestFixDecisionVisit3UpdatesReviewedHeadAndSeparateBuildFailure(t *testing.
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit StepBack: %v", err)
 							}
-						case in.State == "ProductCritique":
+						case strings.HasSuffix(in.State, "ProductCritique") || in.State == "ProductCritiqueVerify":
 							out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit ProductCritique: %v", err)
@@ -1156,7 +1156,7 @@ func TestTaskWorkerAndRebaseFixUseTaskWorkdirWhileLandAndBuildUseIntegrationTree
 					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: json.RawMessage(`{"loaded":true}`)}); err != nil {
 						t.Fatalf("submit SpecExplore: %v", err)
 					}
-				case in.State == "ProductCritique":
+				case strings.HasSuffix(in.State, "ProductCritique") || in.State == "ProductCritiqueVerify":
 					out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
 					if _, err := eng.Done(runID, in.Name, wf.Submission{Output: out}); err != nil {
 						t.Fatalf("submit ProductCritique: %v", err)
@@ -1878,7 +1878,7 @@ func TestFinalFixDeltaReviewAndAssessReadiness(t *testing.T) {
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit StepBack: %v", err)
 							}
-						case in.State == "ProductCritique":
+						case strings.HasSuffix(in.State, "ProductCritique") || in.State == "ProductCritiqueVerify":
 							out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit ProductCritique: %v", err)
@@ -2154,7 +2154,7 @@ func TestDepthDeepThreeRoundsEndToEnd(t *testing.T) {
 					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 						t.Fatalf("submit StepBack: %v", err)
 					}
-				case in.State == "ProductCritique":
+				case strings.HasSuffix(in.State, "ProductCritique") || in.State == "ProductCritiqueVerify":
 					out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
 					if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 						t.Fatalf("submit ProductCritique: %v", err)
@@ -2532,7 +2532,7 @@ func TestSuperAutoDefaultsAndRoastOffEndToEnd(t *testing.T) {
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit StepBack: %v", err)
 							}
-						case in.State == "ProductCritique":
+						case strings.HasSuffix(in.State, "ProductCritique") || in.State == "ProductCritiqueVerify":
 							out := json.RawMessage(`{"verdict":"pass","summary":"Verified end-to-end checks against GOAL; all outputs matched.","defects":[]}`)
 							if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 								t.Fatalf("submit ProductCritique: %v", err)
@@ -2778,7 +2778,7 @@ func TestDesignGateInteractiveAndAutonomousFlows(t *testing.T) {
 								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 									t.Fatalf("submit StepBack: %v", err)
 								}
-							case in.State == "ProductCritique":
+							case strings.HasSuffix(in.State, "ProductCritique") || in.State == "ProductCritiqueVerify":
 								out, _ := json.Marshal(ProductCritiqueOutput{
 									Verdict: "pass",
 									Summary: "Exercised built artifact end-to-end and verified output.",
@@ -3064,7 +3064,7 @@ func TestDesignGateTwoConsecutiveRevisionsFeedbackAndBrief(t *testing.T) {
 								if _, err := x.Submit(runID, wf.Submission{Token: in.Token, Output: out}); err != nil {
 									t.Fatalf("submit StepBack: %v", err)
 								}
-							case in.State == "ProductCritique":
+							case strings.HasSuffix(in.State, "ProductCritique") || in.State == "ProductCritiqueVerify":
 								out, _ := json.Marshal(ProductCritiqueOutput{
 									Verdict: "pass",
 									Summary: "Exercised built artifact end-to-end and verified output.",

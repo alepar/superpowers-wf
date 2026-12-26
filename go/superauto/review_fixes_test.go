@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -92,10 +93,13 @@ func TestReviewFix_SpecOracleVisibleIsolationAndJournaledTamperGate(t *testing.T
 						specRel := "docs/superpowers/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
-							"specPath":             specRel,
-							"summary":              "Write greeting.txt and farewell.txt",
-							"requirementChecklist": []string{"Write HELLO to greeting.txt", "Write BYE to farewell.txt"},
-							"tasks":                []map[string]any{{"id": "T1", "title": "t1", "goal": "g1", "paths": []string{"greeting.txt", "farewell.txt"}}},
+							"specPath": specRel,
+							"summary":  "Write greeting.txt and farewell.txt",
+							"requirementChecklist": []map[string]string{
+								{"id": "R1", "text": "Write HELLO to greeting.txt"},
+								{"id": "R2", "text": "Write BYE to farewell.txt"},
+							},
+							"tasks": []map[string]any{{"id": "T1", "title": "t1", "goal": "g1", "paths": []string{"greeting.txt", "farewell.txt"}}},
 						})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
 					case in.State == "DesignTrim":
@@ -240,10 +244,13 @@ func TestReviewFix_SpecOracleVisibleIsolationAndJournaledTamperGate(t *testing.T
 						specRel := "docs/superpowers/specs/" + slug + "/design.md"
 						_ = commitReviewFile(t, intWT, specRel, "# Spec\n", "add spec")
 						raw, _ := json.Marshal(map[string]any{
-							"specPath":             specRel,
-							"summary":              "Write greeting.txt and farewell.txt",
-							"requirementChecklist": []string{"Write HELLO to greeting.txt", "Write BYE to farewell.txt"},
-							"tasks":                []map[string]any{{"id": "T1", "title": "t1", "goal": "g1", "paths": []string{"greeting.txt", "farewell.txt"}}},
+							"specPath": specRel,
+							"summary":  "Write greeting.txt and farewell.txt",
+							"requirementChecklist": []map[string]string{
+								{"id": "R1", "text": "Write HELLO to greeting.txt"},
+								{"id": "R2", "text": "Write BYE to farewell.txt"},
+							},
+							"tasks": []map[string]any{{"id": "T1", "title": "t1", "goal": "g1", "paths": []string{"greeting.txt", "farewell.txt"}}},
 						})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
 					case in.State == "DesignTrim":
@@ -273,7 +280,7 @@ func TestReviewFix_SpecOracleVisibleIsolationAndJournaledTamperGate(t *testing.T
 						head := commitReviewFile(t, tw, "farewell.txt", "BAD2\n", "bad farewell")
 						raw, _ := json.Marshal(TaskWorkerOutput{Head: head, TestsPassed: true, Summary: "initial"})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
-					case in.State == "SpecOracleAdjudicate":
+					case strings.HasSuffix(in.State, "SpecOracleAdjudicate"):
 						p1 := form.MustParse[form.RepoPath]("greeting.txt")
 						p2 := form.MustParse[form.RepoPath]("farewell.txt")
 						raw, _ := json.Marshal(SpecOracleAdjudication{
@@ -521,7 +528,7 @@ func TestReviewFix_SpecOracleEnvBlockedUpheldDeclineAndDirtySnapshot(t *testing.
 						head := commitReviewFile(t, tw, "greeting.txt", "HELLO\n", "write HELLO")
 						raw, _ := json.Marshal(TaskWorkerOutput{Head: head, TestsPassed: true, Summary: "done"})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
-					case in.State == "SpecOracleAdjudicate":
+					case strings.HasSuffix(in.State, "SpecOracleAdjudicate"):
 						gp := form.MustParse[form.RepoPath]("greeting.txt")
 						raw, _ := json.Marshal(SpecOracleAdjudication{
 							Summary: "O2 is env-blocked; O3 initially blamed on code.",
@@ -990,7 +997,7 @@ func TestReviewFix_MultiRoundFindingIdentityCarryOverAndDeclineValidation(t *tes
 						head := commitReviewFile(t, tw, "val.txt", "0\n", "initial 0")
 						raw, _ := json.Marshal(TaskWorkerOutput{Head: head, TestsPassed: true, Summary: "wrote 0"})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
-					case in.State == "TestDiffAudit":
+					case strings.HasSuffix(in.State, "TestDiffAudit"):
 						raw, _ := json.Marshal(TestDiffAuditOutput{Clean: true, Summary: "clean", Findings: []TestAuditFinding{}})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
 					case strings.HasSuffix(in.State, "Explore"):
@@ -1481,12 +1488,19 @@ func TestReviewFix_ProductCritiqueScenarioLifecycleAndExitRouting(t *testing.T) 
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
 					case in.State == "DesignTrim":
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: passThroughDesignTrim(t, in)})
-					case strings.HasSuffix(in.State, "TaskWorker"):
+					case strings.HasSuffix(in.State, "TaskWorker") && !strings.HasPrefix(strings.TrimSpace(in.Inputs["TASK_ID"]), "fix-"):
 						tw := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
 						head := commitReviewFile(t, tw, "app.sh", "#!/bin/sh\nif [ \"$1\" = \"--hello\" ]; then echo HI; exit 0; fi\nexit 1\n", "initial app.sh")
 						raw, _ := json.Marshal(TaskWorkerOutput{Head: head, TestsPassed: true, Summary: "done"})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
-					case in.State == "ProductCritique":
+					case strings.HasSuffix(in.State, "TaskWorker") && strings.HasPrefix(strings.TrimSpace(in.Inputs["TASK_ID"]), "fix-"):
+						polishRound++
+						pw := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
+						// Fix worker adds SUITE_RECOVERY_MARKER so VerifySuite passes, but forgets --export so S2 deterministic replay STILL fails!
+						head := commitReviewFile(t, pw, "app.sh", "#!/bin/sh\n# SUITE_RECOVERY_MARKER\n# still missing export\nif [ \"$1\" = \"--hello\" ]; then echo HI; exit 0; fi\nexit 1\n", "incomplete fix")
+						raw, _ := json.Marshal(TaskWorkerOutput{Head: head, TestsPassed: true, Summary: "added suite marker without export"})
+						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
+					case strings.HasSuffix(in.State, "ProductCritique") && in.State != "ProductCritiqueVerify":
 						ap := form.MustParse[form.RepoPath]("app.sh")
 						raw, _ := json.Marshal(ProductCritiqueOutput{
 							Verdict: "revise",
@@ -1497,18 +1511,6 @@ func TestReviewFix_ProductCritiqueScenarioLifecycleAndExitRouting(t *testing.T) 
 								{ID: "S2", Title: "export", Command: "sh app.sh --export", ExpectedExit: 0, ExpectedOutput: "EXPORT_OK", Status: "fail", Observed: "exit 1"},
 							},
 						})
-						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
-					case in.State == "ProductPolish":
-						polishRound++
-						pw := filepath.Join(repo, strings.TrimSpace(in.Inputs["WORKTREE"]))
-						var head string
-						if polishRound == 1 {
-							// Polish Round 1 forgets to fix --export, so S2 deterministic replay STILL fails!
-							head = commitReviewFile(t, pw, "app.sh", "#!/bin/sh\n# still missing export\nif [ \"$1\" = \"--hello\" ]; then echo HI; exit 0; fi\nexit 1\n", "incomplete polish")
-						} else {
-							head = commitReviewFile(t, pw, "app.sh", "#!/bin/sh\n# SUITE_RECOVERY_MARKER\nif [ \"$1\" = \"--hello\" ]; then echo HI; exit 0; fi\nif [ \"$1\" = \"--export\" ]; then echo EXPORT_OK; exit 0; fi\nexit 1\n", "complete polish")
-						}
-						raw, _ := json.Marshal(ProductPolishOutput{Head: head, TestsPassed: true, Summary: "polished"})
 						_, _ = x.Submit(runID, wf.Submission{Token: in.Token, Output: raw})
 					case in.State == "ProductCritiqueVerify":
 						if !verifyFirstRefused {
@@ -1566,17 +1568,21 @@ func TestReviewFix_ProductCritiqueScenarioLifecycleAndExitRouting(t *testing.T) 
 		t.Parallel()
 		repo := preflightReadyRepo(t, "main")
 		_ = commitReviewFile(t, repo, "slow.sh", "#!/bin/sh\nexit 124\n", "exit 124 script")
-		reqJSON := buildCritiqueReplayReqJSON(repo, []CritiqueScenario{
+		items := buildCritiqueScenarioReplayItems(repo, []CritiqueScenario{
 			{ID: "R1-S1", Title: "slow scenario", Command: "sh slow.sh", ExpectedExit: 0, Status: "pass", Observed: "ok"},
 		})
-		cmd := exec.Command("python3", "-c", critiqueReplayPy)
-		cmd.Stdin = strings.NewReader(reqJSON)
+		if len(items) != 1 {
+			t.Fatalf("expected 1 replay item, got %d", len(items))
+		}
+		cmd := exec.Command("python3", "-c", critiqueSingleReplayPy)
+		cmd.Stdin = strings.NewReader(items[0].ReqJSON)
 		var out bytes.Buffer
 		cmd.Stdout = &out
 		if err := cmd.Run(); err != nil {
 			t.Fatal(err)
 		}
-		rep := decodeCritiqueScenarioReplay(shell.Result{Exit: 0, Stdout: out.String()}, nil)
+		single := decodeSingleCritiqueScenarioReplay(items[0], shell.Result{Exit: 0, Stdout: out.String()}, nil)
+		rep := aggregateCritiqueScenarioReplays(nil, []CritiqueScenarioReplay{single}, wf.MapResult[string, CritiqueScenarioReplay]{})
 		if !rep.Ran || rep.TimedOutCount != 1 || len(rep.Results) != 1 || !rep.Results[0].TimedOut {
 			t.Fatalf("expected exit 124 to be classified as TimedOut, got %+v", rep)
 		}
@@ -1614,20 +1620,29 @@ func TestReviewFix_ProductCritiqueScenarioLifecycleAndExitRouting(t *testing.T) 
 	t.Run("product_critique_exit_edges_never_bypass_test_audit_and_roast", func(t *testing.T) {
 		t.Parallel()
 		v := wf.Inspect(Definition())
-		var found bool
+		var foundEval, foundMerge bool
 		for _, s := range v.States {
-			if s.Name != "ProductCritiqueExit" {
-				continue
-			}
-			found = true
-			for _, e := range s.Edges {
-				if e.Fallback != "" || e.Class != "" {
-					t.Errorf("ProductCritiqueExit must not have retry/class fallback edge bypassing RoastCode: %+v", e)
+			switch s.Name {
+			case "PostTaskEval":
+				foundEval = true
+				for _, e := range s.Edges {
+					if e.To != "PostTaskEvalMerge" {
+						t.Errorf("PostTaskEval edge must settle into PostTaskEvalMerge, got %+v", e)
+					}
+				}
+			case "PostTaskEvalMerge":
+				foundMerge = true
+				for _, e := range s.Edges {
+					if e.Fallback != "" || e.Class != "" {
+						if e.To != "FixDecision" {
+							t.Errorf("PostTaskEvalMerge fallback edge must route to FixDecision, got %+v", e)
+						}
+					}
 				}
 			}
 		}
-		if !found {
-			t.Fatal("ProductCritiqueExit state not found")
+		if !foundEval || !foundMerge {
+			t.Fatalf("PostTaskEval (%v) or PostTaskEvalMerge (%v) state not found", foundEval, foundMerge)
 		}
 	})
 }
@@ -1678,6 +1693,9 @@ func TestReviewFix_DeterministicAuditAndTestDiffAuditHardening(t *testing.T) {
 	// Modify both Go modules, add Python file, add scripts/features vs real deps, add Parse vs ParseConfig, and rename test file to spaced name!
 	_ = commitReviewFile(t, repo, "modA/a.go", "package modA\nfunc A() int { return ParseConfig() }\nfunc ParseConfig() int { return 10 }\n", "update modA")
 	_ = commitReviewFile(t, repo, "modA/orphan.go", "package modA\nfunc Parse() int { return 99 }\n", "add Parse symbol")
+	_ = commitReviewFile(t, repo, "src/testHelper.ts", "export function buildMockFixture() { return 1; }\n", "add TS test helper")
+	_ = commitReviewFile(t, repo, "src/dead.ts", "export function unusedDeadExport() { return 2; }\n", "add dead TS export")
+	_ = commitReviewFile(t, repo, "tests/e2e.spec.ts", "import { buildMockFixture } from '../src/testHelper';\nconsole.log(buildMockFixture());\n", "consume testHelper in tests/")
 	_ = commitReviewFile(t, repo, "modB/b.go", "package modB\nfunc B() int { return 22 }\n", "update modB")
 	_ = commitReviewFile(t, repo, "scripts/syntax_ok.py", "def compute(x):\n    return x + 1\n", "add python")
 	_ = commitReviewFile(t, repo, "package.json", "{\n  \"name\": \"demo\",\n  \"scripts\": {\n    \"start\": \"node index.js\",\n    \"build\": \"tsc\",\n    \"lint\": \"eslint .\"\n  },\n  \"dependencies\": {\n    \"nanoid\": \"^5.0.0\"\n  }\n}\n", "update package.json")
@@ -1729,15 +1747,28 @@ func TestReviewFix_DeterministicAuditAndTestDiffAuditHardening(t *testing.T) {
 		}
 	}
 
-	// Whole-word -w unwiredExports: Parse must be flagged even though ParseConfig is called in modA/a.go!
-	foundParse := false
+	// Whole-word -w unwiredExports: Parse and unusedDeadExport must be flagged, while buildMockFixture
+	// (referenced in tests/e2e.spec.ts) must NOT be flagged!
+	var foundParse, foundDeadTS, foundTestHelper bool
 	for _, uw := range raw.UnwiredExports {
 		if uw.File == "modA/orphan.go" && uw.Symbol == "Parse" {
 			foundParse = true
 		}
+		if uw.File == "src/dead.ts" && uw.Symbol == "unusedDeadExport" {
+			foundDeadTS = true
+		}
+		if uw.File == "src/testHelper.ts" && uw.Symbol == "buildMockFixture" {
+			foundTestHelper = true
+		}
 	}
-	if !foundParse {
-		t.Errorf("expected whole-word git grep -w to flag unwired Parse despite ParseConfig substring, got %+v", raw.UnwiredExports)
+	if !foundParse || !foundDeadTS {
+		t.Errorf("expected unwired Parse and unusedDeadExport to be flagged, got %+v", raw.UnwiredExports)
+	}
+	if foundTestHelper {
+		t.Errorf("buildMockFixture referenced in tests/e2e.spec.ts must NOT be flagged as unwired, got %+v", raw.UnwiredExports)
+	}
+	if f, ok := reflect.TypeFor[FindingRepro]().FieldByName("Command"); !ok || f.Tag.Get("maxlen") != "2000" {
+		t.Errorf("FindingRepro.Command maxlen = %q, want 2000", f.Tag.Get("maxlen"))
 	}
 
 	// Also run contractAutoBuildProbe in a pyproject-only dir and verify ZERO __pycache__ or .pyc anywhere!

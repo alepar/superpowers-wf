@@ -87,9 +87,9 @@ type ReadinessFacts struct {
 	RequirementConflicts []ReportedConflict `json:"requirementConflicts,omitempty"`
 
 	// Forward requirement checklist tracking across Design, DesignTrim/DesignRefine, and ProductCritique.
-	RequirementChecklist   []string `json:"requirementChecklist,omitempty"`
-	DroppedRequirements    []string `json:"droppedRequirements,omitempty"`
-	UnverifiedRequirements []string `json:"unverifiedRequirements,omitempty"`
+	RequirementChecklist   []RequirementItem `json:"requirementChecklist,omitempty"`
+	DroppedRequirements    []RequirementItem `json:"droppedRequirements,omitempty"`
+	UnverifiedRequirements []string          `json:"unverifiedRequirements,omitempty"`
 
 	// Journal status.json degraded accounting.
 	StatusReadable  bool              `json:"statusReadable"`
@@ -339,6 +339,21 @@ func ComputeAssessment(f ReadinessFacts) ReadinessAssessment {
 	}
 }
 
+func addReqLookup(set map[string]bool, raw string) {
+	s := oneLine(raw)
+	if s == "" {
+		return
+	}
+	low := strings.ToLower(s)
+	set[low] = true
+	if m := leadingReqIDRE.FindStringSubmatch(low); m != nil {
+		set["r"+m[1]] = true
+		if body := strings.TrimSpace(m[2]); body != "" {
+			set[body] = true
+		}
+	}
+}
+
 func shortSHA(sha string) string {
 	sha = strings.TrimSpace(sha)
 	if len(sha) > 12 {
@@ -546,69 +561,57 @@ func RenderReport(f ReadinessFacts, a ReadinessAssessment) ReportDocument {
 		md.WriteString("\n## Requirements\n\n")
 		unverifiedSet := make(map[string]bool, len(f.UnverifiedRequirements))
 		for _, u := range f.UnverifiedRequirements {
-			if k := strings.ToLower(oneLine(u)); k != "" {
-				unverifiedSet[k] = true
-				if m := leadingReqIDRE.FindStringSubmatch(k); m != nil {
-					unverifiedSet["r"+m[1]] = true
-					unverifiedSet[strings.TrimSpace(m[2])] = true
-				}
-			}
+			addReqLookup(unverifiedSet, u)
 		}
 		oracleReqSet := make(map[string]bool, len(f.OracleVerifiedRequirements))
 		for _, r := range f.OracleVerifiedRequirements {
-			if k := strings.ToLower(oneLine(r)); k != "" {
-				oracleReqSet[k] = true
-				if m := leadingReqIDRE.FindStringSubmatch(k); m != nil {
-					oracleReqSet["r"+m[1]] = true
-					oracleReqSet[strings.TrimSpace(m[2])] = true
-				}
-			}
+			addReqLookup(oracleReqSet, r)
 		}
 		scenarioReqSet := make(map[string]bool, len(f.ScenarioVerifiedRequirements))
 		for _, r := range f.ScenarioVerifiedRequirements {
-			if k := strings.ToLower(oneLine(r)); k != "" {
-				scenarioReqSet[k] = true
-				if m := leadingReqIDRE.FindStringSubmatch(k); m != nil {
-					scenarioReqSet["r"+m[1]] = true
-					scenarioReqSet[strings.TrimSpace(m[2])] = true
-				}
-			}
+			addReqLookup(scenarioReqSet, r)
 		}
-		for idx, req := range f.RequirementChecklist {
-			cleaned := oneLine(req)
-			if cleaned == "" {
+		for _, req := range f.RequirementChecklist {
+			id := strings.ToUpper(strings.TrimSpace(req.ID))
+			cleanedText := oneLine(req.Text)
+			if id == "" && cleanedText == "" {
 				continue
 			}
-			low := strings.ToLower(cleaned)
-			bareLow := low
-			if m := leadingReqIDRE.FindStringSubmatch(low); m != nil {
-				bareLow = strings.TrimSpace(m[2])
-			}
-			rKey := fmt.Sprintf("r%d", idx+1)
+			idKey := strings.ToLower(id)
+			textKey := strings.ToLower(cleanedText)
 			marker := "not critique-checked"
-			if unverifiedSet[low] || unverifiedSet[bareLow] || unverifiedSet[rKey] {
+			if (idKey != "" && unverifiedSet[idKey]) || (textKey != "" && unverifiedSet[textKey]) {
 				marker = "unverified"
 			} else {
 				var tags []string
 				if f.ProductCritiqueRan && f.ProductCritiquePassed {
 					tags = append(tags, "critique-checked")
 				}
-				if oracleReqSet[low] || oracleReqSet[bareLow] || oracleReqSet[rKey] {
+				if (idKey != "" && oracleReqSet[idKey]) || (textKey != "" && oracleReqSet[textKey]) {
 					tags = append(tags, "oracle-verified")
 				}
-				if scenarioReqSet[low] || scenarioReqSet[bareLow] || scenarioReqSet[rKey] {
+				if (idKey != "" && scenarioReqSet[idKey]) || (textKey != "" && scenarioReqSet[textKey]) {
 					tags = append(tags, "scenario-verified")
 				}
 				if len(tags) > 0 {
 					marker = strings.Join(tags, ", ")
 				}
 			}
-			fmt.Fprintf(&md, "- [%s] %s\n", marker, cleaned)
+			if id != "" {
+				fmt.Fprintf(&md, "- [%s] %s: %s\n", marker, id, cleanedText)
+			} else {
+				fmt.Fprintf(&md, "- [%s] %s\n", marker, cleanedText)
+			}
 		}
 		if len(f.DroppedRequirements) > 0 {
 			md.WriteString("\n### Dropped during design trim/refinement\n\n")
 			for _, d := range f.DroppedRequirements {
-				fmt.Fprintf(&md, "- %s\n", oneLine(d))
+				id := strings.ToUpper(strings.TrimSpace(d.ID))
+				if id != "" {
+					fmt.Fprintf(&md, "- %s: %s\n", id, oneLine(d.Text))
+				} else {
+					fmt.Fprintf(&md, "- %s\n", oneLine(d.Text))
+				}
 			}
 		}
 		if len(f.UnverifiedRequirements) > 0 {

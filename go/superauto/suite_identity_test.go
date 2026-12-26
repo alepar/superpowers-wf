@@ -1,7 +1,11 @@
 package superauto
 
 import (
+	"context"
+	"encoding/json"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -175,5 +179,113 @@ func TestSuiteIdentityRecordsRootIsOutsideTheTree(t *testing.T) {
 	}
 	if m := c.measurement(); m.Status != "invalid" {
 		t.Errorf("an untracked file in the checkout measured %+v, want invalid: no run directory is excluded", m)
+	}
+}
+
+func TestSuiteIdentityPortableWithoutGNURealpathOrBash41(t *testing.T) {
+	t.Parallel()
+	if strings.ContainsAny(suiteIdentityScript, "{}") {
+		t.Fatalf("suiteIdentityScript contains literal braces")
+	}
+	for _, banned := range []string{"realpath -m", "realpath --relative-to", "realpath -e", "read -r -N"} {
+		if strings.Contains(suiteIdentityScript, banned) {
+			t.Fatalf("suiteIdentityScript contains non-portable token %q", banned)
+		}
+	}
+
+	// Quote helper round-trips quotes, backslashes, tabs, newlines, UTF-8, and control chars.
+	wantStr := "quote:\" slash:\\ tab:\t nl:\n cr:\r ctrl:\x01\x1f utf8:café"
+	qCmd := exec.Command("bash", "-c", suiteIdentityScript+`q "$1"`, "test-q", wantStr)
+	qOut, err := qCmd.Output()
+	if err != nil {
+		t.Fatalf("q helper failed: %v", err)
+	}
+	var gotStr string
+	if err := json.Unmarshal(qOut, &gotStr); err != nil || gotStr != wantStr {
+		t.Fatalf("q round-trip = %q (err=%v), want %q (raw=%s)", gotStr, err, wantStr, string(qOut))
+	}
+
+	// Stub out realpath with a BSD-like binary that rejects GNU flags (-m, --relative-to, -e).
+	stubBin := t.TempDir()
+	stubRealpath := filepath.Join(stubBin, "realpath")
+	if err := os.WriteFile(stubRealpath, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	origPath := os.Getenv("PATH")
+	envWithStub := append(os.Environ(), "PATH="+stubBin+string(os.PathListSeparator)+origPath)
+
+	c, e := linkedSuiteRepo(t)
+	nonExistentRunDir := filepath.Join(t.TempDir(), "nested", "run-records")
+
+	capCmd := exec.CommandContext(context.Background(), "bash", "-c", suiteIdentityScript+`dir=$1; capture`, "suite-identity", nonExistentRunDir)
+	capCmd.Dir = c.dir
+	capCmd.Env = envWithStub
+	capOut, err := capCmd.Output()
+	if err != nil {
+		t.Fatalf("capture with stubbed realpath exited non-zero: %v (out=%s)", err, string(capOut))
+	}
+	var id SuiteIdentity
+	if err := json.Unmarshal(capOut, &id); err != nil {
+		t.Fatalf("unmarshal identity: %v (%s)", err, string(capOut))
+	}
+	if !validSuiteIdentity(id) || id.Client.Root != c.dir || id.Engine.Root != e.dir || id.ArtifactDirectory != nonExistentRunDir {
+		t.Fatalf("unexpected identity under stubbed realpath: %+v", id)
+	}
+
+	// VerifySuite script also records status="pass" when GNU realpath is unavailable.
+	receiptPath := filepath.Join(t.TempDir(), "records", "suite-receipt.json")
+	vsCmd := exec.Command("bash", "-c", verifySuiteScript, "verify-suite", "true", receiptPath)
+	vsCmd.Dir = c.dir
+	vsCmd.Env = envWithStub
+	vsOut, err := vsCmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("verifySuiteScript with stubbed realpath failed: %v\n%s", err, string(vsOut))
+	}
+	rawReceipt, err := os.ReadFile(receiptPath)
+	if err != nil {
+		t.Fatalf("read verifySuite receipt: %v", err)
+	}
+	rr, err := ParseSuiteReceiptFile(string(rawReceipt))
+	if err != nil {
+		t.Fatalf("parse receipt file: %v", err)
+	}
+	m, err := ParseSuiteReceipt(rr)
+	if err != nil || m.Status != "pass" || m.Exit != 0 {
+		t.Fatalf("verifySuite measurement = %+v (err=%v), want status=pass exit=0", m, err)
+	}
+
+	// Dirty tree with >10 files caps Dirty to 10 lines while DirtyCount tracks total,
+	// and oversized paths cap cleanly to whole lines <= 4096 bytes.
+	for i := range 14 {
+		c.write(fmt.Sprintf("dirty-%02d.txt", i), "x\n")
+	}
+	dirtyID, err := CaptureSuiteIdentity(context.Background(), c.dir, nonExistentRunDir)
+	if err != nil {
+		t.Fatalf("CaptureSuiteIdentity on dirty tree: %v", err)
+	}
+	if dirtyID.Client.Clean || dirtyID.Client.DirtyCount != 14 {
+		t.Fatalf("dirty count/clean = (%v, %d), want (false, 14)", dirtyID.Client.Clean, dirtyID.Client.DirtyCount)
+	}
+	if lines := strings.Split(dirtyID.Client.Dirty, "\n"); len(lines) != suiteDirtyCap {
+		t.Fatalf("dirty lines = %d, want %d (%q)", len(lines), suiteDirtyCap, dirtyID.Client.Dirty)
+	}
+
+	// Oversized dirty paths fit whole lines within 4096 UTF-8 bytes.
+	longSeg := strings.Repeat("a", 200)
+	for i := range 10 {
+		rel := filepath.Join(longSeg, longSeg, longSeg, fmt.Sprintf("long-%02d-%s.txt", i, longSeg))
+		c.write(rel, "x\n")
+	}
+	bigDirtyID, err := CaptureSuiteIdentity(context.Background(), c.dir, nonExistentRunDir)
+	if err != nil {
+		t.Fatalf("CaptureSuiteIdentity on long dirty paths: %v", err)
+	}
+	if len(bigDirtyID.Client.Dirty) > 4096 {
+		t.Fatalf("dirty bytes = %d, exceeds 4096 cap", len(bigDirtyID.Client.Dirty))
+	}
+	for _, ln := range strings.Split(bigDirtyID.Client.Dirty, "\n") {
+		if ln != "" && !strings.HasSuffix(ln, ".txt") {
+			t.Fatalf("dirty list truncated mid-line: %q", ln)
+		}
 	}
 }

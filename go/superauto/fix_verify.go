@@ -99,7 +99,7 @@ func buildFixReproReqJSON(integrationWorktree, preFixSHA string, findings []Repo
 // ZERO '{' or '}' characters so wf's placeholder binder and LintExec never
 // treat script text as workflow placeholders.
 const fixReproVerifyPy = `import json, os, shutil, signal, subprocess, sys, tempfile, time
-
+` + pyLinkNodeModulesHelper + `
 def emit(d):
     sys.stdout.write(json.dumps(d))
     sys.exit(0)
@@ -377,6 +377,8 @@ try:
                 note="detached verification worktree setup failed",
             ))
     else:
+        link_node_modules(wt, pre_wt)
+        link_node_modules(wt, post_wt)
         for it in items:
             fid = str(it.get("findingId") or "")
             lid = str(it.get("ledgerId") or "")
